@@ -20,17 +20,18 @@ In the official content, magic stones (category `Stone`) and refine stones (cate
 
 ### Requirement: The stone's level and chance follow the area and the star
 
-Within one star of an area, a monster SHALL drop the same level of its stone at the same chance whatever level it is met at; each stone drop SHALL carry the monster level range of one star, and the ranges of a monster's stone drops SHALL NOT overlap. Each star SHALL move one step along the stone's ladder: a level at its base chance, the same level at its raised chance, then the next level at its base chance. The step at one star SHALL follow the area:
+Within one star of an area, a monster SHALL drop the same level of its stone at the same chance whatever level it is met at; each stone drop SHALL carry the monster level range of one star, and the ranges of a monster's stone drops SHALL NOT overlap. Each star SHALL move one step along a ladder of twelve steps, and the step at one star SHALL follow the area: 中央大陸 starts at step 1, 魔法王國 at step 3, 蠻荒邊境 at step 4, 末日王城 at step 6 and 禁區 at step 8. Refine stones and magic stones SHALL share the ladder, a magic stone level spanning two refine stone levels:
 
-| Area | Refine stone at one star | Refine stone at five stars | Magic stone at one star | Magic stone at five stars |
-| ---- | ------------------------ | -------------------------- | ----------------------- | ------------------------- |
-| 中央大陸 | level 1, base | level 3, base | none (first drop at three stars: level 1, base) | level 2, base |
-| 魔法王國 | level 2, base | level 4, base | none (first drop at two stars: level 1, base) | level 2, raised |
-| 蠻荒邊境 | level 2, raised | level 4, raised | none (first drop at two stars: level 1, base) | level 2, raised |
-| 末日王城 | level 3, raised | level 5, raised | level 1, base | level 3, base |
-| 禁區 | level 4, raised | level 6, raised | level 1, raised | level 3, raised |
+| Steps | Refine stone | Magic stone |
+| ----- | ------------ | ----------- |
+| 1, 2 | level 1 | level 1 |
+| 3, 4 | level 2 | level 1 |
+| 5, 6 | level 3 | level 2 |
+| 7, 8 | level 4 | level 2 |
+| 9, 10 | level 5 | level 3 |
+| 11, 12 | level 6 | level 3 |
 
-The base chance SHALL be 1 in 400 on an ordinary monster, 1 in 200 on an elite monster and 1 in 80 on a rare monster; the raised chance SHALL be 1 in 300, 1 in 150 and 1 in 60, before a mercenary's adjustment.
+The chance SHALL rise with each step spent at the same level and return to the first chance at the next level. On an ordinary monster a refine stone's two steps SHALL be 1 in 400 and 1 in 300, and a magic stone's four steps 1 in 400, 1 in 350, 1 in 300 and 1 in 250; on an elite monster 1 in 200 and 1 in 150, and 1 in 200, 1 in 175, 1 in 150 and 1 in 125; on a rare monster 1 in 80 and 1 in 60, and 1 in 80, 1 in 70, 1 in 60 and 1 in 50 — before a mercenary's adjustment.
 
 #### Scenario: One star, one stone and one chance
 
@@ -44,11 +45,11 @@ The base chance SHALL be 1 in 400 on an ordinary monster, 1 in 200 on an elite m
 - **WHEN** it is met at two stars, at three stars and at five stars
 - **THEN** the only stone that can drop is 紫精鍊石LV1 at 1 in 300, then 紫精鍊石LV2 at 1 in 400, then 紫精鍊石LV3 at 1 in 400
 
-#### Scenario: A rare monster of the first area drops no magic stone before three stars
+#### Scenario: A magic stone keeps its level over four steps
 
 - **GIVEN** 謎語貓, a rare monster of 中央大陸 whose stone is the 敏捷魔石
-- **WHEN** it is met at one star, at two stars and at three stars
-- **THEN** no stone can drop at one and two stars, and 敏捷魔石LV1 can drop at 1 in 80 at three stars
+- **WHEN** it is met at one star, at four stars and at five stars
+- **THEN** the only stone that can drop is 敏捷魔石LV1 at 1 in 80, then 敏捷魔石LV1 at 1 in 50, then 敏捷魔石LV2 at 1 in 80
 
 ### Requirement: The highest stones are only made
 

@@ -274,22 +274,33 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3436",
     "dropRarity": 445,
+    "maximumMonsterLevel": 13
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 14,
+    "maximumMonsterLevel": 27
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 334,
     "minimumMonsterLevel": 28,
     "maximumMonsterLevel": 44
    },
    {
     "itemId": "item-3436",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 64
    },
@@ -315,22 +326,33 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3426",
     "dropRarity": 445,
+    "maximumMonsterLevel": 14
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 15,
+    "maximumMonsterLevel": 28
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 334,
     "minimumMonsterLevel": 29,
     "maximumMonsterLevel": 45
    },
    {
     "itemId": "item-3426",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 65
    },
@@ -356,22 +378,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3421",
     "dropRarity": 445,
+    "maximumMonsterLevel": 14
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 15,
+    "maximumMonsterLevel": 28
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 334,
     "minimumMonsterLevel": 29,
     "maximumMonsterLevel": 45
    },
    {
     "itemId": "item-3421",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 65
    },
@@ -397,22 +430,33 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/200",
+   "LV1 1/175",
    "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200"
   ],
   "drops": [
    {
     "itemId": "item-3396",
     "dropRarity": 223,
+    "maximumMonsterLevel": 15
+   },
+   {
+    "itemId": "item-3396",
+    "dropRarity": 195,
+    "minimumMonsterLevel": 16,
+    "maximumMonsterLevel": 29
+   },
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
     "minimumMonsterLevel": 30,
     "maximumMonsterLevel": 46
    },
    {
     "itemId": "item-3396",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 66
    },
@@ -490,22 +534,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/80",
+   "LV1 1/70",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80"
   ],
   "drops": [
    {
     "itemId": "item-3406",
     "dropRarity": 89,
+    "maximumMonsterLevel": 14
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 78,
+    "minimumMonsterLevel": 15,
+    "maximumMonsterLevel": 28
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 67,
     "minimumMonsterLevel": 29,
     "maximumMonsterLevel": 45
    },
    {
     "itemId": "item-3406",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 65
    },
@@ -531,22 +586,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3406",
     "dropRarity": 445,
+    "maximumMonsterLevel": 17
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 18,
+    "maximumMonsterLevel": 31
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 334,
     "minimumMonsterLevel": 32,
     "maximumMonsterLevel": 48
    },
    {
     "itemId": "item-3406",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 68
    },
@@ -624,22 +690,33 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3436",
     "dropRarity": 445,
+    "maximumMonsterLevel": 17
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 18,
+    "maximumMonsterLevel": 31
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 334,
     "minimumMonsterLevel": 32,
     "maximumMonsterLevel": 48
    },
    {
     "itemId": "item-3436",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 68
    },
@@ -821,22 +898,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3421",
     "dropRarity": 445,
+    "maximumMonsterLevel": 19
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 20,
+    "maximumMonsterLevel": 33
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 334,
     "minimumMonsterLevel": 34,
     "maximumMonsterLevel": 50
    },
    {
     "itemId": "item-3421",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 70
    },
@@ -914,22 +1002,33 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3431",
     "dropRarity": 445,
+    "maximumMonsterLevel": 20
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 21,
+    "maximumMonsterLevel": 34
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 334,
     "minimumMonsterLevel": 35,
     "maximumMonsterLevel": 51
    },
    {
     "itemId": "item-3431",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 71
    },
@@ -1007,22 +1106,33 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/80",
+   "LV1 1/70",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80"
   ],
   "drops": [
    {
     "itemId": "item-3416",
     "dropRarity": 89,
+    "maximumMonsterLevel": 18
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 78,
+    "minimumMonsterLevel": 19,
+    "maximumMonsterLevel": 32
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 67,
     "minimumMonsterLevel": 33,
     "maximumMonsterLevel": 49
    },
    {
     "itemId": "item-3416",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 69
    },
@@ -1100,22 +1210,33 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3411",
     "dropRarity": 445,
+    "maximumMonsterLevel": 22
+   },
+   {
+    "itemId": "item-3411",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 23,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3411",
+    "dropRarity": 334,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 53
    },
    {
     "itemId": "item-3411",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 73
    },
@@ -1349,22 +1470,33 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3416",
     "dropRarity": 445,
+    "maximumMonsterLevel": 24
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 25,
+    "maximumMonsterLevel": 38
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 334,
     "minimumMonsterLevel": 39,
     "maximumMonsterLevel": 55
    },
    {
     "itemId": "item-3416",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 56,
     "maximumMonsterLevel": 75
    },
@@ -1390,22 +1522,33 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3396",
     "dropRarity": 445,
+    "maximumMonsterLevel": 24
+   },
+   {
+    "itemId": "item-3396",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 25,
+    "maximumMonsterLevel": 38
+   },
+   {
+    "itemId": "item-3396",
+    "dropRarity": 334,
     "minimumMonsterLevel": 39,
     "maximumMonsterLevel": 55
    },
    {
     "itemId": "item-3396",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 56,
     "maximumMonsterLevel": 75
    },
@@ -1431,22 +1574,33 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3431",
     "dropRarity": 445,
+    "maximumMonsterLevel": 25
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 26,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 334,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 56
    },
    {
     "itemId": "item-3431",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 76
    },
@@ -1524,22 +1678,33 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/80",
+   "LV1 1/70",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80"
   ],
   "drops": [
    {
     "itemId": "item-3401",
     "dropRarity": 89,
+    "maximumMonsterLevel": 25
+   },
+   {
+    "itemId": "item-3401",
+    "dropRarity": 78,
+    "minimumMonsterLevel": 26,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3401",
+    "dropRarity": 67,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 56
    },
    {
     "itemId": "item-3401",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 76
    },
@@ -1565,22 +1730,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3406",
     "dropRarity": 445,
+    "maximumMonsterLevel": 27
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 28,
+    "maximumMonsterLevel": 41
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 334,
     "minimumMonsterLevel": 42,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3406",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 78
    },
@@ -1710,22 +1886,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3421",
     "dropRarity": 445,
+    "maximumMonsterLevel": 27
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 28,
+    "maximumMonsterLevel": 41
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 334,
     "minimumMonsterLevel": 42,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3421",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 78
    },
@@ -1855,22 +2042,33 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/200",
+   "LV1 1/175",
    "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200"
   ],
   "drops": [
    {
     "itemId": "item-3436",
     "dropRarity": 223,
+    "maximumMonsterLevel": 28
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 195,
+    "minimumMonsterLevel": 29,
+    "maximumMonsterLevel": 42
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
     "minimumMonsterLevel": 43,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3436",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 79
    },
@@ -1896,22 +2094,33 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/400",
+   "LV1 1/350",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400"
   ],
   "drops": [
    {
     "itemId": "item-3426",
     "dropRarity": 445,
+    "maximumMonsterLevel": 29
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 389,
+    "minimumMonsterLevel": 30,
+    "maximumMonsterLevel": 43
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 334,
     "minimumMonsterLevel": 44,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3426",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 80
    },
@@ -1989,22 +2198,33 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "—",
    "LV1 1/80",
+   "LV1 1/70",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80"
   ],
   "drops": [
    {
     "itemId": "item-3431",
     "dropRarity": 89,
+    "maximumMonsterLevel": 30
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 78,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 44
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 67,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 61
    },
    {
     "itemId": "item-3431",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 62,
     "maximumMonsterLevel": 81
    },
@@ -2082,28 +2302,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3406",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 32
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 278,
     "minimumMonsterLevel": 33,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 445,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 63
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 64,
     "maximumMonsterLevel": 83
    },
@@ -2233,28 +2458,33 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3396",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 33
+   },
+   {
+    "itemId": "item-3396",
+    "dropRarity": 278,
     "minimumMonsterLevel": 34,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3396",
-    "dropRarity": 334,
+    "itemId": "item-3397",
+    "dropRarity": 445,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 64
    },
    {
     "itemId": "item-3397",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 84
    },
@@ -2384,28 +2614,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3421",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 278,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 445,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -2431,28 +2666,33 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
    "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
+   "LV2 1/175",
    "LV2 1/150"
   ],
   "drops": [
    {
     "itemId": "item-3436",
-    "dropRarity": 223,
+    "dropRarity": 167,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 139,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3436",
-    "dropRarity": 167,
+    "itemId": "item-3437",
+    "dropRarity": 223,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 223,
+    "dropRarity": 195,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -2478,28 +2718,33 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60"
   ],
   "drops": [
    {
     "itemId": "item-3401",
-    "dropRarity": 89,
+    "dropRarity": 67,
+    "maximumMonsterLevel": 33
+   },
+   {
+    "itemId": "item-3401",
+    "dropRarity": 56,
     "minimumMonsterLevel": 34,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3401",
-    "dropRarity": 67,
+    "itemId": "item-3402",
+    "dropRarity": 89,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 64
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 84
    },
@@ -2577,28 +2822,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3406",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 33
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 278,
     "minimumMonsterLevel": 34,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 445,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 64
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 84
    },
@@ -2780,28 +3030,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3421",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 278,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 445,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -2827,28 +3082,33 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
    "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
+   "LV2 1/175",
    "LV2 1/150"
   ],
   "drops": [
    {
     "itemId": "item-3416",
-    "dropRarity": 223,
+    "dropRarity": 167,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 139,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3416",
-    "dropRarity": 167,
+    "itemId": "item-3417",
+    "dropRarity": 223,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 223,
+    "dropRarity": 195,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -2926,28 +3186,33 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3431",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3431",
+    "dropRarity": 278,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3431",
-    "dropRarity": 334,
+    "itemId": "item-3432",
+    "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 67
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 87
    },
@@ -2973,28 +3238,33 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60"
   ],
   "drops": [
    {
     "itemId": "item-3411",
-    "dropRarity": 89,
+    "dropRarity": 67,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3411",
+    "dropRarity": 56,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3411",
-    "dropRarity": 67,
+    "itemId": "item-3412",
+    "dropRarity": 89,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -3072,28 +3342,33 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3426",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 34
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 278,
     "minimumMonsterLevel": 35,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3426",
-    "dropRarity": 334,
+    "itemId": "item-3427",
+    "dropRarity": 445,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 65
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 85
    },
@@ -3275,28 +3550,33 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3401",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3401",
+    "dropRarity": 278,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3401",
-    "dropRarity": 334,
+    "itemId": "item-3402",
+    "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 67
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 87
    },
@@ -3374,28 +3654,33 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3411",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3411",
+    "dropRarity": 278,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3411",
-    "dropRarity": 334,
+    "itemId": "item-3412",
+    "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 67
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 87
    },
@@ -3421,28 +3706,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
    "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
+   "LV2 1/175",
    "LV2 1/150"
   ],
   "drops": [
    {
     "itemId": "item-3406",
-    "dropRarity": 223,
+    "dropRarity": 167,
+    "maximumMonsterLevel": 37
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 139,
     "minimumMonsterLevel": 38,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 167,
+    "itemId": "item-3407",
+    "dropRarity": 223,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 68
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 223,
+    "dropRarity": 195,
     "minimumMonsterLevel": 69,
     "maximumMonsterLevel": 88
    },
@@ -3468,28 +3758,33 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60"
   ],
   "drops": [
    {
     "itemId": "item-3421",
-    "dropRarity": 89,
+    "dropRarity": 67,
+    "maximumMonsterLevel": 37
+   },
+   {
+    "itemId": "item-3421",
+    "dropRarity": 56,
     "minimumMonsterLevel": 38,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 67,
+    "itemId": "item-3422",
+    "dropRarity": 89,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 68
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 69,
     "maximumMonsterLevel": 88
    },
@@ -3515,28 +3810,33 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3426",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 35
+   },
+   {
+    "itemId": "item-3426",
+    "dropRarity": 278,
     "minimumMonsterLevel": 36,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3426",
-    "dropRarity": 334,
+    "itemId": "item-3427",
+    "dropRarity": 445,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 66
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 86
    },
@@ -3666,28 +3966,33 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3416",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3416",
+    "dropRarity": 278,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3416",
-    "dropRarity": 334,
+    "itemId": "item-3417",
+    "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 67
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 87
    },
@@ -3765,28 +4070,33 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3436",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 36
+   },
+   {
+    "itemId": "item-3436",
+    "dropRarity": 278,
     "minimumMonsterLevel": 37,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3436",
-    "dropRarity": 334,
+    "itemId": "item-3437",
+    "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 67
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 87
    },
@@ -3916,28 +4226,33 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
    "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300"
   ],
   "drops": [
    {
     "itemId": "item-3406",
-    "dropRarity": 445,
+    "dropRarity": 334,
+    "maximumMonsterLevel": 38
+   },
+   {
+    "itemId": "item-3406",
+    "dropRarity": 278,
     "minimumMonsterLevel": 39,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 445,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 69
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 70,
     "maximumMonsterLevel": 89
    },
@@ -3963,28 +4278,33 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
    "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60"
   ],
   "drops": [
    {
     "itemId": "item-3411",
-    "dropRarity": 89,
+    "dropRarity": 67,
+    "maximumMonsterLevel": 37
+   },
+   {
+    "itemId": "item-3411",
+    "dropRarity": 56,
     "minimumMonsterLevel": 38,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3411",
-    "dropRarity": 67,
+    "itemId": "item-3412",
+    "dropRarity": 89,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 68
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 69,
     "maximumMonsterLevel": 88
    },
@@ -4114,34 +4434,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3406",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 37
+   },
+   {
+    "itemId": "item-3407",
     "dropRarity": 445,
     "minimumMonsterLevel": 38,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 68
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 69,
     "maximumMonsterLevel": 88
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 89
    }
   ]
@@ -4317,34 +4642,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3421",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3422",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -4364,34 +4694,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3406",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3407",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -4411,34 +4746,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
-   "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
-   "LV2 1/150"
+   "LV2 1/175",
+   "LV2 1/150",
+   "LV2 1/125"
   ],
   "drops": [
    {
     "itemId": "item-3436",
+    "dropRarity": 139,
+    "maximumMonsterLevel": 40
+   },
+   {
+    "itemId": "item-3437",
     "dropRarity": 223,
     "minimumMonsterLevel": 41,
     "maximumMonsterLevel": 54
    },
    {
-    "itemId": "item-3436",
-    "dropRarity": 167,
+    "itemId": "item-3437",
+    "dropRarity": 195,
     "minimumMonsterLevel": 55,
     "maximumMonsterLevel": 71
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 72,
     "maximumMonsterLevel": 91
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 92
    }
   ]
@@ -4458,34 +4798,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
-   "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
-   "LV2 1/60"
+   "LV2 1/70",
+   "LV2 1/60",
+   "LV2 1/50"
   ],
   "drops": [
    {
     "itemId": "item-3411",
+    "dropRarity": 56,
+    "maximumMonsterLevel": 38
+   },
+   {
+    "itemId": "item-3412",
     "dropRarity": 89,
     "minimumMonsterLevel": 39,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3411",
-    "dropRarity": 67,
+    "itemId": "item-3412",
+    "dropRarity": 78,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 69
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 89,
+    "dropRarity": 67,
     "minimumMonsterLevel": 70,
     "maximumMonsterLevel": 89
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 90
    }
   ]
@@ -4609,34 +4954,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3426",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 38
+   },
+   {
+    "itemId": "item-3427",
     "dropRarity": 445,
     "minimumMonsterLevel": 39,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3426",
-    "dropRarity": 334,
+    "itemId": "item-3427",
+    "dropRarity": 389,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 69
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 70,
     "maximumMonsterLevel": 89
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 90
    }
   ]
@@ -4656,34 +5006,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3401",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3402",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3401",
-    "dropRarity": 334,
+    "itemId": "item-3402",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -4703,34 +5058,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3411",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3412",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3411",
-    "dropRarity": 334,
+    "itemId": "item-3412",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -4802,34 +5162,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3416",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 40
+   },
+   {
+    "itemId": "item-3417",
     "dropRarity": 445,
     "minimumMonsterLevel": 41,
     "maximumMonsterLevel": 54
    },
    {
-    "itemId": "item-3416",
-    "dropRarity": 334,
+    "itemId": "item-3417",
+    "dropRarity": 389,
     "minimumMonsterLevel": 55,
     "maximumMonsterLevel": 71
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 72,
     "maximumMonsterLevel": 91
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 92
    }
   ]
@@ -4901,34 +5266,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3421",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 41
+   },
+   {
+    "itemId": "item-3422",
     "dropRarity": 445,
     "minimumMonsterLevel": 42,
     "maximumMonsterLevel": 55
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 389,
     "minimumMonsterLevel": 56,
     "maximumMonsterLevel": 72
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 73,
     "maximumMonsterLevel": 92
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 93
    }
   ]
@@ -5052,34 +5422,39 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3396",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3397",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3396",
-    "dropRarity": 334,
+    "itemId": "item-3397",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3397",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3397",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -5099,34 +5474,39 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3431",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 39
+   },
+   {
+    "itemId": "item-3432",
     "dropRarity": 445,
     "minimumMonsterLevel": 40,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3431",
-    "dropRarity": 334,
+    "itemId": "item-3432",
+    "dropRarity": 389,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 70
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 71,
     "maximumMonsterLevel": 90
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 91
    }
   ]
@@ -5146,34 +5526,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3436",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 40
+   },
+   {
+    "itemId": "item-3437",
     "dropRarity": 445,
     "minimumMonsterLevel": 41,
     "maximumMonsterLevel": 54
    },
    {
-    "itemId": "item-3436",
-    "dropRarity": 334,
+    "itemId": "item-3437",
+    "dropRarity": 389,
     "minimumMonsterLevel": 55,
     "maximumMonsterLevel": 71
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 72,
     "maximumMonsterLevel": 91
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 92
    }
   ]
@@ -5401,34 +5786,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
-   "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
-   "LV2 1/150"
+   "LV2 1/175",
+   "LV2 1/150",
+   "LV2 1/125"
   ],
   "drops": [
    {
     "itemId": "item-3401",
+    "dropRarity": 139,
+    "maximumMonsterLevel": 42
+   },
+   {
+    "itemId": "item-3402",
     "dropRarity": 223,
     "minimumMonsterLevel": 43,
     "maximumMonsterLevel": 56
    },
    {
-    "itemId": "item-3401",
-    "dropRarity": 167,
+    "itemId": "item-3402",
+    "dropRarity": 195,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 73
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 74,
     "maximumMonsterLevel": 93
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 94
    }
   ]
@@ -5448,34 +5838,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
-   "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
-   "LV2 1/60"
+   "LV2 1/70",
+   "LV2 1/60",
+   "LV2 1/50"
   ],
   "drops": [
    {
     "itemId": "item-3416",
+    "dropRarity": 56,
+    "maximumMonsterLevel": 41
+   },
+   {
+    "itemId": "item-3417",
     "dropRarity": 89,
     "minimumMonsterLevel": 42,
     "maximumMonsterLevel": 55
    },
    {
-    "itemId": "item-3416",
-    "dropRarity": 67,
+    "itemId": "item-3417",
+    "dropRarity": 78,
     "minimumMonsterLevel": 56,
     "maximumMonsterLevel": 72
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 89,
+    "dropRarity": 67,
     "minimumMonsterLevel": 73,
     "maximumMonsterLevel": 92
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 93
    }
   ]
@@ -5599,34 +5994,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3421",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 40
+   },
+   {
+    "itemId": "item-3422",
     "dropRarity": 445,
     "minimumMonsterLevel": 41,
     "maximumMonsterLevel": 54
    },
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 389,
     "minimumMonsterLevel": 55,
     "maximumMonsterLevel": 71
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 72,
     "maximumMonsterLevel": 91
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 92
    }
   ]
@@ -5646,34 +6046,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3406",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 41
+   },
+   {
+    "itemId": "item-3407",
     "dropRarity": 445,
     "minimumMonsterLevel": 42,
     "maximumMonsterLevel": 55
    },
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "minimumMonsterLevel": 56,
     "maximumMonsterLevel": 72
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 73,
     "maximumMonsterLevel": 92
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 93
    }
   ]
@@ -5797,34 +6202,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/400",
-   "LV1 1/300",
+   "LV1 1/250",
    "LV2 1/400",
-   "LV2 1/300"
+   "LV2 1/350",
+   "LV2 1/300",
+   "LV2 1/250"
   ],
   "drops": [
    {
     "itemId": "item-3426",
+    "dropRarity": 278,
+    "maximumMonsterLevel": 42
+   },
+   {
+    "itemId": "item-3427",
     "dropRarity": 445,
     "minimumMonsterLevel": 43,
     "maximumMonsterLevel": 56
    },
    {
-    "itemId": "item-3426",
-    "dropRarity": 334,
+    "itemId": "item-3427",
+    "dropRarity": 389,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 73
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 74,
     "maximumMonsterLevel": 93
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 94
    }
   ]
@@ -5896,34 +6306,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "—",
-   "LV1 1/200",
-   "LV1 1/150",
+   "LV1 1/125",
    "LV2 1/200",
-   "LV2 1/150"
+   "LV2 1/175",
+   "LV2 1/150",
+   "LV2 1/125"
   ],
   "drops": [
    {
     "itemId": "item-3416",
+    "dropRarity": 139,
+    "maximumMonsterLevel": 43
+   },
+   {
+    "itemId": "item-3417",
     "dropRarity": 223,
     "minimumMonsterLevel": 44,
     "maximumMonsterLevel": 57
    },
    {
-    "itemId": "item-3416",
-    "dropRarity": 167,
+    "itemId": "item-3417",
+    "dropRarity": 195,
     "minimumMonsterLevel": 58,
     "maximumMonsterLevel": 74
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 75,
     "maximumMonsterLevel": 94
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 95
    }
   ]
@@ -5943,34 +6358,39 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "—",
-   "LV1 1/80",
-   "LV1 1/60",
+   "LV1 1/50",
    "LV2 1/80",
-   "LV2 1/60"
+   "LV2 1/70",
+   "LV2 1/60",
+   "LV2 1/50"
   ],
   "drops": [
    {
     "itemId": "item-3431",
+    "dropRarity": 56,
+    "maximumMonsterLevel": 43
+   },
+   {
+    "itemId": "item-3432",
     "dropRarity": 89,
     "minimumMonsterLevel": 44,
     "maximumMonsterLevel": 57
    },
    {
-    "itemId": "item-3431",
-    "dropRarity": 67,
+    "itemId": "item-3432",
+    "dropRarity": 78,
     "minimumMonsterLevel": 58,
     "maximumMonsterLevel": 74
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 89,
+    "dropRarity": 67,
     "minimumMonsterLevel": 75,
     "maximumMonsterLevel": 94
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 95
    }
   ]
@@ -5990,39 +6410,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3426",
-    "dropRarity": 445,
+    "itemId": "item-3427",
+    "dropRarity": 389,
     "maximumMonsterLevel": 42
    },
    {
-    "itemId": "item-3426",
+    "itemId": "item-3427",
     "dropRarity": 334,
     "minimumMonsterLevel": 43,
     "maximumMonsterLevel": 56
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 73
    },
    {
-    "itemId": "item-3427",
-    "dropRarity": 334,
+    "itemId": "item-3428",
+    "dropRarity": 445,
     "minimumMonsterLevel": 74,
     "maximumMonsterLevel": 93
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 94
    }
   ]
@@ -6250,39 +6670,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 445,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "maximumMonsterLevel": 44
    },
    {
-    "itemId": "item-3406",
+    "itemId": "item-3407",
     "dropRarity": 334,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 75
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 334,
+    "itemId": "item-3408",
+    "dropRarity": 445,
     "minimumMonsterLevel": 76,
     "maximumMonsterLevel": 95
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 96
    }
   ]
@@ -6302,39 +6722,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3411",
-    "dropRarity": 445,
+    "itemId": "item-3412",
+    "dropRarity": 389,
     "maximumMonsterLevel": 44
    },
    {
-    "itemId": "item-3411",
+    "itemId": "item-3412",
     "dropRarity": 334,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 75
    },
    {
-    "itemId": "item-3412",
-    "dropRarity": 334,
+    "itemId": "item-3413",
+    "dropRarity": 445,
     "minimumMonsterLevel": 76,
     "maximumMonsterLevel": 95
    },
    {
     "itemId": "item-3413",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 96
    }
   ]
@@ -6354,39 +6774,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "LV1 1/200",
-   "LV1 1/150",
-   "LV2 1/200",
+   "LV2 1/175",
    "LV2 1/150",
-   "LV3 1/200"
+   "LV2 1/125",
+   "LV3 1/200",
+   "LV3 1/175"
   ],
   "drops": [
    {
-    "itemId": "item-3416",
-    "dropRarity": 223,
+    "itemId": "item-3417",
+    "dropRarity": 195,
     "maximumMonsterLevel": 45
    },
    {
-    "itemId": "item-3416",
+    "itemId": "item-3417",
     "dropRarity": 167,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 223,
+    "dropRarity": 139,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 76
    },
    {
-    "itemId": "item-3417",
-    "dropRarity": 167,
+    "itemId": "item-3418",
+    "dropRarity": 223,
     "minimumMonsterLevel": 77,
     "maximumMonsterLevel": 96
    },
    {
     "itemId": "item-3418",
-    "dropRarity": 223,
+    "dropRarity": 195,
     "minimumMonsterLevel": 97
    }
   ]
@@ -6458,39 +6878,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/80",
-   "LV1 1/60",
-   "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60",
-   "LV3 1/80"
+   "LV2 1/50",
+   "LV3 1/80",
+   "LV3 1/70"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 89,
+    "itemId": "item-3422",
+    "dropRarity": 78,
     "maximumMonsterLevel": 42
    },
    {
-    "itemId": "item-3421",
+    "itemId": "item-3422",
     "dropRarity": 67,
     "minimumMonsterLevel": 43,
     "maximumMonsterLevel": 56
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 89,
+    "dropRarity": 56,
     "minimumMonsterLevel": 57,
     "maximumMonsterLevel": 73
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 67,
+    "itemId": "item-3423",
+    "dropRarity": 89,
     "minimumMonsterLevel": 74,
     "maximumMonsterLevel": 93
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 94
    }
   ]
@@ -6510,39 +6930,39 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3431",
-    "dropRarity": 445,
+    "itemId": "item-3432",
+    "dropRarity": 389,
     "maximumMonsterLevel": 43
    },
    {
-    "itemId": "item-3431",
+    "itemId": "item-3432",
     "dropRarity": 334,
     "minimumMonsterLevel": 44,
     "maximumMonsterLevel": 57
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 58,
     "maximumMonsterLevel": 74
    },
    {
-    "itemId": "item-3432",
-    "dropRarity": 334,
+    "itemId": "item-3433",
+    "dropRarity": 445,
     "minimumMonsterLevel": 75,
     "maximumMonsterLevel": 94
    },
    {
     "itemId": "item-3433",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 95
    }
   ]
@@ -6666,39 +7086,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 445,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "maximumMonsterLevel": 44
    },
    {
-    "itemId": "item-3406",
+    "itemId": "item-3407",
     "dropRarity": 334,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 75
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 334,
+    "itemId": "item-3408",
+    "dropRarity": 445,
     "minimumMonsterLevel": 76,
     "maximumMonsterLevel": 95
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 96
    }
   ]
@@ -6822,39 +7242,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3436",
-    "dropRarity": 445,
+    "itemId": "item-3437",
+    "dropRarity": 389,
     "maximumMonsterLevel": 45
    },
    {
-    "itemId": "item-3436",
+    "itemId": "item-3437",
     "dropRarity": 334,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 76
    },
    {
-    "itemId": "item-3437",
-    "dropRarity": 334,
+    "itemId": "item-3438",
+    "dropRarity": 445,
     "minimumMonsterLevel": 77,
     "maximumMonsterLevel": 96
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 97
    }
   ]
@@ -6874,39 +7294,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 445,
+    "itemId": "item-3402",
+    "dropRarity": 389,
     "maximumMonsterLevel": 45
    },
    {
-    "itemId": "item-3401",
+    "itemId": "item-3402",
     "dropRarity": 334,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 76
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 334,
+    "itemId": "item-3403",
+    "dropRarity": 445,
     "minimumMonsterLevel": 77,
     "maximumMonsterLevel": 96
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 97
    }
   ]
@@ -6978,39 +7398,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "LV1 1/80",
-   "LV1 1/60",
-   "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60",
-   "LV3 1/80"
+   "LV2 1/50",
+   "LV3 1/80",
+   "LV3 1/70"
   ],
   "drops": [
    {
-    "itemId": "item-3426",
-    "dropRarity": 89,
+    "itemId": "item-3427",
+    "dropRarity": 78,
     "maximumMonsterLevel": 45
    },
    {
-    "itemId": "item-3426",
+    "itemId": "item-3427",
     "dropRarity": 67,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 89,
+    "dropRarity": 56,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 76
    },
    {
-    "itemId": "item-3427",
-    "dropRarity": 67,
+    "itemId": "item-3428",
+    "dropRarity": 89,
     "minimumMonsterLevel": 77,
     "maximumMonsterLevel": 96
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 97
    }
   ]
@@ -7134,39 +7554,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 445,
+    "itemId": "item-3422",
+    "dropRarity": 389,
     "maximumMonsterLevel": 44
    },
    {
-    "itemId": "item-3421",
+    "itemId": "item-3422",
     "dropRarity": 334,
     "minimumMonsterLevel": 45,
     "maximumMonsterLevel": 58
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 59,
     "maximumMonsterLevel": 75
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 334,
+    "itemId": "item-3423",
+    "dropRarity": 445,
     "minimumMonsterLevel": 76,
     "maximumMonsterLevel": 95
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 96
    }
   ]
@@ -7290,39 +7710,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3436",
-    "dropRarity": 445,
+    "itemId": "item-3437",
+    "dropRarity": 389,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3436",
+    "itemId": "item-3437",
     "dropRarity": 334,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3437",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3437",
-    "dropRarity": 334,
+    "itemId": "item-3438",
+    "dropRarity": 445,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 98
    }
   ]
@@ -7342,39 +7762,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3411",
-    "dropRarity": 445,
+    "itemId": "item-3412",
+    "dropRarity": 389,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3411",
+    "itemId": "item-3412",
     "dropRarity": 334,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3412",
-    "dropRarity": 334,
+    "itemId": "item-3413",
+    "dropRarity": 445,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3413",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 98
    }
   ]
@@ -7446,39 +7866,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 445,
+    "itemId": "item-3407",
+    "dropRarity": 389,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3406",
+    "itemId": "item-3407",
     "dropRarity": 334,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 61
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 62,
     "maximumMonsterLevel": 78
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 334,
+    "itemId": "item-3408",
+    "dropRarity": 445,
     "minimumMonsterLevel": 79,
     "maximumMonsterLevel": 98
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 99
    }
   ]
@@ -7498,39 +7918,39 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "LV1 1/80",
-   "LV1 1/60",
-   "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60",
-   "LV3 1/80"
+   "LV2 1/50",
+   "LV3 1/80",
+   "LV3 1/70"
   ],
   "drops": [
    {
-    "itemId": "item-3396",
-    "dropRarity": 89,
+    "itemId": "item-3397",
+    "dropRarity": 78,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3396",
+    "itemId": "item-3397",
     "dropRarity": 67,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3397",
-    "dropRarity": 89,
+    "dropRarity": 56,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3397",
-    "dropRarity": 67,
+    "itemId": "item-3398",
+    "dropRarity": 89,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 98
    }
   ]
@@ -7550,39 +7970,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3426",
-    "dropRarity": 445,
+    "itemId": "item-3427",
+    "dropRarity": 389,
     "maximumMonsterLevel": 45
    },
    {
-    "itemId": "item-3426",
+    "itemId": "item-3427",
     "dropRarity": 334,
     "minimumMonsterLevel": 46,
     "maximumMonsterLevel": 59
    },
    {
     "itemId": "item-3427",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 60,
     "maximumMonsterLevel": 76
    },
    {
-    "itemId": "item-3427",
-    "dropRarity": 334,
+    "itemId": "item-3428",
+    "dropRarity": 445,
     "minimumMonsterLevel": 77,
     "maximumMonsterLevel": 96
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 97
    }
   ]
@@ -7810,39 +8230,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 445,
+    "itemId": "item-3402",
+    "dropRarity": 389,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3401",
+    "itemId": "item-3402",
     "dropRarity": 334,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 61
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 62,
     "maximumMonsterLevel": 78
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 334,
+    "itemId": "item-3403",
+    "dropRarity": 445,
     "minimumMonsterLevel": 79,
     "maximumMonsterLevel": 98
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 99
    }
   ]
@@ -7914,39 +8334,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3416",
-    "dropRarity": 445,
+    "itemId": "item-3417",
+    "dropRarity": 389,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3416",
+    "itemId": "item-3417",
     "dropRarity": 334,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 62
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 63,
     "maximumMonsterLevel": 79
    },
    {
-    "itemId": "item-3417",
-    "dropRarity": 334,
+    "itemId": "item-3418",
+    "dropRarity": 445,
     "minimumMonsterLevel": 80,
     "maximumMonsterLevel": 99
    },
    {
     "itemId": "item-3418",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 100
    }
   ]
@@ -7966,39 +8386,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3411",
-    "dropRarity": 445,
+    "itemId": "item-3412",
+    "dropRarity": 389,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3411",
+    "itemId": "item-3412",
     "dropRarity": 334,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3412",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3412",
-    "dropRarity": 334,
+    "itemId": "item-3413",
+    "dropRarity": 445,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3413",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 98
    }
   ]
@@ -8018,39 +8438,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/80",
-   "LV1 1/60",
-   "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60",
-   "LV3 1/80"
+   "LV2 1/50",
+   "LV3 1/80",
+   "LV3 1/70"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 89,
+    "itemId": "item-3407",
+    "dropRarity": 78,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3406",
+    "itemId": "item-3407",
     "dropRarity": 67,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3407",
-    "dropRarity": 89,
+    "dropRarity": 56,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 67,
+    "itemId": "item-3408",
+    "dropRarity": 89,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 98
    }
   ]
@@ -8174,39 +8594,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3416",
-    "dropRarity": 445,
+    "itemId": "item-3417",
+    "dropRarity": 389,
     "maximumMonsterLevel": 46
    },
    {
-    "itemId": "item-3416",
+    "itemId": "item-3417",
     "dropRarity": 334,
     "minimumMonsterLevel": 47,
     "maximumMonsterLevel": 60
    },
    {
     "itemId": "item-3417",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 61,
     "maximumMonsterLevel": 77
    },
    {
-    "itemId": "item-3417",
-    "dropRarity": 334,
+    "itemId": "item-3418",
+    "dropRarity": 445,
     "minimumMonsterLevel": 78,
     "maximumMonsterLevel": 97
    },
    {
     "itemId": "item-3418",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 98
    }
   ]
@@ -8330,39 +8750,39 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3396",
-    "dropRarity": 445,
+    "itemId": "item-3397",
+    "dropRarity": 389,
     "maximumMonsterLevel": 47
    },
    {
-    "itemId": "item-3396",
+    "itemId": "item-3397",
     "dropRarity": 334,
     "minimumMonsterLevel": 48,
     "maximumMonsterLevel": 61
    },
    {
     "itemId": "item-3397",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 62,
     "maximumMonsterLevel": 78
    },
    {
-    "itemId": "item-3397",
-    "dropRarity": 334,
+    "itemId": "item-3398",
+    "dropRarity": 445,
     "minimumMonsterLevel": 79,
     "maximumMonsterLevel": 98
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 99
    }
   ]
@@ -8382,39 +8802,39 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "LV1 1/400",
-   "LV1 1/300",
-   "LV2 1/400",
+   "LV2 1/350",
    "LV2 1/300",
-   "LV3 1/400"
+   "LV2 1/250",
+   "LV3 1/400",
+   "LV3 1/350"
   ],
   "drops": [
    {
-    "itemId": "item-3431",
-    "dropRarity": 445,
+    "itemId": "item-3432",
+    "dropRarity": 389,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3431",
+    "itemId": "item-3432",
     "dropRarity": 334,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 62
    },
    {
     "itemId": "item-3432",
-    "dropRarity": 445,
+    "dropRarity": 278,
     "minimumMonsterLevel": 63,
     "maximumMonsterLevel": 79
    },
    {
-    "itemId": "item-3432",
-    "dropRarity": 334,
+    "itemId": "item-3433",
+    "dropRarity": 445,
     "minimumMonsterLevel": 80,
     "maximumMonsterLevel": 99
    },
    {
     "itemId": "item-3433",
-    "dropRarity": 445,
+    "dropRarity": 389,
     "minimumMonsterLevel": 100
    }
   ]
@@ -8486,39 +8906,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/200",
-   "LV1 1/150",
-   "LV2 1/200",
+   "LV2 1/175",
    "LV2 1/150",
-   "LV3 1/200"
+   "LV2 1/125",
+   "LV3 1/200",
+   "LV3 1/175"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 223,
+    "itemId": "item-3402",
+    "dropRarity": 195,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3401",
+    "itemId": "item-3402",
     "dropRarity": 167,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 63
    },
    {
     "itemId": "item-3402",
-    "dropRarity": 223,
+    "dropRarity": 139,
     "minimumMonsterLevel": 64,
     "maximumMonsterLevel": 80
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 167,
+    "itemId": "item-3403",
+    "dropRarity": 223,
     "minimumMonsterLevel": 81,
     "maximumMonsterLevel": 100
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 223,
+    "dropRarity": 195,
     "minimumMonsterLevel": 101
    }
   ]
@@ -8538,39 +8958,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/80",
-   "LV1 1/60",
-   "LV2 1/80",
+   "LV2 1/70",
    "LV2 1/60",
-   "LV3 1/80"
+   "LV2 1/50",
+   "LV3 1/80",
+   "LV3 1/70"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 89,
+    "itemId": "item-3422",
+    "dropRarity": 78,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3421",
+    "itemId": "item-3422",
     "dropRarity": 67,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 62
    },
    {
     "itemId": "item-3422",
-    "dropRarity": 89,
+    "dropRarity": 56,
     "minimumMonsterLevel": 63,
     "maximumMonsterLevel": 79
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 67,
+    "itemId": "item-3423",
+    "dropRarity": 89,
     "minimumMonsterLevel": 80,
     "maximumMonsterLevel": 99
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 89,
+    "dropRarity": 78,
     "minimumMonsterLevel": 100
    }
   ]
@@ -8642,39 +9062,39 @@
   ],
   "stone": "物理攻擊魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3416",
-    "dropRarity": 334,
+    "itemId": "item-3417",
+    "dropRarity": 278,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3417",
+    "itemId": "item-3418",
     "dropRarity": 445,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 62
    },
    {
-    "itemId": "item-3417",
-    "dropRarity": 334,
+    "itemId": "item-3418",
+    "dropRarity": 389,
     "minimumMonsterLevel": 63,
     "maximumMonsterLevel": 79
    },
    {
     "itemId": "item-3418",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 80,
     "maximumMonsterLevel": 99
    },
    {
     "itemId": "item-3418",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 100
    }
   ]
@@ -8694,39 +9114,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 334,
+    "itemId": "item-3402",
+    "dropRarity": 278,
     "maximumMonsterLevel": 48
    },
    {
-    "itemId": "item-3402",
+    "itemId": "item-3403",
     "dropRarity": 445,
     "minimumMonsterLevel": 49,
     "maximumMonsterLevel": 62
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 334,
+    "itemId": "item-3403",
+    "dropRarity": 389,
     "minimumMonsterLevel": 63,
     "maximumMonsterLevel": 79
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 80,
     "maximumMonsterLevel": 99
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 100
    }
   ]
@@ -8798,39 +9218,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 278,
     "maximumMonsterLevel": 49
    },
    {
-    "itemId": "item-3407",
+    "itemId": "item-3408",
     "dropRarity": 445,
     "minimumMonsterLevel": 50,
     "maximumMonsterLevel": 63
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 334,
+    "itemId": "item-3408",
+    "dropRarity": 389,
     "minimumMonsterLevel": 64,
     "maximumMonsterLevel": 80
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 81,
     "maximumMonsterLevel": 100
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 101
    }
   ]
@@ -8954,39 +9374,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 278,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3422",
+    "itemId": "item-3423",
     "dropRarity": 445,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 334,
+    "itemId": "item-3423",
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 103
    }
   ]
@@ -9006,39 +9426,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "LV1 1/150",
-   "LV2 1/200",
-   "LV2 1/150",
+   "LV2 1/125",
    "LV3 1/200",
-   "LV3 1/150"
+   "LV3 1/175",
+   "LV3 1/150",
+   "LV3 1/125"
   ],
   "drops": [
    {
-    "itemId": "item-3436",
-    "dropRarity": 167,
+    "itemId": "item-3437",
+    "dropRarity": 139,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3437",
+    "itemId": "item-3438",
     "dropRarity": 223,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3437",
-    "dropRarity": 167,
+    "itemId": "item-3438",
+    "dropRarity": 195,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 103
    }
   ]
@@ -9266,39 +9686,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 334,
+    "itemId": "item-3407",
+    "dropRarity": 278,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3407",
+    "itemId": "item-3408",
     "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 64
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 334,
+    "itemId": "item-3408",
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 81
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 82,
     "maximumMonsterLevel": 101
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 102
    }
   ]
@@ -9318,39 +9738,39 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3396",
-    "dropRarity": 334,
+    "itemId": "item-3397",
+    "dropRarity": 278,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3397",
+    "itemId": "item-3398",
     "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 64
    },
    {
-    "itemId": "item-3397",
-    "dropRarity": 334,
+    "itemId": "item-3398",
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 81
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 82,
     "maximumMonsterLevel": 101
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 102
    }
   ]
@@ -9422,39 +9842,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 278,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3422",
+    "itemId": "item-3423",
     "dropRarity": 445,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 334,
+    "itemId": "item-3423",
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 103
    }
   ]
@@ -9526,39 +9946,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 334,
+    "itemId": "item-3402",
+    "dropRarity": 278,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3402",
+    "itemId": "item-3403",
     "dropRarity": 445,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 66
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 334,
+    "itemId": "item-3403",
+    "dropRarity": 389,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 83
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 84,
     "maximumMonsterLevel": 103
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 104
    }
   ]
@@ -9578,39 +9998,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "LV1 1/60",
-   "LV2 1/80",
-   "LV2 1/60",
+   "LV2 1/50",
    "LV3 1/80",
-   "LV3 1/60"
+   "LV3 1/70",
+   "LV3 1/60",
+   "LV3 1/50"
   ],
   "drops": [
    {
-    "itemId": "item-3426",
-    "dropRarity": 67,
+    "itemId": "item-3427",
+    "dropRarity": 56,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3427",
+    "itemId": "item-3428",
     "dropRarity": 89,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 66
    },
    {
-    "itemId": "item-3427",
-    "dropRarity": 67,
+    "itemId": "item-3428",
+    "dropRarity": 78,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 83
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 89,
+    "dropRarity": 67,
     "minimumMonsterLevel": 84,
     "maximumMonsterLevel": 103
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 104
    }
   ]
@@ -9630,39 +10050,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3436",
-    "dropRarity": 334,
+    "itemId": "item-3437",
+    "dropRarity": 278,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3437",
+    "itemId": "item-3438",
     "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 64
    },
    {
-    "itemId": "item-3437",
-    "dropRarity": 334,
+    "itemId": "item-3438",
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 81
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 82,
     "maximumMonsterLevel": 101
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 102
    }
   ]
@@ -9734,39 +10154,39 @@
   ],
   "stone": "魔法攻擊魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3421",
-    "dropRarity": 334,
+    "itemId": "item-3422",
+    "dropRarity": 278,
     "maximumMonsterLevel": 50
    },
    {
-    "itemId": "item-3422",
+    "itemId": "item-3423",
     "dropRarity": 445,
     "minimumMonsterLevel": 51,
     "maximumMonsterLevel": 64
    },
    {
-    "itemId": "item-3422",
-    "dropRarity": 334,
+    "itemId": "item-3423",
+    "dropRarity": 389,
     "minimumMonsterLevel": 65,
     "maximumMonsterLevel": 81
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 82,
     "maximumMonsterLevel": 101
    },
    {
     "itemId": "item-3423",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 102
    }
   ]
@@ -9890,39 +10310,39 @@
   ],
   "stone": "精神魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3411",
-    "dropRarity": 334,
+    "itemId": "item-3412",
+    "dropRarity": 278,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3412",
+    "itemId": "item-3413",
     "dropRarity": 445,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3412",
-    "dropRarity": 334,
+    "itemId": "item-3413",
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3413",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3413",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 103
    }
   ]
@@ -9994,39 +10414,39 @@
   ],
   "stone": "物理護甲魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3426",
-    "dropRarity": 334,
+    "itemId": "item-3427",
+    "dropRarity": 278,
     "maximumMonsterLevel": 52
    },
    {
-    "itemId": "item-3427",
+    "itemId": "item-3428",
     "dropRarity": 445,
     "minimumMonsterLevel": 53,
     "maximumMonsterLevel": 66
    },
    {
-    "itemId": "item-3427",
-    "dropRarity": 334,
+    "itemId": "item-3428",
+    "dropRarity": 389,
     "minimumMonsterLevel": 67,
     "maximumMonsterLevel": 83
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 84,
     "maximumMonsterLevel": 103
    },
    {
     "itemId": "item-3428",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 104
    }
   ]
@@ -10046,39 +10466,39 @@
   ],
   "stone": "敏捷魔石",
   "byStar": [
-   "LV1 1/150",
-   "LV2 1/200",
-   "LV2 1/150",
+   "LV2 1/125",
    "LV3 1/200",
-   "LV3 1/150"
+   "LV3 1/175",
+   "LV3 1/150",
+   "LV3 1/125"
   ],
   "drops": [
    {
-    "itemId": "item-3406",
-    "dropRarity": 167,
+    "itemId": "item-3407",
+    "dropRarity": 139,
     "maximumMonsterLevel": 53
    },
    {
-    "itemId": "item-3407",
+    "itemId": "item-3408",
     "dropRarity": 223,
     "minimumMonsterLevel": 54,
     "maximumMonsterLevel": 67
    },
    {
-    "itemId": "item-3407",
-    "dropRarity": 167,
+    "itemId": "item-3408",
+    "dropRarity": 195,
     "minimumMonsterLevel": 68,
     "maximumMonsterLevel": 84
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 85,
     "maximumMonsterLevel": 104
    },
    {
     "itemId": "item-3408",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 105
    }
   ]
@@ -10306,39 +10726,39 @@
   ],
   "stone": "魔法護甲魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3431",
-    "dropRarity": 334,
+    "itemId": "item-3432",
+    "dropRarity": 278,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3432",
+    "itemId": "item-3433",
     "dropRarity": 445,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3432",
-    "dropRarity": 334,
+    "itemId": "item-3433",
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3433",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3433",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 103
    }
   ]
@@ -10358,39 +10778,39 @@
   ],
   "stone": "力量魔石",
   "byStar": [
-   "LV1 1/300",
-   "LV2 1/400",
-   "LV2 1/300",
+   "LV2 1/250",
    "LV3 1/400",
-   "LV3 1/300"
+   "LV3 1/350",
+   "LV3 1/300",
+   "LV3 1/250"
   ],
   "drops": [
    {
-    "itemId": "item-3396",
-    "dropRarity": 334,
+    "itemId": "item-3397",
+    "dropRarity": 278,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3397",
+    "itemId": "item-3398",
     "dropRarity": 445,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3397",
-    "dropRarity": 334,
+    "itemId": "item-3398",
+    "dropRarity": 389,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 445,
+    "dropRarity": 334,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3398",
-    "dropRarity": 334,
+    "dropRarity": 278,
     "minimumMonsterLevel": 103
    }
   ]
@@ -10462,39 +10882,39 @@
   ],
   "stone": "智力魔石",
   "byStar": [
-   "LV1 1/150",
-   "LV2 1/200",
-   "LV2 1/150",
+   "LV2 1/125",
    "LV3 1/200",
-   "LV3 1/150"
+   "LV3 1/175",
+   "LV3 1/150",
+   "LV3 1/125"
   ],
   "drops": [
    {
-    "itemId": "item-3401",
-    "dropRarity": 167,
+    "itemId": "item-3402",
+    "dropRarity": 139,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3402",
+    "itemId": "item-3403",
     "dropRarity": 223,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3402",
-    "dropRarity": 167,
+    "itemId": "item-3403",
+    "dropRarity": 195,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 223,
+    "dropRarity": 167,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3403",
-    "dropRarity": 167,
+    "dropRarity": 139,
     "minimumMonsterLevel": 103
    }
   ]
@@ -10514,39 +10934,39 @@
   ],
   "stone": "生命魔石",
   "byStar": [
-   "LV1 1/60",
-   "LV2 1/80",
-   "LV2 1/60",
+   "LV2 1/50",
    "LV3 1/80",
-   "LV3 1/60"
+   "LV3 1/70",
+   "LV3 1/60",
+   "LV3 1/50"
   ],
   "drops": [
    {
-    "itemId": "item-3436",
-    "dropRarity": 67,
+    "itemId": "item-3437",
+    "dropRarity": 56,
     "maximumMonsterLevel": 51
    },
    {
-    "itemId": "item-3437",
+    "itemId": "item-3438",
     "dropRarity": 89,
     "minimumMonsterLevel": 52,
     "maximumMonsterLevel": 65
    },
    {
-    "itemId": "item-3437",
-    "dropRarity": 67,
+    "itemId": "item-3438",
+    "dropRarity": 78,
     "minimumMonsterLevel": 66,
     "maximumMonsterLevel": 82
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 89,
+    "dropRarity": 67,
     "minimumMonsterLevel": 83,
     "maximumMonsterLevel": 102
    },
    {
     "itemId": "item-3438",
-    "dropRarity": 67,
+    "dropRarity": 56,
     "minimumMonsterLevel": 103
    }
   ]
