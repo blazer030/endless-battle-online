@@ -1117,6 +1117,22 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    // 規格 bag-actions「Unequipping an item」：未知欄位；6 是拿掉藥水欄位前的 Supply
+    [Theory]
+    [InlineData(6)]
+    [InlineData(99)]
+    [InlineData("6")]
+    public async Task Unequip_RejectsUndefinedNumericSlots(object slot)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, _) = await CreateCharacterAsync(factory);
+
+        var response = await client.PostAsJsonAsync("/api/inventory/unequip", new { slot }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["REQUEST_INVALID"], await response.ReadReasonsAsync());
+    }
+
     [Fact]
     public async Task Unequip_Returns400_ForUnknownSlot()
     {

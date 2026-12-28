@@ -7,4 +7,8 @@ namespace EndlessBattle.Api.Errors;
 public static class RequestErrors
 {
     public static InputValidationException Invalid(string message) => new(message, [ErrorCodes.RequestInvalid]);
+
+    // JSON 的數字會直接轉成 enum，沒有定義的值也轉得過，要另外擋
+    public static T Defined<T>(T? value, string message) where T : struct, Enum =>
+        value is { } given && Enum.IsDefined(given) ? given : throw Invalid(message);
 }
