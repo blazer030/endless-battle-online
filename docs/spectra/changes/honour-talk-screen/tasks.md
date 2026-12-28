@@ -22,7 +22,10 @@
 - [x] 4.1 [after: 3.4] 去派遣（companions-screen「Opening on the mercenary contract」；honour-screen「Exchange results」的 `去派遣`；design「同伴頁多一個開啟位置」）：`CompanionsScreen` 可以直接開在傭兵所、契約開著；`GameScreen` 在勳章所選「去派遣」時切到同伴頁的那個位置，之後「同伴」回入口、「城門」回城門。完成時：`GameScreen.test.tsx` 或同伴頁測試覆蓋兩個 Scenario 並通過。
 - [x] 4.2 [after: 3.5, 4.1] 換上新畫面並刪掉舊的（design「舊素材只清勳章所自己的」；action-feedback「Popup papers」——羊皮紙兌換單不再存在）：`GameScreen.tsx` 從城鎮與從鐵舖都用新畫面（圓形展開、收回、不送冒險請求的現有測試通過）；刪掉 `HonourRack.tsx`、`HonourSheet.tsx`、`HonourScreen.css` 與 `honour.ts` 裡只給舊畫面用的函式和它們的測試；背景圖用 `tools/assets` 的 `design` 指令從設計的原始檔轉進 `frontend/src/assets/honour/hall.webp`；舊圖確認沒有別處引用後刪掉；`screenImages.ts` 的勳章所預載與 `docs/art/README.md` 的素材表跟著改。完成時：`cd frontend && pnpm check` 通過，`grep` 找不到被刪檔案與函式的引用。
 
+- [ ] 4.3 [after: 4.2] 去派遣之後回勳章所（companions-screen「Opening on the mercenary contract」改過的條文；honour-screen「Coming back from the mercenary hall」；取代 4.1 做的「同伴→入口、城門→城門」）：從勳章所開的傭兵所返回鍵寫「勳章所」、按了回勳章所（最新角色、不放圓形展開）；回來的勳章所不招呼、清單停在「傭兵」分頁、返回鍵「公會前」回城鎮公會前，原本從鐵舖開的也一樣；從同伴入口開的傭兵所照舊。4.1 當時寫的「Back goes through the entrance」測試改成新的情境。完成時：兩條條文的六個 Scenario 都有測試並通過，`cd frontend && pnpm check` 通過。
+
 ## 5. 驗證
 
 - [x] 5.1 [after: 4.2] 實機確認並截圖（樣式不寫測試，在這裡看）：用測試帳號在舞台高 624、683、780 各走一遍——招呼、清單七個分頁、勾一種與兩種勳章、勾滿五種回到全部、五種勳章的那一列、負護甲的三件、確認卡（裝備在 624 高要能在卡片內捲到「精鍊上限」）、勳章不夠、已有傭兵、換到裝備、連換三次（看得到每次的回饋）、背包滿、簽下傭兵與去派遣、從鐵舖來、讀取失敗；對話開著時背景與面板失焦、返回鍵清楚；無整頁捲動。截圖放共用筆記目錄並回報哪些沒看到。
 - [x] 5.2 [after: 5.1] `./scripts/check.sh` exit code 0。
+- [ ] 5.3 [after: 4.3] 實機走一次「簽下傭兵→去派遣→勳章所→公會前」與「從同伴入口開傭兵所→同伴」，截圖放共用筆記目錄；`./scripts/check.sh` exit code 0。

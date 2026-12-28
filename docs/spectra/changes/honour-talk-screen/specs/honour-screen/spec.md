@@ -217,6 +217,25 @@ Opening the honour screen SHALL request the honour data (`GET /api/honour`) and 
 - **WHEN** the load failure is spoken and the player chooses `回公會前`
 - **THEN** the town is shown at the guild square segment
 
+### Requirement: Coming back from the mercenary hall
+
+When the player returns from the mercenary hall that `去派遣` opened, the honour screen SHALL skip the greeting and, once the honour data and the inventory have loaded, show the exchange panel on the `傭兵` tab with no medal filter. Its back control SHALL read `公會前` and pressing it SHALL show the town at the guild square segment with the latest character, also when the honour screen had originally been opened from the forge. The screens SHALL change without the circular reveal.
+
+#### Scenario: Back to the mercenary tab
+
+- **WHEN** the player signs `C級傭兵`, chooses `去派遣` and presses `勳章所` in the hall
+- **THEN** no greeting is spoken and the exchange panel is shown on the `傭兵` tab
+
+#### Scenario: Leaving afterwards
+
+- **WHEN** the player has come back from the hall and presses `公會前`
+- **THEN** the town is shown at the guild square segment
+
+#### Scenario: Originally from the forge
+
+- **WHEN** the forge opened the honour screen, the player signed a mercenary, chose `去派遣` and came back from the hall
+- **THEN** the back control reads `公會前`, not `鐵舖`
+
 ## MODIFIED Requirements
 
 ### Requirement: Enter and leave the honour screen
