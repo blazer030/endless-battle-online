@@ -33,6 +33,8 @@ type Speech = {
   card?: ReactNode
   // 內容多的資料卡：寬 236，可以高一點
   wideCard?: boolean
+  // 整份報告：寬 252，再高一點；卡片自己排內距、自己捲，上面才能固定
+  reportCard?: boolean
 }
 
 // 做完一件事的結果。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
@@ -98,6 +100,17 @@ const useShake = (result: Result | undefined) => {
   return shake.again ? "again" : "once"
 }
 
+// 資料卡：這一欄的高是舞台高 − 158，所以最高是舞台高 − 334、寬的 − 312、報告 − 236
+const scrolling = "[scrollbar-width:none] overflow-y-auto px-[12px] py-[10px]"
+const cardLooks = {
+  regular: { column: "w-[208px]", card: `max-h-[calc(100%-176px)] ${scrolling}` },
+  wide: { column: "w-[236px]", card: `max-h-[calc(100%-154px)] ${scrolling}` },
+  report: {
+    column: "w-[252px]",
+    card: "flex max-h-[calc(100%-78px)] flex-col overflow-hidden",
+  },
+}
+
 // 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
 const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
 
@@ -108,6 +121,7 @@ export const DialogueBox = ({
   subject,
   card,
   wideCard = false,
+  reportCard = false,
   options,
   onAdvance,
   cardKey,
@@ -120,7 +134,8 @@ export const DialogueBox = ({
 }) => {
   const shake = useShake(result)
   const hasCard = card !== undefined
-  const cardColumn = `bottom-[158px] gap-[10px] ${wideCard ? "w-[236px]" : "w-[208px]"}`
+  const look = cardLooks[reportCard ? "report" : wideCard ? "wide" : "regular"]
+  const cardColumn = `bottom-[158px] gap-[10px] ${look.column}`
   const optionsPlace = spreadOptions
     ? "bottom-[164px] left-[16px] grid auto-cols-fr grid-flow-col gap-[12px]"
     : `top-0 flex flex-col justify-end ${hasCard ? cardColumn : "bottom-[164px] w-[150px] gap-[12px]"}`
@@ -141,11 +156,10 @@ export const DialogueBox = ({
       <div
         className={`absolute right-[16px] ${optionsPlace} ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options || hasCard ? "" : "invisible"}`}
       >
-        {/* 最高到舞台高 − 334，寬的到 − 312：這一欄的高是舞台高 − 158 */}
         {hasCard && (
           <div
             key={cardKey}
-            className={`${wideCard ? "max-h-[calc(100%-154px)]" : "max-h-[calc(100%-176px)]"} [scrollbar-width:none] overflow-y-auto rounded-[10px] bg-black/86 px-[12px] py-[10px] ${sans} text-secondary-50`}
+            className={`${look.card} rounded-[10px] bg-black/86 ${sans} text-secondary-50`}
             data-testid="talk-card"
             data-wide={wideCard ? "" : undefined}
           >

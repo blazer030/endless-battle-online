@@ -13,6 +13,8 @@ type Action = {
   reason?: string
   // 原因不是玩家缺了什麼時用一般字色，例如「目前的職業」
   reasonTone?: "error" | "plain"
+  // 停用但不寫原因，例如還沒改過
+  disabled?: boolean
   onAction: () => void
 }
 
@@ -31,14 +33,23 @@ type Props = {
   action?: Action
   // 捲動時上緣淡出（沒有 tall 時用；tall 是下緣淡出）
   fadeTop?: boolean
+  // 底下還有會動的畫面時底色深一點，字才看得清楚
+  deep?: boolean
   // 收起時淡出但留在畫面上，下次打開才有起點可以動
   open?: boolean
   children: ReactNode
 }
 
-const ActionBar = ({ label, text, reason, reasonTone = "error", onAction }: Action) => {
-  const blocked = reason !== undefined
-  const isError = blocked && reasonTone === "error"
+export const ActionBar = ({
+  label,
+  text,
+  reason,
+  reasonTone = "error",
+  disabled = false,
+  onAction,
+}: Action) => {
+  const blocked = disabled || reason !== undefined
+  const isError = reason !== undefined && reasonTone === "error"
   return (
     <div className="flex h-[54px] flex-none items-center gap-[8px] border-0 border-t border-solid border-secondary-50/18 px-[10px]">
       <span
@@ -59,12 +70,18 @@ const ActionBar = ({ label, text, reason, reasonTone = "error", onAction }: Acti
   )
 }
 
-type FrameProps = Pick<Props, "tall" | "open" | "children"> & { label?: string }
+type FrameProps = Pick<Props, "tall" | "deep" | "open" | "children"> & { label?: string }
 
 // 黑色半透明的外框，出現與收起時淡入淡出
-export const PanelFrame = ({ label, tall = false, open = true, children }: FrameProps) => (
+export const PanelFrame = ({
+  label,
+  tall = false,
+  deep = false,
+  open = true,
+  children,
+}: FrameProps) => (
   <section
-    className={`kit-panel absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] bg-black/70 text-secondary-50 starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
+    className={`kit-panel absolute inset-x-[8px] ${tall ? "top-[56px] bottom-[8px]" : "top-[60px] max-h-[calc(100%-68px)]"} flex flex-col rounded-[10px] ${deep ? "bg-black/84" : "bg-black/70"} text-secondary-50 starting:opacity-0 motion-safe:starting:translate-y-[12px] ${open ? "" : "invisible opacity-0 motion-safe:translate-y-[12px]"}`}
     style={
       {
         "--appear": `${PanelAppearMilliseconds}ms`,
@@ -95,10 +112,11 @@ export const Panel = ({
   header,
   action,
   fadeTop = false,
+  deep = false,
   open = true,
   children,
 }: Props) => (
-  <PanelFrame label={title ?? label} tall={tall} open={open}>
+  <PanelFrame label={title ?? label} tall={tall} deep={deep} open={open}>
     {title !== undefined && <PanelTitle title={title} aside={aside} />}
     {header}
     <div

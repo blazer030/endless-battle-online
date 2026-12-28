@@ -1,10 +1,11 @@
 import type { ReactNode } from "react"
 import { flatFaces, plainButton, sans, serif } from "./classes"
 
-const weights = { plain: "font-medium", primary: "font-bold" }
+const weights = { plain: "font-medium", primary: "font-bold", danger: "font-bold" }
 
 type Props = {
-  kind: "plain" | "primary"
+  // danger 是拿掉、卸下
+  kind: "plain" | "primary" | "danger"
   // large 是面板的主要動作：44 高、跟對話選項一樣的字，寬度由外面給
   size?: "regular" | "large"
   disabled?: boolean

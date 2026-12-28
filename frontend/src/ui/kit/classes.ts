@@ -31,5 +31,6 @@ export type ButtonKind = Exclude<keyof typeof paperFaces, "disabled">
 export const flatFaces = {
   plain: "bg-secondary-50/16 text-secondary-50 hover:bg-secondary-50/24 active:bg-secondary-50/32",
   primary: "bg-primary-600 text-secondary-50 hover:bg-primary-500 active:bg-primary-700",
+  danger: "bg-error-600 text-secondary-50 hover:bg-error-500 active:bg-error-700",
   disabled: "bg-secondary-50/7 text-grey-500",
 }
