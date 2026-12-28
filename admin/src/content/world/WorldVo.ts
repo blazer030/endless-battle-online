@@ -24,6 +24,7 @@ type AreaVoParams = {
   name: string
   placeIds: readonly number[]
   experienceMultiplier: number
+  published: boolean
   stars: readonly AreaStarVo[]
 }
 
@@ -32,6 +33,7 @@ export class AreaVo {
   readonly name: string
   readonly placeIds: readonly number[]
   readonly experienceMultiplier: number
+  readonly published: boolean
   readonly stars: readonly AreaStarVo[]
 
   private constructor(params: AreaVoParams) {
@@ -39,6 +41,7 @@ export class AreaVo {
     this.name = params.name
     this.placeIds = params.placeIds
     this.experienceMultiplier = params.experienceMultiplier
+    this.published = params.published
     this.stars = params.stars
   }
 

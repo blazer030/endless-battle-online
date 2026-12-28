@@ -33,11 +33,11 @@ public class InfoGuideEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["areaStars", "inn", "mercenaries", "proficiencyLevelTotals"], data.EnumerateObject().Select(field => field.Name));
     }
 
-    // 規格「Star levels of the public areas」：大區自己的經驗倍率不乘進去，禁區不公開
+    // 規格「Star levels of the public areas」：大區自己的經驗倍率不乘進去，hidden 不公開
     [Fact]
     public async Task Star_levels_of_the_public_areas()
     {
-        var data = await GuideAsync(EditedTestContent.Central(area =>
+        var data = await GuideAsync(EditedTestContent.HiddenArea, EditedTestContent.Central(area =>
         {
             area["experienceMultiplier"] = 2;
             area["stars"] = JsonNode.Parse("""

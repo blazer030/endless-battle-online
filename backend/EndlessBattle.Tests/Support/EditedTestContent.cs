@@ -17,6 +17,13 @@ public static class EditedTestContent
     public static (string File, Action<JsonNode> Edit) Central(Action<JsonNode> edit) =>
         ("world.json", world => edit(world["areas"]!.AsArray().Single(area => area!["id"]!.GetValue<string>() == "central")!));
 
+    // 測試禁區（只有 test-wraith 遇得到）換成不公開的大區 hidden
+    public static (string File, Action<JsonNode> Edit) HiddenArea { get; } = ("world.json", world =>
+    {
+        var area = world["areas"]!.AsArray().Single(area => area!["id"]!.GetValue<string>() == "restricted")!;
+        (area["id"], area["published"]) = ("hidden", false);
+    });
+
     private static T Use<T>(Func<string, T> use, (string File, Action<JsonNode> Edit)[] edits)
     {
         var directory = Directory.CreateTempSubdirectory("ebo-content-");

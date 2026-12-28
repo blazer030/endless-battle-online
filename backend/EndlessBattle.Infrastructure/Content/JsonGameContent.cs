@@ -623,7 +623,11 @@ public sealed class JsonGameContent : IGameContent
             })
             .ToList();
         var allAreas = world.Areas
-            .Select(area => new AreaDefinition(area.Id, area.Name, area.PlaceIds, area.ExperienceMultiplier ?? 1) { Stars = ToStars(area) })
+            .Select(area => new AreaDefinition(area.Id, area.Name, area.PlaceIds, area.ExperienceMultiplier ?? 1)
+            {
+                Published = ContentFileJson.ToPublished(area.Published, area.Id),
+                Stars = ToStars(area),
+            })
             .ToList();
         return (allAreas, allPlaces, allPlaces.ToDictionary(place => place.Id));
     }
@@ -2266,7 +2270,8 @@ public sealed class JsonGameContent : IGameContent
     private sealed record WorldFile(
         int StartingPlaceId, int? StartingSubPlace, IReadOnlyList<AreaEntry> Areas, IReadOnlyList<PlaceEntry> Places);
 
-    private sealed record AreaEntry(string Id, string Name, IReadOnlyList<int> PlaceIds, double? ExperienceMultiplier, IReadOnlyList<AreaStarEntry>? Stars);
+    private sealed record AreaEntry(
+        string Id, string Name, IReadOnlyList<int> PlaceIds, double? ExperienceMultiplier, JsonElement Published, IReadOnlyList<AreaStarEntry>? Stars);
 
     private sealed record AreaStarEntry(int? LevelBonus, double? ExperienceMultiplier, LiberationEntry? Liberation);
 

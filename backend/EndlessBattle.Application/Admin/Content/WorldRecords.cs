@@ -13,6 +13,9 @@ public sealed record AreaRecord : IContentRecord
     // 大區裡每個地點的經驗倍率；內容檔沒寫是 1
     public required double ExperienceMultiplier { get; init; }
 
+    // 資訊頁公不公開；內容檔沒寫是 true
+    public required bool Published { get; init; }
+
     // 依序是每一顆星；內容檔沒寫時只有一顆（加級 0、倍率 1）
     public required IReadOnlyList<AreaStarRecord> Stars { get; init; }
 

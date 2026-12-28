@@ -1755,6 +1755,7 @@ export interface components {
             placeIds: number[];
             /** Format: double */
             experienceMultiplier: number;
+            published: boolean;
             stars: components["schemas"]["AreaStarRecord"][];
         };
         AreaStarRecord: {

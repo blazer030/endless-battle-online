@@ -22,6 +22,20 @@ export const places = [
 export const firstStar = { levelBonus: 0, experienceMultiplier: 1, liberation: null }
 
 export const areas: AreaDto[] = [
-  { id: "central", name: "中央大陸", placeIds: [1], experienceMultiplier: 1.5, stars: [firstStar] },
-  { id: "south", name: "南方大陸", placeIds: [2, 3], experienceMultiplier: 1, stars: [firstStar] },
+  {
+    id: "central",
+    name: "中央大陸",
+    placeIds: [1],
+    experienceMultiplier: 1.5,
+    published: true,
+    stars: [firstStar],
+  },
+  {
+    id: "south",
+    name: "南方大陸",
+    placeIds: [2, 3],
+    experienceMultiplier: 1,
+    published: true,
+    stars: [firstStar],
+  },
 ]

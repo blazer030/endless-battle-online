@@ -2,6 +2,7 @@ import type { components } from "../../api/schema"
 import { parseDrop } from "../shared/drops"
 import {
   parseArray,
+  parseBoolean,
   parseNullableNumber,
   parseNumber,
   parseObject,
@@ -55,6 +56,7 @@ export const AreaConverter = {
       name: parseString(dto.name, `${path}.name`),
       placeIds: parseArray(dto.placeIds, `${path}.placeIds`, parseNumber),
       experienceMultiplier: parseNumber(dto.experienceMultiplier, `${path}.experienceMultiplier`),
+      published: parseBoolean(dto.published, `${path}.published`),
       stars: parseArray(dto.stars, `${path}.stars`, parseStar),
     })
   },
@@ -65,6 +67,7 @@ export const AreaConverter = {
       name: vo.name,
       placeIds: [...vo.placeIds],
       experienceMultiplier: vo.experienceMultiplier,
+      published: vo.published,
       stars: vo.stars.map((star) => ({
         ...star,
         liberation: star.liberation && {

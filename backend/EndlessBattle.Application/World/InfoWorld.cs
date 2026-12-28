@@ -8,11 +8,8 @@ namespace EndlessBattle.Application.World;
 // 資訊頁公開哪些地方；怪物與道具兩個分頁共用
 internal static class InfoWorld
 {
-    // 還沒重做完、不公開的大區；做完就從這裡拿掉
-    private static readonly HashSet<string> UnpublishedAreaIds = ["restricted"];
-
     public static IReadOnlyList<AreaDefinition> PublicAreas(IGameContent content) =>
-        [.. content.AllAreas.Where(area => !UnpublishedAreaIds.Contains(area.Id))];
+        [.. content.AllAreas.Where(area => area.Published)];
 
     public static IReadOnlyList<(AreaDefinition Area, PlaceDefinition Place)> PublicPlaces(IGameContent content) =>
         [.. PublicAreas(content).SelectMany(area => area.PlaceIds.Select(placeId => (area, content.GetPlace(placeId))))];

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Button, Col, Form, Input, InputNumber, Row, Select, Table } from "antd"
+import { Button, Col, Form, Input, InputNumber, Row, Select, Switch, Table, Tag } from "antd"
 import { useState } from "react"
 import { itemRepository } from "../items/itemRepository"
 import { monsterRepository } from "../monsters/monsterRepository"
@@ -19,6 +19,7 @@ type AreaFormValues = {
   name: string
   placeIds: number[]
   experienceMultiplier: number
+  published: boolean
   stars: readonly AreaStarVo[]
 }
 
@@ -27,6 +28,7 @@ const blankAreaValues: AreaFormValues = {
   name: "",
   placeIds: [],
   experienceMultiplier: 1,
+  published: true,
   stars: [firstStar],
 }
 
@@ -35,6 +37,7 @@ const areaToValues = (area: AreaVo): AreaFormValues => ({
   name: area.name,
   placeIds: [...area.placeIds],
   experienceMultiplier: area.experienceMultiplier,
+  published: area.published,
   stars: area.stars,
 })
 
@@ -67,6 +70,9 @@ function AreaFields({ mode }: { mode: "edit" | "create" }) {
         rules={[{ required: true, message: "請填寫經驗倍率" }]}
       >
         <InputNumber min={0.01} max={100} step={0.1} style={{ width: 160 }} />
+      </Form.Item>
+      <Form.Item name="published" label="公開在資訊頁" valuePropName="checked">
+        <Switch />
       </Form.Item>
       <Form.Item name="placeIds" label="地區">
         <Select
@@ -123,7 +129,16 @@ export function AreaListPage() {
         pagination={{ pageSize: contentPageSize, showSizeChanger: false }}
         columns={[
           { key: "id", title: "id", dataIndex: "id" },
-          { key: "name", title: "名稱", dataIndex: "name" },
+          {
+            key: "name",
+            title: "名稱",
+            render: (_, area) => (
+              <>
+                {area.name}
+                {!area.published && <Tag style={{ marginLeft: 8 }}>未公開</Tag>}
+              </>
+            ),
+          },
           {
             key: "places",
             title: "地區",

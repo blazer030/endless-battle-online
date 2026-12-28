@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using EndlessBattle.Application.Admin.Content;
 
@@ -36,11 +37,12 @@ public sealed class AreaCodec : IContentCodec<AreaRecord>
                 Name = entry.Name,
                 PlaceIds = entry.PlaceIds,
                 ExperienceMultiplier = entry.ExperienceMultiplier ?? DefaultExperienceMultiplier,
+                Published = ContentFileJson.ToPublished(entry.Published, entry.Id),
                 Stars = entry.Stars?.Select(ToRecord).ToList() ?? [DefaultStar],
             })
             .ToList();
 
-    // 倍率是預設的 1、只有預設的那顆星時不寫進內容檔
+    // 倍率是預設的 1、公開、只有預設的那顆星時不寫進內容檔
     public IReadOnlyDictionary<string, string> Write(IReadOnlyList<AreaRecord> records, IReadOnlyDictionary<string, string> files)
     {
         var before = WorldFile.ReadEntries<AreaEntry>(files, "areas").ToDictionary(entry => entry.Id);
@@ -50,6 +52,7 @@ public sealed class AreaCodec : IContentCodec<AreaRecord>
             Name = record.Name,
             PlaceIds = record.PlaceIds,
             ExperienceMultiplier = record.ExperienceMultiplier == DefaultExperienceMultiplier ? null : record.ExperienceMultiplier,
+            Published = record.Published ? default : JsonSerializer.SerializeToElement(false),
             Stars = record.Stars.SequenceEqual([DefaultStar])
                 ? null
                 : record.Stars.Select((star, index) => ToEntry(star, before.GetValueOrDefault(record.Id)?.Stars?.ElementAtOrDefault(index)?.Liberation)).ToList(),
@@ -107,6 +110,9 @@ public sealed class AreaCodec : IContentCodec<AreaRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public double? ExperienceMultiplier { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+        public JsonElement Published { get; init; }
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<StarEntry>? Stars { get; init; }

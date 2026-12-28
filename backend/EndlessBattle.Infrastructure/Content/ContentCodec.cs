@@ -208,6 +208,14 @@ public static class ContentFileJson
             ? (int)number
             : throw new GameContentException($"{owner} 必須是整數：{(value is { } written ? written.GetRawText() : "沒有寫")}");
 
+    // 內容載入與後台草稿共用：大區沒寫 published 是公開。沒寫是 Undefined，寫成 null 要拒絕（JsonElement? 會把 null 讀成沒寫）
+    public static bool ToPublished(JsonElement value, string areaId) => value.ValueKind switch
+    {
+        JsonValueKind.Undefined or JsonValueKind.True => true,
+        JsonValueKind.False => false,
+        _ => throw new GameContentException($"區域 {areaId} 的 published 必須是 true 或 false：{value.GetRawText()}"),
+    };
+
     // 內容載入與後台草稿共用：沒寫是 null，寫了就必須是四個名稱之一
     public static MonsterRarity? ToRarity(string? value, string monsterId) =>
         value is null ? null

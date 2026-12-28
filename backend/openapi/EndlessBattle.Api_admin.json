@@ -1683,6 +1683,7 @@
           "name",
           "placeIds",
           "experienceMultiplier",
+          "published",
           "stars"
         ],
         "type": "object",
@@ -1703,6 +1704,9 @@
           "experienceMultiplier": {
             "type": "number",
             "format": "double"
+          },
+          "published": {
+            "type": "boolean"
           },
           "stars": {
             "type": "array",

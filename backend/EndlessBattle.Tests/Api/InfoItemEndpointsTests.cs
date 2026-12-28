@@ -11,8 +11,8 @@ namespace EndlessBattle.Tests.Api;
 // 規格 public-game-data「Public item data for the information page」
 public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
 {
-    // 測試內容裡 test-sprite 在測試平原（central）遇得到，test-wraith 只在禁區遇得到
-    private const string PublicMonster = "test-sprite", RestrictedMonster = "test-wraith";
+    // 測試內容裡 test-sprite 在測試平原（central）遇得到，test-wraith 只在測試禁區遇得到（用 HiddenArea 換成不公開的 hidden）
+    private const string PublicMonster = "test-sprite", HiddenMonster = "test-wraith";
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
@@ -94,17 +94,18 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
     public async Task Which_items_are_public()
     {
         var items = Ids(await InfoItemsAsync(EditedTestContent.Load(
+            EditedTestContent.HiddenArea,
             Items(
                 """{ "id": "木刀", "name": "木刀", "category": "Weapon", "price": 10, "shopLevel": 1, "shopSellable": true }""",
-                Material("獸皮"), Material("禁區之牙"), Weapon("鐵劍"), Material("鐵礦"), Weapon("勳章劍"),
+                Material("獸皮"), Material("祕境之牙"), Weapon("鐵劍"), Material("鐵礦"), Weapon("勳章劍"),
                 """{ "id": "銅勳章", "name": "銅勳章", "category": "Medal", "shopLevel": 1 }""", Weapon("古老之盾")),
-            MonsterDrops((PublicMonster, "獸皮", 4), (RestrictedMonster, "禁區之牙", 4)),
+            MonsterDrops((PublicMonster, "獸皮", 4), (HiddenMonster, "祕境之牙", 4)),
             Recipes("""{ "id": "forge-iron", "resultItemId": "鐵劍", "resultQuantity": 1, "materials": [{ "itemId": "鐵礦", "quantity": 1 }], "successRate": 100 }"""),
             Exchanges("""{ "id": "exchange-sword", "itemId": "勳章劍", "quantity": 1, "cost": [{ "itemId": "銅勳章", "quantity": 1 }] }"""))));
 
         Assert.Equal(
             ["木刀", "獸皮", "鐵劍", "鐵礦", "勳章劍", "銅勳章"],
-            new[] { "木刀", "獸皮", "禁區之牙", "鐵劍", "鐵礦", "勳章劍", "銅勳章", "古老之盾" }.Where(items.Contains));
+            new[] { "木刀", "獸皮", "祕境之牙", "鐵劍", "鐵礦", "勳章劍", "銅勳章", "古老之盾" }.Where(items.Contains));
     }
 
     [Fact]
@@ -208,8 +209,9 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
     public async Task An_item_that_only_unreleased_places_drop()
     {
         var items = await InfoItemsAsync(EditedTestContent.Load(
+            EditedTestContent.HiddenArea,
             Items(Material("fang"), Weapon("fang-sword")),
-            MonsterDrops((RestrictedMonster, "fang", 4)),
+            MonsterDrops((HiddenMonster, "fang", 4)),
             Recipes("""{ "id": "forge-fang", "resultItemId": "fang-sword", "resultQuantity": 1, "materials": [{ "itemId": "fang", "quantity": 1 }], "successRate": 100 }""")));
 
         var sources = Item(items, "fang").GetProperty("sources");

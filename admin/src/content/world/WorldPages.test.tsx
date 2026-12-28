@@ -62,6 +62,7 @@ describe("AreaConverter", () => {
       name: "南方大陸",
       placeIds: [2, 3],
       experienceMultiplier: 1.5,
+      published: false,
       stars: [
         firstStar,
         {
@@ -127,6 +128,53 @@ describe("AreaListPage", () => {
 
     await waitFor(() => expect(lastBody<AreaDto>(calls, "PUT")).toBeDefined())
     expect(lastBody<AreaDto>(calls, "PUT")).toEqual({ ...areas[0], experienceMultiplier: 2.25 })
+  })
+})
+
+// 規格 admin-console「The console edits an area's published flag」
+describe("the published flag of an area", () => {
+  it("hides an area from the information page and tags it in the list", async () => {
+    let saved: unknown = areas[0]
+    const calls = renderPage("/areas", {
+      "GET /admin/content/areas": () => [saved, areas[1]],
+      "PUT /admin/content/areas/central": () => {
+        saved = { ...areas[0], published: false }
+        return savedStatus
+      },
+    })
+    const dialog = await openEdit("central")
+    const published = within(dialog).getByRole("switch", { name: "公開在資訊頁" })
+    expect(published).toBeChecked()
+
+    await userEvent.click(published)
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() =>
+      expect(lastBody<AreaDto>(calls, "PUT")).toEqual({ ...areas[0], published: false }),
+    )
+    const row = screen.getByRole("row", { name: /^central / })
+    expect(await within(row).findByText("未公開")).toBeInTheDocument()
+  })
+
+  it("shows no tag when every area is published", async () => {
+    renderPage("/areas")
+    await screen.findByRole("row", { name: /^central / })
+
+    expect(screen.queryByText("未公開")).not.toBeInTheDocument()
+  })
+
+  it("publishes a new area by default", async () => {
+    const calls = renderPage("/areas", { "POST /admin/content/areas": respond(201, savedStatus) })
+    await screen.findByRole("row", { name: /^central / })
+    await userEvent.click(screen.getByRole("button", { name: "新增" }))
+    const dialog = await screen.findByRole("dialog")
+
+    await userEvent.type(within(dialog).getByLabelText("id"), "north")
+    await userEvent.type(within(dialog).getByLabelText("名稱"), "北方大陸")
+    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+
+    await waitFor(() => expect(lastBody<AreaDto>(calls, "POST")).toBeDefined())
+    expect(lastBody<AreaDto>(calls, "POST").published).toBe(true)
   })
 })
 

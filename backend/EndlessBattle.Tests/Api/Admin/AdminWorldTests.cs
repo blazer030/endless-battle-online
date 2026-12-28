@@ -102,6 +102,47 @@ public class AdminWorldTests(MySqlDatabaseFixture database)
         Assert.False(File.Exists(Path.Combine(directories.Draft, "world.json")));
     }
 
+    // 規格 content-draft「An unpublished area is written」「A published area is written without the field」
+    [Fact]
+    public async Task Areas_SavePublishedOnlyWhenFalse()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        async Task<string> SaveAsync(bool published)
+        {
+            var area = await client.GetFromJsonAsync<JsonObject>("/admin/content/areas/central", CancellationToken);
+            area!["published"] = published;
+            var response = await client.PutAsJsonAsync("/admin/content/areas/central", area, CancellationToken);
+            Assert.True(response.IsSuccessStatusCode, $"{response.StatusCode}");
+            var saved = await client.GetFromJsonAsync<JsonElement>("/admin/content/areas/central", CancellationToken);
+            Assert.Equal(published, saved.GetProperty("published").GetBoolean());
+            return await File.ReadAllTextAsync(Path.Combine(directories.Draft, "world.json"), CancellationToken);
+        }
+
+        var areas = await client.GetFromJsonAsync<JsonElement>("/admin/content/areas", CancellationToken);
+        Assert.All(areas.EnumerateArray(), area => Assert.True(area.GetProperty("published").GetBoolean()));
+
+        Assert.Contains("\"published\": false", await SaveAsync(published: false));
+        Assert.DoesNotContain("published", await SaveAsync(published: true));
+    }
+
+    [Fact]
+    public async Task Areas_RejectPublishedThatIsNotABoolean()
+    {
+        using var directories = new AdminContentDirectories();
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = directories.CreateClient(factory);
+        var area = await client.GetFromJsonAsync<JsonObject>("/admin/content/areas/central", CancellationToken);
+        area!["published"] = "no";
+
+        var response = await client.PutAsJsonAsync("/admin/content/areas/central", area, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var error = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal("published", error.GetProperty("field").GetString());
+    }
+
     [Fact]
     public async Task Areas_RejectStringPlaceId()
     {

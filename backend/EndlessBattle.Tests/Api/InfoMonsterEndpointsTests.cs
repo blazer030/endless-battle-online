@@ -66,11 +66,10 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
                 wolf.GetProperty("rarity").GetString(), wolf.GetProperty("placeId").GetInt32()));
     }
 
-    // 測試內容的 test-wraith 只在禁區遇得到
     [Fact]
     public async Task Unpublished_areas_are_left_out()
     {
-        var data = await InfoMonstersAsync();
+        var data = await InfoMonstersAsync(EditedTestContent.Load(EditedTestContent.HiddenArea));
 
         AssertJson("""[{ "id": "central", "name": "測試大陸" }]""", data.GetProperty("areas"));
         Assert.Equal(["1", "2", "20"], Ids(data, "places"));
@@ -78,11 +77,24 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
         Assert.DoesNotContain("test-wraith", Ids(data, "monsters"));
     }
 
+    // 公不公開只看欄位，不認 id
+    [Fact]
+    public async Task An_area_without_the_flag_is_public()
+    {
+        var data = await InfoMonstersAsync();
+
+        Assert.Equal(["central", "restricted"], Ids(data, "areas"));
+        Assert.Equal(["1", "2", "20", "17"], Ids(data, "places"));
+        Assert.Contains("test-sprite", Ids(data, "monsters"));
+        Assert.Contains("test-wraith", Ids(data, "monsters"));
+    }
+
     // 同時驗順序：先照地點，同地點照 id 的數字，沒有數字的照內容順序在後
     [Fact]
     public async Task A_monster_met_nowhere_is_left_out()
     {
         var data = await InfoMonstersAsync(EditedTestContent.Load(
+            EditedTestContent.HiddenArea,
             ("monsters.json", file =>
             {
                 var monsters = file["monsters"]!.AsArray();
@@ -192,7 +204,7 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task An_area_with_two_star_levels_has_no_more_entries()
     {
-        var data = await InfoMonstersAsync(EditedTestContent.Load(EditedTestContent.Central(area => area["stars"] = JsonNode.Parse(FlatStars(2)))));
+        var data = await InfoMonstersAsync(EditedTestContent.Load(EditedTestContent.HiddenArea, EditedTestContent.Central(area => area["stars"] = JsonNode.Parse(FlatStars(2)))));
 
         Assert.All(List(data, "places").Concat(List(data, "monsters")), entry =>
             Assert.Equal([1, 2], List(entry, "stars").Select(star => star.GetProperty("stars").GetInt32())));
