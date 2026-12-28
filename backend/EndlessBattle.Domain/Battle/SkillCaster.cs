@@ -44,7 +44,11 @@ public sealed record SkillCast(
 }
 
 // 一個擲中的暈眩或沉默：Rounds 是持續幾回合，Order 同 Affliction 的 Order
-public sealed record AppliedAilment(int Rounds, int Order);
+public sealed record AppliedAilment(int Rounds, int Order)
+{
+    // 是哪一個效果上的
+    public SkillEffect? Effect { get; init; }
+}
 
 // 攻擊技能打中後延長的暈眩或沉默：哪一招的第幾個效果（從 0 起）多了幾回合，上在誰身上
 public sealed record ExtendedAilment(EquippedSkill Skill, int Order, int Rounds, CombatSide? On);
@@ -67,7 +71,7 @@ public sealed record PendingStrikes(EquippedSkill Skill, int DueRound, int Skill
 // 沒有發動條件的技能常駐：裝上就生效、不擲骰、不扣消耗；攻擊後時機的常駐技能（嗜血）每次命中都觸發。
 // 有條件的技能在條件全部成立、消耗夠時發動，扣消耗，效果持續各自的 rounds；修正值每次都從裸狀態依欄位順序重套
 // 常駐與仍生效的技能（快照＋重套），而持續中的技能不會再施放，所以同一技能不會疊加
-public sealed class SkillCaster
+public sealed partial class SkillCaster
 {
     // 裝備的技能每一筆都是不同的物件；比較參考，不用每次把整個技能定義算雜湊
     private static readonly IEqualityComparer<EquippedSkill> ByReference = ReferenceEqualityComparer.Instance;
@@ -108,10 +112,10 @@ public sealed class SkillCaster
     private readonly Dictionary<EquippedSkill, HashSet<int>> liftedEffects = new(ByReference);
 
     // 身上的暈眩：誰的哪一招上的，從第幾回合暈到第幾回合。重複上不疊加，各自到各自的結束回合，合起來就是較晚的那個
-    private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int First, int Last)> stuns = [];
+    private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int First, int Last, SkillEffect? Effect, long Application)> stuns = [];
 
     // 身上的沉默，記法同暈眩：到最晚的那個結束為止不發動技能、不判斷條件
-    private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int Last)> silences = [];
+    private readonly List<(CombatSide From, EquippedSkill Skill, int Order, int Last, SkillEffect? Effect, long Application)> silences = [];
 
     // 最近一次輪到自己出手（被暈掉的、寵物整回合跳過的也算）在第幾回合；開戰前是 0，所以開場的暈眩從第 1 回合起算
     private int actedRound;
@@ -129,7 +133,7 @@ public sealed class SkillCaster
     private readonly Dictionary<EquippedSkill, HashSet<int>> triggeredEntries = new(ByReference);
 
     // 觸發後生效中的效果（沒擲中自己機率的不算）、它落在哪一方與從第幾回合起算：照各自的回合數持續，出手結束也不失效
-    private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted, int Started)>> triggeredEffects = new(ByReference);
+    private readonly Dictionary<EquippedSkill, List<(SkillEffect Effect, CombatSide? Afflicted, int Started, long Application)>> triggeredEffects = new(ByReference);
 
     // 命中後施加的持續傷害：每招、每個受害對象各一筆，照各自的回合數持續（和其他觸發的效果分開存）
     private readonly Dictionary<EquippedSkill, List<DamageOverTimeOnTarget>> damageOverTime = new(ByReference);
@@ -413,6 +417,9 @@ public sealed class SkillCaster
     // 迴避觸發、生效中的必定命中與必定暴擊；迴避的當下決定，持續到自己下一次出手結束（技能的持續先結束也一樣）
     private (bool Hit, bool Critical)? guaranteedStrike;
 
+    // 給了上面這個效果、有期限的技能，快照列狀態用
+    private IReadOnlyList<(EquippedSkill Skill, long Application)> guaranteedBy = [];
+
     // 有沒有迴避後生效的效果；沒有時迴避不必重算
     private readonly bool hasEvasionTriggers;
 
@@ -449,6 +456,7 @@ public sealed class SkillCaster
 
         evaded = true;
         guaranteedStrike = guaranteed;
+        guaranteedBy = [.. GuaranteeingSkills().Where(equipped => !equipped.Skill.IsAlwaysOn).Select(equipped => (equipped, ++activationCount))];
         Recompute();
         return true;
     }
@@ -456,13 +464,17 @@ public sealed class SkillCaster
     // 這次迴避觸發的必定命中與必定暴擊：常駐技能裡的都算；有條件的輔助技能只在這次發動還在持續（同一級另有效果生效中）時算。沒有時 null
     private (bool Hit, bool Critical)? GuaranteedStrikeOnEvasion()
     {
-        var effects = skills
-            .Where(equipped => equipped.Skill.IsAlwaysOn || (remainingRounds.ContainsKey(equipped) && ActiveEffects(equipped).Any(effect => effect is not GuaranteedStrikeEffect)))
+        var effects = GuaranteeingSkills()
             .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.OfType<GuaranteedStrikeEffect>())
             .Where(effect => effect.Trigger == SkillEffectTrigger.Evaded)
             .ToList();
         return effects.Count == 0 ? null : (effects.Any(effect => effect.AlwaysHit), effects.Any(effect => effect.AlwaysCritical));
     }
+
+    // 迴避時能給必定命中、必定暴擊的技能
+    private IEnumerable<EquippedSkill> GuaranteeingSkills() => skills.Where(equipped =>
+        (equipped.Skill.IsAlwaysOn || (remainingRounds.ContainsKey(equipped) && ActiveEffects(equipped).Any(effect => effect is not GuaranteedStrikeEffect)))
+        && equipped.Skill.LevelAt(equipped.Level).Effects.Any(effect => effect is GuaranteedStrikeEffect { Trigger: SkillEffectTrigger.Evaded }));
 
     // 自己這一次出手結束（被暈眩的那一次也算）：攻擊技能作用在自己身上的效果失效，作用在對手身上的照回合數持續；迴避後生效的效果失效
     public void EndAttack()
@@ -480,6 +492,7 @@ public sealed class SkillCaster
 
         evaded = false;
         guaranteedStrike = null;
+        guaranteedBy = [];
         Recompute();
     }
 
@@ -519,7 +532,7 @@ public sealed class SkillCaster
     public void Stun(CombatSide from, EquippedSkill skill, AppliedAilment stun)
     {
         var first = actedRound == CurrentRound ? CurrentRound + 1 : CurrentRound;
-        stuns.Add((from, skill, stun.Order, first, first + stun.Rounds - 1));
+        stuns.Add((from, skill, stun.Order, first, first + stun.Rounds - 1, stun.Effect, ++activationCount));
     }
 
     // 對手的暈眩或沉默效果延長了：最近一次上的那個晚幾回合結束；已經結束的不再生效
@@ -543,7 +556,7 @@ public sealed class SkillCaster
         [.. skills.Where(equipped => equipped.Skill.IsAlwaysOn)
             .SelectMany(equipped => equipped.Skill.LevelAt(equipped.Level).Effects.Select((effect, index) => (equipped, effect, index)))
             .Where(entry => entry.effect is StunEffect { OpeningRounds: not null } stun && CombatFormulas.Roll(CombatFormulas.Resist(stun.Chance, opponentResistance), random))
-            .Select(entry => (entry.equipped, new AppliedAilment(entry.effect.OpeningRounds!.Value, entry.index)))];
+            .Select(entry => (entry.equipped, new AppliedAilment(entry.effect.OpeningRounds!.Value, entry.index) { Effect = entry.effect }))];
 
     // 身上還沒結束、有發動條件的技能上的暈眩與沉默，給淨化挑
     public IReadOnlyList<(CombatSide From, Affliction Affliction)> Ailments() =>
@@ -570,7 +583,7 @@ public sealed class SkillCaster
 
     // 上了一個沉默（已經擲中）：從目前回合起算，這一方的技能都不發動
     public void Silence(CombatSide from, EquippedSkill skill, AppliedAilment silence) =>
-        silences.Add((from, skill, silence.Order, CurrentRound + silence.Rounds - 1));
+        silences.Add((from, skill, silence.Order, CurrentRound + silence.Rounds - 1, silence.Effect, ++activationCount));
 
     // 這一方倒下（寵物）：對手上的暈眩與封鎖跟著對手落在牠身上的其他效果一起結束
     public void EndAilments()
@@ -702,7 +715,7 @@ public sealed class SkillCaster
             var triggered = triggeredEffects.GetValueOrDefault(equipped, []);
             for (var index = 0; index < triggered.Count; index++)
             {
-                var (effect, on, started) = triggered[index];
+                var (effect, on, started, _) = triggered[index];
                 var remaining = effect.Rounds - (round - started);
                 if (on == side && effect.Rounds >= 1 && remaining > 0 && AfflictionRank(effect, equipped) is { } rank)
                 {
@@ -713,7 +726,7 @@ public sealed class SkillCaster
             var order = effects.Count + triggered.Count;
             foreach (var target in damageOverTime.GetValueOrDefault(equipped, []))
             {
-                foreach (var (effect, started) in target.Ticks)
+                foreach (var (effect, started, _) in target.Ticks)
                 {
                     var remaining = effect.Rounds - (round - started);
                     if (target.Afflicted == side && effect.Rounds >= 1 && remaining > 0 && AfflictionRank(effect, equipped) is { } rank)
@@ -795,6 +808,7 @@ public sealed class SkillCaster
         afflicted.Clear();
         evaded = false;
         guaranteedStrike = null;
+        guaranteedBy = [];
         Recompute();
     }
 
@@ -1200,14 +1214,15 @@ public sealed class SkillCaster
                 target.Layered = layered;
                 target.LayerAmount = UnroundedScaled(layered.Scaling, equipped);
                 target.LayeredStarted = round + LandingOffset;
+                target.LayeredApplication = ++activationCount;
             }
             else if (effect is DamageOverTimeEffect lingering)
             {
-                DamageOverTimeOn(equipped, Target).Ticks.Add((lingering, round + LandingOffset));
+                DamageOverTimeOn(equipped, Target).Ticks.Add((lingering, round + LandingOffset, ++activationCount));
             }
             else
             {
-                inForce.Add((effect, Target, round + LandingOffset));
+                inForce.Add((effect, Target, round + LandingOffset, ++activationCount));
             }
         }
 
@@ -1582,7 +1597,7 @@ public sealed class SkillCaster
 
             if (CombatFormulas.Roll(CombatFormulas.Resist(chance(effect), opponent.Resistance), random))
             {
-                applied.Add(new AppliedAilment(Math.Max(1, effect.Rounds), firstOrder + index));
+                applied.Add(new AppliedAilment(Math.Max(1, effect.Rounds), firstOrder + index) { Effect = effect });
             }
             else
             {
@@ -1793,7 +1808,7 @@ public sealed class SkillCaster
         public CombatSide? Afflicted { get; } = afflicted;
 
         // 施加的不疊層持續傷害與從第幾回合起算
-        public List<(DamageOverTimeEffect Effect, int Started)> Ticks { get; } = [];
+        public List<(DamageOverTimeEffect Effect, int Started, long Application)> Ticks { get; } = [];
 
         // 疊層的持續傷害：生效中的效果、層數與最後一次施加成功的回合；回合用完時 Layered 回到 null
         public DamageOverTimeEffect? Layered { get; set; }
@@ -1804,6 +1819,8 @@ public sealed class SkillCaster
         public double LayerAmount { get; set; }
 
         public int LayeredStarted { get; set; }
+
+        public long LayeredApplication { get; set; }
     }
 
     private bool IsInEffect(EquippedSkill equipped) =>
@@ -1828,7 +1845,15 @@ public sealed class SkillCaster
     private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped) => ActiveEffects(equipped, facing: null);
 
     // facing 不為 null 時，落在對手身上、而且落在另一方的效果不算
-    private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped, CombatSide? facing)
+    private IEnumerable<SkillEffect> ActiveEffects(EquippedSkill equipped, CombatSide? facing) => EffectsInForce(equipped, facing).Select(entry => entry.Effect);
+
+    // 一個生效中的效果：還剩幾回合（含這一回合，null 是沒有期限）、是不是那一級本身的效果（不是觸發後才開始的）
+    private readonly record struct EffectInForce(SkillEffect Effect, int? RemainingRounds, bool FromLevel, long Application, int? Stacks = null);
+
+    // 從 started 那一回合起過了幾回合；落下時開始的還沒倒數，算 0
+    private int Elapsed(int started) => Math.Max(0, round - started);
+
+    private IEnumerable<EffectInForce> EffectsInForce(EquippedSkill equipped, CombatSide? facing)
     {
         var age = ages.GetValueOrDefault(equipped);
         var missed = missedEffects.GetValueOrDefault(equipped);
@@ -1839,14 +1864,21 @@ public sealed class SkillCaster
         bool Lands(SkillEffect effect, CombatSide? on) => facing is null || on is null || on == facing || !SkillPartRules.LandsOnOpponent(effect);
         var triggered = triggeredEffects.GetValueOrDefault(equipped, [])
             .Where(entry => round - entry.Started < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, entry.Afflicted))
-            .Select(entry => entry.Effect)
+            .Select(entry => new EffectInForce(entry.Effect, Math.Max(1, entry.Effect.Rounds) - Elapsed(entry.Started), false, entry.Application))
             .Concat(damageOverTime.GetValueOrDefault(equipped, []).SelectMany(target => target.Ticks
                 .Where(entry => round - entry.Started < Math.Max(1, entry.Effect.Rounds) && Lands(entry.Effect, target.Afflicted))
-                .Select(entry => (SkillEffect)entry.Effect)));
+                .Select(entry => new EffectInForce(entry.Effect, Math.Max(1, entry.Effect.Rounds) - Elapsed(entry.Started), false, entry.Application))));
+        var application = activations.GetValueOrDefault(equipped);
         return equipped.Skill.LevelAt(equipped.Level).Effects
-            .Where((effect, index) => effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
+            .Select((effect, index) => (effect, index))
+            .Where(entry => entry is var (effect, index) && effect.When is null && Lands(effect, activation) && HealthPointsAllow(effect) && (effect.OpeningRounds is not { } opening || round <= opening) && (effect.Trigger is null || (effect.Trigger == SkillEffectTrigger.Evaded && evaded)) && (equipped.Skill.IsAlwaysOn
                 || (age < Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) && missed?.Contains(index) != true && lifted?.Contains(index) != true && !(attackDone && SkillPartRules.ActsOnCaster(effect)))))
+            .Select(entry => new EffectInForce(entry.effect, RemainingOf(entry.effect, entry.index), true, application))
             .Concat(triggered);
+
+        int? RemainingOf(SkillEffect effect, int index) =>
+            !equipped.Skill.IsAlwaysOn ? Math.Max(1, effect.Rounds) + (extended?.GetValueOrDefault(index) ?? 0) - Math.Max(0, age)
+            : effect.OpeningRounds is { } opening ? opening - Math.Max(1, round) + 1 : null;
     }
 
     private bool HealthPointsAllow(SkillEffect effect) =>

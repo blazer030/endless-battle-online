@@ -164,7 +164,7 @@ public class SkillEffectTests
         var cast = Assert.Single(caster.CastBeforeAttack(1000, 100, new ScriptedRandom(0.0)));
 
         Assert.Equal(240, AttackAfter(caster, player));
-        Assert.Equal([new AppliedAilment(Rounds: 1, Order: 1)], cast.Stuns);
+        Assert.Equal([(1, 1)], cast.Stuns.Select(stun => (stun.Rounds, stun.Order)));
     }
 
     // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）

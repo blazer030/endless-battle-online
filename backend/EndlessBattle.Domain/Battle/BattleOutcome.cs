@@ -12,4 +12,8 @@ public sealed record BattleOutcome(
     SupplyState? Supply = null,
     bool Escaped = false,
     long MoneySpent = 0,
-    double DurationSeconds = 0);
+    double DurationSeconds = 0)
+{
+    // 每個事件之後雙方的樣子；只有要求記錄的戰鬥才有
+    public BattleSnapshots? Snapshots { get; init; }
+}

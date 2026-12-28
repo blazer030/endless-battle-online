@@ -336,8 +336,14 @@ public static class RoundResolver
             return null;
         }
 
-        var criticalDamage = attacker.CriticalDamageOf(AttackKind.Magic) + attackerSkills.CriticalDamageFor(AttackKind.Magic);
-        return defenderSkills.EnemyCriticalDamageFor(AttackKind.Magic) is var lowered and not 0 ? Math.Max(100, criticalDamage + lowered) : criticalDamage;
+        return CriticalDamage(attacker, AttackKind.Magic, attackerSkills, defenderSkills);
+    }
+
+    // 攻方那一面的暴擊傷害（%）。守方的技能壓低時，結果不低於 100（規格 skill-effects「Lowering the opponent's critical damage」）
+    public static double CriticalDamage(CombatantState attacker, AttackKind kind, BattleModifiers attackerSkills, BattleModifiers defenderSkills)
+    {
+        var criticalDamage = attacker.CriticalDamageOf(kind) + attackerSkills.CriticalDamageFor(kind);
+        return defenderSkills.EnemyCriticalDamageFor(kind) is var lowered and not 0 ? Math.Max(100, criticalDamage + lowered) : criticalDamage;
     }
 
     // judged 決定命中與暴擊照哪一面；damageType 決定過哪一種防禦（真實：不過護甲、魔法抵抗與減傷）；range 是這一份的傷害上下限。命中的一下至少 1
@@ -371,13 +377,7 @@ public static class RoundResolver
             : CombatFormulas.CriticalChance(attacker.MagicCritical, defender.MagicCriticalResistance, attackerSkills.CriticalChanceFor(judged) + adjusted.CriticalPoints);
         // 必定暴擊不擲骰，也不受上限與對手的暴擊抵抗影響
         var critical = adjusted.AlwaysCritical || attackerSkills.GuaranteedCritical || CombatFormulas.Roll(criticalChance, random);
-        // 守方的技能壓低攻方的暴擊傷害時，結果不低於 100（規格 skill-effects「Lowering the opponent's critical damage」）
-        var criticalDamage = attacker.CriticalDamageOf(judged) + attackerSkills.CriticalDamageFor(judged);
-        if (defenderSkills.EnemyCriticalDamageFor(judged) is var lowered and not 0)
-        {
-            criticalDamage = Math.Max(100, criticalDamage + lowered);
-        }
-
+        var criticalDamage = CriticalDamage(attacker, judged, attackerSkills, defenderSkills);
         var rolled = CombatFormulas.RollPart(range, critical, criticalDamage, random);
         var beforeArmor = DerivedStatsRound(rolled * elementMultiplier) + bonusDamage;
         if (damageShare != 1)

@@ -316,6 +316,9 @@ public sealed record PetEntryEffect(bool Rolled, int Rounds = 0) : SkillEffect(R
 // 回復主角帶的、在場的寵物最大 HP 的這個比例，最多補滿（規格 skill-effects「Restoring the pet」）
 public sealed record PetRestoreEffect(double PercentOfMaximumHitPoints, int Rounds = 0) : SkillEffect(Rounds);
 
+// 效果持續期間在誰身上：施放者、對手、主角的寵物；Ailment 是暈眩與沉默，記在被上的一方；None 是當下結算一次或另外計算（下一擊）的
+public enum EffectPresence { None, Caster, Opponent, Pet, Ailment }
+
 // 效果與能力的共通規則：內容驗證、戰鬥與效果文字共用，要開放新的種類只改這裡
 public static class SkillPartRules
 {
@@ -1135,6 +1138,21 @@ public static class SkillPartRules
     // 作用在施放者自己身上、改變自己這一下或自己受到的傷害的效果；攻擊技能的這些效果只算在那一次出手（規格 battle-turn-flow）
     public static bool ActsOnCaster(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Caster }
         or BonusDamageEffect or MultiHitEffect or DamageReductionEffect or AttackElementEffect or DefenseElementEffect or ElementAdvantageEffect;
+
+    // 效果持續期間在誰身上，給快照的狀態清單用；新增效果種類時要在這裡決定
+    public static EffectPresence PresenceOf(SkillEffect effect) => effect switch
+    {
+        StatChangeEffect { Target: SkillTarget.Opponent } or DamageOverTimeEffect => EffectPresence.Opponent,
+        StunEffect or SilenceEffect => EffectPresence.Ailment,
+        StatChangeEffect { Target: SkillTarget.Pet } or PetAlwaysActsEffect or PetReviveEffect => EffectPresence.Pet,
+        StatChangeEffect or BonusDamageEffect or MultiHitEffect or DamageReductionEffect or AttackElementEffect or DefenseElementEffect or ElementAdvantageEffect
+            or RestoreOverTimeEffect or EndureEffect or FreeSkillPointsEffect or ArmorIgnoreEffect or ReflectEffect or DamageCapEffect or ArmorSubstitutionEffect
+            or DamageToSkillPointsEffect or GuaranteedStrikeEffect or ActsFirstEffect or BuffAmplifyEffect or CastAmplifyEffect or DamageOverTimeBoostEffect
+            or ExecuteEffect or RescueEffect => EffectPresence.Caster,
+        NextHitEffect or RestoreEffect or PercentDamageEffect or ReduceSkillPointsEffect or ReduceCooldownEffect or ResetCooldownEffect or ShortenCooldownEffect
+            or CleanseEffect or PetAssistEffect or PetEntryEffect or PetRestoreEffect => EffectPresence.None,
+        _ => throw new ArgumentOutOfRangeException(nameof(effect), effect, "沒有定義這種效果在誰身上"),
+    };
 
     // 持續期間落在對手身上的效果：對手的能力增減、暈眩、持續傷害（規格 pet-combat「The monster's effects on an opponent fall on its target of that round」）
     public static bool LandsOnOpponent(SkillEffect effect) => effect is StatChangeEffect { Target: SkillTarget.Opponent } or StunEffect or DamageOverTimeEffect;

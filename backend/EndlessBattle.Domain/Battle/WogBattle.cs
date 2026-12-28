@@ -21,7 +21,8 @@ public static class WogBattle
         Run(player, monster, skills, supply, random, pet: null);
 
     // pet 為攜帶中的寵物，null 表示沒有（不擲任何寵物的骰）；escapeHealthPointsPercent 為 0 表示不逃（不擲逃跑的骰）；
-    // money 是玩家身上的錢，給金錢消耗的技能用，null 表示不限（不扣）；monsterSkills 是怪物的技能，沒有技能時不擲任何骰
+    // money 是玩家身上的錢，給金錢消耗的技能用，null 表示不限（不扣）；monsterSkills 是怪物的技能，沒有技能時不擲任何骰；
+    // recordsSnapshots 時多記每個事件之後雙方的樣子，事件、結果與擲骰順序都不變
     public static BattleOutcome Run(
         CombatantState player,
         CombatantState monster,
@@ -31,7 +32,8 @@ public static class WogBattle
         BattlePet? pet,
         int escapeHealthPointsPercent = 0,
         long? money = null,
-        IReadOnlyList<EquippedSkill>? monsterSkills = null)
+        IReadOnlyList<EquippedSkill>? monsterSkills = null,
+        bool recordsSnapshots = false)
     {
         var events = new List<BattleEvent>();
         // 對手倒下後多打的幾下也算，用 long 累加
@@ -52,6 +54,8 @@ public static class WogBattle
 
         // 寵物倒下過幾次（回場後再倒下也算）
         var petFalls = 0;
+        // 每個事件之後雙方的樣子，沒要求時不記
+        var recorder = recordsSnapshots ? new SnapshotRecorder(SideOf) : null;
         // 對手落在這一方的技能發動機率增減，擲 Chance 條件時當下取（規格 skill-effects「Changing the activation chance of skills」）
         playerFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Player).EnemySkillActivationChance;
         if (petFighter is not null)
@@ -85,6 +89,7 @@ public static class WogBattle
         // 開場的暈眩在開戰時擲一次：主角的對怪物、怪物的對主角。寵物這時在場外，牠持有的不套用
         OpeningStuns(playerFighter, monsterFighter);
         OpeningStuns(monsterFighter, playerFighter);
+        recorder?.Enter();
 
         for (var round = 1; round <= MaxRounds; round++)
         {
@@ -115,6 +120,7 @@ public static class WogBattle
             events[roundStart] = (RoundEvent)events[roundStart] with { SkillCooldowns = playerFighter.Caster.CooldownsAfter(countdowns: 0) };
             petFighter?.Caster.ExpireAtRoundStart();
             monsterFighter.Caster.ExpireAtRoundStart();
+            recorder?.Refresh();
             DrinkPotion();
 
             // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑，暈眩中不擲；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
@@ -318,16 +324,76 @@ public static class WogBattle
         Fighter? CompanionOf(Fighter fighter) =>
             fighter == playerFighter ? (PetOnField() ? petFighter : null) : fighter == petFighter && PetOnField() ? playerFighter : null;
 
+        void AddEvent(BattleEvent battleEvent)
+        {
+            events.Add(battleEvent);
+            recorder?.Record();
+        }
+
+        // 主角或怪物這一刻的樣子，給快照用：只讀，不擲骰、不改變雙方
+        (SideSnapshot Side, IReadOnlyList<StatusInForce> Statuses) SideOf(CombatSide side)
+        {
+            var (fighter, facing) = side == CombatSide.Player ? (playerFighter, monsterFighter) : (monsterFighter, playerFighter);
+            var state = StateOf(fighter, facing);
+            var own = OwnModifiers(fighter, facing.Side);
+            var opponent = OwnModifiers(facing, side);
+            var ratings = new CombatantRatings(
+                state.PhysicalDamage?.Maximum, state.MagicDamage?.Maximum, state.PhysicalArmor, state.MagicArmor,
+                state.PhysicalCritical, state.MagicCritical, state.PhysicalCriticalResistance, state.MagicCriticalResistance,
+                RoundResolver.CriticalDamage(state, AttackKind.Physical, own, opponent), RoundResolver.CriticalDamage(state, AttackKind.Magic, own, opponent),
+                state.Hit, state.Evasion, state.MagicResistance, state.StatusResistance, state.ArmorPenetration, state.Stability);
+            return (new SideSnapshot(fighter.HealthPoints, fighter.Initial.MaxHealthPoints, fighter.ManaPoints, fighter.Initial.MaxManaPoints, own.DefendingAs(state).Element, ratings, []), StatusesOf(fighter));
+        }
+
+        // 一方身上的狀態：對手上的（怪物身上有主角與在場寵物的）、自己的、下一擊、常駐，主角還有在場寵物給的
+        IReadOnlyList<StatusInForce> StatusesOf(Fighter fighter)
+        {
+            Fighter[] sources = fighter != monsterFighter ? [monsterFighter] : PetOnField() ? [playerFighter, petFighter!] : [playerFighter];
+            // 同一招的能力降低與暈眩、沉默合成一筆；暈眩與沉默在上的一方退場後還在，所以分開取
+            var debuffs = sources.SelectMany(source => source.Caster.LastingOnOpponent(fighter.Side)
+                .Select(skill => new StatusInForce(BattleStatusKind.Debuff, source.Side, skill))).ToList();
+            foreach (var (from, ailment) in fighter.Caster.AilmentsInForce())
+            {
+                var same = debuffs.FindIndex(status => status.From == from && ReferenceEquals(status.InForce.Skill, ailment.Skill));
+                if (same < 0)
+                {
+                    debuffs.Add(new StatusInForce(BattleStatusKind.Debuff, from, ailment with { Application = 0 }, HolderApplication: ailment.Application));
+                    continue;
+                }
+
+                var lowered = debuffs[same].InForce;
+                debuffs[same] = debuffs[same] with
+                {
+                    InForce = lowered with
+                    {
+                        RemainingRounds = lowered.RemainingRounds is { } rounds ? Math.Max(rounds, ailment.RemainingRounds ?? 0) : null,
+                        Effects = [.. lowered.Effects, .. ailment.Effects],
+                    },
+                    HolderApplication = ailment.Application,
+                };
+            }
+
+            return
+            [
+                .. debuffs,
+                .. fighter.Caster.LastingOnCaster().Select(skill => new StatusInForce(BattleStatusKind.Buff, fighter.Side, skill)),
+                .. fighter.Caster.NextHitsInForce().Select(skill => new StatusInForce(BattleStatusKind.Buff, fighter.Side, skill, UntilNextHit: true)),
+                .. fighter.Caster.PermanentSkills().Select(skill => new StatusInForce(BattleStatusKind.Permanent, fighter.Side, skill)),
+                .. CompanionOf(fighter)?.Caster.OnCompanion()
+                    .Select(shared => new StatusInForce(shared.Permanent ? BattleStatusKind.Permanent : BattleStatusKind.Buff, CombatSide.Pet, shared.Skill)) ?? [],
+            ];
+        }
+
         // 記下一筆事件；這筆是把某一方打到 1 HP 撐住的傷害時，緊接著記撐住的技能事件（規格 skill-effects「Enduring a lethal blow」）
         void Record(BattleEvent battleEvent)
         {
-            events.Add(battleEvent);
+            AddEvent(battleEvent);
             foreach (var fighter in Fighters())
             {
                 if (fighter.Endured is { } skill)
                 {
                     fighter.Endured = null;
-                    events.Add(new SkillEvent(battleEvent.AtSeconds, fighter.Side, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, fighter.ManaPoints, Heal: 0,
+                    AddEvent(new SkillEvent(battleEvent.AtSeconds, fighter.Side, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, fighter.ManaPoints, Heal: 0,
                         Triggered: true, TriggerKind: SkillTriggerKind.Endured));
                 }
             }
@@ -354,7 +420,7 @@ public static class WogBattle
             monsterFighter.Caster.EndStunsFrom(CombatSide.Pet);
             monsterFighter.Caster.AimPendingStrikes(CombatSide.Pet, CombatSide.Player);
             rescueDue.Remove(petFighter);
-            events.Add(new PetDefeatEvent(atSeconds, pet!.Name));
+            AddEvent(new PetDefeatEvent(atSeconds, pet!.Name));
             if (monsterTarget == petFighter)
             {
                 AimAt(playerFighter);
@@ -388,9 +454,9 @@ public static class WogBattle
             petOnField = true;
             petActs = false;
             petFighter.Caster.MarkActed();
-            events.Add(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, playerFighter.ManaPoints, Heal: 0,
+            AddEvent(new SkillEvent(atSeconds, CombatSide.Player, skill.Skill.Id, skill.Skill.Name, skill.Skill.Role, skill.Level, playerFighter.ManaPoints, Heal: 0,
                 Triggered: true, TriggerKind: SkillTriggerKind.PetRevived));
-            events.Add(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
+            AddEvent(new PetEnterEvent(atSeconds, pet!.Name, petFighter.HealthPoints, maximum));
             ApplyModifiers();
         }
 
@@ -554,6 +620,7 @@ public static class WogBattle
             Throw(() => Attack(attacker));
             attacker.Caster.EndAttack();
             ApplyModifiers();
+            recorder?.Refresh();
             return Over();
         }
 
@@ -957,6 +1024,7 @@ public static class WogBattle
             if (!reflectedDown && defender.HealthPoints > 0 && EvadedPhysical(result) && defender.Caster.Evaded())
             {
                 ApplyModifiers();
+                recorder?.Refresh();
             }
 
             return (result, reflectedDown);
@@ -970,6 +1038,7 @@ public static class WogBattle
             if (landed ? attacker.Caster.AttackHitLanded() : attacker.Caster.AttackHitMissed())
             {
                 ApplyModifiers();
+                recorder?.Refresh();
             }
 
             if (result.Parts.FirstOrDefault(part => part.Kind == AttackKind.Physical && part.Hit) is { } physicalHit)
@@ -1120,6 +1189,8 @@ public static class WogBattle
                     FighterOf(side).Caster.ExtendAilment(attacker.Side, extended);
                 }
             }
+
+            recorder?.Refresh();
         }
 
         // 命中後效果與等出手打完的效果：有量才記一筆觸發的技能事件，帶觸發那一下的時間、不佔時間
@@ -1129,6 +1200,11 @@ public static class WogBattle
             if (HasAmount(cast))
             {
                 Record(SkillEventOf(cast, caster.Side, OpponentOf(caster), atSeconds) with { Triggered = true });
+            }
+
+            else
+            {
+                recorder?.Refresh();
             }
 
             BringPet(caster, cast, atSeconds);
@@ -1322,7 +1398,7 @@ public static class WogBattle
         BattleOutcome Outcome(CombatSide? winner, int rounds) =>
             new(events, winner, rounds, ClampToInt(damageDealt), player with { HealthPoints = playerFighter.HealthPoints, ManaPoints = playerFighter.ManaPoints },
                 monster with { HealthPoints = monsterFighter.HealthPoints, ManaPoints = monsterFighter.ManaPoints }, supply,
-                MoneySpent: money - playerFighter.Caster.Money ?? 0, DurationSeconds: clock);
+                MoneySpent: money - playerFighter.Caster.Money ?? 0, DurationSeconds: clock) { Snapshots = recorder?.Result };
     }
 
     // 發動當下對對手的傷害只有削減目前 HP 的百分比，是真實傷害；對對手做了任何事（傷害、削減 SP、封鎖、持續效果）時記下對手是哪一方
