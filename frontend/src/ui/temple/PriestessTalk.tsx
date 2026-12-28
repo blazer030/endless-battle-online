@@ -47,7 +47,7 @@ type Props = {
   onOpenJobs: () => void
   onOpenRebirth: () => void
   onChangeJob: (job: JobChoiceVo) => void
-  onRebirth: (preview: RebirthPreviewVo) => void
+  onRebirth: () => void
   // 取消，或看完失敗
   onClose: () => void
   onJobChangedRead: (job: JobChoiceVo) => void
@@ -109,10 +109,7 @@ const dialogueOf = ({ speech, serial, ...props }: Props): DialogueBoxProps => {
             equipment={equipment}
           />
         ),
-        options: [
-          { label: "轉生", kind: "danger", onSelect: () => props.onRebirth(preview) },
-          cancel,
-        ],
+        options: [{ label: "轉生", kind: "danger", onSelect: props.onRebirth }, cancel],
       }
     }
     case "jobChanged":

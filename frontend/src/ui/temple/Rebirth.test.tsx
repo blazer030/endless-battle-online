@@ -1,9 +1,11 @@
 import { screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { keptItems } from "../../game/rebirth"
+import { keptItems, RebirthPreviewVo, RebirthResultVo } from "../../game/rebirth"
 import { RebirthCeremonyMilliseconds, RebirthDialogueMilliseconds } from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
+import { makeCharacter, makeOffline } from "../../test/fixtures"
 import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
+import { jobChoices } from "../character/testing"
 import type { TempleApi } from "./TempleScreen"
 import {
   belowPreview,
@@ -169,6 +171,39 @@ test("the ceremony counts down and ends with the response's numbers", async () =
   expect(screen.getByTestId("rebirth-level")).toHaveTextContent("Lv 1")
   expect(within(ceremony()).getByText("保留 10%")).toBeInTheDocument()
   expect(cells()).toEqual(["力量+100", "智力+20", "敏捷+60", "精神+20", "HP+800", "SP+150"])
+})
+
+// 規格「Rebirth ceremony」：轉生前的結算可能先升級，預覽的等級是舊的
+test("the ceremony starts from the level the settlement reached", async () => {
+  await startCeremony({
+    getRebirth: vi
+      .fn()
+      .mockResolvedValue(RebirthPreviewVo.create({ ...eligiblePreview, level: 299 })),
+    rebirth: vi.fn().mockResolvedValue(
+      RebirthResultVo.create({
+        ...rebirthResult,
+        offline: makeOffline({ character: makeCharacter({ level: 300 }) }),
+      }),
+    ),
+  })
+  expect(screen.getByTestId("rebirth-level")).toHaveTextContent("Lv 300")
+})
+
+// 轉生後能力都變了，舊的職業列不能再用
+test("a job list that cannot be reloaded after a rebirth is a load failure", async () => {
+  await startCeremony({
+    getJobs: vi
+      .fn()
+      .mockResolvedValueOnce(jobChoices())
+      .mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+  await press(ceremony())
+  await pressBackground()
+  await click("神殿")
+  await click("轉職")
+
+  expect(spoken("alert")).toContain("讀取失敗")
+  expect(screen.queryByRole("button", { name: /^術士/, hidden: true })).toBeNull()
 })
 
 // 規格「Pressing twice」；返回鍵也一樣

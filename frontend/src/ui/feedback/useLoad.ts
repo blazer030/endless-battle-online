@@ -38,8 +38,9 @@ export const useLoad = <Value>(request: () => Promise<Value>): Loading<Value> =>
     }
   }, [request, attempt])
 
+  // 清空也排進順序：之前送出、還沒回來的不再蓋上來
   const reload = () => {
-    setState({ value: null, failure: null })
+    sendRead()(() => setState({ value: null, failure: null }))
     setAttempt((count) => count + 1)
   }
 

@@ -75,6 +75,7 @@ export const rebornCharacter = makeCharacter({
 
 // 先結算的兩小時 300 場、途中升過級
 export const settledOffline = makeOffline({
+  character: makeCharacter({ level: 180 }),
   levelUp: makeLevelUpReport(),
   offline: {
     awaySeconds: 7200,

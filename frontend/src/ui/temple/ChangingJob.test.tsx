@@ -214,6 +214,16 @@ test("a second press while sending is ignored", async () => {
   expect(optionNames()).toEqual(["轉職", "取消"])
 })
 
+// 等待層只擋指標；鍵盤按得到的也不能換地方，不然問的是另一個職業
+test("nothing moves while the inventory is being read", async () => {
+  await askForSwordsman({ getInventory: vi.fn(() => new Promise<never>(() => undefined)) })
+
+  await openRow("戰士")
+  expect(shown("region", "劍士")).toBeInTheDocument()
+  await click("職業列表")
+  expect(shown("region", "劍士")).toBeInTheDocument()
+})
+
 // 規格 rebirth-screen「Device back key in the temple」
 test("the back key goes from the detail to the list to the menu and out", async () => {
   const { onBack } = await renderTemple()

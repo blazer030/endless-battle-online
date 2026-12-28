@@ -184,8 +184,8 @@ export const TempleScreen = ({
     say({ kind: "rebirthConfirmation", preview: shown, equipment })
   }
 
-  // 先結算的那段留給冒險頁（不帶升級），角色換成回應的；舊的預覽丟掉重讀
-  const sendRebirth = async (fromLevel: number) => {
+  // 先結算的那段留給冒險頁（不帶升級），角色換成回應的；舊的預覽與職業資料丟掉重讀
+  const sendRebirth = async () => {
     const answer = await feedback.run(() => api.rebirth())
     if (!alive.current) return
     if (!answer.ok) {
@@ -196,9 +196,10 @@ export const TempleScreen = ({
     onAdventureSettled(withoutLevelUp(result.offline))
     onCharacterChange(result.character)
     preview.reload()
-    refreshJobs()
+    jobs.reload()
     const ended = prefersReducedMotion()
-    setCeremony({ result, fromLevel, ended })
+    // 先結算的那段可能升過級，預覽的等級是舊的
+    setCeremony({ result, fromLevel: result.offline.character.level, ended })
     if (ended) say({ kind: "reborn" })
     else closeTalk()
   }
@@ -290,10 +291,10 @@ export const TempleScreen = ({
         serial={serial}
         jobName={character.jobName}
         leaveLabel={fromCharacter ? "回角色" : "回公會前"}
-        onOpenJobs={() => openJobs(null)}
-        onOpenRebirth={() => setPlace("rebirth")}
+        onOpenJobs={unlessBusy(() => openJobs(null))}
+        onOpenRebirth={unlessBusy(() => setPlace("rebirth"))}
         onChangeJob={(job) => void changeJob(job)}
-        onRebirth={({ level }) => void sendRebirth(level)}
+        onRebirth={() => void sendRebirth()}
         onClose={unlessBusy(closeTalk)}
         onJobChangedRead={({ tier: changedTier }) => {
           closeTalk()
@@ -308,25 +309,27 @@ export const TempleScreen = ({
           list={templeJobList(allJobs, tier, character)}
           tier={tier}
           opening={opening}
-          onTierChange={setChosenTier}
-          onOpen={openJob}
+          onTierChange={(at) => unlessBusy(() => setChosenTier(at))()}
+          onOpen={(jobId) => unlessBusy(() => openJob(jobId))()}
         />
         {detailJob !== undefined && (
           <JobDetailPanel
             open={place === "job" && !isScene}
             detail={templeJobDetail(detailJob, allJobs, character)}
             opening={opening}
-            onOpenJob={openJob}
-            onChangeJob={() => void askJobChange(detailJob)}
+            onOpenJob={(jobId) => unlessBusy(() => openJob(jobId))()}
+            onChangeJob={() => unlessBusy(() => void askJobChange(detailJob))()}
           />
         )}
         <RebirthPanel
           open={place === "rebirth" && !isScene}
           jobName={character.jobName}
           preview={preview.value}
-          onRebirth={() => {
-            if (preview.value !== null) void askRebirth(preview.value)
-          }}
+          onRebirth={() =>
+            unlessBusy(() => {
+              if (preview.value !== null) void askRebirth(preview.value)
+            })()
+          }
         />
         {changed !== null && (
           <JobChangedScene
