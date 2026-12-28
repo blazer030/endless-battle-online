@@ -10,7 +10,12 @@ import {
   type SkillEvent,
   type SkillTriggerKind,
 } from "./battleEvents"
-import type { BattleSimulationVo, BattleSnapshot, SideSnapshot } from "./battleSimulation"
+import type {
+  BattleSimulationVo,
+  BattleSnapshot,
+  BattleStatus,
+  SideSnapshot,
+} from "./battleSimulation"
 import type { DamageType } from "./character"
 import { formatNumber } from "./format"
 import { applyToStage, initialStageState, type StageState } from "./stageModel"
@@ -57,9 +62,11 @@ export type SimulationRow = {
   readonly remaining: string | null
   // 這個動作是哪一招
   readonly skillId: string | null
-  // 播這一列要播的事件（含前面的回合事件），照順序
+  // 這個動作觸發了哪幾招，一次觸發一個
+  readonly triggers: readonly string[]
+  // 這一列自己的事件（含前面的回合事件），照順序；連打中間可能插著別列的事件
   readonly events: readonly number[]
-  // 這一列播完時戰鬥走到第幾個事件；連打中間插進別的列時，那幾列跟它一樣
+  // 這一列播完時戰鬥走到第幾個事件
   readonly lastEvent: number
   readonly snapshot: BattleSnapshot
 }
@@ -75,6 +82,9 @@ type DraftRow = {
   skillId: string | null
   // 哪一方打的，接得住之後的每一下；不是出手的列是 null
   attacker: CombatSide | null
+  // 命中時觸發的效果自己的列：同一招還在打時，後面幾下不算它的
+  isOnHitEffect: boolean
+  triggers: string[]
   events: number[]
 }
 
@@ -215,6 +225,12 @@ const numbered = (lines: readonly RowLine[]): RowLine[] => {
   )
 }
 
+// 同一招可以有兩筆同種的狀態（下一擊、迴避後的必定命中各自一筆），看效果分辨
+const isSameStatus = (one: BattleStatus, other: BattleStatus) =>
+  one.skillId === other.skillId &&
+  one.kind === other.kind &&
+  (one.effects.length === 0 || one.effects.some((effect) => other.effects.includes(effect)))
+
 // 這一列播完時的快照；這一列任何一個事件剛上、現在還在的狀態都算剛上的
 const snapshotOf = (
   snapshots: readonly BattleSnapshot[],
@@ -223,18 +239,14 @@ const snapshotOf = (
 ): BattleSnapshot => {
   const last = snapshots[lastEvent]
   const marked = (side: "player" | "monster"): SideSnapshot => {
-    const added = new Set(
-      events.flatMap((index) =>
-        snapshots[index][side].statuses
-          .filter((status) => status.added)
-          .map(({ skillId, kind }) => `${skillId}/${kind}`),
-      ),
+    const added = events.flatMap((index) =>
+      snapshots[index][side].statuses.filter((status) => status.added),
     )
     return {
       ...last[side],
       statuses: last[side].statuses.map((status) => ({
         ...status,
-        added: added.has(`${status.skillId}/${status.kind}`),
+        added: added.some((one) => isSameStatus(one, status)),
       })),
     }
   }
@@ -274,6 +286,8 @@ export const simulationRows = (
       remaining: null,
       skillId: null,
       attacker: null,
+      isOnHitEffect: false,
+      triggers: [],
       ...row,
       events: [...waiting, index],
     }
@@ -286,9 +300,10 @@ export const simulationRows = (
     side === "Player" ? { kind: "skill", skillId } : letter(side === "Monster" ? "技" : "寵")
 
   const strikeRow = (event: AttackEvent, index: number): DraftRow => {
-    const same = open.findLast(
+    const sameSkill = open.filter(
       ({ attacker, skillId }) => attacker === event.attacker && skillId === event.skillId,
     )
+    const same = sameSkill.findLast(({ isOnHitEffect }) => !isOnHitEffect) ?? sameSkill.at(-1)
     if (same !== undefined && !event.stunned) {
       same.events.push(...waiting, index)
       waiting = []
@@ -340,6 +355,7 @@ export const simulationRows = (
     const reductions = reductionLines(event)
     if (isOnlyReduction(event) && struck !== null) {
       struck.lines.push(...reductions)
+      struck.triggers.push(event.skillId)
       struck.events.push(index)
       return
     }
@@ -379,6 +395,7 @@ export const simulationRows = (
       remaining: skillRemaining(event, snapshots[index]),
       skillId: event.skillId,
       attacker: event.lasting ? null : event.caster,
+      isOnHitEffect: event.triggered && event.triggerKind === null,
     })
     if (row.attacker !== null) {
       // 對手的反應（反射、撐住）不打斷這次出手
@@ -467,10 +484,9 @@ export const simulationRows = (
     state = applyToStage(state, event)
   })
 
-  let lastEvent = 0
   return drafts.map((draft) => {
-    lastEvent = Math.max(lastEvent, ...draft.events)
-    const { round, side, icon, name, tags, remaining, skillId, events } = draft
+    const { round, side, icon, name, tags, remaining, skillId, triggers, events } = draft
+    const lastEvent = Math.max(...events)
     return {
       round,
       side,
@@ -480,15 +496,16 @@ export const simulationRows = (
       lines: numbered(draft.lines),
       remaining,
       skillId,
+      triggers,
       events,
       lastEvent,
-      snapshot: snapshotOf(snapshots, draft.events, lastEvent),
+      snapshot: snapshotOf(snapshots, events, lastEvent),
     }
   })
 }
 
-const triggersOf = ({ lines }: SimulationRow, skillId: string) =>
-  lines.filter((line) => line.kind === "trigger" && line.skillId === skillId).length
+const triggersOf = ({ triggers }: SimulationRow, skillId: string) =>
+  triggers.filter((triggered) => triggered === skillId).length
 
 export const involvesSkill = (row: SimulationRow, skillId: string) =>
   row.skillId === skillId || triggersOf(row, skillId) > 0

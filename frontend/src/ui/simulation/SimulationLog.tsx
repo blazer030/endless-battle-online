@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { formatNumber } from "../../game/format"
 import type {
   RoundGroup,
@@ -8,6 +8,7 @@ import type {
   RowTag,
   SimulationRow,
 } from "../../game/simulationLog"
+import { SimulationExpandMilliseconds } from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
 import { number, plainButton, serif } from "../kit/classes"
 import { RowPicture, type RowPictureSource } from "./RowPicture"
@@ -19,6 +20,8 @@ type Props = {
   pictureOf: (row: SimulationRow) => RowPictureSource
   // 觸發的技能的圖示鍵；找不到時 null
   skillIconOf: (skillId: string) => string | null
+  // 看得到的範圍有多大在變：展開或收起
+  expanded: boolean
   onPick: (row: SimulationRow) => void
 }
 
@@ -148,12 +151,19 @@ const Row = ({ row, isCurrent, picture, skillIconOf, onPick }: RowProps) => (
 )
 
 // 紀錄清單：回合標題停在上緣；目前那一列捲進看得到的地方，玩家自己捲過就不再跟
-export const SimulationLog = ({ groups, current, pictureOf, skillIconOf, onPick }: Props) => {
+export const SimulationLog = ({
+  groups,
+  current,
+  expanded,
+  pictureOf,
+  skillIconOf,
+  onPick,
+}: Props) => {
   const scroller = useRef<HTMLDivElement>(null)
   const [following, setFollowing] = useState(true)
   const isListed = groups.some(({ rows }) => rows.includes(current))
 
-  useEffect(() => {
+  const follow = useCallback(() => {
     const list = scroller.current
     const row = list?.querySelector<HTMLElement>("[aria-current]")
     if (!following || !list || !row) return
@@ -164,7 +174,13 @@ export const SimulationLog = ({ groups, current, pictureOf, skillIconOf, onPick 
     const at = top / scale
     if (at >= HeadingClearance && at + row.offsetHeight <= list.clientHeight - 16) return
     list.scrollTop += at - Math.max(HeadingHeight, (list.clientHeight - row.offsetHeight) / 2)
-  }, [current, following, groups])
+  }, [following])
+  useEffect(follow, [follow, current, groups])
+  // 展開、收起的動畫跑完，看得到的範圍才定下來：再看一次
+  useEffect(() => {
+    const timer = setTimeout(follow, SimulationExpandMilliseconds)
+    return () => clearTimeout(timer)
+  }, [follow, expanded])
 
   const stopFollowing = () => setFollowing(false)
   return (

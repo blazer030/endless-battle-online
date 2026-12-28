@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import type { BattleSimulationVo } from "../../game/battleSimulation"
-import { SimulationActionMilliseconds } from "../../motion/timings"
+import { SimulationActionMilliseconds, SimulationExpandMilliseconds } from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
 import { makeRatings, makeSide, makeSimulation, makeStatus, round } from "../../test/simulation"
 import { AdventureMap } from "../adventure/AdventureMap"
@@ -29,6 +29,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.useRealTimers()
   window.history.replaceState(null, "", "/")
   openWindow(originalSize.width, originalSize.height)
@@ -154,6 +155,28 @@ describe("the simulation", () => {
     expect(monster.getByText("109 / 120")).toBeInTheDocument()
   })
 
+  // 規格的播放：連打比一個動作的停留還久時，等最後一下播完才換
+  test("plays every hit of a long action before moving on", async () => {
+    await openSimulation(
+      makeSimulation([
+        heroSkill({ skillId: "skill-1", atSeconds: 1 }),
+        ...[1, 2, 3, 4, 5].map((number) =>
+          attack({ atSeconds: 1.4 + number / 10, skillId: "skill-1", damage: 10 + number }),
+        ),
+        attack({ atSeconds: 2.5, attacker: "Monster" }),
+      ]),
+    )
+    await wait(SimulationActionMilliseconds)
+
+    await wait(900)
+
+    expect(position()).toBe("開始2 / 3")
+    const numbers = [...document.querySelectorAll(".adventure-damage-line")]
+    expect(numbers.map(({ textContent }) => textContent)).toContain("15")
+    await wait(SimulationActionMilliseconds)
+    expect(position()).toBe("開始3 / 3")
+  })
+
   test("offers to start over once the last action has played", async () => {
     await openSimulation(fightOf(2))
     await wait(SimulationActionMilliseconds)
@@ -186,6 +209,35 @@ describe("the simulation", () => {
     await wait()
 
     expect(screen.getByRole("button", { name: "展開紀錄" })).toBeInTheDocument()
+  })
+
+  // 收起來之後看得到的範圍變小：按的那一列在展開時看得到，收完要再捲進來
+  test("keeps the pressed row in view after the log has folded back", async () => {
+    await openSimulation(fightOf(5))
+    await press("展開紀錄")
+    const list = screen.getByRole("group", { name: "紀錄" })
+    let viewHeight = 600
+    const box = (top: number, height: number) => DOMRect.fromRect({ y: top, height })
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this === list ? box(0, viewHeight) : box(400 - list.scrollTop, 40)
+    })
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      return this === list ? viewHeight : 40
+    })
+    vi.spyOn(list, "clientHeight", "get").mockImplementation(() => viewHeight)
+    list.scrollTop = 0
+
+    fireEvent.click(listed()[2])
+    await wait()
+    expect(list.scrollTop).toBe(0)
+    viewHeight = 200
+    await wait(SimulationExpandMilliseconds)
+
+    expect(list.scrollTop).toBe(320)
   })
 
   test("stops following the current row once the player scrolls", async () => {

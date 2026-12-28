@@ -45,8 +45,9 @@ export const OfflineSummaryMinimumSeconds = 600
 
 // 冒險頁：後端排的戰鬥事件一個動作的長度，舞台與技能列的動畫要在下一個動作前播完
 export const AdventureActionMilliseconds = 500
-// 模擬戰鬥：一個動作停留多久才換下一個
+// 模擬戰鬥：一個動作至少停留多久才換下一個；連打比這久時，等最後一下落地後再過這段時間
 export const SimulationActionMilliseconds = 760
+export const SimulationLastHitMilliseconds = 260
 // 模擬戰鬥：紀錄面板展開、收起
 export const SimulationExpandMilliseconds = 200
 // 傷害數字：動畫照稿以 2.4 秒一圈的百分比寫，數字在 28%（約 0.67 秒）淡完，提示留到淡完

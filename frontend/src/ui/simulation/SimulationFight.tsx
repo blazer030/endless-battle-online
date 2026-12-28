@@ -164,6 +164,7 @@ export const SimulationFight = ({
         <SimulationLog
           groups={groups}
           current={row}
+          expanded={expanded}
           pictureOf={pictureOf}
           skillIconOf={skillIconOf}
           onPick={(picked) => {

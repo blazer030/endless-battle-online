@@ -153,7 +153,54 @@ describe("紀錄的列", () => {
       tags: ["反射"],
       remaining: "HP 591",
     })
-    expect(rows.map(({ lastEvent }) => lastEvent)).toEqual([4, 4])
+  })
+
+  // 插進來的那一列對應它自己那一刻，不是整次出手打完
+  test("SimulationRows_AReactionBetweenTwoHits_HasTheSnapshotOfItsOwnMoment", () => {
+    const thorns = heroSkill({
+      caster: "Monster",
+      opponent: "Player",
+      skillId: "skill-60",
+      triggered: true,
+      triggerKind: "Reflected",
+      damage: 9,
+    })
+    const rows = rowsOf([
+      [attack(), { monster: { healthPoints: 80 } }],
+      [thorns, { player: { healthPoints: 591 } }],
+      [attack({ atSeconds: 1.1 }), { monster: { healthPoints: 40 } }],
+      [{ ...thorns, atSeconds: 1.1 }, { player: { healthPoints: 582 } }],
+    ])
+
+    expect(rows.map(({ lastEvent }) => lastEvent)).toEqual([0, 3, 2, 4])
+    expect(
+      rows.map(({ snapshot }) => [snapshot.player.healthPoints, snapshot.monster.healthPoints]),
+    ).toEqual([
+      [600, 120],
+      [591, 40],
+      [591, 80],
+      [582, 40],
+    ])
+  })
+
+  // 第一下命中後，同一招的效果另外記一筆觸發：後面幾下仍屬於這次出手
+  test("SimulationRows_AnOnHitEffectOfTheSkill_DoesNotTakeTheLaterHits", () => {
+    const rows = rowsAfterEncounter(
+      round(1),
+      heroSkill({ skillId: "skill-1", skillName: "十字斬" }),
+      attack({ skillId: "skill-1" }),
+      heroSkill({ skillId: "skill-1", skillName: "十字斬", triggered: true, manaPointsCost: 0 }),
+      attack({ skillId: "skill-1", atSeconds: 1.1 }),
+      attack({ skillId: "skill-1", atSeconds: 1.2 }),
+    )
+
+    expect(rows.map(({ name, tags }) => [name, tags.map(({ text }) => text).at(0)])).toEqual([
+      ["十字斬", "SP −8"],
+      ["十字斬", "觸發"],
+    ])
+    expect(
+      rows.map(({ lines }) => lines.map((line) => line.kind === "hit" && line.number)),
+    ).toEqual([[1, 2, 3], []])
   })
 
   test("SimulationRows_AFollowUp_IsItsOwnRowWithItsHits", () => {
@@ -395,6 +442,23 @@ describe("回合與篩選", () => {
     expect(countOfSkill(rows, "skill-9")).toBe(3)
     expect(rows.filter((row) => involvesSkill(row, "skill-2"))).toHaveLength(0)
     expect(countOfSkill(rows, "skill-2")).toBe(0)
+  })
+
+  // 一次觸發同時減兩招的冷卻：兩行，次數算一次
+  test("CountOfSkill_ATriggerThatReducesTwoSkills_CountsOnce", () => {
+    const rows = rowsOf([
+      round(1),
+      attack(),
+      intent({
+        cooldownReductions: [
+          { slot: 1, skillId: "skill-1", rounds: 1 },
+          { slot: 2, skillId: "skill-2", rounds: 1 },
+        ],
+      }),
+    ])
+
+    expect(rows[1].lines).toHaveLength(3)
+    expect(countOfSkill(rows, "skill-9")).toBe(1)
   })
 
   // 一次連打觸發兩次：列只有一列，次數算兩次
