@@ -2,14 +2,14 @@
 
 ### Requirement: The adventure screen counts down to the next fight
 
-While an interval is being played the adventure screen SHALL show a plate reading 「下一場」 with the seconds left, starting from the event's wait, decreasing by one each second and never below 1, while the hero marches as the `adventure-screen` capability's "Marching between fights" says. The plate SHALL stand where the rest plate stands and SHALL look like it, with the title 「下一場」 and no note line. The plate SHALL be removed when the next encounter, NPC encounter or rest is played, and SHALL NOT be shown while a rest plate is shown. When no wait is known — nothing has been played and no seconds left were reported — no plate SHALL be shown.
+While an interval is being played the adventure screen SHALL show a plate reading 「下一場」 with the seconds left, starting from the event's wait, decreasing by one each second and never below 1, while the hero marches as the `adventure-screen` capability's "Marching between fights" says. The plate SHALL stand where the rest plate stands and SHALL look like it, with an hourglass in place of the moon, the title 「下一場」 and no note line. The count SHALL run from the moment the interval is played, but the plate SHALL be shown only while the hero's march speed is not 0 (see "Marching between fights"): after a defeated monster it appears 1300 milliseconds after the defeat event, after a timeout 1400 milliseconds after it, after an escape when the hero starts marching again, and on a stage where nothing has been played yet at once. While an NPC stands on the stage the hero does not march and the plate SHALL NOT be shown. The plate SHALL be removed when the next encounter, NPC encounter or rest is played, and SHALL NOT be shown while a rest plate is shown. When no wait is known — nothing has been played and no seconds left were reported — no plate SHALL be shown.
 
 Whenever everything received has been played, the wait that closes it has run out and nothing further is queued, the screen SHALL request an advance at once instead of waiting for the next polling interval, so that the next encounter follows the wait; the polling interval remains as the fallback.
 
 #### Scenario: The plate counts down after a monster is defeated
 
 - **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
-- **THEN** the plate shows 「下一場」 and 5, shows 4 one second later, and is gone when the next encounter is played
+- **THEN** no plate is shown for the first 1300 milliseconds after the defeat event, the plate then appears showing 「下一場」 and 4, shows 3 at 2000 milliseconds, and is gone when the next encounter is played
 
 #### Scenario: The next encounter is late
 
@@ -30,6 +30,11 @@ Whenever everything received has been played, the wait that closes it has run ou
 
 - **WHEN** the hero falls and the rest event is played
 - **THEN** the rest plate counts down from 20 and no 「下一場」 plate is shown
+
+#### Scenario: An NPC is on the stage
+
+- **WHEN** an NPC encounter is played and its interval of 5 seconds follows at once
+- **THEN** no 「下一場」 plate is shown while the NPC stands on the stage
 
 #### Scenario: Nothing known yet
 

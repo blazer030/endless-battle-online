@@ -222,7 +222,7 @@ The march SHALL NOT end when an interval's seconds run out: the hero keeps march
 #### Scenario: The next encounter arrives late
 
 - **WHEN** a defeat event with `loser` `Monster` is played at time 0, an interval of 5 seconds follows, and the next encounter is not played until 9000 milliseconds
-- **THEN** the speed is 64 at 6000 and at 8900 milliseconds, falls from 9000 milliseconds and is 0 at 9500 milliseconds, and the 「下一場」 plate is shown from 0 until the encounter is played at 9000 milliseconds, reading 5 at first and 1 from 4000 milliseconds on
+- **THEN** the speed is 64 at 6000 and at 8900 milliseconds, falls from 9000 milliseconds and is 0 at 9500 milliseconds, and the 「下一場」 plate is shown from 1300 milliseconds until the encounter is played at 9000 milliseconds, reading 4 at first and 1 from 4000 milliseconds on
 
 #### Scenario: A stage with nothing played yet
 
