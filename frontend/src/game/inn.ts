@@ -78,25 +78,6 @@ export const activeRoom = (lodging: Lodging | null, rooms: readonly InnRoom[], n
     ? rooms.find((room) => room.id === lodging.roomId)
     : undefined
 
-const ThresholdStep = 5
-const ThresholdSkip = -1
-const ThresholdMaximum = 100
-
-// 自動住宿門檻 −／＋：對齊到相鄰的 5 的倍數；0 再減是略過（−1），略過再加是 0；不能按時回 null
-export function stepThreshold(value: number, direction: 1 | -1): number | null {
-  if (direction === 1) {
-    if (value >= ThresholdMaximum) return null
-    if (value < 0) return 0
-    return Math.min(
-      ThresholdMaximum,
-      Math.floor(value / ThresholdStep) * ThresholdStep + ThresholdStep,
-    )
-  }
-  if (value < 0) return null
-  if (value === 0) return ThresholdSkip
-  return Math.max(0, Math.ceil(value / ThresholdStep) * ThresholdStep - ThresholdStep)
-}
-
 // 旅館從城鎮市集的旅館名牌展開：圓心是名牌中心（舞台座標）
 export const innRevealOrigin = (stageHeight: number) => facilitySignCenter("inn", stageHeight)
 

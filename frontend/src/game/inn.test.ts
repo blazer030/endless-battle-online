@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { counterTop } from "./stageLayout"
-import { innRevealOrigin, stayRemainingClock, roomEffect, stayLength, stepThreshold } from "./inn"
+import { innRevealOrigin, stayRemainingClock, roomEffect, stayLength } from "./inn"
 import type { InnRoom } from "./inn"
 import type { BuffKind } from "./buffs"
 
@@ -38,18 +38,6 @@ test.each([
   [86_400, "24 小時"],
 ])("stayLength_%i", (seconds, text) => {
   expect(stayLength(seconds)).toBe(text)
-})
-
-// 規格 inn-screen：threshold steps 表（null＝不能按）
-test.each([
-  [-1, 0, null],
-  [0, 5, -1],
-  [33, 35, 30],
-  [35, 40, 30],
-  [100, null, 95],
-])("stepThreshold_%i", (value, up, down) => {
-  expect(stepThreshold(value, 1)).toBe(up)
-  expect(stepThreshold(value, -1)).toBe(down)
 })
 
 // 規格 inn-screen：reveal origin 表
