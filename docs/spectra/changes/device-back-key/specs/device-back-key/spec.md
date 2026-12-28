@@ -31,9 +31,15 @@ In the game, pressing the back key SHALL do exactly what the topmost layer on sc
 | --- | --- |
 | A popup that closes when the player taps outside it | the same as tapping outside it |
 | The load failure popup | the same as its leave button (the one that is not `再試一次`) |
-| An NPC dialogue that closes when the player taps outside the dialogue box | the same as tapping outside it |
+| An NPC dialogue without options that closes when the player taps outside the dialogue box (a greeting, a result) | the same as tapping outside it |
+| An NPC dialogue with options, one of which withdraws without doing anything (`取消`, `好了`, `收好`, `繼續兌換`, the `回…` option of a spoken load failure) | the same as choosing that option |
+| An in-place confirmation or edit with a `取消` (renaming, ending a contract, releasing a pet, abandoning a mission, the bag's batch sale) | the same as `取消` |
+| The job book on the character creation screen | closes the book |
+| The blank registration card on the title screen | returns to the player's own card |
 | A sheet, a detail or a sub-page with its own close or back control | the same as that control |
 | A screen with a back control and nothing open above it | the same as that back control |
+
+An entrance menu (the option list a facility shows on arrival, as at the forge, the inn and the bag) SHALL NOT count as a layer: while it is shown the back key SHALL do the same as the screen's back control.
 
 #### Scenario: Back from a screen
 
@@ -43,7 +49,22 @@ In the game, pressing the back key SHALL do exactly what the topmost layer on sc
 #### Scenario: A dialogue closes first
 
 - **WHEN** the honour screen shows the confirmation of an exchange and the player presses the back key
-- **THEN** the confirmation closes and the exchange panel is shown, and the honour screen is still open
+- **THEN** the exchange panel is shown as when `取消` is chosen, no exchange is sent, and the honour screen is still open
+
+#### Scenario: A result with options
+
+- **WHEN** the honour screen says a mercenary was signed with the options `去派遣` and `繼續兌換` and the player presses the back key
+- **THEN** the exchange panel is shown as when `繼續兌換` is chosen
+
+#### Scenario: An entrance menu is not a layer
+
+- **WHEN** the forge shows its entrance menu and the player presses the back key
+- **THEN** the town is shown, as when the forge's back control is pressed
+
+#### Scenario: An in-place confirmation
+
+- **WHEN** the stable page asks whether to release a pet and the player presses the back key
+- **THEN** the question is withdrawn as when `取消` is chosen, the pet is kept and the stable page is still shown
 
 #### Scenario: A popup closes first
 
@@ -67,7 +88,7 @@ In the game, pressing the back key SHALL do exactly what the topmost layer on sc
 
 ### Requirement: The back key does nothing when there is no step back
 
-In the game, pressing the back key SHALL do nothing, and the screen SHALL stay as it is, in each of these cases: the town with nothing open; a topmost layer that offers no way back (for example a dialogue that does not close when tapped outside); while a sent action is waiting for its result; while the topmost back control is disabled; and during a screen's opening or closing reveal.
+In the game, pressing the back key SHALL do nothing, and the screen SHALL stay as it is, in each of these cases: the town with nothing open; a topmost layer that offers no way back (a dialogue whose options all do something, or a card being stamped or sent); while a sent action is waiting for its result; while the topmost back control is disabled; and during a screen's opening or closing reveal.
 
 #### Scenario: Town
 
@@ -86,7 +107,7 @@ In the game, pressing the back key SHALL do nothing, and the screen SHALL stay a
 
 #### Scenario: A blocked layer does not let the press through
 
-- **WHEN** a dialogue that does not close when tapped outside is open over a screen that has a back control, and the player presses the back key
+- **WHEN** a dialogue whose options all do something is open over a screen that has a back control, and the player presses the back key
 - **THEN** the dialogue is still open and the screen below has not gone back
 
 ### Requirement: Before entering the game the back key may leave
@@ -98,7 +119,17 @@ On the title screen and the character creation screen, when a layer with a step 
 - **WHEN** the title screen is shown with nothing open and the player presses the back key
 - **THEN** the browser goes back as it would without the game handling it
 
-#### Scenario: A popup on the title screen
+#### Scenario: The blank registration card
 
-- **WHEN** a failure popup is open on the title screen and the player presses the back key
-- **THEN** the popup closes and the title screen is still shown
+- **WHEN** the title screen shows the blank registration card and the player presses the back key
+- **THEN** the player's own card is shown and the title screen is still open
+
+#### Scenario: A paper on the character creation screen
+
+- **WHEN** the character creation screen shows the paper for the name and the player presses the back key
+- **THEN** the paper closes and the character creation screen is still shown
+
+#### Scenario: Title load failure
+
+- **WHEN** the title screen shows only its load failure note with `重試` and the player presses the back key
+- **THEN** the browser goes back as it would without the game handling it

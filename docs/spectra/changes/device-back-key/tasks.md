@@ -11,9 +11,9 @@
 ## 3. 各層登記
 
 - [ ] 3.1 [after: 2.1] 頁面返回鍵（device-back-key 表的最後一列與「Disabled back control」）：`kit/BackButton` 與 `companions/BackButton` 顯示時登記自己的 `onClick`，停用時登記成擋住。完成時：「Back from a screen」「A screen opened from the forge」「Town」「Disabled back control」有測試並通過。
-- [ ] 3.2 [after: 3.1] 彈窗（design「讀取失敗彈窗＝離開鍵」「彈窗走原本的淡出」）：`feedback/Popup` 可點遮罩的登記淡出關閉，`LoadFailurePopup` 登記離開鍵。完成時：「A popup closes first」「Load failure popup leaves」「A popup on the title screen」有測試並通過。
-- [ ] 3.3 [after: 3.1] NPC 對話與等待（device-back-key「The back key does nothing when there is no step back」）：`kit/TalkLayer` 開著時登記呼叫端的關閉、沒有就擋住；動作等待中擋住；進出場動畫中擋住（design「進出場動畫中不動」）。完成時：「A dialogue closes first」「Waiting for a result」「A blocked layer does not let the press through」有測試並通過。
-- [ ] 3.4 [after: 1.1, 3.1] 各頁自己的單據、明細、子頁：照 1.1 的清單逐一登記。完成時：「One step per press」有測試並通過，1.1 清單上每一層都有一條測試或在同類的測試裡被涵蓋，清單對照表附在回報裡。
+- [ ] 3.2 [after: 3.1] 彈窗（design「讀取失敗彈窗＝離開鍵」「彈窗走原本的淡出」）：`feedback/Popup` 可點遮罩的登記淡出關閉，`LoadFailurePopup` 登記離開鍵。完成時：「A popup closes first」「Load failure popup leaves」有測試並通過。
+- [ ] 3.3 [after: 3.1] NPC 對話與等待（device-back-key「The back key does nothing when there is no step back」）：`kit/TalkLayer` 開著時登記呼叫端的關閉、沒有就擋住；動作等待中擋住；進出場動畫中擋住（design「進出場動畫中不動」）。有選項的對話等於退回的那個選項、入口選單不算一層（design「盤點後補的歸類」）。完成時：「A dialogue closes first」「A result with options」「An entrance menu is not a layer」「Waiting for a result」「A blocked layer does not let the press through」有測試並通過。
+- [ ] 3.4 [after: 1.1, 3.1] 各頁自己的單據、明細、子頁：照 1.1 的清單逐一登記。含就地確認、職業介紹冊、空白登記證（design「盤點後補的歸類」）。完成時：「One step per press」「An in-place confirmation」「The blank registration card」「A paper on the character creation screen」「Title load failure」有測試並通過，1.1 清單上每一層都有一條測試或在同類的測試裡被涵蓋，清單對照表附在回報裡。
 
 ## 4. 驗證
 
