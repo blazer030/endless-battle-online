@@ -1,6 +1,6 @@
 ---
 name: ebo-assets
-description: Use when importing, re-measuring, listing or pruning EBO images with tools/assets — content images (items, monsters, skills, job portraits, battle backgrounds, job-battle-sprites, monster-battle-sprites) going to Cloudflare R2 and content-manifest.json, design assets going to frontend/src/assets, or when a pnpm cli import / missing / design / remeasure command or its --frames, --drink, --head-y, --dry-run options are needed
+description: Use when importing, re-measuring, listing or pruning EBO images with tools/assets — content images (items, monsters, skills, job portraits, battle backgrounds, march backgrounds, job-battle-sprites, monster-battle-sprites) going to Cloudflare R2 and content-manifest.json, design assets going to frontend/src/assets, or when a pnpm cli import / missing / design / remeasure command or its --frames, --drink, --head-y, --dry-run options are needed
 ---
 
 # 圖片匯入工具（tools/assets）
@@ -21,6 +21,7 @@ description: Use when importing, re-measuring, listing or pruning EBO images wit
 ## import
 
 - 戰鬥圖兩類（`job-battle-sprites`、`monster-battle-sprites`）必須給 `--frames`（格子資料）；職業另給 `--drink`（喝藥格）。
+- 行進背景（`march-backgrounds`，鍵 `<地點 id>-far`／`-mid`／`-ground`）原檔照傳、不轉檔不改尺寸：來源要是 WebP、高 821～823、寬 1024～2048、不超過 204,800 bytes；預覽圖會畫出站立線（y 742）。
 - 上傳需要 repo 根目錄的 `.env.r2`（範本 `.env.r2.example`）；`--dry-run` 不需要。
 - 先 `--dry-run` 看預覽圖有沒有切歪，再正式匯入。
 

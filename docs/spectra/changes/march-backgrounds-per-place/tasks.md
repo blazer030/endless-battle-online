@@ -11,7 +11,7 @@
 ## 3. 上傳與清理
 
 - [x] 3.1 [after: 1.2] 上傳 63 張（design「匯入由 EBO-dev 執行」；使用者 2026-12-28 同意這一批上傳 R2 與更新清單）：來源在 `.design-work/work/marchbg/out/`（`<01～21>-<far|mid|ground>.webp`，鍵的地點編號不補零；`out/tries/` 不用）。先 63 張都 `--dry-run`，全部通過才正式匯入；R2 上既有的檔不刪不覆寫，清單只用工具更新。完成時：`pnpm cli missing march-backgrounds` 沒有缺，清單的改動 commit。
-- [ ] 3.2 [after: 2.2, 3.1] 刪掉專案裡中央平原的三張行進背景（design「通用三張留在專案」）並更新文件：`docs/art/README.md` 的分類表與設計素材表、`.claude/skills/ebo-assets/SKILL.md` 提到分類的地方。完成時：`grep` 找不到 `march-central-plain` 的引用，`cd frontend && pnpm check` 通過。
+- [x] 3.2 [after: 2.2, 3.1] 刪掉專案裡中央平原的三張行進背景（design「通用三張留在專案」）並更新文件：`docs/art/README.md` 的分類表與設計素材表、`.claude/skills/ebo-assets/SKILL.md` 提到分類的地方。完成時：`grep` 找不到 `march-central-plain` 的引用，`cd frontend && pnpm check` 通過。
 
 ## 4. 驗證
 
