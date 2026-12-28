@@ -50,6 +50,21 @@ public class SkillSummaryTests
         Assert.Contains(text, SkillSummary.Of(level));
     }
 
+    // 規格 battle-simulation「A simulation reports both sides after every event」：狀態只寫生效中的那幾個效果，文字和整級的那幾列相同
+    [Fact]
+    public void Lines_of_chosen_effects_are_the_rows_of_those_effects()
+    {
+        var weaker = new StatChangeEffect(SkillTarget.Opponent, SkillStat.PhysicalArmor, -20, null, null, Rounds: 3);
+        var stronger = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, 20, null, null, Rounds: 3) { WhileHitPointsBelow = 40 };
+        var stun = new StunEffect(30, Rounds: 1);
+        var level = Level([], [], [stronger, weaker]) with { Strikes = [StrikeOf(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical) with { OnHit = [stun] }] };
+        var rows = SkillSummary.RowsOf(level, SkillRole.Attack).Where(row => row.Kind == SkillDetailKind.Effect).Select(row => row.Text).ToList();
+
+        Assert.Equal(rows, SkillSummary.LinesOf(level));
+        Assert.Equal([rows[1], rows[3]], SkillSummary.LinesOf(level, [weaker, stun]));
+        Assert.Equal([rows[2]], SkillSummary.LinesOf(level, [stronger]));
+    }
+
     // 同一張表：封鎖機率加成用全形括號接在機率後面
     [Fact]
     public void Summary_writes_a_silence_chance_bonus_after_its_chance()

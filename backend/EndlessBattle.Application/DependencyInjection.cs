@@ -60,6 +60,7 @@ public static class DependencyInjection
         services.AddScoped<ContentJobAbilitiesService>();
         services.AddScoped<CharacterService>();
         services.AddScoped<AdventureService>();
+        services.AddScoped<BattleSimulationService>();
         services.AddScoped<SkillService>();
         services.AddScoped<JobService>();
         services.AddScoped<RebirthService>();

@@ -32,6 +32,27 @@ public class MonsterPoolStarsTests
         Assert.Equal([15, 16, 17], pairs.Select(pair => pair.Two).Distinct().Order());
     }
 
+    // 規格 battle-simulation「A fight against a chosen monster can be simulated」：指定的怪物照牠在那個分區的列擲等級、加星數的級；別的怪物不算
+    [Fact]
+    public void A_chosen_monster_is_met_at_the_levels_of_its_rows()
+    {
+        PlaceEncounter[] rows = [Row(Monster("A"), 2, 1, 1, 2), Row(Monster("B"), 2, 1, 50, 50), Row(Monster("A"), 2, 2, 80, 80), Row(Monster("A"), 2, 1, 30, 30, minimumStars: 3)];
+        var random = new SeededRandom(20261228);
+
+        int[] LevelsAt(int stars) => [.. Enumerable.Range(0, 200).Select(_ => MonsterPool.Meet(rows, 2, 1, "A", random, stars, levelBonus: 12)!.Level).Distinct().Order()];
+
+        Assert.Equal([13, 14], LevelsAt(stars: 2));
+        Assert.Equal((13, 42), (LevelsAt(stars: 3)[0], LevelsAt(stars: 3)[^1]));
+        Assert.Null(MonsterPool.Meet(rows, 2, 3, "A", random, 1, 0));
+        Assert.Null(MonsterPool.Meet(rows, 1, 1, "A", random, 1, 0));
+        Assert.Null(MonsterPool.Meet([Row(Monster("npc") with { Npc = true }, 2, 1, 1, 1)], 2, 1, "npc", random, 1, 0));
+    }
+
+    // 牠的列都要更高的星數時照樣遇得到（牠在這裡有列）
+    [Fact]
+    public void A_chosen_monster_of_a_higher_star_is_still_met() =>
+        Assert.Equal(30, MonsterPool.Meet([Row(Monster("A"), 2, 1, 30, 30, minimumStars: 3)], 2, 1, "A", new ScriptedRandom(0.0), stars: 1, levelBonus: 0)!.Level);
+
     // 等級固定的列加級時也不多擲
     [Fact]
     public void The_bonus_draws_nothing()

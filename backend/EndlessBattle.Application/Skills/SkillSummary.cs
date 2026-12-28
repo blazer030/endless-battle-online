@@ -97,6 +97,15 @@ public static class SkillSummary
     public static string EffectsText(SkillLevel level, SkillTiming timing) =>
         (TimingText(timing) is { } text ? $"{text} " : "") + string.Join("、", EffectTexts(level));
 
+    // 一級裡指定的幾個效果，一個效果一段，和技能的數值列同樣的文字、順序（模擬戰鬥的狀態清單用）；常駐技能的整級用 LinesOf
+    public static IReadOnlyList<string> LinesOf(SkillLevel level, IReadOnlyList<SkillEffect> effects) =>
+        [.. OnHitTexts(level.Strikes, effect => Contains(effects, effect)), .. level.Effects.Where(effect => Contains(effects, effect)).Select(LevelEffectText)];
+
+    public static IReadOnlyList<string> LinesOf(SkillLevel level) => [.. EffectTexts(level)];
+
+    // 同一級可以有兩個內容一樣的效果，所以比對是不是同一個
+    private static bool Contains(IReadOnlyList<SkillEffect> effects, SkillEffect effect) => effects.Any(entry => ReferenceEquals(entry, effect));
+
     // 整招在命中後才發動的時機；其他時機不寫
     private static string? TimingText(SkillTiming timing) => timing switch
     {
@@ -109,8 +118,11 @@ public static class SkillSummary
     //「Effect text describes adjustments and triggered effects」），再來是各個等級效果；有 when 的效果在原位加前綴
     private static IEnumerable<string> EffectTexts(SkillLevel level) =>
         (level.Strikes.Count > 0 ? [DelayPrefix(level.StrikeDelayRounds) + StrikesText(level.Strikes)] : Enumerable.Empty<string>())
-            .Concat(OnHitTexts(level.Strikes))
-            .Concat(level.Effects.Select(effect => OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect)));
+            .Concat(OnHitTexts(level.Strikes, _ => true))
+            .Concat(level.Effects.Select(LevelEffectText));
+
+    private static string LevelEffectText(SkillEffect effect) =>
+        OpeningPrefix(effect) + WhenPrefix(effect.When) + TriggerPrefix(effect.Trigger) + HealthPointsPrefix(effect) + Effect(effect);
 
     // 出手延後落下的一級（規格 skill-strikes「A level's strikes can be delayed」）：「2 回合後造成 400% 魔法傷害」
     private static string DelayPrefix(int? delay) => delay is { } rounds ? $"{rounds} 回合後" : "";
@@ -128,8 +140,8 @@ public static class SkillSummary
     };
 
     // 只有一筆時寫「命中後 」，兩筆以上寫「第 n 筆命中後 」
-    private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes) =>
-        strikes.SelectMany((strike, index) => strike.OnHit.Select(effect => (strikes.Count > 1 ? $"第 {index + 1} 筆命中後 " : "命中後 ") + Effect(effect)));
+    private static IEnumerable<string> OnHitTexts(IReadOnlyList<SkillStrike> strikes, Func<SkillEffect, bool> includes) =>
+        strikes.SelectMany((strike, index) => strike.OnHit.Where(includes).Select(effect => (strikes.Count > 1 ? $"第 {index + 1} 筆命中後 " : "命中後 ") + Effect(effect)));
 
     // 只在開場幾回合有效的效果（規格 skill-effects「Effect text describes the assassin parts」）
     private static string OpeningPrefix(SkillEffect effect) => effect.OpeningRounds is { } rounds ? $"開場 {rounds} 回合 " : "";

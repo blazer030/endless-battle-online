@@ -615,6 +615,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/adventure/simulations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["BattleSimulationRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["BattleSimulationResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/skills": {
         parameters: {
             query?: never;
@@ -2855,6 +2894,46 @@ export interface components {
             /** Format: double */
             atSeconds: number;
         };
+        BattleSimulationRequest: {
+            /** Format: int32 */
+            placeId: number;
+            /** Format: int32 */
+            subPlace: null | number;
+            monsterId: string;
+        };
+        BattleSimulationResponse: {
+            /** Format: int32 */
+            placeId: number;
+            /** Format: int32 */
+            subPlace: null | number;
+            /** Format: int32 */
+            stars: number;
+            player: components["schemas"]["SimulatedPlayerResponse"];
+            monster: components["schemas"]["SimulatedMonsterResponse"];
+            winner: null | components["schemas"]["CombatSide"];
+            /** Format: int32 */
+            rounds: number;
+            escaped: boolean;
+            events: components["schemas"]["BattleEventResponse"][];
+            entry: components["schemas"]["BattleSnapshotResponse"];
+            snapshots: components["schemas"]["BattleSnapshotResponse"][];
+        };
+        BattleSnapshotResponse: {
+            player: components["schemas"]["SideSnapshotResponse"];
+            monster: components["schemas"]["SideSnapshotResponse"];
+        };
+        BattleStatusResponse: {
+            skillId: string;
+            skillName: string;
+            kind: string;
+            /** Format: int32 */
+            remainingRounds: null | number;
+            untilNextHit: boolean;
+            /** Format: int32 */
+            stacks: null | number;
+            effects: string[];
+            added: boolean;
+        };
         BoxSourceResponse: {
             itemId: string;
             name: string;
@@ -2917,6 +2996,40 @@ export interface components {
             areaName: string;
             jobProficiency: components["schemas"]["JobProficiencyResponse"][];
             settings: components["schemas"]["AdventureSettingsResponse"];
+        };
+        CombatantRatingsResponse: {
+            /** Format: int32 */
+            physicalDamage: null | number;
+            /** Format: int32 */
+            magicDamage: null | number;
+            /** Format: int32 */
+            physicalArmor: number;
+            /** Format: int32 */
+            magicArmor: number;
+            /** Format: int32 */
+            physicalCritical: number;
+            /** Format: int32 */
+            magicCritical: number;
+            /** Format: int32 */
+            physicalCriticalResistance: number;
+            /** Format: int32 */
+            magicCriticalResistance: number;
+            /** Format: double */
+            physicalCriticalDamage: number;
+            /** Format: double */
+            magicCriticalDamage: number;
+            /** Format: int32 */
+            hit: number;
+            /** Format: int32 */
+            evasion: number;
+            /** Format: int32 */
+            magicResistance: number;
+            /** Format: int32 */
+            statusResistance: number;
+            /** Format: int32 */
+            armorPenetration: number;
+            /** Format: int32 */
+            stability: number;
         };
         /** @enum {unknown} */
         CombatSide: "Player" | "Monster" | "Pet";
@@ -4308,6 +4421,53 @@ export interface components {
             level: number;
             /** Format: int64 */
             price: number;
+        };
+        SideSnapshotResponse: {
+            /** Format: int32 */
+            healthPoints: number;
+            /** Format: int32 */
+            maxHealthPoints: number;
+            /** Format: int32 */
+            manaPoints: number;
+            /** Format: int32 */
+            maxManaPoints: number;
+            /** Format: int32 */
+            defenceElement: number;
+            ratings: components["schemas"]["CombatantRatingsResponse"];
+            statuses: components["schemas"]["BattleStatusResponse"][];
+        };
+        SimulatedMonsterResponse: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            element: number;
+            /** Format: int32 */
+            strength: number;
+            /** Format: int32 */
+            intelligence: number;
+            /** Format: int32 */
+            agility: number;
+            /** Format: int32 */
+            spirit: number;
+            entryRatings: components["schemas"]["CombatantRatingsResponse"];
+        };
+        SimulatedPlayerResponse: {
+            name: string;
+            /** Format: int32 */
+            level: number;
+            /** Format: int32 */
+            element: number;
+            /** Format: int32 */
+            strength: number;
+            /** Format: int32 */
+            intelligence: number;
+            /** Format: int32 */
+            agility: number;
+            /** Format: int32 */
+            spirit: number;
+            entryRatings: components["schemas"]["CombatantRatingsResponse"];
         };
         SkillCooldownResponse: {
             /** Format: int32 */

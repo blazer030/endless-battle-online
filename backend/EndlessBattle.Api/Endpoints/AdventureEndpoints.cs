@@ -42,6 +42,12 @@ public static class AdventureEndpoints
                 content));
         });
 
+        // 模擬戰鬥（debug 用）：和指定的怪物打一場，什麼都不存
+        adventure.MapPost("/simulations", async (
+            ClaimsPrincipal user, BattleSimulationRequest request, BattleSimulationService service, CancellationToken cancellationToken) =>
+            TypedResults.Ok(BattleSimulationResponse.From(
+                await service.SimulateAsync(user.GetAccountId(), request.PlaceId, request.SubPlace, request.MonsterId, cancellationToken))));
+
         return app;
     }
 

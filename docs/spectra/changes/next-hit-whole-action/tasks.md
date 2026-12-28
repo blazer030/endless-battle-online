@@ -17,8 +17,8 @@
 ## 4. 模擬戰鬥：後端
 
 - [x] 4.1 [after: 1.2] 攻擊事件標出吃到下一擊的出手（skill-effects「Strengthening the next hit」的 `nextHit`；design「模擬戰鬥：使用者定的（2026-12-28）」）：吃到下一擊的那次出手，每個攻擊事件 `nextHit` 是 true，其他是 false；遊戲 API 帶出。完成時：規格情境「The events name the action that took it」有測試。
-- [ ] 4.2 [after: 1.4, 4.1] 戰鬥可以記下每個事件後的雙方快照（battle-simulation「A simulation reports both sides after every event」；design「模擬戰鬥：主 session 與設計定的（列給使用者，可以改）」）：HP、SP、防禦屬性、十六個戰鬥數值的目前值、狀態清單（對手上的減益含暈眩與沉默、自己的增益、下一擊、常駐被動；`added`、剩餘回合、層數、效果文字）。不開記錄時，同一組亂數跑出的事件與結果跟現在完全相同（寫一條測試證明）。完成時：三條情境（護甲被降、常駐被動、下一擊生效中）有測試。
-- [ ] 4.3 [after: 4.2] 模擬的用例與 API（battle-simulation「A fight against a chosen monster can be simulated」「A simulation changes nothing」）：`POST /api/adventure/simulations`；照冒險開打的方式組主角（HP／SP 滿）、怪物等級照遭遇列加目前星數的加成；不存任何東西；地點、分區或怪物不對回 404 `ENCOUNTER_NOT_FOUND`（代碼加進 `ErrorCodes`）。重新產生 OpenAPI 與 `frontend/src/api/schema.ts`。完成時：API 測試覆蓋規格的五條情境，其中「什麼都不變」比對模擬前後角色、背包、補給、冒險狀態與戰報。
+- [x] 4.2 [after: 1.4, 4.1] 戰鬥可以記下每個事件後的雙方快照（battle-simulation「A simulation reports both sides after every event」；design「模擬戰鬥：主 session 與設計定的（列給使用者，可以改）」）：HP、SP、防禦屬性、十六個戰鬥數值的目前值、狀態清單（對手上的減益含暈眩與沉默、自己的增益、下一擊、常駐被動；`added`、剩餘回合、層數、效果文字）。不開記錄時，同一組亂數跑出的事件與結果跟現在完全相同（寫一條測試證明）。完成時：三條情境（護甲被降、常駐被動、下一擊生效中）有測試。
+- [x] 4.3 [after: 4.2] 模擬的用例與 API（battle-simulation「A fight against a chosen monster can be simulated」「A simulation changes nothing」）：`POST /api/adventure/simulations`；照冒險開打的方式組主角（HP／SP 滿）、怪物等級照遭遇列加目前星數的加成；不存任何東西；地點、分區或怪物不對回 404 `ENCOUNTER_NOT_FOUND`（代碼加進 `ErrorCodes`）。重新產生 OpenAPI 與 `frontend/src/api/schema.ts`。完成時：API 測試覆蓋規格的五條情境，其中「什麼都不變」比對模擬前後角色、背包、補給、冒險狀態與戰報。
 
 ## 5. 模擬戰鬥：前端
 

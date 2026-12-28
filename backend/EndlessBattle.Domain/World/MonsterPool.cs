@@ -50,7 +50,23 @@ public static class MonsterPool
             throw new InvalidOperationException("地區沒有任何可遇到的怪物");
         }
 
-        var candidate = candidates[random.NextInt(candidates.Count)];
+        return Met(candidates[random.NextInt(candidates.Count)], random, levelBonus);
+    }
+
+    // 指定遇到哪一隻（規格 battle-simulation「A fight against a chosen monster can be simulated」）：等級和 Pick 選到牠時一樣擲；
+    // 有現在這個星數遇得到的列就只照那些列。這裡沒有牠的列、或牠是不戰鬥的 NPC 時是 null
+    public static MetMonster? Meet(
+        IReadOnlyList<PlaceEncounter> encounters, int placeId, int? subPlace, string monsterId, IRandomSource random, int stars, int levelBonus)
+    {
+        var rows = encounters
+            .Where(encounter => encounter.Monster.Id == monsterId && !encounter.Monster.Npc && InPlace(encounter.Row, placeId) && InSubPlace(encounter.Row, subPlace))
+            .ToList();
+        var reachable = rows.Where(encounter => encounter.Row.MinimumStars <= stars).ToList();
+        return Merge(reachable.Count > 0 ? reachable : rows) is [var candidate] ? Met(candidate, random, levelBonus) : null;
+    }
+
+    private static MetMonster Met(EncounterCandidate candidate, IRandomSource random, int levelBonus)
+    {
         var level = candidate.MinimumLevel == candidate.MaximumLevel
             ? candidate.MinimumLevel
             : PhpRandom.Between(random, candidate.MinimumLevel, candidate.MaximumLevel);

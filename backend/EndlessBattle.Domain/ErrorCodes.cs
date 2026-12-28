@@ -84,6 +84,8 @@ public static partial class ErrorCodes
     public const string SubPlaceNotAllowed = "SUB_PLACE_NOT_ALLOWED";
     public const string SubPlaceRequired = "SUB_PLACE_REQUIRED";
     public const string SubPlaceOutOfRange = "SUB_PLACE_OUT_OF_RANGE";
+    // 模擬戰鬥要的怪物在那個地點的那個分區遇不到（地點、分區不存在也一樣）
+    public const string EncounterNotFound = "ENCOUNTER_NOT_FOUND";
     public const string InvalidPercent = "INVALID_PERCENT";
     public const string AreaUnknown = "AREA_UNKNOWN";
     public const string StarsOutOfRange = "STARS_OUT_OF_RANGE";

@@ -377,6 +377,35 @@
         }
       }
     },
+    "/api/adventure/simulations": {
+      "post": {
+        "tags": [
+          "Adventure"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BattleSimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BattleSimulationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/skills": {
       "get": {
         "tags": [
@@ -3110,6 +3139,166 @@
           }
         }
       },
+      "BattleSimulationRequest": {
+        "required": [
+          "placeId",
+          "subPlace",
+          "monsterId"
+        ],
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subPlace": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "monsterId": {
+            "type": "string"
+          }
+        }
+      },
+      "BattleSimulationResponse": {
+        "required": [
+          "placeId",
+          "subPlace",
+          "stars",
+          "player",
+          "monster",
+          "winner",
+          "rounds",
+          "escaped",
+          "events",
+          "entry",
+          "snapshots"
+        ],
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subPlace": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "stars": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "player": {
+            "$ref": "#/components/schemas/SimulatedPlayerResponse"
+          },
+          "monster": {
+            "$ref": "#/components/schemas/SimulatedMonsterResponse"
+          },
+          "winner": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CombatSide"
+              }
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "escaped": {
+            "type": "boolean"
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BattleEventResponse"
+            }
+          },
+          "entry": {
+            "$ref": "#/components/schemas/BattleSnapshotResponse"
+          },
+          "snapshots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BattleSnapshotResponse"
+            }
+          }
+        }
+      },
+      "BattleSnapshotResponse": {
+        "required": [
+          "player",
+          "monster"
+        ],
+        "type": "object",
+        "properties": {
+          "player": {
+            "$ref": "#/components/schemas/SideSnapshotResponse"
+          },
+          "monster": {
+            "$ref": "#/components/schemas/SideSnapshotResponse"
+          }
+        }
+      },
+      "BattleStatusResponse": {
+        "required": [
+          "skillId",
+          "skillName",
+          "kind",
+          "remainingRounds",
+          "untilNextHit",
+          "stacks",
+          "effects",
+          "added"
+        ],
+        "type": "object",
+        "properties": {
+          "skillId": {
+            "type": "string"
+          },
+          "skillName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "remainingRounds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "untilNextHit": {
+            "type": "boolean"
+          },
+          "stacks": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "added": {
+            "type": "boolean"
+          }
+        }
+      },
       "BoxSourceResponse": {
         "required": [
           "itemId",
@@ -3339,6 +3528,99 @@
           },
           "settings": {
             "$ref": "#/components/schemas/AdventureSettingsResponse"
+          }
+        }
+      },
+      "CombatantRatingsResponse": {
+        "required": [
+          "physicalDamage",
+          "magicDamage",
+          "physicalArmor",
+          "magicArmor",
+          "physicalCritical",
+          "magicCritical",
+          "physicalCriticalResistance",
+          "magicCriticalResistance",
+          "physicalCriticalDamage",
+          "magicCriticalDamage",
+          "hit",
+          "evasion",
+          "magicResistance",
+          "statusResistance",
+          "armorPenetration",
+          "stability"
+        ],
+        "type": "object",
+        "properties": {
+          "physicalDamage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "magicDamage": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "physicalArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicArmor": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCritical": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicCriticalResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "physicalCriticalDamage": {
+            "type": "number",
+            "format": "double"
+          },
+          "magicCriticalDamage": {
+            "type": "number",
+            "format": "double"
+          },
+          "hit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "evasion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "magicResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "statusResistance": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "armorPenetration": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "stability": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -8649,6 +8931,143 @@
           "price": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "SideSnapshotResponse": {
+        "required": [
+          "healthPoints",
+          "maxHealthPoints",
+          "manaPoints",
+          "maxManaPoints",
+          "defenceElement",
+          "ratings",
+          "statuses"
+        ],
+        "type": "object",
+        "properties": {
+          "healthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxHealthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "manaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxManaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defenceElement": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ratings": {
+            "$ref": "#/components/schemas/CombatantRatingsResponse"
+          },
+          "statuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BattleStatusResponse"
+            }
+          }
+        }
+      },
+      "SimulatedMonsterResponse": {
+        "required": [
+          "id",
+          "name",
+          "level",
+          "element",
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit",
+          "entryRatings"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "element": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intelligence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "agility": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spirit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entryRatings": {
+            "$ref": "#/components/schemas/CombatantRatingsResponse"
+          }
+        }
+      },
+      "SimulatedPlayerResponse": {
+        "required": [
+          "name",
+          "level",
+          "element",
+          "strength",
+          "intelligence",
+          "agility",
+          "spirit",
+          "entryRatings"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "level": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "element": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "strength": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "intelligence": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "agility": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spirit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "entryRatings": {
+            "$ref": "#/components/schemas/CombatantRatingsResponse"
           }
         }
       },

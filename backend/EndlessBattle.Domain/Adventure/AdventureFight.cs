@@ -12,7 +12,7 @@ namespace EndlessBattle.Domain.Adventure;
 // 冒險開打的一場：主角照存檔、裝備與開打時刻有效的密藥、房型組成，怪物照遇到的等級，帶著的寵物從場外開始
 public sealed record AdventureFight(CombatantState Player, CombatantState Monster, BattlePet? Pet, BattleOutcome Outcome)
 {
-    // monster 是 level 那一級的怪物
+    // monster 是 level 那一級的怪物；simulated 是模擬戰鬥：主角的 HP、SP 從滿的開始，並記下每個事件之後雙方的樣子
     public static AdventureFight Run(
         Character character,
         JobDefinition job,
@@ -26,12 +26,19 @@ public sealed record AdventureFight(CombatantState Player, CombatantState Monste
         DateTimeOffset startsAt,
         MonsterDefinition monster,
         int level,
-        IRandomSource random)
+        IRandomSource random,
+        bool simulated = false)
     {
         var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, equipment), buffs, startsAt, lodgings);
+        if (simulated)
+        {
+            player = player with { HealthPoints = player.MaxHealthPoints, ManaPoints = player.MaxManaPoints };
+        }
+
         var opponent = CombatantState.From(monster, level);
         var pet = carriedPet?.ToBattlePet(player);
-        var outcome = WogBattle.Run(player, opponent, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, monster.Skills);
+        var outcome = WogBattle.Run(player, opponent, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, monster.Skills,
+            recordsSnapshots: simulated);
         return new AdventureFight(player, opponent, pet, outcome);
     }
 
