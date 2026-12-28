@@ -58,7 +58,10 @@ export const characterSummary = (
   options: CreationOptionsVo,
   jobs: readonly JobChoiceVo[],
 ): CharacterSummary => {
-  const experienceRatio = ratioOf(character.experience, character.nextLevelExperience)
+  // 無條件捨去，條跟文字一致
+  const experiencePercentage = Math.floor(
+    ratioOf(character.experience, character.nextLevelExperience) * 100,
+  )
   return {
     name: character.name,
     jobName: character.jobName,
@@ -69,7 +72,7 @@ export const characterSummary = (
     proficiency: proficiencyOf(jobs.find((job) => job.id === character.jobId)),
     healthPoints: bar(character.healthPoints, character.stats.maxHealthPoints),
     manaPoints: bar(character.manaPoints, character.stats.maxManaPoints),
-    experience: { text: `${Math.floor(experienceRatio * 100)}%`, ratio: experienceRatio },
+    experience: { text: `${experiencePercentage}%`, ratio: experiencePercentage / 100 },
   }
 }
 

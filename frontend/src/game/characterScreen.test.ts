@@ -62,6 +62,16 @@ describe("characterScreen", () => {
     })
   })
 
+  // 條跟文字一樣無條件捨去
+  it("characterSummary_ExperienceBarMatchesItsText", () => {
+    const character = makeCharacter({ experience: 42_900, nextLevelExperience: 100_000 })
+
+    expect(characterSummary(character, options, []).experience).toEqual({
+      text: "42%",
+      ratio: 0.42,
+    })
+  })
+
   // 規格「Proficiency at level 5」「Proficiency at level 0」；清單裡沒有現職時不寫
   it("characterSummary_ProficiencyAtLevelZeroAndFive", () => {
     const character = makeCharacter({ jobId: "job-6" })
