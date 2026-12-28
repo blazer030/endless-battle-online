@@ -4,7 +4,9 @@ import type { ApiClient } from "../api/client"
 import { RecipeVo, type ItemSources } from "../game/forge"
 import { RevealMilliseconds } from "../motion/timings"
 import { makeCharacter, makeItem, makeStars, noSources, plainResult } from "../test/fixtures"
+import { allShown } from "../test/talkScreen"
 import { createAdventureApi, moveResponse, offlineResponse, world } from "./adventure/testing"
+import { createCompanionsApi } from "./companions/testing"
 import { createForgeApi, forgeInventoryWith } from "./forge/testing"
 import { GameScreen } from "./GameScreen"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
@@ -268,4 +270,28 @@ test("ForgeSource_TheHonourHallOpensOnTheExchangeAndReturns", async () => {
   await press("鐵舖")
 
   expect(within(recipePage()).getAllByText("鐵刃")[0]).toBeInTheDocument()
+})
+
+// 規格 honour-screen「Originally from the forge」：去派遣時鐵舖已經關掉，回來就不回鐵舖
+test("ForgeSource_ComingBackFromTheHall_LeavesToTheGuildSquare", async () => {
+  const exchanges = [{ ...demoExchanges[0], affordable: true }]
+  const signed = shopWith({ exchanges, hiredMercenaryName: demoExchanges[0].rewardName })
+  await openRecipePage(
+    createApi({
+      ...createCompanionsApi(),
+      getMyCharacter: vi.fn().mockResolvedValue(character),
+      getHonourShop: vi.fn().mockResolvedValue(shopWith({ exchanges })),
+      exchangeHonour: vi.fn().mockResolvedValue(signed),
+    }),
+  )
+  await press("勳章所", recipePage())
+  await press("兌換")
+  await press("去派遣")
+
+  await press("勳章所")
+
+  expect(allShown("button", { name: "鐵舖" })).toEqual([])
+  await press("公會前")
+  await settle(RevealMilliseconds)
+  expect(screen.getByTestId("town-world").dataset.segment).toBe("2")
 })

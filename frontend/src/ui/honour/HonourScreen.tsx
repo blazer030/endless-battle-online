@@ -11,6 +11,7 @@ import {
   successTalk,
   tabOf,
   type HonourAction,
+  type HonourTabId,
   type HonourTalk,
 } from "../../game/honourTalk"
 import { ActionWait } from "../feedback/ActionWait"
@@ -38,6 +39,8 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   // 從鐵舖來：不說招呼，直接開著這項兌換的確認
   arrivalExchangeId?: string | null
+  // 從傭兵所回來：不說招呼，清單停在這個分頁
+  returnTab?: HonourTabId | null
   // 「公會前」回城鎮公會前；從鐵舖來的是「鐵舖」
   onBack: () => void
   // 簽下傭兵後「去派遣」
@@ -89,6 +92,7 @@ export const HonourScreen = ({
   api,
   onCharacterChange,
   arrivalExchangeId = null,
+  returnTab = null,
   onBack,
   onDeploy,
 }: Props) => {
@@ -96,8 +100,10 @@ export const HonourScreen = ({
   const backLabel = fromForge ? "鐵舖" : "公會前"
   const shop = useLoad(useCallback(() => api.getHonourShop(), [api]))
   const inventory = useLoad(useCallback(() => api.getInventory(), [api]))
-  const [view, setView] = useState<ListView>({ tab: null, medalIds: [] })
-  const [step, setStep] = useState<Step | null>(fromForge ? null : { kind: "greeting" })
+  const [view, setView] = useState<ListView>({ tab: returnTab, medalIds: [] })
+  const [step, setStep] = useState<Step | null>(
+    fromForge || returnTab !== null ? null : { kind: "greeting" },
+  )
   const feedback = useActionFeedback()
 
   const data =

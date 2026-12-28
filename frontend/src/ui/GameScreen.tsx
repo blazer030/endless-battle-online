@@ -42,7 +42,7 @@ import { adventureRevealOrigin } from "../game/adventureScreen"
 import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
-import { CompanionsScreen, type CompanionsPage } from "./companions/CompanionsScreen"
+import { CompanionsScreen } from "./companions/CompanionsScreen"
 import { ForgeScreen } from "./forge/ForgeScreen"
 import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
@@ -74,7 +74,8 @@ type View =
       facility: TownFacility
       phase: RevealPhase
       opening: number
-      companionsPage: CompanionsPage
+      // 勳章所簽完傭兵「去派遣」的這一趟：同伴頁直接開在傭兵所，返回時回勳章所
+      deploying: boolean
     }
 
 type Props = {
@@ -130,14 +131,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const [missionAttention] = useState(() => new MissionAttention())
   const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
-  const show = (
-    facility: TownFacility,
-    phase: RevealPhase,
-    companionsPage: CompanionsPage = "entrance",
-  ) => {
+  const show = (facility: TownFacility, phase: RevealPhase, deploying = false) => {
     latestOpening.current += 1
     if (facility === "adventure") setAdventureKept(keptOffline.take())
-    setView({ name: "revealed", facility, phase, opening: latestOpening.current, companionsPage })
+    setView({ name: "revealed", facility, phase, opening: latestOpening.current, deploying })
   }
   const open = (facility: TownFacility) => show(facility, "opening")
   // 從鐵舖直接打開的地方：蓋在鐵舖上，回來時鐵舖照舊
@@ -152,8 +149,9 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   // 勳章所簽下傭兵後「去派遣」：直接換成傭兵所，從鐵舖開的勳章所也一樣
   const deployMercenary = () => {
     setForgeSource(null)
-    show("companions", "open", "hall")
+    show("companions", "open", true)
   }
+  const backToHonour = () => show("honour", "open", true)
   const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
   const signOut = () => {
     keptOffline.clear()
@@ -220,13 +218,14 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              initialPage={view.companionsPage}
+              onBackToHonour={view.deploying ? backToHonour : undefined}
               onBack={close}
             />
           ) : view.facility === "honour" ? (
             <HonourScreen
               api={api}
               onCharacterChange={setCharacter}
+              returnTab={view.deploying ? "Mercenary" : null}
               onBack={close}
               onDeploy={deployMercenary}
             />

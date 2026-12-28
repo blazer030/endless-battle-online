@@ -35,14 +35,14 @@ export type CompanionsApi = Pick<
   | "getMyCharacter"
 >
 
-export type CompanionsPage = "entrance" | "stable" | "hall"
+type CompanionsPage = "entrance" | "stable" | "hall"
 
 type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 打開時先看哪一頁；勳章所簽完傭兵直接看傭兵所的契約
-  initialPage?: CompanionsPage
+  // 勳章所簽完傭兵來的：直接開在傭兵所，返回鍵是「勳章所」、按了呼叫這個
+  onBackToHonour?: () => void
   // 入口按「城門」：回城鎮城門口
   onBack: () => void
 }
@@ -54,11 +54,13 @@ export const CompanionsScreen = ({
   api,
   character,
   onCharacterChange,
-  initialPage = "entrance",
+  onBackToHonour,
   onBack,
 }: Props) => {
   const stage = useStage()
-  const [page, setPage] = useState<CompanionsPage>(initialPage)
+  const [page, setPage] = useState<CompanionsPage>(
+    onBackToHonour === undefined ? "entrance" : "hall",
+  )
   // 從頁面回入口時淡入；第一次進來不淡入（外層已經圓形展開）
   const [returned, setReturned] = useState(false)
   const [entrance, setEntrance] = useState<Entrance>(null)
@@ -89,6 +91,8 @@ export const CompanionsScreen = ({
   }
 
   const pageProps = { api, character, onCharacterChange, onBack: () => open("entrance") }
+  if (onBackToHonour !== undefined)
+    return <HallPage {...pageProps} backLabel="勳章所" onBack={onBackToHonour} />
   if (page === "stable") return <StablePage {...pageProps} />
   if (page === "hall") return <HallPage {...pageProps} />
 

@@ -35,6 +35,8 @@ type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
+  // 返回鍵上的地方：從入口開的是「同伴」，從勳章所開的是「勳章所」
+  backLabel?: string
   onBack: () => void
 }
 
@@ -51,7 +53,13 @@ const noteLabel = (entry: MercenaryCatalogueEntry, hired: boolean) =>
   `${entry.name}${entry.price === null ? "，勳章所兌換" : `，${formatNumber(entry.price)} 金錢`}${hired ? "，僱用中" : ""}`
 
 // 傭兵所：牆上名冊便條（F～B）＋木台上的契約；詳情與冒險地是從下方滑出的羊皮紙
-export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) => {
+export const HallPage = ({
+  api,
+  character,
+  onCharacterChange,
+  backLabel = "同伴",
+  onBack,
+}: Props) => {
   const stage = useStage()
   const noticeId = useId()
   const load = useCallback(() => api.getMercenaries(), [api])
@@ -238,7 +246,7 @@ export const HallPage = ({ api, character, onCharacterChange, onBack }: Props) =
           </ul>
         )}
       </div>
-      <BackButton label="同伴" onClick={onBack} />
+      <BackButton label={backLabel} onClick={onBack} />
       <section className="inn__counter" aria-label="櫃檯">
         <CounterHeader
           title={

@@ -2,9 +2,11 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError, type ApiClient } from "../api/client"
 import { InnBookVo, InnVo } from "../game/inn"
+import type { HonourExchange } from "../game/honour"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
 import { makeCharacter, makeInventory, makeMercenaryOverview } from "../test/fixtures"
+import { allShown, shown } from "../test/talkScreen"
 import { createCompanionsApi, fighting } from "./companions/testing"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { MissionCompletionVo } from "../game/missions"
@@ -328,6 +330,10 @@ test("GameScreen_LeavingHonourAfterALoadFailureShowsTheGuildSquare", async () =>
   expect(segmentOf()).toBe("2")
 })
 
+const clickAndSettle = async (name: string) => {
+  click(name)
+  await settled()
+}
 // 簽下傭兵，選「去派遣」
 const signAndDeploy = async () => {
   click("繼續")
@@ -339,33 +345,100 @@ const signAndDeploy = async () => {
   await settled()
 }
 
-// 規格 companions-screen「Opening on the mercenary contract」
-test("GameScreen_DeployingFromHonourOpensTheContractAndReturnsThroughTheEntrance", async () => {
+// 簽得下 C級傭兵、簽完傭兵所就有契約的假資料
+const createSigningApi = (others: readonly HonourExchange[] = []) => {
   const signed = { ...demoExchanges[0], affordable: true }
+  const exchanges = [signed, ...others.filter(({ id }) => id !== signed.id)]
   const contract = { ...fighting, name: "C級傭兵", fighting: false, placeId: null, placeName: null }
-  const api = createHonourVisitApi({
-    getHonourShop: vi.fn().mockResolvedValue(shopWith({ exchanges: [signed] })),
+  return createHonourVisitApi({
+    getHonourShop: vi.fn().mockResolvedValue(shopWith({ exchanges })),
     exchangeHonour: vi
       .fn()
-      .mockResolvedValue(shopWith({ exchanges: [signed], hiredMercenaryName: "C級傭兵" })),
+      .mockResolvedValue(shopWith({ exchanges, hiredMercenaryName: "C級傭兵" })),
     getMercenaries: vi.fn().mockResolvedValue(makeMercenaryOverview({ contract })),
     getMyCharacter: vi.fn().mockResolvedValue({ ...character, money: 777 }),
   })
+}
+
+// 規格 companions-screen「From the honour screen」
+test("GameScreen_DeployingFromHonourOpensTheContractWithTheWayBackToHonour", async () => {
+  const api = createSigningApi()
   await openHonour(api)
 
   await signAndDeploy()
 
   expect(screen.getByText("C級傭兵")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "派遣" })).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "勳章所" })).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "同伴" })).not.toBeInTheDocument()
   expect(api.getPets).not.toHaveBeenCalled()
+})
 
+// 規格 companions-screen「Back returns to the honour screen」
+test("GameScreen_BackFromTheDeployedHallShowsHonourWithoutTheEntrance", async () => {
+  const api = createSigningApi()
+  await openHonour(api)
+  await signAndDeploy()
+
+  await clickAndSettle("勳章所")
+
+  expect(screen.getByRole("region", { name: "勳章所" })).toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "傭兵所" })).not.toBeInTheDocument()
+  expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
+  expect(api.getPets).not.toHaveBeenCalled()
+})
+
+// 規格 companions-screen「Opened from the entrance」
+test("GameScreen_HallOpenedFromTheEntranceReturnsToTheEntrance", async () => {
+  renderGame()
   click("同伴")
-  await settled()
-  expect(screen.getByRole("button", { name: "傭兵所" })).toBeInTheDocument()
-  click("城門")
   await revealed()
-  expect(segmentOf()).toBe("0")
+  click("傭兵所")
+  await settled()
+  expect(screen.queryByRole("button", { name: "勳章所" })).not.toBeInTheDocument()
+
+  await clickAndSettle("同伴")
+
+  expect(screen.getByRole("button", { name: "傭兵所" })).toBeInTheDocument()
+})
+
+// 規格 honour-screen「Back to the mercenary tab」
+test("GameScreen_ComingBackFromTheHallSkipsTheGreetingOnTheMercenaryTab", async () => {
+  await openHonour(createSigningApi(demoExchanges))
+  await signAndDeploy()
+
+  await clickAndSettle("勳章所")
+
+  expect(allShown("status")).toEqual([])
+  expect(shown("tab", "傭兵")).toHaveAttribute("aria-selected", "true")
+  expect(shown("button", "全部")).toHaveAttribute("aria-pressed", "true")
+})
+
+// 規格 honour-screen「Leaving afterwards」：城鎮帶著最新的角色
+test("GameScreen_LeavingHonourAfterTheHallShowsTheGuildSquare", async () => {
+  await openHonour(createSigningApi())
+  await signAndDeploy()
+  await clickAndSettle("勳章所")
+
+  click("公會前")
+  await revealed()
+
+  expect(segmentOf()).toBe("2")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
+})
+
+// 回來是一次性的：之後從城鎮再打開照樣招呼
+test("GameScreen_HonourOpenedAgainFromTheTownGreetsAsUsual", async () => {
+  await openHonour(createSigningApi())
+  await signAndDeploy()
+  await clickAndSettle("勳章所")
+  click("公會前")
+  await revealed()
+
+  click("勳章所")
+  await revealed()
+
+  expect(shown("status")).toHaveTextContent("歡迎來到勳章所")
 })
 
 // 規格 rebirth-screen「Back returns to the guild square」：神殿從公會前展開、收回停在公會前
