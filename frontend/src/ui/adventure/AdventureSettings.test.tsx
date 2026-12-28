@@ -3,12 +3,21 @@ import { afterEach, beforeEach, expect, it, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { AdventureSettings, CharacterVo } from "../../game/character"
-import { InvalidPercentMessage } from "../../game/settings"
+import type { AdventurePotion } from "../../game/adventureSettings"
+import { CapsuleMilliseconds } from "../../motion/timings"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
-import { AdventureSettings as AdventureSettingsSheet } from "./AdventureSettings"
 import { makeCharacter } from "../../test/fixtures"
-import { advanceResponse, createAdventureApi, encounter, hunter, offlineResponse } from "./testing"
+import {
+  advanceResponse,
+  createAdventureApi,
+  encounter,
+  goOn,
+  heroTalk,
+  hunter,
+  offlineResponse,
+  saying,
+} from "./testing"
 import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
@@ -41,41 +50,58 @@ const renderAdventure = async ({
   return { api }
 }
 
-const openSettings = () => {
+const openSettings = async () => {
   fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
-  return within(screen.getByRole("dialog", { name: "冒險設定" }))
+  await passTime()
 }
 
-const openSettingsAgain = () => within(screen.getByRole("dialog", { name: "冒險設定" }))
+const passTime = (milliseconds = 0) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
 
-const valueOf = (sheet: ReturnType<typeof within>, group: string, tag: "HP" | "SP") =>
-  within(sheet.getByRole("group", { name: group })).getByTestId(`threshold-${tag.toLowerCase()}`)
+const isOpen = () => screen.queryByRole("heading", { name: "冒險設定" }) !== null
+const confirmButton = () => screen.getByRole("button", { name: "確認" })
+const back = () => fireEvent.click(screen.getByRole("button", { name: "冒險" }))
+const press = (threshold: string, direction: "增加" | "減少", times = 1) => {
+  for (let count = 0; count < times; count++)
+    fireEvent.click(screen.getByRole("button", { name: `${threshold}${direction}` }))
+}
+const valueOf = (key: keyof AdventureSettings) => screen.getByTestId(`threshold-${key}`)
 
-// 攻擊方式由職業決定，設定面板只有五個門檻
-test("AdventureSettings_ShowsFiveThresholdsAndNoAttackMethod", async () => {
-  await renderAdventure()
-
-  const sheet = openSettings()
-
-  expect(sheet.queryByRole("group", { name: "攻擊方式" })).toBeNull()
-  expect(valueOf(sheet, "自動用藥", "HP")).toHaveTextContent("15%")
-  expect(valueOf(sheet, "自動用藥", "SP")).toHaveTextContent("20%")
-  expect(valueOf(sheet, "自動住宿", "HP")).toHaveTextContent("15%")
-  expect(valueOf(sheet, "自動住宿", "SP")).toHaveTextContent("15%")
-  expect(valueOf(sheet, "逃跑", "HP")).toHaveTextContent("不逃跑")
-  expect(sheet.queryByRole("button", { name: /儲存/ })).toBeNull()
-})
-
-const withSettings = (settings: Partial<CharacterVo["settings"]>) =>
+const withSettings = (settings: Partial<AdventureSettings>) =>
   makeCharacter({ ...hunter, settings: { ...hunter.settings, ...settings } })
 
-// 伺服器回的角色都帶這份設定
+const potion = (itemId: string, healthPoints: number, quantity: number): AdventurePotion => ({
+  itemId,
+  name: `${healthPoints}HP回復劑`,
+  healthPoints,
+  manaPoints: 0,
+  quantity,
+})
+const potions = {
+  healthPotions: [potion("small", 50, 12), potion("middle", 300, 23), potion("large", 1500, 5)],
+  manaPotions: [],
+}
+
+// 伺服器回的角色都帶這份設定；存檔回送出的那一份
 const apiFor = (character: CharacterVo, overrides: Partial<AdventureApi> = {}) =>
   createAdventureApi({
     enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ character })),
     advance: vi.fn().mockResolvedValue(advanceResponse({ character })),
+    getAdventurePotions: vi.fn().mockResolvedValue(potions),
+    updateSettings: vi.fn(async (settings) => withSettings(settings)),
     ...overrides,
   })
+
+const renderWith = async (
+  settings: Partial<AdventureSettings> = {},
+  overrides: Partial<AdventureApi> = {},
+) => {
+  const character = withSettings(settings)
+  const { api } = await renderAdventure({ api: apiFor(character, overrides), character })
+  return { api, character }
+}
 
 const answerAfter = (milliseconds: number, character: CharacterVo) =>
   vi.fn(
@@ -85,194 +111,198 @@ const answerAfter = (milliseconds: number, character: CharacterVo) =>
       }),
   )
 
-// 只掛面板：看它何時結算、送出、關閉
-const renderSheet = (
-  settings: Partial<CharacterVo["settings"]>,
-  updateSettings = vi.fn<AdventureApi["updateSettings"]>(),
-) => {
-  const character = withSettings(settings)
-  const settle = vi.fn(() => Promise.resolve())
-  const onCharacterChange = vi.fn()
-  const onClose = vi.fn()
-  render(
-    <StageContext value={{ height: 624, scale: 1 }}>
-      <AdventureSettingsSheet
-        api={{ updateSettings }}
-        character={character}
-        settle={settle}
-        onCharacterChange={onCharacterChange}
-        onClose={onClose}
-      />
-    </StageContext>,
-  )
-  return { character, updateSettings, settle, onCharacterChange, onClose }
-}
+// 規格 Nothing changed；攻擊方式由職業決定，這一頁沒有
+test("AdventureSettings_ShowsFiveThresholds_AndConfirmIsDisabled", async () => {
+  await renderWith()
+  await openSettings()
 
-const press = (group: string, tag: "HP" | "SP", direction: "+" | "−", times = 1) => {
-  for (let count = 0; count < times; count++) {
-    fireEvent.click(
-      within(openSettingsAgain().getByRole("group", { name: group })).getByRole("button", {
-        name: `${tag} 門檻${direction === "+" ? "增加" : "減少"}`,
-      }),
-    )
-  }
-}
-
-const passTime = (milliseconds = 0) =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(milliseconds)
-  })
-
-const pressClose = () => fireEvent.click(openSettingsAgain().getByRole("button", { name: "關閉" }))
-
-const pressOutside = () =>
-  fireEvent.click(document.querySelector<HTMLElement>(".adventure-sheet__scrim")!)
-
-// 規格「A press sends nothing」
-test("AdventureSettings_Press_ChangesTheValueAndSendsNothing", async () => {
-  const { settle, updateSettings, onClose } = renderSheet({ restHealthPointsPercent: 30 })
-
-  press("自動住宿", "HP", "+")
-  await passTime(5_000)
-
-  expect(valueOf(openSettingsAgain(), "自動住宿", "HP")).toHaveTextContent("35%")
-  expect(settle).not.toHaveBeenCalled()
-  expect(updateSettings).not.toHaveBeenCalled()
-  expect(onClose).not.toHaveBeenCalled()
+  expect(valueOf("potionHealthPointsPercent")).toHaveTextContent("15%")
+  expect(valueOf("potionManaPointsPercent")).toHaveTextContent("20%")
+  expect(valueOf("restHealthPointsPercent")).toHaveTextContent("15%")
+  expect(valueOf("restManaPointsPercent")).toHaveTextContent("15%")
+  expect(valueOf("escapeHealthPointsPercent")).toHaveTextContent("不逃")
+  expect(screen.queryByText("攻擊方式")).toBeNull()
+  expect(confirmButton()).toBeDisabled()
 })
 
-// 規格「Closing saves once」
-test("AdventureSettings_Close_SavesOnceWithEveryChange", async () => {
-  const saved = withSettings({
-    potionHealthPointsPercent: 50,
-    restHealthPointsPercent: 30,
-    escapeHealthPointsPercent: 15,
-  })
-  const { character, updateSettings, settle, onCharacterChange, onClose } = renderSheet(
-    {
-      potionHealthPointsPercent: 15,
-      restHealthPointsPercent: 30,
-      escapeHealthPointsPercent: 20,
-    },
-    answerAfter(200, saved),
-  )
+// 改了又改回原值也算沒改
+test("AdventureSettings_PutBack_DisablesConfirmAgain", async () => {
+  const { api } = await renderWith({ restHealthPointsPercent: 30 })
+  await openSettings()
+  const advances = vi.mocked(api.advance).mock.calls.length
 
-  press("自動用藥", "HP", "+", 7)
-  press("逃跑", "HP", "−")
-  pressClose()
-  await passTime(100)
+  press("自動住宿 HP", "增加")
+  expect(valueOf("restHealthPointsPercent")).toHaveTextContent("35%")
+  expect(confirmButton()).toBeEnabled()
 
-  expect(settle).toHaveBeenCalledTimes(1)
-  expect(updateSettings).toHaveBeenCalledTimes(1)
-  expect(updateSettings).toHaveBeenCalledWith({
-    ...character.settings,
-    potionHealthPointsPercent: 50,
-    restHealthPointsPercent: 30,
-    escapeHealthPointsPercent: 15,
-  })
-  expect(settle.mock.invocationCallOrder[0]).toBeLessThan(
-    updateSettings.mock.invocationCallOrder[0],
-  )
-  expect(onClose).not.toHaveBeenCalled()
-
-  await passTime(200)
-
-  expect(onCharacterChange).toHaveBeenCalledExactlyOnceWith(saved)
-  expect(onClose).toHaveBeenCalledTimes(1)
+  press("自動住宿 HP", "減少")
+  expect(confirmButton()).toBeDisabled()
+  expect(api.updateSettings).not.toHaveBeenCalled()
+  expect(vi.mocked(api.advance).mock.calls.length).toBe(advances)
 })
 
-// 規格「Closing without a change sends nothing」：改了又改回原值也算沒改
-it.each([
-  ["點暗處", pressOutside],
-  ["按 ×", pressClose],
-])("AdventureSettings_CloseWithoutAChange_SendsNothing %s", (_, close) => {
-  const { updateSettings, settle, onClose } = renderSheet({ restHealthPointsPercent: 30 })
+// 規格 Zero reads as off，與每按一次 5、不是 5 的倍數先對齊
+it.each<[string, keyof AdventureSettings, number, "增加" | "減少", string, boolean]>([
+  ["自動用藥 HP", "potionHealthPointsPercent", 5, "減少", "不用", true],
+  ["自動用藥 HP", "potionHealthPointsPercent", 33, "增加", "35%", false],
+  ["自動用藥 HP", "potionHealthPointsPercent", 33, "減少", "30%", false],
+  ["自動用藥 SP", "potionManaPointsPercent", 95, "增加", "100%", true],
+  ["自動住宿 SP", "restManaPointsPercent", 5, "減少", "略過", true],
+  ["逃跑 HP", "escapeHealthPointsPercent", 5, "減少", "不逃", true],
+])("AdventureSettings_Steps %s %s %i %s", async (name, key, before, direction, text, atEnd) => {
+  await renderWith({ [key]: before })
+  await openSettings()
 
-  press("自動住宿", "HP", "+")
-  press("自動住宿", "HP", "−")
-  close()
+  press(name, direction)
 
-  expect(onClose).toHaveBeenCalledTimes(1)
-  expect(settle).not.toHaveBeenCalled()
-  expect(updateSettings).not.toHaveBeenCalled()
+  expect(valueOf(key)).toHaveTextContent(text)
+  const button = screen.getByRole("button", { name: `${name}${direction}` })
+  if (atEnd) expect(button).toBeDisabled()
+  else expect(button).toBeEnabled()
 })
 
-test.each([
-  ["點暗處", pressOutside],
-  // 規格 device-back-key：等於按 ×
-  ["手機返回鍵", pressBack],
-])("AdventureSettings_CloseAnotherWay_SavesTheChange %s", async (_, close) => {
-  const saved = withSettings({ restHealthPointsPercent: 35 })
-  const { updateSettings, onClose } = renderSheet(
-    { restHealthPointsPercent: 30 },
-    answerAfter(0, saved),
-  )
+// 規格 Choosing a potion
+test("AdventureSettings_ChoosingAPotion_ReturnsToTheSettingsWithoutSending", async () => {
+  const { api } = await renderWith({ healthPotionItemId: "middle" })
+  await openSettings()
 
-  press("自動住宿", "HP", "+")
-  close()
+  fireEvent.click(screen.getByRole("button", { name: /^HP 藥水/ }))
+
+  const rows = within(screen.getByRole("list", { name: "HP 藥水" })).getAllByRole("listitem")
+  expect(rows.map((row) => row.textContent)).toEqual([
+    "300HP回復劑使用中×23HP+300",
+    "50HP回復劑×12HP+50",
+    "1500HP回復劑×5HP+1,500",
+  ])
+
+  fireEvent.click(within(rows[2]).getByRole("button"))
+
+  expect(screen.getByRole("button", { name: /^HP 藥水/ })).toHaveTextContent("1500HP回復劑×5")
+  expect(confirmButton()).toBeEnabled()
+  expect(api.updateSettings).not.toHaveBeenCalled()
+})
+
+// 規格 No potion of a kind
+test("AdventureSettings_NoPotionOfAKind_CannotBePressed", async () => {
+  await renderWith({ manaPotionItemId: null })
+  await openSettings()
+
+  const row = screen.getByRole("button", { name: /^SP 藥水/ })
+  expect(row).toHaveTextContent("沒有藥水")
+  expect(row).toBeDisabled()
+  press("自動用藥 SP", "增加")
+  expect(valueOf("potionManaPointsPercent")).toHaveTextContent("25%")
+})
+
+// 規格 Confirming saves once：先結算再送，成功後關掉、出膠囊
+test("AdventureSettings_Confirm_AdvancesThenSavesOnceAndCloses", async () => {
+  const { api, character } = await renderWith({ healthPotionItemId: "middle" })
+  await openSettings()
+  const advances = vi.mocked(api.advance).mock.calls.length
+  press("自動用藥 HP", "增加", 3)
+  fireEvent.click(screen.getByRole("button", { name: /^HP 藥水/ }))
+  fireEvent.click(screen.getByRole("button", { name: /^1500HP/ }))
+
+  fireEvent.click(confirmButton())
   await passTime()
 
-  expect(updateSettings).toHaveBeenCalledTimes(1)
-  expect(onClose).toHaveBeenCalledTimes(1)
-})
-
-// 等回應時鍵盤仍按得到按鈕：不改值、也不再送
-test("AdventureSettings_WhileSaving_IgnoresPresses", async () => {
-  const { updateSettings } = renderSheet(
-    { restHealthPointsPercent: 30 },
-    answerAfter(200, withSettings({ restHealthPointsPercent: 35 })),
-  )
-  press("自動住宿", "HP", "+")
-  pressClose()
-  await passTime(100)
-
-  press("自動住宿", "HP", "−")
-  pressClose()
-
-  expect(valueOf(openSettingsAgain(), "自動住宿", "HP")).toHaveTextContent("35%")
-  await passTime(500)
-  expect(updateSettings).toHaveBeenCalledTimes(1)
-})
-
-test("AdventureSettings_CloseAdvancesFirstThenSendsTheWholeSettings", async () => {
-  const character = withSettings({ restHealthPointsPercent: 30 })
-  const saved = withSettings({ restHealthPointsPercent: 35 })
-  const { api } = await renderAdventure({
-    api: apiFor(character, { updateSettings: vi.fn().mockResolvedValue(saved) }),
-    character,
-  })
-  openSettings()
-  const advancesBefore = vi.mocked(api.advance).mock.calls.length
-
-  press("自動住宿", "HP", "+")
-  pressClose()
-  await passTime()
-
-  expect(vi.mocked(api.advance).mock.calls.length).toBe(advancesBefore + 1)
-  expect(vi.mocked(api.updateSettings)).toHaveBeenCalledWith({
+  expect(vi.mocked(api.advance).mock.calls.length).toBe(advances + 1)
+  expect(api.updateSettings).toHaveBeenCalledExactlyOnceWith({
     ...character.settings,
-    restHealthPointsPercent: 35,
+    healthPotionItemId: "large",
+    potionHealthPointsPercent: 30,
   })
   expect(vi.mocked(api.advance).mock.invocationCallOrder.at(-1)).toBeLessThan(
     vi.mocked(api.updateSettings).mock.invocationCallOrder[0],
   )
-  expect(screen.queryByRole("dialog", { name: "冒險設定" })).toBeNull()
+  expect(isOpen()).toBe(false)
+  expect(screen.getByText("設定好了")).toBeInTheDocument()
+  await passTime(CapsuleMilliseconds)
+  expect(screen.queryByText("設定好了")).not.toBeInTheDocument()
+})
+
+// 規格 Going back discards
+it.each([
+  ["返回鈕", back],
+  ["手機返回鍵", pressBack],
+])("AdventureSettings_GoingBack_DiscardsTheChanges %s", async (_, goBack) => {
+  const { api } = await renderWith({ escapeHealthPointsPercent: 20 })
+  await openSettings()
+  press("逃跑 HP", "增加", 4)
+  expect(valueOf("escapeHealthPointsPercent")).toHaveTextContent("40%")
+
+  goBack()
+  await passTime()
+  expect(isOpen()).toBe(false)
+  expect(api.updateSettings).not.toHaveBeenCalled()
+
+  await openSettings()
+  expect(valueOf("escapeHealthPointsPercent")).toHaveTextContent("20%")
+})
+
+// 規格 Back from the potion list
+test("AdventureSettings_DeviceBackFromThePotionList_KeepsTheChanges", async () => {
+  const { api } = await renderWith({ healthPotionItemId: "middle" })
+  await openSettings()
+  press("自動用藥 HP", "增加")
+  fireEvent.click(screen.getByRole("button", { name: /^HP 藥水/ }))
+
+  pressBack()
+  expect(valueOf("potionHealthPointsPercent")).toHaveTextContent("20%")
+  expect(screen.getByRole("button", { name: /^HP 藥水/ })).toHaveTextContent("300HP回復劑")
+
+  pressBack()
+  expect(isOpen()).toBe(false)
+  expect(api.updateSettings).not.toHaveBeenCalled()
+})
+
+// 規格 A stored skip
+test("AdventureSettings_AStoredSkip_IsSentAsZero", async () => {
+  const { api } = await renderWith({ restManaPointsPercent: -1 })
+  await openSettings()
+  expect(valueOf("restManaPointsPercent")).toHaveTextContent("略過")
+
+  press("逃跑 HP", "增加")
+  fireEvent.click(confirmButton())
+  await passTime()
+
+  expect(api.updateSettings).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ restManaPointsPercent: 0, escapeHealthPointsPercent: 5 }),
+  )
+})
+
+// 等回應時鍵盤仍按得到按鈕：不改值、不再送、也不離開
+test("AdventureSettings_WhileSaving_IgnoresPresses", async () => {
+  const { api } = await renderWith(
+    { restHealthPointsPercent: 30 },
+    { updateSettings: answerAfter(200, withSettings({ restHealthPointsPercent: 35 })) },
+  )
+  await openSettings()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
+  await passTime(100)
+
+  press("自動住宿 HP", "減少")
+  fireEvent.click(confirmButton())
+  back()
+  pressBack()
+
+  expect(valueOf("restHealthPointsPercent")).toHaveTextContent("35%")
+  await passTime(500)
+  expect(api.updateSettings).toHaveBeenCalledTimes(1)
+  expect(isOpen()).toBe(false)
 })
 
 // 存設定前推進到的戰鬥照常播出
 test("AdventureSettings_PlaysTheBattlesAdvancedBeforeSaving", async () => {
-  const character = withSettings({ restHealthPointsPercent: 30 })
-  const { api } = await renderAdventure({
-    api: apiFor(character, { updateSettings: vi.fn().mockResolvedValue(character) }),
-    character,
-  })
-  openSettings()
+  const { api, character } = await renderWith()
+  await openSettings()
   vi.mocked(api.advance).mockResolvedValueOnce(
     advanceResponse({ character, events: [encounter({ monsterName: "毒蜂" })] }),
   )
 
-  press("自動住宿", "HP", "+")
-  pressClose()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
   await passTime(100)
 
   expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("遭遇 毒蜂！")
@@ -280,179 +310,95 @@ test("AdventureSettings_PlaysTheBattlesAdvancedBeforeSaving", async () => {
 
 // 409：另一個推進正在結算，照樣存
 test("AdventureSettings_AdvanceConflict_StillSaves", async () => {
-  const character = withSettings({ restHealthPointsPercent: 30 })
-  const saved = withSettings({ restHealthPointsPercent: 35 })
-  const { api } = await renderAdventure({
-    api: apiFor(character, { updateSettings: vi.fn().mockResolvedValue(saved) }),
-    character,
-  })
-  openSettings()
+  const { api } = await renderWith()
+  await openSettings()
   vi.mocked(api.advance).mockRejectedValueOnce(new ApiError(409))
 
-  press("自動住宿", "HP", "+")
-  pressClose()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
   await passTime()
 
-  expect(vi.mocked(api.updateSettings)).toHaveBeenCalledTimes(1)
-  expect(screen.queryByRole("dialog", { name: "冒險設定" })).toBeNull()
-  expect(screen.queryByRole("alertdialog")).toBeNull()
+  expect(api.updateSettings).toHaveBeenCalledTimes(1)
+  expect(isOpen()).toBe(false)
+  expect(heroTalk()).toBeNull()
 })
 
-// 規格「A failed save reverts」：面板不關，每個門檻都回到上次存好的值
+// 規格「on failure the page SHALL stay as the player left it」
 it.each([
   ["沒到伺服器", new TypeError("Failed to fetch"), "連線失敗"],
-  ["帶原因代碼", new ApiError(400, ["INVALID_PERCENT"]), InvalidPercentMessage],
-])("AdventureSettings_FailedSave_RevertsAndShowsTheFailure %s", async (_, error, text) => {
-  const { onCharacterChange, onClose } = renderSheet(
-    { potionHealthPointsPercent: 15, escapeHealthPointsPercent: 20 },
-    vi.fn<AdventureApi["updateSettings"]>().mockRejectedValue(error),
+  ["帶原因代碼", new ApiError(400, ["INVALID_POTION"]), "這個藥水不能用"],
+])("AdventureSettings_FailedSave_KeepsThePage %s", async (_, error, text) => {
+  await renderWith(
+    { escapeHealthPointsPercent: 20 },
+    { updateSettings: vi.fn().mockRejectedValue(error) },
   )
+  await openSettings()
+  press("逃跑 HP", "增加", 2)
 
-  press("逃跑", "HP", "+", 2)
-  press("自動用藥", "HP", "+", 2)
-  pressClose()
+  fireEvent.click(confirmButton())
   await passTime()
 
-  expect(valueOf(openSettingsAgain(), "逃跑", "HP")).toHaveTextContent("20%")
-  expect(valueOf(openSettingsAgain(), "自動用藥", "HP")).toHaveTextContent("15%")
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent(text)
-  expect(onClose).not.toHaveBeenCalled()
-  expect(onCharacterChange).not.toHaveBeenCalled()
+  expect(saying().getByRole("alert")).toHaveTextContent(`${text}剛才沒有換好…… 我再試一次。`)
+  goOn()
+  expect(heroTalk()).toBeNull()
+  expect(valueOf("escapeHealthPointsPercent")).toHaveTextContent("30%")
+  expect(confirmButton()).toBeEnabled()
 })
 
-type StepKey = keyof AdventureSettings
-
-// 規格範例「Steps」：門檻、按之前、按哪顆、按完的字，關閉時送出的值
-it.each<[string, StepKey, string, "HP" | "SP", number, "+" | "−", number, string]>([
-  ["自動用藥 HP 30 +", "potionHealthPointsPercent", "自動用藥", "HP", 30, "+", 35, "35%"],
-  ["自動用藥 HP 33 +", "potionHealthPointsPercent", "自動用藥", "HP", 33, "+", 35, "35%"],
-  ["自動用藥 HP 33 −", "potionHealthPointsPercent", "自動用藥", "HP", 33, "−", 30, "30%"],
-  ["自動用藥 HP 5 −", "potionHealthPointsPercent", "自動用藥", "HP", 5, "−", 0, "不用藥"],
-  ["自動住宿 SP −1 +", "restManaPointsPercent", "自動住宿", "SP", -1, "+", 0, "0%"],
-  ["自動用藥 SP 95 +", "potionManaPointsPercent", "自動用藥", "SP", 95, "+", 100, "未滿"],
-  ["自動住宿 HP 0 −", "restHealthPointsPercent", "自動住宿", "HP", 0, "−", -1, "略過"],
-  ["自動住宿 HP 95 +", "restHealthPointsPercent", "自動住宿", "HP", 95, "+", 100, "100%"],
-  ["逃跑 HP 5 −", "escapeHealthPointsPercent", "逃跑", "HP", 5, "−", 0, "不逃跑"],
-])("AdventureSettings_Steps %s", async (_, key, group, tag, before, direction, after, text) => {
-  const character = withSettings({ [key]: before })
-  const saved = withSettings({ [key]: after })
-  const { api } = await renderAdventure({
-    api: apiFor(character, { updateSettings: vi.fn().mockResolvedValue(saved) }),
-    character,
-  })
-  openSettings()
-
-  press(group, tag, direction)
-  expect(valueOf(openSettingsAgain(), group, tag)).toHaveTextContent(text)
-  pressClose()
-  await passTime()
-
-  expect(vi.mocked(api.updateSettings)).toHaveBeenCalledWith({
-    ...character.settings,
-    [key]: after,
-  })
-})
-
-// 選好的藥水不在這個面板上改，存門檻時不能把它們洗掉
-test("AdventureSettings_KeepsTheChosenPotions", async () => {
-  const { updateSettings } = renderSheet({
-    healthPotionItemId: "item-226",
-    manaPotionItemId: "item-2237",
-  })
-
-  press("自動住宿", "HP", "+")
-  pressClose()
-  await passTime()
-
-  expect(updateSettings).toHaveBeenCalledExactlyOnceWith(
-    expect.objectContaining({ healthPotionItemId: "item-226", manaPotionItemId: "item-2237" }),
-  )
-})
-
-test("AdventureSettings_LimitsDisableTheButtons", async () => {
-  const character = withSettings({ escapeHealthPointsPercent: 0, restManaPointsPercent: 100 })
-  await renderAdventure({ api: apiFor(character), character })
-
-  const sheet = openSettings()
-
-  const escape = within(sheet.getByRole("group", { name: "逃跑" }))
-  const rest = within(sheet.getByRole("group", { name: "自動住宿" }))
-  expect(escape.getByRole("button", { name: "HP 門檻減少" })).toBeDisabled()
-  expect(escape.getByRole("button", { name: "HP 門檻增加" })).toBeEnabled()
-  expect(rest.getByRole("button", { name: "SP 門檻增加" })).toBeDisabled()
-  expect(rest.getByRole("button", { name: "SP 門檻減少" })).toBeEnabled()
-})
-
+// 規格 A quick save shows no ink dots
 it.each([
   ["0.2 秒回來不出墨點", 200, false],
   ["1.5 秒回來出墨點", 1_500, true],
-])("AdventureSettings_WaitingOnClose %s", async (_, milliseconds, dots) => {
-  const character = withSettings({ restHealthPointsPercent: 30 })
-  await renderAdventure({
-    api: apiFor(character, { updateSettings: answerAfter(milliseconds, character) }),
-    character,
-  })
+])("AdventureSettings_Waiting %s", async (_, milliseconds, dots) => {
+  await renderWith({}, { updateSettings: answerAfter(milliseconds, hunter) })
+  await openSettings()
   let shown = false
 
-  openSettings()
-  press("自動住宿", "HP", "+")
-  pressClose()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
   for (let elapsed = 0; elapsed < milliseconds + 100; elapsed += 50) {
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(50)
-    })
+    await passTime(50)
     shown ||= screen.queryByRole("status", { name: "等待中" }) !== null
   }
 
   expect(shown).toBe(dots)
 })
 
-// 存好的設定要留在畫面上：關掉再打開仍是新值，下一次關閉送出的其餘欄位仍是存好的值
+// 存好的設定要留在畫面上：再打開仍是新值，下一次送出的其餘欄位仍是存好的值
 test("AdventureSettings_SavedValueSurvivesReopeningAndTheNextSave", async () => {
-  const saved = withSettings({ restHealthPointsPercent: 20 })
-  const { api } = await renderAdventure({
-    api: apiFor(hunter, { updateSettings: vi.fn().mockResolvedValue(saved) }),
-  })
-  openSettings()
-  press("自動住宿", "HP", "+")
-  pressClose()
+  const { api } = await renderWith()
+  await openSettings()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
   await passTime()
 
-  const sheet = openSettings()
-  expect(valueOf(sheet, "自動住宿", "HP")).toHaveTextContent("20%")
-  press("逃跑", "HP", "+")
-  pressClose()
+  await openSettings()
+  expect(valueOf("restHealthPointsPercent")).toHaveTextContent("20%")
+  press("逃跑 HP", "增加")
+  fireEvent.click(confirmButton())
   await passTime()
 
-  expect(vi.mocked(api.updateSettings)).toHaveBeenLastCalledWith({
-    ...saved.settings,
-    escapeHealthPointsPercent: 5,
-  })
+  expect(api.updateSettings).toHaveBeenLastCalledWith(
+    expect.objectContaining({ restHealthPointsPercent: 20, escapeHealthPointsPercent: 5 }),
+  )
 })
 
-// 規格「The controls behind the sheet cannot discard a change」：面板開著時，背後的控制項滑鼠與鍵盤都碰不到
+// 規格「While the page is open no control behind it SHALL be operable」
 test("AdventureScreen_SettingsOpen_ControlsBehindAreInert", async () => {
   await renderAdventure()
-  const dialog = () => screen.queryByRole("dialog", { name: "冒險設定" })
-  const behind = screen.getAllByRole("button")
+  const behind = screen
+    .getAllByRole("button")
+    .filter((button) => button.closest("[inert]") === null)
   const reachable = () => behind.filter((button) => button.closest("[inert]") === null)
   expect(behind.map((button) => button.getAttribute("aria-label") ?? button.textContent)).toEqual(
     expect.arrayContaining(["城鎮", "開啟地圖", "冒險設定"]),
   )
-  expect(document.querySelectorAll(".adventure-status button").length).toBeGreaterThan(0)
-  expect(reachable()).toEqual(behind)
 
-  openSettings()
-  press("自動住宿", "HP", "+")
-
+  await openSettings()
   expect(reachable()).toEqual([])
-  expect(dialog()?.closest("[inert]")).toBeNull()
-  expect(valueOf(openSettingsAgain(), "自動住宿", "HP")).toHaveTextContent("20%")
+  expect(confirmButton().closest("[inert]")).toBeNull()
 
-  press("自動住宿", "HP", "−")
-  pressClose()
-
-  expect(dialog()).toBeNull()
+  back()
   expect(reachable()).toEqual(behind)
 })
 
@@ -474,9 +420,9 @@ test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", asyn
     character,
   })
 
-  openSettings()
-  press("自動住宿", "HP", "+")
-  pressClose()
+  await openSettings()
+  press("自動住宿 HP", "增加")
+  fireEvent.click(confirmButton())
   await act(async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
@@ -499,7 +445,8 @@ test("AdventureSettings_BeforeOfflineSettles_WaitsForItInsteadOfAdvancing", asyn
     ...character.settings,
     restHealthPointsPercent: 35,
   })
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
-  // 面板還開著時跳出的摘要要按得掉，不能跟背後的控制項一起擋住
-  expect(screen.getByRole("dialog", { name: "離開期間" }).closest("[inert]")).toBeNull()
+  // 設定頁還開著時說的話要按得到
+  expect(heroTalk()).toHaveTextContent("打了 5 場")
+  goOn()
+  expect(heroTalk()).toBeNull()
 })

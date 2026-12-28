@@ -65,6 +65,8 @@ export const MagicResistMotesMilliseconds = 380
 export const SkillSealGlowMilliseconds = AdventureActionMilliseconds
 // 技能冷卻完，那一格印章閃一次
 export const SkillSealReadyMilliseconds = 350
+// 換好技能後，有變動的那幾格彈一下
+export const SkillSealSwapMilliseconds = 400
 // 手機長按技能印章這麼久才出提示泡泡
 export const LongPressMilliseconds = 500
 // 舞台：打倒怪物後掉落的道具名一個一個飄起
@@ -93,32 +95,17 @@ export const LogSkeletonPulseMilliseconds = 1_000
 // 戰報剛加進來的升級格：底帶由左展開、icon 彈出，同時開始、只播一次
 export const LevelLineBandMilliseconds = 600
 export const LevelLineIconPopMilliseconds = 400
-// 移動成功後「已前往 …」膠囊停留
-export const MovedToastMilliseconds = 3_000
-// 地圖：從下方滑入、換大陸或選地點時地圖平移、地點面板升起、選中的圖釘上下跳的週期
-export const MapOpenMilliseconds = 320
-export const MapPanMilliseconds = 600
-export const PlacePanelOpenMilliseconds = 280
-export const PinBounceMilliseconds = 1_000
-// 換大區的星數：新亮的星依序彈一下，建議等級與怪物等級跳一下
-export const StarPopMilliseconds = 360
-export const StarPopStaggerMilliseconds = 70
-export const LevelJumpMilliseconds = 600
-// 解放紙條出現
-export const LiberationSlipOpenMilliseconds = 180
-// 解放成功：鎖淡掉、星彈大、金圈放大，最後下一顆換上封蠟紙條（從頭算 860，第 500 換圖）
-export const LiberationLockFadeMilliseconds = 220
-export const LiberationStarMilliseconds = 700
-export const LiberationRingMilliseconds = 600
-export const LiberationRingDelayMilliseconds = 100
-export const LiberationNextStarMilliseconds = 860
-// 可以解放的發光一明一暗的週期
-export const LiberationReadyPulseMilliseconds = 1_600
-// 「已前往 …」膠囊浮現
-export const ToastInMilliseconds = 250
-// 羊皮紙面板（冒險設定、技能欄位）從下方升起；門檻量條跟著數值伸縮
-export const SheetRiseMilliseconds = 280
-export const ThresholdGaugeMilliseconds = 200
+// 「已前往 …」「設定好了」這類膠囊停留多久
+export const CapsuleMilliseconds = 3_000
+// 地圖：換大陸或選地點時平移，選中的圖釘彈一下
+export const MapPanMilliseconds = 350
+export const PinBounceMilliseconds = 400
+// 換大區的星數：圖釘上的建議等級跳一下
+export const LevelJumpMilliseconds = 400
+// 剛解放的那顆星彈出來
+export const LiberatedStarMilliseconds = 500
+// 可以解放的星一大一小的週期
+export const LiberationReadyPulseMilliseconds = 1_200
 
 // 能力明細：一列展開／收起（帳目框長高、⌄ 轉向）
 export const StatDetailRowSeconds = 0.25

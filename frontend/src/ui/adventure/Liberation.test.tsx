@@ -6,12 +6,15 @@ import {
   createAdventureApi,
   encounter,
   fightOnEntry,
+  goOn,
   hunter,
   makeLiberation,
   moveResponse,
   openMap,
+  saying,
   starWorld,
 } from "./testing"
+import { CapsuleMilliseconds } from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
@@ -29,8 +32,11 @@ const settle = (milliseconds = 0) =>
   })
 
 const nextStar = () => screen.getByRole("button", { name: /^\d 星，未解放$/ })
-const slip = () => within(screen.getByRole("dialog", { name: "解放任務" }))
-const querySlip = () => screen.queryByRole("dialog", { name: "解放任務" })
+const panel = () => within(screen.getByRole("region", { name: "解放任務" }))
+const isOpen = () => {
+  const region = screen.queryByRole("region", { name: "解放任務" })
+  return region !== null && !region.hasAttribute("inert")
+}
 
 const openWith = async (...areas: Parameters<typeof starWorld>) => {
   const getWorld = vi.fn().mockResolvedValue(starWorld(...areas))
@@ -39,7 +45,7 @@ const openWith = async (...areas: Parameters<typeof starWorld>) => {
 }
 
 // 規格 A liberation mission in progress
-test("the slip lists the targets of the next star and refuses until they are full", async () => {
+test("the panel lists the targets of the next star and refuses until they are full", async () => {
   const { map } = await openWith(
     {},
     {
@@ -65,18 +71,19 @@ test("the slip lists the targets of the next star and refuses until they are ful
 
   fireEvent.click(nextStar())
 
-  expect(slip().getByRole("heading", { name: "解放魔法王國・3 星" })).toBeInTheDocument()
-  const [kill, delivery] = slip().getAllByRole("listitem")
+  expect(panel().getByRole("heading", { name: "解放 3 星" })).toBeInTheDocument()
+  const [kill, delivery] = panel().getAllByRole("listitem")
   expect(kill).toHaveTextContent("擊敗 黑沼法師")
   expect(within(kill).getByText(/以上/).textContent).toBe("Lv 46 以上　黑暗沼澤")
   expect(kill).toHaveTextContent("12 / 30")
   expect(kill).toHaveAttribute("data-met", "false")
   expect(delivery.textContent).toBe("交付 藥草5 / 5")
   expect(delivery).toHaveAttribute("data-met", "true")
-  expect(slip().getByRole("button", { name: "解放" })).toBeDisabled()
+  expect(panel().getByRole("button", { name: "解放" })).toBeDisabled()
 
-  fireEvent.click(nextStar())
-  expect(querySlip()).not.toBeInTheDocument()
+  fireEvent.click(panel().getByRole("button", { name: "關閉" }))
+  expect(isOpen()).toBe(false)
+  expect(screen.getByLabelText("大陸與星數")).not.toHaveAttribute("inert")
 })
 
 // 規格 A target without a minimum level and a large count
@@ -98,25 +105,24 @@ test("a target without a minimum level shows only the place and thousands separa
 
   fireEvent.click(nextStar())
 
-  const row = slip().getByRole("listitem")
+  const row = panel().getByRole("listitem")
   expect(row.textContent).toBe("擊敗 飛兔中央平原1,200 / 1,200")
   expect(row).toHaveAttribute("data-met", "true")
 })
 
-// 規格 A press outside closes the slip only
-test("a press outside the slip only closes it", async () => {
-  const { api, map } = await openWith({ selected: 2, unlocked: 3 })
-
+test("a press outside the panel only closes it", async () => {
+  const { api } = await openWith({ selected: 2, unlocked: 3 })
   fireEvent.click(nextStar())
-  fireEvent.click(map.getByRole("button", { name: "1 星" }))
+  expect(screen.getByLabelText("大陸與星數")).toHaveAttribute("inert")
+
+  fireEvent.click(screen.getByTestId("map-outside"))
   await settle()
-  expect(querySlip()).not.toBeInTheDocument()
-  expect(api.selectStars).not.toHaveBeenCalled()
 
-  fireEvent.click(nextStar())
-  fireEvent.click(map.getByRole("tab", { name: "魔法王國" }))
-  expect(querySlip()).not.toBeInTheDocument()
-  expect(map.getByRole("tab", { name: "中央大陸" })).toHaveAttribute("aria-selected", "true")
+  expect(isOpen()).toBe(false)
+  expect(screen.queryByTestId("map-outside")).not.toBeInTheDocument()
+  expect(screen.getByLabelText("大陸與星數")).not.toHaveAttribute("inert")
+  expect(api.selectStars).not.toHaveBeenCalled()
+  expect(api.liberate).not.toHaveBeenCalled()
 })
 
 // 規格 Ready marks
@@ -139,7 +145,7 @@ test("a continent that cannot be liberated yet carries no mark", async () => {
 })
 
 // 規格 Completing from the map
-test("liberating closes the slip and shows the new stars without a word", async () => {
+test("liberating closes the panel and shows the new stars and a capsule", async () => {
   const getWorld = vi
     .fn()
     .mockResolvedValueOnce(starWorld({ liberation: makeLiberation({ ready: true }) }))
@@ -156,17 +162,19 @@ test("liberating closes the slip and shows the new stars without a word", async 
   const map = await openMap()
   fireEvent.click(nextStar())
 
-  fireEvent.click(slip().getByRole("button", { name: "解放" }))
+  fireEvent.click(panel().getByRole("button", { name: "解放" }))
   await settle()
 
   expect(liberate.mock.calls).toEqual([["central"]])
-  expect(querySlip()).not.toBeInTheDocument()
+  expect(isOpen()).toBe(false)
   expect(getWorld).toHaveBeenCalledTimes(2)
   expect(screen.getByRole("group", { name: "星數 1，已解放到 2" })).toBeInTheDocument()
   expect(map.getByRole("button", { name: "2 星" })).toHaveAttribute("data-state", "liberated")
   expect(nextStar()).toHaveAccessibleName("3 星，未解放")
-  expect(screen.queryByText(/已解放/)).not.toBeInTheDocument()
+  expect(screen.getByText("解放了 2 星")).toBeInTheDocument()
   expect(screen.getByRole("group", { name: "史萊姆" })).toBeInTheDocument()
+  await settle(CapsuleMilliseconds)
+  expect(screen.queryByText("解放了 2 星")).not.toBeInTheDocument()
 })
 
 // 規格 Liberating the last star
@@ -186,7 +194,7 @@ test("liberating the last star leaves no next star", async () => {
   const map = await openMap()
   fireEvent.click(nextStar())
 
-  fireEvent.click(slip().getByRole("button", { name: "解放" }))
+  fireEvent.click(panel().getByRole("button", { name: "解放" }))
   await settle()
 
   expect(map.getByRole("button", { name: "5 星" })).toHaveAttribute("data-state", "liberated")
@@ -194,12 +202,12 @@ test("liberating the last star leaves no next star", async () => {
 })
 
 // 規格 Every star is liberated（解放任務）
-test("a continent without a liberation has no next star and no slip", async () => {
+test("a continent without a liberation has no next star and no panel", async () => {
   const { map } = await openWith({ selected: 5 })
 
   expect(map.queryByRole("button", { name: /未解放/ })).not.toBeInTheDocument()
   fireEvent.click(map.getByRole("button", { name: "5 星" }))
-  expect(querySlip()).not.toBeInTheDocument()
+  expect(isOpen()).toBe(false)
   expect(map.queryByRole("button", { name: "解放" })).not.toBeInTheDocument()
 })
 
@@ -208,7 +216,7 @@ test.each([
   ["ITEMS_MISSING", "道具不夠"],
   ["OBJECTIVE_INCOMPLETE", "目標還沒達成"],
   ["STARS_ALL_LIBERATED", "已經全部解放"],
-])("a completion refused with %s keeps the slip and the stars", async (reason, text) => {
+])("a completion refused with %s keeps the panel and the stars", async (reason, text) => {
   const getWorld = vi
     .fn()
     .mockResolvedValue(starWorld({ liberation: makeLiberation({ ready: true }) }))
@@ -217,23 +225,25 @@ test.each([
   await openMap()
   fireEvent.click(nextStar())
 
-  fireEvent.click(slip().getByRole("button", { name: "解放" }))
+  fireEvent.click(panel().getByRole("button", { name: "解放" }))
   await settle()
 
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent(text)
-  expect(slip().getByRole("heading", { name: "解放中央大陸・2 星" })).toBeInTheDocument()
-  expect(slip().getByRole("button", { name: "解放" })).toBeEnabled()
+  expect(saying().getByRole("alert")).toHaveTextContent(`${text}剛才沒有換好`)
+  goOn()
+  expect(isOpen()).toBe(true)
+  expect(panel().getByRole("heading", { name: "解放 2 星" })).toBeInTheDocument()
+  expect(panel().getByRole("button", { name: "解放" })).toBeEnabled()
   expect(getWorld).toHaveBeenCalledTimes(1)
   expect(screen.getByRole("group", { name: "星數 1，已解放到 1" })).toBeInTheDocument()
 })
 
 // 規格 device-back-key
-test("the device's back key closes only the slip", async () => {
+test("the device's back key closes only the panel", async () => {
   await openWith({ selected: 2, unlocked: 3 })
   fireEvent.click(nextStar())
 
   pressBack()
 
-  expect(querySlip()).not.toBeInTheDocument()
+  expect(isOpen()).toBe(false)
   expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
 })

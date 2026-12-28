@@ -3,23 +3,18 @@ import { formatNumber } from "./format"
 // 冒險頁從城門口的「出發」展開、收回也回到同一點：離舞台底 114、x 300
 export const adventureRevealOrigin = (stageHeight: number) => ({ x: 300, y: stageHeight - 114 })
 
-const LogBottom = 12
-const StatusHeight = 134
-const StatusGap = 8
-const StagePictureBelowStatusTop = 24
-const GroundAboveStagePictureBottom = 40
+// 舞台圖往面板後面多畫一點，圓角露出來的地方才不是空的
+const PictureBehindPanel = 24
+const GroundAbovePanel = 16
 
-// 戰報高隨舞台高從 160（624）伸到 220（780）；狀態框在戰報上方 8；舞台圖畫到狀態框上緣下 24；
-// 地面線在舞台圖底上 40，人物從地面線往上排，舞台變高只多出天空
+// 面板高隨舞台高從 306（624）伸到 366（780），只有戰報長高；地面線在面板上緣上 16，
+// 人物從地面線往上排，舞台變高只多出天空
 export const adventureLayout = (stageHeight: number) => {
-  const logHeight = Math.round(160 + ((stageHeight - 624) / 156) * 60)
-  const statusTop = stageHeight - LogBottom - logHeight - StatusGap - StatusHeight
-  const pictureHeight = statusTop + StagePictureBelowStatusTop
+  const panelTop = Math.round(stageHeight - 314 - ((stageHeight - 624) / 156) * 60)
   return {
-    logHeight,
-    statusTop,
-    stageHeight: pictureHeight,
-    groundLine: pictureHeight - GroundAboveStagePictureBottom,
+    panelTop,
+    stageHeight: panelTop + PictureBehindPanel,
+    groundLine: panelTop - GroundAbovePanel,
   }
 }
 

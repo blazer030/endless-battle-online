@@ -1,7 +1,7 @@
 import { knownErrorText } from "./errorText"
 import { skillInformation, type SkillInformation } from "./skillInformation"
 import { statLabel } from "./stats"
-import type { LearnableSkill, SkillOverviewVo, SkillSlotCommand, SkillType } from "./skillOverview"
+import type { SkillOverviewVo, SkillSlotCommand, SkillType } from "./skillOverview"
 
 // 與後端 SkillLoadout 相同：1～3 主動欄、4～5 被動欄；兩種欄位都不限職業，規則相同、只差欄位
 export type SlotNumber = 1 | 2 | 3 | 4 | 5
@@ -197,81 +197,6 @@ export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
       },
     }
   })
-
-export type SlotCard = {
-  skillId: string
-  iconKey: string
-  name: string
-  level: string
-  // 攻擊／輔助；被動是 null
-  role: string | null
-  information: SkillInformation
-  where: string | null
-  // 奧義：level 寫「奧義」、圖示用奧義框
-  mastery: boolean
-}
-
-export type SlotSheet = {
-  title: string
-  current: SlotCard | null
-  groups: { jobName: string; cards: SlotCard[] }[]
-  emptyText: string | null
-}
-
-const slotCard = (skill: LearnableSkill, overview: SkillOverviewVo): SlotCard => {
-  const placed = overview.slots.find((entry) => entry.skillId === skill.id)
-  return {
-    skillId: skill.id,
-    iconKey: iconKeyOf(skill),
-    name: skill.name,
-    level: skill.mastery ? MasteryMark : `Lv ${skill.level}/${skill.maxLevel}`,
-    role:
-      skill.slotType === "Active"
-        ? (skill.rows?.find((row) => row.kind === "Role")?.text ?? null)
-        : null,
-    information: skillInformation(skill.rows ?? []),
-    where: placed === undefined ? null : `欄位 ${placed.slot}`,
-    mastery: skill.mastery,
-  }
-}
-
-// 候選＝各職業已學（Lv 1 以上）、類型與欄位相符、不是這一格的技能，依職業分組
-export const slotSheet = (overview: SkillOverviewVo, slot: SlotNumber): SlotSheet => {
-  const slotType: SkillType = isActiveSlot(slot) ? "Active" : "Passive"
-  const typeText = slotType === "Active" ? "主動" : "被動"
-  const currentId = overview.slots.find((entry) => entry.slot === slot)?.skillId ?? null
-  const learned = (skill: LearnableSkill) => skill.level >= 1 && skill.slotType === slotType
-  const currentSkill = overview.jobs
-    .flatMap((job) => job.skills)
-    .find((skill) => skill.id === currentId)
-  const groups = overview.jobs
-    .map((job) => ({
-      jobName: job.jobName,
-      cards: job.skills
-        .filter((skill) => learned(skill) && skill.id !== currentId)
-        .map((skill) => slotCard(skill, overview)),
-    }))
-    .filter((group) => group.cards.length > 0)
-  return {
-    title: `欄位 ${slot}・${typeText}`,
-    current: currentSkill === undefined ? null : slotCard(currentSkill, overview),
-    groups,
-    emptyText:
-      groups.length > 0
-        ? null
-        : currentId === null
-          ? `還沒有學過${typeText}技能`
-          : `沒有其他學過的${typeText}技能`,
-  }
-}
-
-// 裝上：原本在別格的那一格清空
-export const equipSkill = (drafts: SlotDraft[], slot: SlotNumber, skillId: string) =>
-  setSlot(
-    drafts.map((draft) => (draft.skillId === skillId ? { ...draft, skillId: null } : draft)),
-    slot,
-    skillId,
-  )
 
 // 送出前先用 validateLoadout 檢查，後端會拒絕的就不送
 export const slotSave = (

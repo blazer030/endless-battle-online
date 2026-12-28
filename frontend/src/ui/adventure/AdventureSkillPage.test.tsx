@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { AdventureOfflineVo, BattleEvent } from "../../game/battleEvents"
 import { SkillOverviewVo, type LearnableSkill, type Skill } from "../../game/skillOverview"
 import { makeLevelUpReport } from "../../test/fixtures"
+import { pressBack } from "../../test/deviceBack"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import {
@@ -10,10 +11,13 @@ import {
   advanceResponse,
   encounter,
   fightOnEntry,
+  goOn,
   heroSkill,
+  heroTalk,
   hunter,
   levelUp,
   offlineResponse,
+  saying,
 } from "./testing"
 
 beforeEach(() => {
@@ -128,67 +132,194 @@ const renderAdventure = async (
   return { api }
 }
 
-const rail = () => within(screen.getByRole("group", { name: "戰鬥技能欄位" }))
-
-const openSlot = (slot: number, title: string) => {
-  fireEvent.click(rail().getAllByRole("button")[slot - 1]!)
-  return within(screen.getByRole("dialog", { name: title }))
+// 按得到的那一列：主畫面的技能列，或選技能頁的五格
+const rail = () => {
+  const reachable = screen
+    .getAllByRole("group", { name: "戰鬥技能欄位" })
+    .find((group) => group.closest("[inert]") === null)
+  if (reachable === undefined) throw new Error("沒有按得到的技能列")
+  return within(reachable)
 }
 
-const cardNames = (sheet: ReturnType<typeof within>) =>
-  sheet
-    .getAllByRole("button")
-    .map((button: HTMLElement) => button.textContent ?? "")
-    .filter((text: string) => text !== "卸下" && text !== "")
+const openSlot = (slot: number) => {
+  fireEvent.click(rail().getAllByRole("button")[slot - 1]!)
+}
+const current = () => within(screen.getByRole("group", { name: "這一格的技能" }))
+const candidatesOf = (jobName: string) =>
+  within(screen.getByRole("region", { name: jobName })).getAllByRole("button")
+const candidate = (name: string) => {
+  const card = screen
+    .getAllByRole("listitem")
+    .map((item) => within(item).queryByRole("button"))
+    .find((button) => button?.querySelector("b")?.textContent === name)
+  if (card == null) throw new Error(`候選裡沒有 ${name}`)
+  return card
+}
 
-test("AdventureSkillSlot_CandidatesMatchTheSlotType", async () => {
-  await renderAdventure()
-
-  const sheet = openSlot(1, "欄位 1・主動")
-
-  const current = sheet.getByRole("button", { name: "卸下" }).closest(".adventure-skill-card")
-  expect(current).toHaveTextContent("爆氣")
-  // 目前這一格不再標「欄位 1」
-  expect(current).not.toHaveTextContent("欄位 1")
-  const cards = cardNames(sheet)
-  expect(cards).toHaveLength(2)
-  expect(cards[0]).toContain("破滅一擊")
-  expect(cards[0]).toContain("欄位 2")
-  expect(cards[1]).toContain("嗜血")
-  expect(sheet.queryByText("正義火雷")).toBeNull()
-})
-
-// 技能列每格的名稱：技能名，空欄「空」
+// 技能列（或選技能頁的五格）每格的名稱：技能名，空欄「空」
 const sealTexts = () =>
   rail()
     .getAllByRole("button")
     .map((seal) => seal.getAttribute("aria-label"))
 
-const settle = async () => {
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
+const settle = (milliseconds = 0) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
   })
-}
 
-// 技能列顯示伺服器存好的欄位（這裡伺服器回的另有欄位 3）
-test("AdventureSkillSlot_EquippingMovesASkill", async () => {
+test("AdventureSkillPage_ShowsTheSlotsSkillAndTheCandidatesByJob", async () => {
+  await renderAdventure()
+
+  openSlot(1)
+
+  expect(rail().getByRole("button", { pressed: true })).toHaveAccessibleName("爆氣")
+  expect(current().getByText("爆氣")).toBeInTheDocument()
+  expect(current().getByRole("button", { name: "卸下" })).toBeInTheDocument()
+  expect(candidatesOf("戰士").map((card) => card.querySelector("b")?.textContent)).toEqual([
+    "破滅一擊",
+  ])
+  expect(candidate("破滅一擊")).toHaveTextContent("欄位 2")
+  expect(candidate("破滅一擊")).toHaveTextContent("Lv 2 / 10")
+  expect(candidatesOf("劍士").map((card) => card.querySelector("b")?.textContent)).toEqual(["嗜血"])
+  const thirst = within(candidate("嗜血"))
+  expect(thirst.getByTestId("skill-facts")).toHaveTextContent(/^機率 40%消耗 SP 5$/)
+  expect(thirst.getByTestId("skill-effect")).toHaveTextContent(/^物理傷害 \+1%$/)
+})
+
+// 規格 Swapping two slots：按下就換上，成功後顯示伺服器存好的（這裡回的另有欄位 3）
+test("AdventureSkillPage_PressingASlottedSkill_SwapsAndStays", async () => {
   const saved = overview([
     { slot: 1, skillId: "ruin" },
+    { slot: 2, skillId: "burst" },
     { slot: 3, skillId: "thirst" },
   ])
   const { api } = await renderAdventure({ setSkillSlots: vi.fn().mockResolvedValue(saved) })
-  const sheet = openSlot(1, "欄位 1・主動")
+  openSlot(1)
 
-  fireEvent.click(sheet.getByRole("button", { name: /破滅一擊/ }))
+  fireEvent.click(candidate("破滅一擊"))
+  expect(sealTexts().slice(0, 3)).toEqual(["破滅一擊", "爆氣", "空"])
   await settle()
 
-  expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 1, skillId: "ruin" }])
-  expect(sealTexts().slice(0, 3)).toEqual(["破滅一擊", "空", "嗜血"])
+  expect(api.setSkillSlots).toHaveBeenCalledExactlyOnceWith([
+    { slot: 1, skillId: "ruin" },
+    { slot: 2, skillId: "burst" },
+  ])
+  expect(sealTexts().slice(0, 3)).toEqual(["破滅一擊", "爆氣", "嗜血"])
+  expect(current().getByText("破滅一擊")).toBeInTheDocument()
+  expect(candidate("爆氣")).toHaveTextContent("欄位 2")
+
+  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
+  expect(sealTexts().slice(0, 3)).toEqual(["破滅一擊", "爆氣", "嗜血"])
+})
+
+// 規格 Taking a skill off
+test("AdventureSkillPage_TakingASkillOff", async () => {
+  const saved = overview([{ slot: 2, skillId: "ruin" }])
+  const { api } = await renderAdventure({ setSkillSlots: vi.fn().mockResolvedValue(saved) })
+  openSlot(1)
+
+  fireEvent.click(current().getByRole("button", { name: "卸下" }))
+  await settle()
+
+  expect(api.setSkillSlots).toHaveBeenCalledExactlyOnceWith([{ slot: 2, skillId: "ruin" }])
+  expect(current().getByText("欄位 1 是空的")).toBeInTheDocument()
+  expect(current().queryByRole("button")).toBeNull()
+})
+
+// 規格 The save fails、A save that does not reach the server
+test("AdventureSkillPage_FailedSave_RestoresTheSlots", async () => {
+  await renderAdventure({
+    setSkillSlots: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+  openSlot(1)
+
+  fireEvent.click(candidate("破滅一擊"))
+  await settle()
+
+  expect(saying().getByRole("alert")).toHaveTextContent("連線失敗剛才沒有換好…… 我再試一次。")
+  goOn()
+  expect(heroTalk()).toBeNull()
+  expect(sealTexts().slice(0, 2)).toEqual(["爆氣", "破滅一擊"])
+  expect(current().getByText("爆氣")).toBeInTheDocument()
+})
+
+// 等回應時鍵盤仍按得到：不多送、不換上，返回鍵也不動
+test("AdventureSkillPage_WhileSaving_IgnoresPresses", async () => {
+  const { api } = await renderAdventure()
+  openSlot(1)
+  fireEvent.click(candidate("破滅一擊"))
+
+  fireEvent.click(candidate("嗜血"))
+  pressBack()
+  await settle()
+
+  expect(api.setSkillSlots).toHaveBeenCalledTimes(1)
+  expect(sealTexts()[0]).toBe("破滅一擊")
+  expect(current().getByText("破滅一擊")).toBeInTheDocument()
+})
+
+// 規格 Changing the slot keeps the filters
+test("AdventureSkillPage_ChangingTheSlot_KeepsTheJobUntilReopened", async () => {
+  await renderAdventure()
+  openSlot(1)
+
+  fireEvent.click(screen.getByRole("button", { name: "職業：全部職業" }))
+  expect(screen.getByRole("button", { name: "技能" })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole("button", { name: /^戰士/ }))
+  expect(screen.getByRole("button", { name: "職業：戰士" })).toBeInTheDocument()
+  // 選了職業就不寫職業標題
+  expect(screen.queryByRole("heading", { name: "戰士" })).toBeNull()
+
+  openSlot(2)
+  expect(candidatesOf("戰士")).toHaveLength(1)
+  expect(screen.queryByText("嗜血")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
+  openSlot(1)
+  expect(screen.getByRole("button", { name: "職業：全部職業" })).toBeInTheDocument()
+  expect(candidate("嗜血")).toBeInTheDocument()
+})
+
+// 規格 Filtering by type and job：類型只在主動欄出現
+test("AdventureSkillPage_FilteringByType_LeavesTheSlotsSkill", async () => {
+  await renderAdventure()
+  openSlot(1)
+
+  fireEvent.click(screen.getByRole("button", { name: "輔助" }))
+  expect(screen.getByText("沒有符合的技能")).toBeInTheDocument()
+  expect(current().getByText("爆氣")).toBeInTheDocument()
+
+  openSlot(4)
+  expect(screen.queryByRole("group", { name: "類型" })).toBeNull()
+  expect(candidate("正義火雷")).toHaveTextContent("被動")
+})
+
+// 規格 device-back-key：職業清單 → 選技能 → 冒險
+test("AdventureSkillPage_DeviceBack_StepsBackOnePageAtATime", async () => {
+  await renderAdventure()
+  openSlot(1)
+  fireEvent.click(screen.getByRole("button", { name: "職業：全部職業" }))
+
+  pressBack()
+  expect(screen.getByRole("button", { name: "職業：全部職業" })).toBeInTheDocument()
+
+  pressBack()
+  expect(screen.queryByRole("group", { name: "這一格的技能" })).toBeNull()
+  expect(screen.getByRole("button", { name: "城鎮" }).closest("[inert]")).toBeNull()
+})
+
+// 技能總覽讀不到時按印章不開
+test("AdventureSkillPage_WithoutTheOverview_DoesNotOpen", async () => {
+  await renderAdventure({ getSkills: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) })
+
+  openSlot(1)
+
+  expect(screen.queryByRole("group", { name: "這一格的技能" })).toBeNull()
 })
 
 // 規格 A setting changed during a fight applies to the next one：一場播到一半換欄位 1（爆氣 → 嗜血）：
 // 只送 PUT slots、不多送結算請求；正在播的那一場照收到的播完（第 3 秒還是爆氣）；之後那次 advance 的事件才出現嗜血
-test("AdventureSkillSlot_ChangingASlotMidFight_AppliesToTheNextFight", async () => {
+test("AdventureSkillPage_ChangingASlotMidFight_AppliesToTheNextFight", async () => {
   const log = () => screen.getByRole("region", { name: "戰報" }).textContent ?? ""
   const castsOf = (name: string) => log().split(name).length - 1
   const { api } = await renderAdventure({
@@ -223,7 +354,8 @@ test("AdventureSkillSlot_ChangingASlotMidFight_AppliesToTheNextFight", async () 
   })
   expect(castsOf("爆氣")).toBe(1)
 
-  fireEvent.click(openSlot(1, "欄位 1・主動").getByRole("button", { name: /嗜血/ }))
+  openSlot(1)
+  fireEvent.click(candidate("嗜血"))
   await settle()
   expect(api.setSkillSlots).toHaveBeenCalledWith([
     { slot: 1, skillId: "thirst" },
@@ -247,7 +379,7 @@ test("AdventureSkillSlot_ChangingASlotMidFight_AppliesToTheNextFight", async () 
 
 // 規格 adventure-screen「Changing a skill that is cooling down」：欄位 2 的破滅一擊還在冷卻時換成嗜血；
 // 之後的回合事件是換之前打的，仍然寫著破滅一擊——印章只有嗜血，沒有倒數，冷卻結束也不閃
-test("AdventureSkillSlot_ReplacingACoolingSkill_ShowsNoCooldown", async () => {
+test("AdventureSkillPage_ReplacingACoolingSkill_ShowsNoCooldown", async () => {
   const round = (atSeconds: number, remainingRounds: number): BattleEvent => ({
     type: "round",
     atSeconds,
@@ -272,8 +404,10 @@ test("AdventureSkillSlot_ReplacingACoolingSkill_ShowsNoCooldown", async () => {
   await play(1_100)
   expect(seal()).toHaveAccessibleName("破滅一擊，冷卻 2 回合")
 
-  fireEvent.click(openSlot(2, "欄位 2・主動").getByRole("button", { name: /嗜血/ }))
+  openSlot(2)
+  fireEvent.click(candidate("嗜血"))
   await settle()
+  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
 
   for (const milliseconds of [0, 2_000, 2_000]) {
     await play(milliseconds)
@@ -282,107 +416,6 @@ test("AdventureSkillSlot_ReplacingACoolingSkill_ShowsNoCooldown", async () => {
     expect(seal()).not.toHaveClass("adventure-seal--cooling")
     expect(seal()).not.toHaveClass("adventure-seal--ready")
   }
-})
-
-test("AdventureSkillSlot_Unequipping", async () => {
-  const saved = overview([{ slot: 2, skillId: "ruin" }])
-  const { api } = await renderAdventure({ setSkillSlots: vi.fn().mockResolvedValue(saved) })
-  const sheet = openSlot(1, "欄位 1・主動")
-
-  fireEvent.click(sheet.getByRole("button", { name: "卸下" }))
-  await settle()
-
-  expect(api.setSkillSlots).toHaveBeenCalledWith([{ slot: 2, skillId: "ruin" }])
-  expect(sealTexts()[0]).toBe("空")
-})
-
-test("AdventureSkillSlot_EmptyTexts", async () => {
-  await renderAdventure({
-    getSkills: vi.fn().mockResolvedValue(
-      overview(
-        [],
-        [
-          {
-            jobId: "job-1",
-            jobName: "戰士",
-            tier: 1,
-            current: true,
-            skills: [learnable({ id: "burst", name: "爆氣" })],
-          },
-        ],
-      ),
-    ),
-  })
-
-  const sheet = openSlot(4, "欄位 4・被動")
-
-  expect(sheet.getByText("還沒有學過被動技能")).toBeInTheDocument()
-})
-
-test("AdventureSkillSlot_FailedSave_RevertsTheRail", async () => {
-  await renderAdventure({
-    setSkillSlots: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
-  })
-  const sheet = openSlot(1, "欄位 1・主動")
-
-  fireEvent.click(sheet.getByRole("button", { name: /破滅一擊/ }))
-  await settle()
-
-  expect(sealTexts().slice(0, 2)).toEqual(["爆氣", "破滅一擊"])
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("連線失敗")
-})
-
-test("AdventureSkillSlot_CardsShowTheSkillAndAreGroupedByJob", async () => {
-  await renderAdventure()
-
-  const sheet = openSlot(1, "欄位 1・主動")
-
-  expect(sheet.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual(
-    ["戰士", "劍士"],
-  )
-  const thirst = sheet.getByRole("button", { name: /嗜血/ })
-  expect(thirst).toHaveTextContent("嗜血")
-  expect(thirst).toHaveTextContent("Lv 1/5")
-  // 規格「A card shows the learned level」
-  expect(within(thirst).getByTestId("skill-facts")).toHaveTextContent(/^機率 40%消耗 SP 5$/)
-  expect(within(thirst).getByTestId("skill-effect")).toHaveTextContent(/^物理傷害 \+1%$/)
-  expect(thirst).not.toHaveTextContent("吸取生命")
-  expect(sheet.getByRole("button", { name: /破滅一擊/ })).toHaveTextContent("Lv 2/10")
-})
-
-// 規格「The role tag on the cards」
-test("AdventureSkillSlot_TheRoleTagOnTheCards", async () => {
-  const withRole = (id: string, name: string, text: string) =>
-    learnable({ id, name, rows: [{ kind: "Role", text }] })
-  await renderAdventure({
-    getSkills: vi.fn().mockResolvedValue(
-      overview(
-        [],
-        [
-          {
-            jobId: "job-1",
-            jobName: "戰士",
-            tier: 1,
-            current: true,
-            skills: [
-              withRole("heavy-strike", "重斬", "攻擊"),
-              withRole("burst", "爆氣", "輔助"),
-              learnable({ id: "iron-wall", name: "鐵壁", slotType: "Passive" }),
-            ],
-          },
-        ],
-      ),
-    ),
-  })
-  const cardOf = (sheet: ReturnType<typeof within>, name: string) =>
-    sheet.getByRole("button", { name: new RegExp(name) })
-
-  const active = openSlot(1, "欄位 1・主動")
-  expect(within(cardOf(active, "重斬")).getByText("攻擊")).toBeInTheDocument()
-  expect(within(cardOf(active, "爆氣")).getByText("輔助")).toBeInTheDocument()
-
-  const passive = openSlot(4, "欄位 4・被動")
-  expect(within(cardOf(passive, "鐵壁")).queryByText(/^(攻擊|輔助)$/)).toBeNull()
 })
 
 // 戰士練滿後多了被動奧義 不屈，排在戰士那一組最後
@@ -417,14 +450,10 @@ const masteredOverview = () =>
     },
   ])
 
-const lastCardOf = (sheet: ReturnType<typeof within>, jobName: string) => {
-  const group = sheet.getByRole("heading", { level: 3, name: jobName }).parentElement
-  if (group === null) throw new Error(`沒有 ${jobName} 那一組`)
-  return within(group).getAllByRole("button").at(-1)
-}
+const lastCardOf = (jobName: string) => candidatesOf(jobName).at(-1)
 
-// 規格「A mastery skill gained while watching can be slotted at once」：播放到帶奧義的升級，不離開畫面就能在選單裡選到
-test("AdventureSkillSlot_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async () => {
+// 規格「A mastery skill gained while watching can be slotted at once」：播放到帶奧義的升級，不離開畫面就能選到
+test("AdventureSkillPage_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async () => {
   const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
   await renderAdventure({
     getSkills,
@@ -436,10 +465,10 @@ test("AdventureSkillSlot_MasteryGainedWhileWatching_CanBeSlottedAtOnce", async (
   await act(async () => {
     await vi.advanceTimersByTimeAsync(2_500)
   })
-  const sheet = openSlot(4, "欄位 4・被動")
+  openSlot(4)
 
   expect(getSkills).toHaveBeenCalledTimes(2)
-  const last = lastCardOf(sheet, "戰士")
+  const last = lastCardOf("戰士")
   expect(last).toHaveTextContent("不屈")
   expect(last).toHaveTextContent("奧義")
 })
@@ -451,40 +480,33 @@ const masteredAway = () =>
     { awaySeconds: 3_600 },
   )
 
-const closePopups = async () => {
-  for (;;) {
-    const confirm = screen.queryByRole("button", { name: "確定" })
-    if (confirm === null) return
-    fireEvent.click(confirm)
-    await act(async () => {
-      await vi.advanceTimersByTimeAsync(0)
-    })
-  }
+const finishTalk = () => {
+  while (heroTalk() !== null) goOn()
 }
 
-// 規格「A mastery skill gained while away」：進場的結算練滿，關掉彈窗後選單看得到奧義
-test("AdventureSkillSlot_MasteryGainedWhileAway_IsInTheSheet", async () => {
+// 規格「A mastery skill gained while away」：進場的結算練滿，說完後看得到奧義
+test("AdventureSkillPage_MasteryGainedWhileAway_IsOnThePage", async () => {
   const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
   await renderAdventure({ getSkills, enterAdventure: vi.fn().mockResolvedValue(masteredAway()) })
 
-  await closePopups()
-  const sheet = openSlot(4, "欄位 4・被動")
+  finishTalk()
+  openSlot(4)
 
-  const last = lastCardOf(sheet, "戰士")
+  const last = lastCardOf("戰士")
   expect(last).toHaveTextContent("不屈")
   expect(last).toHaveTextContent("奧義")
 })
 
 // 留存的離線結算（背包先結算、進冒險時顯示）帶奧義時同樣重讀
-test("AdventureSkillSlot_KeptReportWithMastery_ReadsTheSkillsAgain", async () => {
+test("AdventureSkillPage_KeptReportWithMastery_ReadsTheSkillsAgain", async () => {
   const getSkills = vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview())
   await renderAdventure({ getSkills }, masteredAway())
 
-  await closePopups()
-  const sheet = openSlot(4, "欄位 4・被動")
+  finishTalk()
+  openSlot(4)
 
   expect(getSkills).toHaveBeenCalledTimes(2)
-  expect(lastCardOf(sheet, "戰士")).toHaveTextContent("不屈")
+  expect(lastCardOf("戰士")).toHaveTextContent("不屈")
 })
 
 // 一場戰鬥：2 秒時升級；masterySkillName 是那一級的奧義名稱
@@ -496,22 +518,22 @@ const playTheLevelUp = () =>
     await vi.advanceTimersByTimeAsync(2_500)
   })
 
-// 規格「The sheet is open when the mastery skill arrives」：開著的選單不用關掉重開就列出奧義
-test("AdventureSkillSlot_OpenSheet_ListsTheMasteryWhenItArrives", async () => {
+// 規格「The sheet is open when the mastery skill arrives」：開著的頁面不用關掉重開就列出奧義
+test("AdventureSkillPage_OpenPage_ListsTheMasteryWhenItArrives", async () => {
   await renderAdventure({
     getSkills: vi.fn().mockResolvedValueOnce(overview()).mockResolvedValue(masteredOverview()),
     advance: battleWithLevelUp("不屈"),
   })
-  const sheet = openSlot(4, "欄位 4・被動")
-  expect(sheet.queryByText("不屈")).not.toBeInTheDocument()
+  openSlot(4)
+  expect(screen.queryByText("不屈")).not.toBeInTheDocument()
 
   await playTheLevelUp()
 
-  expect(lastCardOf(sheet, "戰士")).toHaveTextContent("不屈")
+  expect(lastCardOf("戰士")).toHaveTextContent("不屈")
 })
 
 // 規格「The second read fails」：重讀被拒絕時沒有錯誤訊息，印章與候選清單不變
-test("AdventureSkillSlot_FailedSecondRead_KeepsTheSealsAndCandidates", async () => {
+test("AdventureSkillPage_FailedSecondRead_KeepsTheSealsAndCandidates", async () => {
   await renderAdventure({
     getSkills: vi
       .fn()
@@ -519,18 +541,20 @@ test("AdventureSkillSlot_FailedSecondRead_KeepsTheSealsAndCandidates", async () 
       .mockRejectedValue(new TypeError("Failed to fetch")),
     advance: battleWithLevelUp("不屈"),
   })
-  const before = cardNames(openSlot(1, "欄位 1・主動"))
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  openSlot(1)
+  const before = candidatesOf("戰士").map((card) => card.textContent)
+  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
 
   await playTheLevelUp()
 
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(heroTalk()).toBeNull()
   expect(sealTexts()[0]).toBe("爆氣")
-  expect(cardNames(openSlot(1, "欄位 1・主動"))).toEqual(before)
+  openSlot(1)
+  expect(candidatesOf("戰士").map((card) => card.textContent)).toEqual(before)
 })
 
 // 規格「An ordinary level-up reads nothing」：沒有奧義的升級不重讀
-test("AdventureSkillSlot_OrdinaryLevelUp_DoesNotReadTheSkillsAgain", async () => {
+test("AdventureSkillPage_OrdinaryLevelUp_DoesNotReadTheSkillsAgain", async () => {
   const { api } = await renderAdventure({ advance: battleWithLevelUp(null) })
 
   await playTheLevelUp()

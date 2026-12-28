@@ -5,7 +5,14 @@ import { RecipeVo, type ItemSources } from "../game/forge"
 import { RevealMilliseconds } from "../motion/timings"
 import { makeCharacter, makeItem, makeStars, noSources, plainResult } from "../test/fixtures"
 import { allShown } from "../test/talkScreen"
-import { createAdventureApi, moveResponse, offlineResponse, world } from "./adventure/testing"
+import {
+  createAdventureApi,
+  goOn,
+  heroTalk,
+  moveResponse,
+  offlineResponse,
+  world,
+} from "./adventure/testing"
 import { createCompanionsApi } from "./companions/testing"
 import { createForgeApi, forgeInventoryWith } from "./forge/testing"
 import { GameScreen } from "./GameScreen"
@@ -83,7 +90,7 @@ const press = async (name: string | RegExp, scope: HTMLElement = document.body) 
   await settle()
 }
 const recipePage = () => screen.getByRole("region", { name: "鐵刃" })
-const summary = () => screen.queryByRole("dialog", { name: "離開期間" })
+const summary = () => heroTalk()
 
 const openRecipePage = async (api: ApiClient) => {
   render(<GameScreen api={api} initialCharacter={character} onSignOut={vi.fn()} />)
@@ -210,8 +217,8 @@ test("ForgeSource_MovingOpensTheAdventureWithTheTimeAwayOnce", async () => {
   expect(screen.queryByRole("region", { name: "鐵刃", hidden: true })).not.toBeInTheDocument()
   expect(screen.getByRole("button", { name: "開啟地圖", hidden: true })).toBeInTheDocument()
   expect(api.enterAdventure).toHaveBeenCalledTimes(1)
-  expect(summary()).toHaveTextContent("戰鬥 900 場")
-  await press("確定", summary()!)
+  expect(summary()).toHaveTextContent("打了 900 場")
+  goOn()
   await settle(1000)
   expect(summary()).toBeNull()
 })
@@ -243,6 +250,8 @@ test("ForgeSource_ChangingStarsKeepsTheTimeAwayForTheNextAdventure", async () =>
   await openRecipePage(api)
   await press("黑曜神廟 Lv 5", recipePage())
 
+  // 星數在選單面板，要先收起地點
+  await press("關閉")
   await press(/2 星/)
   await settle(1000)
   expect(api.selectStars).toHaveBeenCalledTimes(1)
@@ -257,7 +266,7 @@ test("ForgeSource_ChangingStarsKeepsTheTimeAwayForTheNextAdventure", async () =>
   await press(/城門口/)
   await press(/^出發/)
   await settle(RevealMilliseconds)
-  expect(summary()).toHaveTextContent("戰鬥 300 場")
+  expect(summary()).toHaveTextContent("打了 300 場")
 })
 
 // 規格 honour-screen「Opened on the exchange」「Back returns to the forge」

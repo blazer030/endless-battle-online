@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
+import {
+  useCallback,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+  type RefObject,
+} from "react"
 import type { ApiClient } from "../../api/client"
 import {
   BattlePlayback,
@@ -6,8 +15,8 @@ import {
   stageEventsOf,
   type PlaybackItem,
 } from "../../game/battlePlayback"
-import type { AdvanceVo, AdventureOfflineVo, LevelUpReport, MoveVo } from "../../game/battleEvents"
-import { offlineSummary } from "../../game/offlineSummary"
+import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
+import { awayLine, awaySteps, levelUpLine, type AwayStep } from "../../game/adventureTalk"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
@@ -18,28 +27,35 @@ import {
   stageAfterMove,
   type StageState,
 } from "../../game/stageModel"
-import { locationTitle, readyDescription, type CurrentAreaStars } from "../../game/world"
-import {
-  LiberationReadyPulseMilliseconds,
-  MovedToastMilliseconds,
-  ToastInMilliseconds,
-} from "../../motion/timings"
-import { BackButton } from "../companions/BackButton"
-import { TownBonuses } from "../town/TownBonuses"
+import { locationTitle, type CurrentAreaStars } from "../../game/world"
+import { TalkScrimMilliseconds } from "../../motion/timings"
+import { BackButton } from "../kit/BackButton"
+import { useBehindTalk } from "../kit/behindTalk"
+import { plainButton } from "../kit/classes"
+import { GearIcon } from "../kit/icons"
+import { TopBar } from "../kit/TopBar"
+import { useBonuses } from "../town/useBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
+import { BackLayer } from "../stage/BackLayer"
 import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
+import { AdventureBonuses, BonusList } from "./AdventureBonuses"
 import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
-import { AdventureSkillSlot } from "./AdventureSkillSlot"
-import { OfflineSummaryPopup } from "./OfflineSummaryPopup"
-import { LevelUpPopup } from "../feedback/LevelUpPopup"
+import { AdventureSkillPage } from "./AdventureSkillPage"
+import { AwayCard } from "./AwayCard"
+import { AwayLevelUpCard } from "./AwayLevelUpCard"
+import { Capsule } from "./Capsule"
+import { useCapsule } from "./useCapsule"
+import { HeroTalk, type HeroSpeech } from "./HeroTalk"
+import { LocationBar } from "./LocationBar"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { MarchBackground } from "./MarchBackground"
-import { MissionPlaque } from "./MissionPlaque"
+import { MissionList, MissionPlaque } from "./MissionPlaque"
+import { useFailureTalk } from "./useFailureTalk"
 import { useBattleLog } from "./useBattleLog"
 import { useMissionPlaque } from "./useMissionPlaque"
 import { heroCast, useStageMarks } from "./useStageMarks"
@@ -60,6 +76,7 @@ export type AdventureApi = Pick<
   | "liberate"
   | "simulateBattle"
   | "updateSettings"
+  | "getAdventurePotions"
   | "setSkillSlots"
 >
 
@@ -75,7 +92,11 @@ type Props = {
   onBack: () => void
 }
 
-type Sheet = "map" | "settings" | { slot: SlotNumber }
+// 蓋在主畫面上的那一頁
+type Page = "map" | "settings" | { slot: SlotNumber }
+
+// 上面兩排按下去展開的清單，同時只開一個
+type List = "bonuses" | "missions"
 
 type LoopProps = {
   api: AdventureApi
@@ -86,12 +107,16 @@ type LoopProps = {
   movedSignalRef: RefObject<(waitSecondsLeft: number) => void>
   // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
   settleRef: RefObject<() => Promise<void>>
+  // 進場或回到前景的離線結算
+  onOffline: (offline: AdventureOfflineVo) => void
+  // 上次離開後留下來、還沒說過的結算
   keptOffline: AdventureOfflineVo | null
-  // 離線結算（這次進場或回到前景的、留存的）練滿取得了奧義
   onMasteryGained: () => void
+  // 主畫面上沒有別的短訊息時才寫連線不穩
+  quiet: boolean
 }
 
-// 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求；連線不穩的膠囊浮在狀態框上方
+// 輪詢放在子元件：按「城鎮」就卸載，收回動畫期間不再送請求
 const AdventureLoop = ({
   api,
   playback,
@@ -99,8 +124,10 @@ const AdventureLoop = ({
   onResponse,
   movedSignalRef,
   settleRef,
+  onOffline,
   keptOffline,
   onMasteryGained,
+  quiet,
 }: LoopProps) => {
   const { error, offline, onMoved, settle } = useAdventureLoop({
     api,
@@ -108,56 +135,57 @@ const AdventureLoop = ({
     onItems,
     onResponse,
   })
-  // 掛載時讀的技能總覽可能比進場的結算先回來，結算裡取得的奧義不在清單上
+  const reportOffline = useEffectEvent(onOffline)
   useEffect(() => {
-    if (offline?.levelUp?.masterySkillName != null) onMasteryGained()
-  }, [offline, onMasteryGained])
+    if (offline !== null) reportOffline(offline)
+  }, [offline])
+  // 掛載時讀的技能總覽可能比結算先回來，結算裡取得的奧義不在清單上
   useEffect(() => {
     if (keptOffline?.levelUp?.masterySkillName != null) onMasteryGained()
   }, [keptOffline, onMasteryGained])
   useEffect(() => {
+    if (offline?.levelUp?.masterySkillName != null) onMasteryGained()
+  }, [offline, onMasteryGained])
+  useEffect(() => {
     movedSignalRef.current = onMoved
     settleRef.current = settle
   })
-  // 按過「確定」的那次結算不再跳；回到前景重新結算是新的一次
-  const [closedOffline, setClosedOffline] = useState<AdventureOfflineVo | null>(null)
-  // 保存的那份先跳；關掉後，這次進場的結算也符合就接著跳
-  const [kept, setKept] = useState(keptOffline)
-  // 離開期間關掉後，那份回報有升級就接著跳升級彈窗；它關掉前下一份摘要等著
-  const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
-  const keptSummary = kept === null ? null : offlineSummary(kept)
-  const summary =
-    keptSummary ?? (offline === null || offline === closedOffline ? null : offlineSummary(offline))
-  const closeSummary = () => {
-    const shown = keptSummary === null ? offline : kept
-    if (keptSummary === null) setClosedOffline(offline)
-    else setKept(null)
-    setLevelUp(shown?.levelUp ?? null)
-  }
-  return (
-    <>
-      {error !== null && (
-        <div className="adventure-unstable" role="status">
-          <i />
-          <i />
-          <i />
-          {error}
-        </div>
-      )}
-      {levelUp !== null ? (
-        <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />
-      ) : (
-        summary !== null && (
-          <OfflineSummaryPopup
-            key={keptSummary === null ? "settled" : "kept"}
-            summary={summary}
-            onClose={closeSummary}
-          />
-        )
-      )}
-    </>
-  )
+  return <Capsule text={quiet ? null : error} />
 }
+
+const Scene = ({ children }: { children: ReactNode }) => (
+  <div
+    className="kit-scene absolute inset-0 isolate"
+    style={{ "--focus": `${TalkScrimMilliseconds}ms` } as CSSProperties}
+    {...useBehindTalk()}
+  >
+    {children}
+  </div>
+)
+
+// 別頁開著時藏起來的主畫面部分：淡出、滑鼠鍵盤都碰不到
+const whenShown = (shown: boolean) =>
+  `transition-[opacity,visibility] duration-200 ${shown ? "" : "invisible opacity-0"}`
+
+const MainPanel = ({ top, children }: { top: number; children: ReactNode }) => (
+  <div
+    className="kit-panel absolute inset-x-[8px] bottom-[8px] flex flex-col rounded-[10px] bg-black/76 text-secondary-50"
+    style={{ top, "--focus": `${TalkScrimMilliseconds}ms` } as CSSProperties}
+    {...useBehindTalk()}
+  >
+    {children}
+  </div>
+)
+
+const speechOf = (step: AwayStep, onAdvance: () => void): HeroSpeech =>
+  step.kind === "away"
+    ? {
+        line: awayLine(step.summary.fights),
+        card: <AwayCard summary={step.summary} />,
+        reportCard: true,
+        onAdvance,
+      }
+    : { line: levelUpLine, card: <AwayLevelUpCard report={step.report} />, onAdvance }
 
 export const AdventureScreen = ({
   api,
@@ -207,17 +235,26 @@ export const AdventureScreen = ({
   } = useStageMarks(shown.dominantAttackKind, shown.jobId)
   const movedSignalRef = useRef<(waitSecondsLeft: number) => void>(() => {})
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
-  // 「已前往 …」膠囊
-  const [toast, setToast] = useState<{ text: string; serial: number } | null>(null)
-  useEffect(() => {
-    if (toast === null) return
-    const timer = setTimeout(() => setToast(null), MovedToastMilliseconds)
-    return () => clearTimeout(timer)
-  }, [toast])
+  const capsule = useCapsule()
+  const failure = useFailureTalk()
+  // 離開回來要說的，一次一步；留存的那份先說
+  const [steps, setSteps] = useState(() => (keptOffline === null ? [] : awaySteps(keptOffline)))
+  const lastOffline = useRef<AdventureOfflineVo | null>(null)
+  const settledOffline = (offline: AdventureOfflineVo) => {
+    if (offline === lastOffline.current) return
+    lastOffline.current = offline
+    setSteps((current) => [...current, ...awaySteps(offline)])
+  }
   const castSkillId = heroCast(marks)
-  // 同時只開一張：地圖、設定或技能欄位
-  const [sheet, setSheet] = useState<Sheet | null>(null)
-  const [bonusOpen, setBonusOpen] = useState(false)
+  // 同時只開一頁：地圖、設定或選技能
+  const [page, setPage] = useState<Page | null>(null)
+  const [openedList, setOpenedList] = useState<List | null>(null)
+  const openPage = (next: Page) => {
+    setOpenedList(null)
+    setPage(next)
+  }
+  const toggleList = (list: List) => setOpenedList((current) => (current === list ? null : list))
+  const bonuses = useBonuses(api)
   const missions = useMissionPlaque()
   // 進場與第一個 advance 可能在同一次繪製前回來，所以不看 loaded
   const missionsShown = useRef(false)
@@ -244,11 +281,8 @@ export const AdventureScreen = ({
 
   const moved = (move: MoveVo) => {
     restartBattle(move)
-    setSheet(null)
-    setToast((current) => ({
-      text: `已前往 ${locationTitle(move.character)}`,
-      serial: (current?.serial ?? 0) + 1,
-    }))
+    setPage(null)
+    capsule.show(`已前往 ${locationTitle(move.character)}`)
   }
 
   const back = () => {
@@ -264,6 +298,8 @@ export const AdventureScreen = ({
     playback.confirm(character)
     setShown(playback.displayedCharacter)
     onCharacterChange(character)
+    setPage(null)
+    capsule.show("設定好了")
   }
 
   // 推進的回應（輪詢或存設定前）：角色交給外層
@@ -287,186 +323,194 @@ export const AdventureScreen = ({
   }
 
   const layout = adventureLayout(useStage().height)
-  // 版位由舞台高決定：戰報、狀態框、舞台圖與地面線
+  // 版位由舞台高決定：舞台圖與地面線
   const frame = {
-    "--adventure-log-height": `${layout.logHeight}px`,
-    "--adventure-status-top": `${layout.statusTop}px`,
     "--adventure-picture-height": `${layout.stageHeight}px`,
     "--adventure-ground-line": `${layout.groundLine}px`,
-    "--adventure-toast-duration": `${ToastInMilliseconds}ms`,
-    "--adventure-ready-duration": `${LiberationReadyPulseMilliseconds}ms`,
   } as CSSProperties
+  const step = leaving ? undefined : steps[0]
+  const speech =
+    failure.speech ??
+    (step === undefined ? null : speechOf(step, () => setSteps((current) => current.slice(1))))
+  const list =
+    openedList === "bonuses" && bonuses.length > 0
+      ? { label: "加成", rows: <BonusList rows={bonuses} /> }
+      : openedList === "missions" && missions.rows.length > 0
+        ? { label: "任務", rows: <MissionList rows={missions.rows} flash={missions.flash} /> }
+        : null
+  const onMain = page === null
 
   return (
     <div className="adventure-screen" style={frame}>
-      <div className="adventure-picture">
-        <MarchBackground
-          placeId={shown.placeId}
-          march={motions.march}
-          groundLine={layout.groundLine}
-        />
-      </div>
-      <div className="adventure-lower" />
-      {/* 讀取中舞台只有背景 */}
-      {loaded ? (
-        <AdventureStage
-          state={stage}
-          marks={marks}
-          effects={effects}
-          motions={motions}
-          bed={bed}
-          hero={{ jobId: shown.jobId, sex: shown.sex }}
-          location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
-        />
-      ) : (
-        <InkDots className="adventure-waiting" label="讀取中" />
-      )}
-      {!leaving && (
-        <AdventureLoop
-          api={api}
-          playback={playback}
-          movedSignalRef={movedSignalRef}
-          settleRef={settleRef}
-          keptOffline={keptOffline}
-          onMasteryGained={readSkillsAgain}
-          onItems={(items) => {
-            const entries: LogEntry[] = []
-            let state = latestStage.current
-            for (const item of items) {
-              for (const event of stageEventsOf([item])) state = applyToStage(state, event)
-              entries.push(
-                ...describePlaybackItem(
-                  item,
-                  state.monsterId === null ? null : state.monsterName,
-                  playback.displayedCharacter.name,
-                  state.petName,
-                ),
-              )
-            }
-            latestStage.current = state
-            setStage(state)
-            show(stageEventsOf(items))
-            missions.play(stageEventsOf(items), playback.takeMissions())
-            if (gainsMastery(items)) readSkillsAgain()
-            append(entries)
-            setShown(playback.displayedCharacter)
-          }}
-          onResponse={received}
-        />
-      )}
-      {/* 面板打開時背後的控制項滑鼠與鍵盤都碰不到，改到一半的設定才不會從背後離開而不見；彈窗不放進來，要按得掉 */}
-      <PutAway when={sheet !== null}>
-        <div className="adventure-controls" inert={sheet !== null}>
-          <BackButton label="城鎮" onClick={back} />
-          <button
-            type="button"
-            className="adventure-location"
-            aria-label="開啟地圖"
-            onClick={() => setSheet("map")}
-          >
-            <span className="adventure-location__place">
-              <svg aria-hidden="true" width="13" height="15" viewBox="0 0 14 18">
-                <path d="M7 17s6-6.2 6-10.2A6 6 0 0 0 1 6.8C1 10.8 7 17 7 17z" />
-                <circle cx="7" cy="7" r="2.2" />
-              </svg>
-              {locationTitle(shown)}
-              {areaStars !== null && areaStars.total > 1 && (
-                <span
-                  className={`adventure-location__stars${areaStars.liberationReady ? " adventure-location__stars--ready" : ""}`}
-                  role="img"
-                  aria-label={`${areaStars.selected} 星${areaStars.liberationReady ? `，${readyDescription}` : ""}`}
-                >
-                  {areaStars.selected}
-                </span>
-              )}
-              <svg
-                aria-hidden="true"
-                className="adventure-location__chevron"
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-              >
-                <path d="M6 9l6 6 6-6" />
-              </svg>
-            </span>
-          </button>
-          <button
-            type="button"
-            className="adventure-gear"
-            aria-label="冒險設定"
-            onClick={() => setSheet("settings")}
-          />
-          <MissionPlaque rows={missions.rows} bounce={missions.bounce} flash={missions.flash} />
-          <AdventureStatus
-            character={shown}
-            stage={stage}
-            loaded={loaded}
-            levelGlowing={marks.some((mark) => mark.cue.type === "levelUp")}
-          >
-            <AdventureSkillRail
-              seals={skillRail(skills)}
-              castSkillId={castSkillId}
-              cooldowns={stage.skillCooldowns}
-              readySeals={stage.readySeals}
-              loaded={loaded}
-              onPick={(slot) => {
-                // 技能總覽讀不到時不開
-                if (skills !== null) setSheet({ slot })
-              }}
+      <HeroTalk character={shown} speech={speech} serial={failure.serial}>
+        <Scene>
+          <div className="adventure-picture">
+            <MarchBackground
+              placeId={shown.placeId}
+              march={motions.march}
+              groundLine={layout.groundLine}
             />
-          </AdventureStatus>
-          <AdventureLog lines={lines} loaded={loaded} />
-          {toast !== null && (
-            <div key={toast.serial} className="adventure-toast" role="status">
-              {toast.text}
-            </div>
+          </div>
+          <div className="adventure-lower" />
+          {/* 讀取中舞台只有背景 */}
+          {loaded ? (
+            <AdventureStage
+              state={stage}
+              marks={marks}
+              effects={effects}
+              motions={motions}
+              bed={bed}
+              hero={{ jobId: shown.jobId, sex: shown.sex }}
+              location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
+            />
+          ) : (
+            <InkDots className="adventure-waiting" label="讀取中" />
           )}
-          {/* 面板打開時不顯示加成列 */}
-          <TownBonuses
+        </Scene>
+        {!leaving && (
+          <AdventureLoop
             api={api}
-            className="adventure-bonuses"
-            hidden={sheet !== null}
-            open={bonusOpen}
-            onToggle={() => setBonusOpen((current) => !current)}
-            onClose={() => setBonusOpen(false)}
+            playback={playback}
+            movedSignalRef={movedSignalRef}
+            settleRef={settleRef}
+            onOffline={settledOffline}
+            keptOffline={keptOffline}
+            onMasteryGained={readSkillsAgain}
+            quiet={!onMain || capsule.text !== null}
+            onItems={(items) => {
+              const entries: LogEntry[] = []
+              let state = latestStage.current
+              for (const item of items) {
+                for (const event of stageEventsOf([item])) state = applyToStage(state, event)
+                entries.push(
+                  ...describePlaybackItem(
+                    item,
+                    state.monsterId === null ? null : state.monsterName,
+                    playback.displayedCharacter.name,
+                    state.petName,
+                  ),
+                )
+              }
+              latestStage.current = state
+              setStage(state)
+              show(stageEventsOf(items))
+              missions.play(stageEventsOf(items), playback.takeMissions())
+              if (gainsMastery(items)) readSkillsAgain()
+              append(entries)
+              setShown(playback.displayedCharacter)
+            }}
+            onResponse={received}
           />
-        </div>
-      </PutAway>
-      {sheet === "settings" && (
-        <AdventureSettings
-          api={api}
-          character={shown}
-          settle={() => settleRef.current()}
-          onCharacterChange={settingsSaved}
-          onClose={() => setSheet(null)}
-        />
-      )}
-      {sheet === "map" && (
-        <AdventureMap
-          api={api}
-          character={shown}
-          backLabel="冒險"
-          onClose={() => setSheet(null)}
-          onMoved={moved}
-          onBattleRestarted={restartBattle}
-          onAreaStarsChange={setAreaStars}
-          onAdventureSettled={(report) => {
-            // 換別的大陸的星數、解放時戰鬥照播，播完才換上這次結算的委託
-            playback.queueMissions(report.activeMissions)
-            showDueMissions()
-            onAdventureSettled(report)
-          }}
-        />
-      )}
-      {skills !== null && typeof sheet === "object" && sheet !== null && (
-        <AdventureSkillSlot
-          api={api}
-          overview={skills}
-          slot={sheet.slot}
-          onOverviewChange={setSkills}
-          onClose={() => setSheet(null)}
-        />
-      )}
+        )}
+        {/* 別頁開著時主畫面的鈕滑鼠與鍵盤都碰不到 */}
+        <PutAway when={!onMain}>
+          <div className={`absolute inset-0 isolate ${whenShown(onMain)}`} inert={!onMain}>
+            <MainPanel top={layout.panelTop}>
+              <AdventureStatus
+                character={shown}
+                stage={stage}
+                loaded={loaded}
+                levelGlowing={marks.some((mark) => mark.cue.type === "levelUp")}
+              />
+              <AdventureSkillRail
+                className="px-[14px] pt-[6px] pb-[8px]"
+                seals={skillRail(skills)}
+                castSkillId={castSkillId}
+                cooldowns={stage.skillCooldowns}
+                readySeals={stage.readySeals}
+                loaded={loaded}
+                onPick={(slot) => {
+                  // 技能總覽讀不到時不開
+                  if (skills !== null) openPage({ slot })
+                }}
+              />
+              <AdventureLog lines={lines} loaded={loaded} />
+            </MainPanel>
+            <TopBar>
+              <BackButton label="城鎮" onClick={back} />
+              <button
+                type="button"
+                className={`${plainButton} relative grid size-[36px] flex-none place-items-center rounded-full bg-black/55 text-secondary-50 transition-colors duration-100 after:absolute after:-inset-[6px] hover:bg-black/70 active:bg-black/85`}
+                aria-label="冒險設定"
+                onClick={() => openPage("settings")}
+              >
+                <GearIcon />
+              </button>
+            </TopBar>
+            {/* 跟頂列同一排，對齊舞台正中間 */}
+            <div className="pointer-events-none absolute inset-x-0 top-[8px] flex h-[44px] items-center justify-center *:pointer-events-auto">
+              <LocationBar
+                title={locationTitle(shown)}
+                areaStars={areaStars}
+                onOpen={() => openPage("map")}
+              />
+            </div>
+            <div className="absolute inset-x-[12px] top-[58px] flex items-start gap-[8px]">
+              <AdventureBonuses
+                rows={bonuses}
+                open={openedList === "bonuses"}
+                onToggle={() => toggleList("bonuses")}
+              />
+              <MissionPlaque
+                rows={missions.rows}
+                bounce={missions.bounce}
+                flash={missions.flash}
+                open={openedList === "missions"}
+                onToggle={() => toggleList("missions")}
+              />
+            </div>
+            {list !== null && (
+              <section
+                className="absolute inset-x-[12px] top-[108px] overflow-y-auto rounded-[10px] bg-black/84 px-[10px] py-[2px] text-secondary-50 transition-opacity duration-150 [scrollbar-width:none] starting:opacity-0"
+                style={{ maxHeight: `calc(100% - 116px)` }}
+                aria-label={list.label}
+              >
+                <BackLayer onBack={() => setOpenedList(null)} />
+                {list.rows}
+              </section>
+            )}
+          </div>
+        </PutAway>
+        <Capsule text={capsule.text} />
+        {page === "settings" && (
+          <AdventureSettings
+            api={api}
+            character={shown}
+            settle={() => settleRef.current()}
+            onSaved={settingsSaved}
+            onFailure={failure.fail}
+            onClose={() => setPage(null)}
+          />
+        )}
+        {page === "map" && (
+          <AdventureMap
+            api={api}
+            character={shown}
+            backLabel="冒險"
+            onClose={() => setPage(null)}
+            onMoved={moved}
+            onBattleRestarted={restartBattle}
+            onAreaStarsChange={setAreaStars}
+            onAdventureSettled={(report) => {
+              // 換別的大陸的星數、解放時戰鬥照播，播完才換上這次結算的委託
+              playback.queueMissions(report.activeMissions)
+              showDueMissions()
+              onAdventureSettled(report)
+            }}
+          />
+        )}
+        {skills !== null && typeof page === "object" && page !== null && (
+          <AdventureSkillPage
+            api={api}
+            overview={skills}
+            character={shown}
+            slot={page.slot}
+            onOverviewChange={setSkills}
+            onFailure={failure.fail}
+            onClose={() => setPage(null)}
+          />
+        )}
+      </HeroTalk>
     </div>
   )
 }

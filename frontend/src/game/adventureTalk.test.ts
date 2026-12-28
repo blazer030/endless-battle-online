@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
+import { makeLevelUpReport, makeOffline, makeSummary } from "../test/fixtures"
 import {
   awayLine,
+  awaySteps,
   changeFailureTalk,
   levelUpLine,
   mapLoadFailureTalk,
@@ -44,5 +46,26 @@ describe("adventure talk", () => {
       result: { kind: "failure", text },
       line: "剛才沒有換好……\n我再試一次。",
     })
+  })
+})
+
+describe("awaySteps", () => {
+  const offline = { awaySeconds: 720, capped: false, items: [], discardedItems: 0, missions: [] }
+  const settled = (overrides = {}) =>
+    makeOffline({ summary: makeSummary({ fights: 5, wins: 5 }), offline, ...overrides })
+
+  it("reports the time away, then the levels gained in it", () => {
+    const report = makeLevelUpReport()
+
+    expect(awaySteps(settled({ levelUp: report }))).toEqual([
+      { kind: "away", summary: expect.objectContaining({ away: "12 分", fights: "5" }) },
+      { kind: "level-up", report },
+    ])
+    expect(awaySteps(settled()).map((step) => step.kind)).toEqual(["away"])
+  })
+
+  it("says nothing after a short absence, even with a level gained", () => {
+    const short = { ...offline, awaySeconds: 599 }
+    expect(awaySteps(settled({ offline: short, levelUp: makeLevelUpReport() }))).toEqual([])
   })
 })

@@ -5,19 +5,10 @@ import {
   initialSubPlace,
   placePanel,
   locationTitle,
-  recommendationLabel,
+  liberationRows,
+  recommendedText,
   mapFailureText,
 } from "./world"
-
-describe("recommendationLabel", () => {
-  it.each([
-    ["Recommended", { text: "推薦", tone: "recommended" }],
-    ["TooHard", { text: "偏難", tone: "too-hard" }],
-    ["TooEasy", { text: "偏易", tone: "too-easy" }],
-  ] as const)("labels %s", (recommendation, label) => {
-    expect(recommendationLabel(recommendation)).toEqual(label)
-  })
-})
 
 describe("mapFailureText reasons", () => {
   it.each([
@@ -73,19 +64,15 @@ describe("placePanel for the current place", () => {
       { index: 1, name: "香茅綠地", selected: true, here: true },
       { index: 2, name: "綠風草地", selected: false, here: false },
     ])
-    expect(panel.go).toEqual({ enabled: false, text: "前往", note: "目前在這裡" })
-    expect(placePanel(plain, 2, character).go).toEqual({
-      enabled: true,
-      text: "前往",
-      note: null,
-    })
+    expect(panel.go).toEqual({ enabled: false, text: "目前在這裡" })
+    expect(placePanel(plain, 2, character).go).toEqual({ enabled: true, text: "前往" })
   })
 
   it("disables going to a place without sub places the character is in", () => {
     const temple = makePlace({ id: 20, name: "黑曜神廟" })
     const there = makeCharacter({ placeId: 20, subPlace: null })
 
-    expect(placePanel(temple, null, there).go.note).toBe("目前在這裡")
+    expect(placePanel(temple, null, there).go.text).toBe("目前在這裡")
   })
 })
 
@@ -98,7 +85,6 @@ describe("placePanel monsters", () => {
     maximumLevel: 1,
     frequency: "Common" as const,
   }
-  // 清單上的等級是最低等級
   const rabbit = {
     monsterId: "monster-9",
     name: "飛兔",
@@ -107,7 +93,7 @@ describe("placePanel monsters", () => {
     frequency: "Rare" as const,
   }
 
-  it("lists the monsters of the selected sub place under its name", () => {
+  it("lists the monsters of the selected sub place with their level ranges", () => {
     const place = makePlace({
       id: 1,
       name: "中央平原",
@@ -118,11 +104,10 @@ describe("placePanel monsters", () => {
     })
 
     expect(placePanel(place, 2, character)).toMatchObject({
-      monstersTitle: "綠風草地・出現的怪物",
-      monsters: [{ name: "飛兔", level: 4, frequency: "稀有", rare: true }],
+      monsters: [{ name: "飛兔", level: "Lv 4–6", rare: true }],
     })
     expect(placePanel(place, 1, character).monsters).toEqual([
-      { monsterId: slime.monsterId, name: "史萊姆", level: 1, frequency: "常見", rare: false },
+      { monsterId: slime.monsterId, name: "史萊姆", level: "Lv 1", rare: false },
     ])
   })
 
@@ -130,9 +115,49 @@ describe("placePanel monsters", () => {
     const temple = makePlace({ id: 20, name: "黑曜神廟", monsters: [rabbit] })
 
     expect(placePanel(temple, null, character)).toMatchObject({
-      monstersTitle: "出現的怪物",
-      monsters: [{ name: "飛兔", level: 4, frequency: "稀有", rare: true }],
+      monsters: [{ name: "飛兔", level: "Lv 4–6", rare: true }],
     })
+  })
+})
+
+it("writes the recommended levels as a range", () => {
+  expect(recommendedText({ minimum: 21, maximum: 25 })).toBe("21–25")
+})
+
+describe("liberationRows", () => {
+  it("lists the kills with their pictures and notes, then the deliveries", () => {
+    const rows = liberationRows({
+      kills: [
+        {
+          monsterId: "monster-30",
+          monsterName: "黑沼法師",
+          count: 1200,
+          minimumMonsterLevel: 46,
+          placeName: "黑暗沼澤",
+          progress: 300,
+        },
+      ],
+      deliver: [{ itemId: "item-7", itemName: "藥草", quantity: 5, owned: 7 }],
+    })
+
+    expect(rows).toEqual([
+      {
+        picture: { kind: "monster", id: "monster-30" },
+        text: "擊敗 黑沼法師",
+        note: "Lv 46 以上　黑暗沼澤",
+        amount: "300 / 1,200",
+        ratio: 0.25,
+        met: false,
+      },
+      {
+        picture: { kind: "item", id: "item-7" },
+        text: "交付 藥草",
+        note: null,
+        amount: "5 / 5",
+        ratio: 1,
+        met: true,
+      },
+    ])
   })
 })
 

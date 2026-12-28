@@ -11,6 +11,7 @@ import {
   hunter,
   moveResponse,
   openMap,
+  saying,
   starWorld,
 } from "./testing"
 
@@ -28,7 +29,7 @@ const settle = (milliseconds = 0) =>
     await vi.advanceTimersByTimeAsync(milliseconds)
   })
 
-const capsule = () => within(screen.getByRole("group", { name: /^星數/ }))
+const starRow = () => within(screen.getByRole("group", { name: /^星數/ }))
 
 // 規格 The four states of the stars
 test("the stars of a continent are selected, liberated, next or locked", async () => {
@@ -61,17 +62,17 @@ test("raising the stars shows the new levels and keeps the map open", async () =
   const selectStars = vi.fn().mockResolvedValue(moveResponse(hunter))
   await renderAdventure({ api: createAdventureApi({ getWorld, selectStars }) })
   const map = await openMap()
-  fireEvent.click(map.getByRole("button", { name: /^中央平原/ }))
-
-  fireEvent.click(capsule().getByRole("button", { name: "2 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "2 星" }))
   await settle()
 
   expect(selectStars.mock.calls).toEqual([["central", 2]])
   expect(screen.getByRole("group", { name: "星數 2，已解放到 2" })).toBeInTheDocument()
+  expect(screen.getByText("Lv +12")).toBeInTheDocument()
+  expect(screen.getByText("×1.2")).toBeInTheDocument()
+  fireEvent.click(map.getByRole("button", { name: /^中央平原 建議 13–17/ }))
   const panel = within(screen.getByRole("region", { name: "地點" }))
-  expect(panel.getByText("13–17")).toBeInTheDocument()
+  expect(panel.getByText("建議 Lv 13–17")).toBeInTheDocument()
   expect(panel.getByText("Lv 14")).toBeInTheDocument()
-  expect(map.getByRole("button", { name: /^中央平原 Lv 13–17/ })).toBeInTheDocument()
 })
 
 // 規格 Lowering the stars and pressing the selected star
@@ -81,11 +82,11 @@ test("pressing the selected star does nothing and a lower one lowers the stars",
   await renderAdventure({ api: createAdventureApi({ getWorld, selectStars }) })
   await openMap()
 
-  fireEvent.click(capsule().getByRole("button", { name: "3 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "3 星" }))
   await settle()
   expect(selectStars).not.toHaveBeenCalled()
 
-  fireEvent.click(capsule().getByRole("button", { name: "1 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "1 星" }))
   await settle()
   expect(selectStars.mock.calls).toEqual([["central", 1]])
 })
@@ -105,7 +106,7 @@ test("changing the stars of the current continent discards the unplayed battle",
     advanceResponse({ events: [encounter({ monsterName: "飛兔", monsterLevel: 18 })] }),
   )
 
-  fireEvent.click(capsule().getByRole("button", { name: "2 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "2 星" }))
   await settle()
 
   expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
@@ -131,7 +132,7 @@ test("changing the stars of another continent keeps the battle", async () => {
   const map = await openMap()
   fireEvent.click(map.getByRole("tab", { name: "魔法王國" }))
 
-  fireEvent.click(capsule().getByRole("button", { name: "2 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "2 星" }))
   await settle()
 
   expect(selectStars.mock.calls).toEqual([["magic", 2]])
@@ -144,12 +145,12 @@ test("a star that is not liberated is never selected", async () => {
   const { api } = await renderAdventure({ api: createAdventureApi({ getWorld }) })
   await openMap()
 
-  fireEvent.click(capsule().getByRole("button", { name: "3 星，未解放" }))
+  fireEvent.click(starRow().getByRole("button", { name: "3 星，未解放" }))
   await settle()
 
   expect(api.selectStars).not.toHaveBeenCalled()
   expect(screen.getByRole("group", { name: "星數 1，已解放到 2" })).toBeInTheDocument()
-  expect(capsule().queryByRole("button", { name: /^[45] 星/ })).not.toBeInTheDocument()
+  expect(starRow().queryByRole("button", { name: /^[45] 星/ })).not.toBeInTheDocument()
 })
 
 // 規格 Every star is liberated
@@ -159,12 +160,12 @@ test("a continent with every star liberated has no locked star", async () => {
 
   await openMap()
 
-  expect(capsule().getAllByRole("button")).toHaveLength(5)
-  expect(capsule().queryByLabelText(/未解放/)).not.toBeInTheDocument()
+  expect(starRow().getAllByRole("button")).toHaveLength(5)
+  expect(starRow().queryByLabelText(/未解放/)).not.toBeInTheDocument()
 })
 
 // 規格 A continent with one star
-test("a continent with one star shows no capsule", async () => {
+test("a continent with one star shows its tab and no stars", async () => {
   const getWorld = vi.fn().mockResolvedValue(starWorld({ total: 1 }))
   await renderAdventure({ api: createAdventureApi({ getWorld }) })
   const map = await openMap()
@@ -182,13 +183,13 @@ test("a refused change keeps the stars and levels", async () => {
   await renderAdventure({ api: createAdventureApi({ getWorld, selectStars }) })
   const map = await openMap()
 
-  fireEvent.click(capsule().getByRole("button", { name: "2 星" }))
+  fireEvent.click(starRow().getByRole("button", { name: "2 星" }))
   await settle()
 
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent(
-    "資料正被其他請求使用，請重試",
+  expect(saying().getByRole("alert")).toHaveTextContent(
+    "資料正被其他請求使用，請重試剛才沒有換好…… 我再試一次。",
   )
   expect(getWorld).toHaveBeenCalledTimes(1)
   expect(screen.getByRole("group", { name: "星數 1，已解放到 2" })).toBeInTheDocument()
-  expect(map.getByRole("button", { name: /^中央平原 Lv 1–5/ })).toBeInTheDocument()
+  expect(map.getByRole("button", { name: /^中央平原 建議 1–5/ })).toBeInTheDocument()
 })

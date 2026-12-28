@@ -6,6 +6,7 @@ import {
   LogSkeletonPulseMilliseconds,
 } from "../../motion/timings"
 import levelUpIcon from "../../assets/adventure/log-level-up.webp"
+import { Tabs } from "../kit/Tabs"
 import "./AdventureLog.css"
 
 type Props = { lines: readonly LogLine[]; loaded: boolean }
@@ -69,22 +70,16 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
         } as CSSProperties
       }
     >
-      <div className="adventure-log__tabs">
-        {tabs.map(({ id, label }) => (
-          <button
-            key={id}
-            type="button"
-            className="adventure-log__tab"
-            aria-pressed={tab === id}
-            onClick={() => {
-              setTab(id)
-              setSettledId(maxId(lines))
-            }}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        label="戰報"
+        look="dense"
+        tabs={tabs}
+        selected={tab}
+        onSelect={(id) => {
+          setTab(id)
+          setSettledId(maxId(lines))
+        }}
+      />
       <ul className="adventure-log__lines">
         {logLinesForTab(lines, tab)
           .toReversed()
@@ -100,7 +95,6 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
         {!loaded &&
           skeletonWidths.map((width) => (
             <li key={width} className="adventure-log__skeleton" aria-hidden="true">
-              <i />
               <em
                 style={width === "auto" ? undefined : ({ flex: `0 0 ${width}` } as CSSProperties)}
               />

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import type { PlaqueRow } from "../../game/missionPlaque"
-import { MissionPlaque } from "./MissionPlaque"
+import { MissionList, MissionPlaque, type PlaqueFlash } from "./MissionPlaque"
 
 const slime: PlaqueRow = {
   id: "mission-1",
@@ -34,18 +34,21 @@ const daily: PlaqueRow = {
 }
 
 const plaque = () => screen.getByRole("button", { name: /^任務/ })
-const open = () => {
-  fireEvent.click(plaque())
-  return within(screen.getByRole("list", { name: "手邊的任務" })).getAllByRole("listitem")
-}
+
+const plaqueOf = (
+  rows: PlaqueRow[],
+  { bounce = null, flash = null }: { bounce?: number | null; flash?: PlaqueFlash | null } = {},
+  open = false,
+  onToggle = vi.fn(),
+) => <MissionPlaque rows={rows} bounce={bounce} flash={flash} open={open} onToggle={onToggle} />
 
 test("no active mission shows no plaque", () => {
-  render(<MissionPlaque rows={[]} bounce={null} flash={null} />)
+  render(plaqueOf([]))
   expect(screen.queryByRole("button")).not.toBeInTheDocument()
 })
 
 test("one bar per mission, gold with a seal when one is ready", () => {
-  const { rerender } = render(<MissionPlaque rows={[slime, meadow]} bounce={null} flash={null} />)
+  const { rerender } = render(plaqueOf([slime, meadow]))
   expect(plaque()).toHaveAccessibleName("任務 2")
   const bars = within(plaque()).getAllByTestId("plaque-bar")
   expect(bars.map((bar) => [bar.style.width, bar.dataset.ready])).toEqual([
@@ -54,31 +57,27 @@ test("one bar per mission, gold with a seal when one is ready", () => {
   ])
   expect(screen.getByTestId("plaque-seal")).toBeInTheDocument()
 
-  rerender(<MissionPlaque rows={[slime]} bounce={null} flash={null} />)
+  rerender(plaqueOf([slime]))
   expect(plaque()).toHaveAccessibleName("任務 1")
   expect(screen.queryByTestId("plaque-seal")).not.toBeInTheDocument()
 })
 
-test("the plaque opens and closes the list, whose rows cannot be pressed", () => {
-  const { rerender } = render(<MissionPlaque rows={[slime, meadow]} bounce={null} flash={null} />)
+test("the plaque reports whether the list is open and asks to toggle it", () => {
+  const onToggle = vi.fn()
+  const { rerender } = render(plaqueOf([slime, meadow], {}, false, onToggle))
   expect(plaque()).toHaveAttribute("aria-expanded", "false")
-  expect(screen.queryByRole("list")).not.toBeInTheDocument()
-
-  expect(open()).toHaveLength(2)
-  expect(plaque()).toHaveAttribute("aria-expanded", "true")
-  expect(within(screen.getByRole("list")).queryByRole("button")).not.toBeInTheDocument()
-
-  rerender(<MissionPlaque rows={[slime, meadow]} bounce={1} flash={null} />)
-  expect(screen.getByRole("list")).toBeInTheDocument()
 
   fireEvent.click(plaque())
-  expect(plaque()).toHaveAttribute("aria-expanded", "false")
-  expect(screen.queryByRole("list")).not.toBeInTheDocument()
+  expect(onToggle).toHaveBeenCalledTimes(1)
+
+  rerender(plaqueOf([slime, meadow], {}, true, onToggle))
+  expect(plaque()).toHaveAttribute("aria-expanded", "true")
 })
 
 test("the rows show title, amount, objective and stamp", () => {
-  render(<MissionPlaque rows={[slime, meadow, daily]} bounce={null} flash={null} />)
-  const [first, second, third] = open()
+  render(<MissionList rows={[slime, meadow, daily]} flash={null} />)
+  const [first, second, third] = screen.getAllByRole("listitem")
+  expect(screen.queryByRole("button")).not.toBeInTheDocument()
   expect(first).toHaveTextContent("新人入門1")
   expect(first).toHaveTextContent("3 / 5")
   expect(first).toHaveTextContent("擊敗 史萊姆")
@@ -91,20 +90,20 @@ test("the rows show title, amount, objective and stamp", () => {
 })
 
 test("an advance floats +1 and a mission turning ready flashes gold", () => {
-  const { rerender } = render(<MissionPlaque rows={[slime, meadow]} bounce={null} flash={null} />)
+  const { rerender } = render(plaqueOf([slime, meadow]))
   expect(screen.queryByText("+1")).not.toBeInTheDocument()
   expect(screen.queryByTestId("plaque-flash")).not.toBeInTheDocument()
 
+  const flash = { serial: 1, missionIds: ["mission-2"] }
   rerender(
-    <MissionPlaque
-      rows={[slime, meadow]}
-      bounce={1}
-      flash={{ serial: 1, missionIds: ["mission-2"] }}
-    />,
+    <>
+      {plaqueOf([slime, meadow], { bounce: 1, flash })}
+      <MissionList rows={[slime, meadow]} flash={flash} />
+    </>,
   )
   expect(screen.getByText("+1")).toBeInTheDocument()
   expect(screen.getByTestId("plaque-flash")).toBeInTheDocument()
-  const [first, second] = open()
+  const [first, second] = screen.getAllByRole("listitem")
   expect(within(first).queryByTestId("row-flash")).not.toBeInTheDocument()
   expect(within(second).getByTestId("row-flash")).toBeInTheDocument()
 })

@@ -7,17 +7,15 @@ import "./TownBonuses.css"
 
 type Props = {
   api: BonusesApi
-  // 版位由外層決定（城鎮在狀態板下、冒險頁在地點條下）
+  // 版位由外層決定
   className: string
-  // 冒險頁開面板時藏起來但保持掛載，關面板不必重讀
-  hidden?: boolean
   open: boolean
   onToggle: () => void
   onClose: () => void
 }
 
 // 加成列：住宿與密藥的圓章，角落是剩餘時間；點開看清單
-export const TownBonuses = ({ api, className, hidden = false, open, onToggle, onClose }: Props) => {
+export const TownBonuses = ({ api, className, open, onToggle, onClose }: Props) => {
   const rows = useBonuses(api)
   if (rows.length === 0) return null
 
@@ -27,7 +25,7 @@ export const TownBonuses = ({ api, className, hidden = false, open, onToggle, on
 
   return (
     <>
-      <div className={`town-bonuses ${className}`} hidden={hidden}>
+      <div className={`town-bonuses ${className}`}>
         <ul className="town-bonuses__row" aria-label="加成">
           {rows.map((row) => (
             <li key={row.key}>

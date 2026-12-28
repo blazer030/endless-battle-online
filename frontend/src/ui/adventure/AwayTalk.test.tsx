@@ -4,11 +4,12 @@ import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { makeLevelUpReport } from "../../test/fixtures"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
-import { PopupOutSeconds } from "../../motion/timings"
 import {
   advanceResponse,
   createAdventureApi,
   encounter,
+  goOn,
+  heroTalk,
   hunter,
   levelUp,
   offlineResponse,
@@ -50,12 +51,15 @@ const renderAdventure = async (
   return { api }
 }
 
-const popup = () => within(screen.getByRole("dialog", { name: "離開期間" }))
+const awayCard = () => within(screen.getByTestId("talk-card"))
 
-const rowOf = (label: string) => popup().getByText(label).parentElement
+const rowOf = (label: string) => awayCard().getByText(label).parentElement
+
+const isReporting = () => heroTalk()?.textContent?.includes("收穫還不錯") === true
+const isLevelUp = () => heroTalk()?.textContent?.includes("感覺力氣變大了") === true
 
 // 規格情境「Twelve minutes away」
-test("OfflineSummary_TwelveMinutesAway", async () => {
+test("AwayTalk_TwelveMinutesAway", async () => {
   await renderAdventure({
     enterAdventure: vi.fn().mockResolvedValue(
       offlineResponse(
@@ -71,19 +75,23 @@ test("OfflineSummary_TwelveMinutesAway", async () => {
     ),
   })
 
-  const dialog = screen.getByRole("dialog", { name: "離開期間" })
-  expect(dialog).toHaveTextContent("12 分")
-  expect(dialog).toHaveTextContent("戰鬥 5 場")
-  expect(popup().getByText("勝")).toHaveTextContent("勝5")
-  expect(popup().getByText("敗")).toHaveTextContent("敗0")
-  expect(popup().getByText("膠著")).toHaveTextContent("膠著0")
-  expect(popup().getByText("逃跑")).toHaveTextContent("逃跑0")
+  expect(heroTalk()).toHaveTextContent("打了 5 場， 收穫還不錯！")
+  expect(heroTalk()).toHaveTextContent(hunter.name)
+  const card = screen.getByTestId("talk-card")
+  expect(card).toHaveTextContent("12 分")
+  for (const [label, value] of [
+    ["勝", "5"],
+    ["敗", "0"],
+    ["膠著", "0"],
+    ["逃跑", "0"],
+  ])
+    expect(rowOf(label)).toHaveTextContent(value)
   expect(rowOf("經驗")).toHaveTextContent("+70")
   expect(rowOf("金錢")).toHaveTextContent("+35")
   expect(rowOf("鐵礦石")).toHaveTextContent("×1")
   expect(rowOf("毒蜂的針")).toHaveTextContent("×1")
   for (const absent of ["花費", "任務", "捕捉", "傭兵", "Lv", "熟練度"])
-    expect(dialog).not.toHaveTextContent(absent)
+    expect(card).not.toHaveTextContent(absent)
 })
 
 const away = (awaySeconds: number, fights: number) =>
@@ -92,27 +100,20 @@ const away = (awaySeconds: number, fights: number) =>
 test.each([
   ["Short absences show nothing", 599, 4],
   ["Nothing happened while away", 7_200, 0],
-])("OfflineSummary_%s", async (_, awaySeconds, fights) => {
+])("AwayTalk_%s", async (_, awaySeconds, fights) => {
   await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(awaySeconds, fights)) })
 
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(heroTalk()).toBeNull()
 })
 
-const confirm = async () => {
-  fireEvent.click(popup().getByRole("button", { name: "確定" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
-  })
-}
-
-test("OfflineSummary_ConfirmClosesThePopup", async () => {
+test("AwayTalk_APressGoesOn", async () => {
   await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(720, 5)) })
 
-  await confirm()
+  goOn()
 
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(heroTalk()).toBeNull()
   fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
-  expect(screen.getByRole("dialog", { name: "冒險設定" })).toBeInTheDocument()
+  expect(screen.getByRole("heading", { name: "冒險設定" })).toBeInTheDocument()
 })
 
 const setVisibility = async (state: DocumentVisibilityState) => {
@@ -124,22 +125,22 @@ const setVisibility = async (state: DocumentVisibilityState) => {
 }
 
 // 回到前景再結算一次，離開夠久就再跳
-test("OfflineSummary_ComingBackSettlesAgainAndShowsAgain", async () => {
+test("AwayTalk_ComingBackSettlesAgainAndShowsAgain", async () => {
   const enterAdventure = vi
     .fn()
     .mockResolvedValueOnce(away(720, 5))
     .mockResolvedValueOnce(away(1_800, 9))
   await renderAdventure({ enterAdventure })
-  await confirm()
+  goOn()
 
   await setVisibility("hidden")
   await setVisibility("visible")
 
   expect(enterAdventure).toHaveBeenCalledTimes(2)
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
+  expect(heroTalk()).toHaveTextContent("打了 9 場")
 })
 
-test("OfflineSummary_BattlesPlayBehindThePopup", async () => {
+test("AwayTalk_BattlesPlayBehindTheTalk", async () => {
   await renderAdventure({
     enterAdventure: vi
       .fn()
@@ -155,58 +156,43 @@ test("OfflineSummary_BattlesPlayBehindThePopup", async () => {
     await vi.advanceTimersByTimeAsync(100)
   })
 
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
+  expect(isReporting()).toBe(true)
   expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("遭遇 毒蜂！")
 })
 
 // 規格情境「Elixir after two hours away」的冒險頁這一半；保存的那段戰鬥不上舞台
-test("OfflineSummary_KeptReport_ShowsOnEntering", async () => {
+test("AwayTalk_KeptReport_ShowsOnEntering", async () => {
   const kept = offlineResponse(
     { summary: { fights: 40, wins: 40 }, events: [encounter({ monsterName: "毒蜂" })] },
     { awaySeconds: 7_200 },
   )
   await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(0, 0)) }, kept)
 
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
+  expect(heroTalk()).toHaveTextContent("打了 40 場")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(100)
   })
   // 保存的那段戰鬥不上舞台
   expect(screen.getByRole("region", { name: "戰報" })).not.toHaveTextContent("毒蜂")
 
-  await confirm()
+  goOn()
 
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(heroTalk()).toBeNull()
 })
 
 // 規格情境「Both reports qualify」
-test("OfflineSummary_KeptAndEntryReports_ShowOneAfterTheOther", async () => {
+test("AwayTalk_KeptAndEntryReports_ShowOneAfterTheOther", async () => {
   await renderAdventure(
     { enterAdventure: vi.fn().mockResolvedValue(away(1_800, 9)) },
     away(7_200, 40),
   )
 
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
-  await confirm()
-  // 第二張是新的一張，不會跟著第一張的淡出自己關掉
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
-  })
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
-  await confirm()
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(heroTalk()).toHaveTextContent("打了 40 場")
+  goOn()
+  expect(heroTalk()).toHaveTextContent("打了 9 場")
+  goOn()
+  expect(heroTalk()).toBeNull()
 })
-
-const levelUpDialog = () => screen.queryByRole("dialog", { name: "升級" })
-
-const confirmLevelUp = async () => {
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "升級" })).getByRole("button", { name: "確定" }),
-  )
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
-  })
-}
 
 // 規格 level-up-popup「After the summary」
 test("LevelUp_OpensAfterTheSummary", async () => {
@@ -220,24 +206,25 @@ test("LevelUp_OpensAfterTheSummary", async () => {
         ),
       ),
   })
-  expect(levelUpDialog()).toBeNull()
+  expect(isLevelUp()).toBe(false)
 
-  await confirm()
+  goOn()
 
-  expect(within(levelUpDialog()!).getByLabelText("Lv 9 → 12")).toBeInTheDocument()
-  await confirmLevelUp()
-  expect(levelUpDialog()).toBeNull()
+  expect(isLevelUp()).toBe(true)
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("Lv 9 → 12")
+  goOn()
+  expect(isLevelUp()).toBe(false)
   fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
-  expect(screen.getByRole("dialog", { name: "冒險設定" })).toBeInTheDocument()
+  expect(screen.getByRole("heading", { name: "冒險設定" })).toBeInTheDocument()
 })
 
 // 規格「A summary without a level」
-test("LevelUp_NoReportNoPopup", async () => {
+test("LevelUp_NoReportNoStep", async () => {
   await renderAdventure({ enterAdventure: vi.fn().mockResolvedValue(away(720, 5)) })
 
-  await confirm()
+  goOn()
 
-  expect(levelUpDialog()).toBeNull()
+  expect(isLevelUp()).toBe(false)
 })
 
 // 規格「A short absence with a level」
@@ -254,12 +241,12 @@ test("LevelUp_ShortAbsenceShowsNothing", async () => {
     ),
   })
 
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
-  expect(levelUpDialog()).toBeNull()
+  expect(heroTalk()).toBeNull()
+  expect(isLevelUp()).toBe(false)
 })
 
-// 規格「A level gained while watching」：舞台演出、戰報加一筆，不跳彈窗
-test("LevelUp_WhileWatchingOpensNoPopup", async () => {
+// 規格「A level gained while watching」：舞台演出、戰報加一筆，主角不說話
+test("LevelUp_WhileWatchingSaysNothing", async () => {
   await renderAdventure({
     enterAdventure: vi.fn().mockResolvedValue(away(0, 0)),
     advance: vi.fn().mockResolvedValue(
@@ -276,7 +263,7 @@ test("LevelUp_WhileWatchingOpensNoPopup", async () => {
   })
 
   expect(screen.getByRole("region", { name: "戰報" })).toHaveTextContent("升級！Lv 10")
-  expect(levelUpDialog()).toBeNull()
+  expect(isLevelUp()).toBe(false)
 })
 
 // 規格「Level-up popup follows the offline summary」：兩份連著時 結算一 → 升級一 → 結算二 → 升級二
@@ -299,33 +286,29 @@ test("LevelUp_KeptAndEntryReportsEachFollowedByTheirOwn", async () => {
     ),
   )
 
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 40 場")
-  await confirm()
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
-  expect(within(levelUpDialog()!).getByLabelText("Lv 9 → 12")).toBeInTheDocument()
-  await confirmLevelUp()
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
-  })
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toHaveTextContent("戰鬥 9 場")
-  expect(levelUpDialog()).toBeNull()
-  await confirm()
-  expect(within(levelUpDialog()!).getByLabelText("Lv 12 → 13")).toBeInTheDocument()
-  await confirmLevelUp()
-  expect(levelUpDialog()).toBeNull()
+  expect(heroTalk()).toHaveTextContent("打了 40 場")
+  goOn()
+  expect(isReporting()).toBe(false)
+  expect(isLevelUp()).toBe(true)
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("Lv 9 → 12")
+  goOn()
+  expect(heroTalk()).toHaveTextContent("打了 9 場")
+  expect(isLevelUp()).toBe(false)
+  goOn()
+  expect(isLevelUp()).toBe(true)
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("Lv 12 → 13")
+  goOn()
+  expect(isLevelUp()).toBe(false)
 })
 
 // 規格 device-back-key「A popup closes first」：報告跟畫面一起出現，返回鍵關的是報告
-test("OfflineSummary_OpenFromTheStart_TheDeviceBackClosesItFirst", async () => {
+test("AwayTalk_OpenFromTheStart_TheDeviceBackClosesItFirst", async () => {
   const onBack = vi.fn()
   await renderAdventure({}, away(720, 5), onBack)
 
   pressBack()
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PopupOutSeconds * 1000)
-  })
 
-  expect(screen.queryByRole("dialog", { name: "離開期間" })).toBeNull()
+  expect(heroTalk()).toBeNull()
   expect(onBack).not.toHaveBeenCalled()
   pressBack()
   expect(onBack).toHaveBeenCalledTimes(1)

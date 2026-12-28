@@ -3,53 +3,7 @@
   position: relative;
   z-index: 2;
   flex: none;
-  padding: 2px 10px 10px;
-}
-
-.simulation-rail .adventure-rail__divider {
-  height: 32px;
-  background: rgb(from var(--color-secondary-50) r g b / 0.28);
-}
-
-.simulation-rail .adventure-seal {
-  border-radius: 9px;
-}
-
-.simulation-rail .adventure-seal__disc {
-  --ring: 0 0 0 0 transparent;
-  inset: 0;
-  border: 2px solid var(--color-secondary-300);
-  border-radius: 9px;
-  padding: 0;
-  background: var(--color-secondary-900);
-  box-shadow: none;
-}
-
-.simulation-rail .adventure-seal__disc img {
-  border-radius: 7px;
-}
-
-.simulation-rail .adventure-seal--passive .adventure-seal__disc {
-  border-color: var(--color-success-300);
-}
-
-.simulation-rail .adventure-seal--mastery .adventure-seal__disc {
-  border-color: var(--color-tertiary-300);
-}
-
-.simulation-rail .adventure-seal--empty .adventure-seal__disc {
-  border: 1px solid rgb(from var(--color-secondary-50) r g b / 0.3);
-  background: rgb(from var(--color-secondary-50) r g b / 0.06);
-  color: var(--color-secondary-200);
-}
-
-.simulation-rail .adventure-seal__cooldown::before {
-  border-radius: 7px;
-}
-
-.simulation-rail .adventure-seal--selected {
-  outline: 2px solid var(--color-tertiary-300);
-  outline-offset: 2px;
+  padding: 2px 14px 10px;
 }
 
 .simulation-rail .adventure-seal--reduced .adventure-seal__disc {
@@ -58,6 +12,7 @@
     0 0 12px 2px var(--color-info-300);
 }
 
+/* 停在一個動作上看，施放的光不會退 */
 .simulation-rail .adventure-seal--glowing .adventure-seal__disc {
   animation: none;
   box-shadow:

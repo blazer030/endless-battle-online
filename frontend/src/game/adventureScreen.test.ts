@@ -13,9 +13,9 @@ describe("adventureRevealOrigin", () => {
 
 describe("adventureLayout", () => {
   it.each([
-    [624, { logHeight: 160, statusTop: 310, stageHeight: 334, groundLine: 294 }],
-    [700, { logHeight: 189, statusTop: 357, stageHeight: 381, groundLine: 341 }],
-    [780, { logHeight: 220, statusTop: 406, stageHeight: 430, groundLine: 390 }],
+    [624, { panelTop: 310, stageHeight: 334, groundLine: 294 }],
+    [700, { panelTop: 357, stageHeight: 381, groundLine: 341 }],
+    [780, { panelTop: 406, stageHeight: 430, groundLine: 390 }],
   ])("stretches with the stage height %i", (height, layout) => {
     expect(adventureLayout(height)).toEqual(layout)
   })

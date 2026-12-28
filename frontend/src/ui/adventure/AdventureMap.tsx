@@ -1,42 +1,53 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
+import { changeFailureTalk, mapLoadFailureTalk, moveFailureTalk } from "../../game/adventureTalk"
 import type { AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import {
   initialArea,
   initialSubPlace,
-  mapFailureText,
+  liberationRows,
   placePanel,
   readyDescription,
-  recommendationLabel,
   type CurrentAreaStars,
+  type Liberation,
   type WorldAreaVo,
   type WorldPlace,
 } from "../../game/world"
-import { mapView } from "../../game/worldMap"
+import {
+  liberationPanelHeight,
+  areaAround,
+  mapView,
+  placePanelHeight,
+  type OpenedMapPanel,
+} from "../../game/worldMap"
 import {
   LevelJumpMilliseconds,
-  LiberationNextStarMilliseconds,
-  MapOpenMilliseconds,
+  LiberatedStarMilliseconds,
+  LiberationReadyPulseMilliseconds,
   MapPanMilliseconds,
   PinBounceMilliseconds,
-  PlacePanelOpenMilliseconds,
-  StarPopMilliseconds,
-  StarPopStaggerMilliseconds,
+  TalkScrimMilliseconds,
 } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
-import { FailurePopup } from "../feedback/FailurePopup"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
-import { BackButton } from "../companions/BackButton"
-import { isDebugMode } from "../debugMode"
+import { BackButton } from "../kit/BackButton"
+import { useBehindTalk } from "../kit/behindTalk"
+import { BottomPanel } from "../kit/BottomPanel"
+import { Tabs } from "../kit/Tabs"
+import { TopBar } from "../kit/TopBar"
 import { SimulationScreen } from "../simulation/SimulationScreen"
-import { BackLayer } from "../stage/BackLayer"
 import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
-import { AreaStarCapsule } from "./AreaStarCapsule"
-import { LiberationSlip } from "./LiberationSlip"
+import { Capsule } from "./Capsule"
+import { useCapsule } from "./useCapsule"
+import { HeroTalk, type HeroSpeech } from "./HeroTalk"
+import { LiberationPanel } from "./LiberationPanel"
+import { MapPin } from "./MapPin"
+import { MapStars } from "./MapStars"
+import { PlacePanel } from "./PlacePanel"
+import { useFailureTalk } from "./useFailureTalk"
 import "./AdventureMap.css"
 
 export type MapApi = Pick<
@@ -64,21 +75,35 @@ type Props = {
   onAdventureSettled: (report: AdventureOfflineVo) => void
 }
 
-// 剛換過星數：等級跳一下；from 是換之前的星數
-type StarChange = { from: number; to: number; serial: number }
-
-const starChangeMilliseconds = ({ from, to }: StarChange) =>
-  Math.max(
-    LevelJumpMilliseconds,
-    StarPopMilliseconds + StarPopStaggerMilliseconds * Math.max(to - from - 1, 0),
-  )
-
 type Load = WorldAreaVo[] | "loading" | "failed"
 
-// 圖釘顏色：推薦、偏難、偏易
-const pinTone = (place: WorldPlace) => recommendationLabel(place.recommendation).tone
+type OpenedPlace = { readonly place: WorldPlace; readonly subPlace: number | null }
 
-// 地圖整頁：大陸分頁、圖釘；點圖釘打開地點面板，「前往」移動
+const reasonsOf = (error: unknown) => (error instanceof ApiError ? error.reasons : null)
+
+// 收起時留著最後的內容淡出
+const useLast = <Value,>(value: Value | null) => {
+  const [last, setLast] = useState(value)
+  if (value !== null && value !== last) setLast(value)
+  return value ?? last
+}
+
+const durations = {
+  "--map-pan": `${MapPanMilliseconds}ms`,
+  "--map-pin-bounce": `${PinBounceMilliseconds}ms`,
+  "--map-level-jump": `${LevelJumpMilliseconds}ms`,
+  "--map-star-ready": `${LiberationReadyPulseMilliseconds}ms`,
+  "--map-star-liberated": `${LiberatedStarMilliseconds}ms`,
+  "--focus": `${TalkScrimMilliseconds}ms`,
+} as CSSProperties
+
+const MapSurface = ({ children }: { children: ReactNode }) => (
+  <div className="kit-scene absolute inset-0" {...useBehindTalk()}>
+    {children}
+  </div>
+)
+
+// 地圖整頁：圖釘在上面，底下是大陸分頁與星數；點圖釘或下一顆星時換成它的明細
 export const AdventureMap = ({
   api,
   character,
@@ -95,11 +120,12 @@ export const AdventureMap = ({
   const [attempt, setAttempt] = useState(0)
   const [areaId, setAreaId] = useState<string | null>(null)
   const [selected, setSelected] = useState<MapArrival | null>(arrival)
-  const [failure, setFailure] = useState<string | null>(null)
-  const [starChange, setStarChange] = useState<StarChange | null>(null)
-  const [slipOpen, setSlipOpen] = useState(false)
-  // 剛解放的星，動畫播完就清掉
+  const [liberating, setLiberating] = useState(false)
+  // 剛換過星數、剛解放的星：動畫播完就清掉
+  const [levelJump, setLevelJump] = useState<number | null>(null)
   const [liberatedStar, setLiberatedStar] = useState<number | null>(null)
+  const capsule = useCapsule()
+  const failure = useFailureTalk()
   const feedback = useActionFeedback()
   // 正在模擬哪一隻（只在 ?debug）；地圖留在後面，返回時同一個面板還開著
   const [simulated, setSimulated] = useState<string | null>(null)
@@ -120,14 +146,14 @@ export const AdventureMap = ({
   }, [api, attempt])
 
   useEffect(() => {
-    if (starChange === null) return
-    const timer = setTimeout(() => setStarChange(null), starChangeMilliseconds(starChange))
+    if (levelJump === null) return
+    const timer = setTimeout(() => setLevelJump(null), LevelJumpMilliseconds)
     return () => clearTimeout(timer)
-  }, [starChange])
+  }, [levelJump])
 
   useEffect(() => {
     if (liberatedStar === null) return
-    const timer = setTimeout(() => setLiberatedStar(null), LiberationNextStarMilliseconds)
+    const timer = setTimeout(() => setLiberatedStar(null), LiberatedStarMilliseconds)
     return () => clearTimeout(timer)
   }, [liberatedStar])
 
@@ -136,27 +162,40 @@ export const AdventureMap = ({
   const shownAreaId = areaId ?? initialArea(areas, arrival ?? character)
   const area = areas.find((candidate) => candidate.id === shownAreaId) ?? null
   const place = area?.places.find((candidate) => candidate.id === selected?.placeId) ?? null
-  const view =
-    area === null
-      ? null
-      : mapView(
-          area.id,
-          area.places.map((candidate) => candidate.id),
-          stageHeight,
-          place?.id ?? null,
-        )
   // 打開時沒指定小地區的，讀到地點後照面板的規則選
   const subPlace = place === null ? null : (selected?.subPlace ?? initialSubPlace(place, character))
-  const panel = place === null ? null : placePanel(place, subPlace, character)
+  const liberation = liberating ? (area?.liberation ?? null) : null
+  const lastPlace = useLast(place)
+  const lastSubPlace = useLast(subPlace)
+  const shownPlace: OpenedPlace | null =
+    lastPlace === null
+      ? null
+      : { place: lastPlace, subPlace: place === null ? lastSubPlace : subPlace }
+  const shownLiberation: Liberation | null = useLast(liberation)
+  const placeHeight = placePanelHeight(stageHeight)
+  const liberationHeight =
+    shownLiberation === null
+      ? 0
+      : liberationPanelHeight(stageHeight, liberationRows(shownLiberation).length)
+  const opened: OpenedMapPanel | null =
+    place !== null
+      ? { kind: "place", placeId: place.id }
+      : liberation !== null
+        ? { kind: "liberation", height: liberationHeight }
+        : null
+  // 地點清單還沒回來或讀不到時，地圖先停在要去的（或目前的）大陸，只是沒有圖釘
+  const expectedPlaceId = arrival?.placeId ?? character.placeId
+  const view = mapView(
+    area?.id ?? areaAround(expectedPlaceId) ?? "",
+    area?.places.map((candidate) => candidate.id) ?? [expectedPlaceId],
+    stageHeight,
+    opened,
+  )
 
-  const showFailure = (error: unknown) =>
-    setFailure(mapFailureText(error instanceof ApiError ? error.reasons : null))
-
-  const go = async () => {
-    if (place === null) return
-    const outcome = await feedback.run(() => api.moveTo(place.id, subPlace))
+  const go = async (to: OpenedPlace) => {
+    const outcome = await feedback.run(() => api.moveTo(to.place.id, to.subPlace))
     if (!outcome.ok) {
-      showFailure(outcome.error)
+      failure.fail(moveFailureTalk(reasonsOf(outcome.error)))
       return
     }
     onAdventureSettled(outcome.value.offline)
@@ -170,7 +209,7 @@ export const AdventureMap = ({
       return api.getWorld().catch(() => "failed" as const)
     })
     if (outcome.ok) setLoad(outcome.value)
-    else showFailure(outcome.error)
+    else failure.fail(changeFailureTalk(reasonsOf(outcome.error)))
     return outcome.ok
   }
 
@@ -182,246 +221,151 @@ export const AdventureMap = ({
       if (inArea) onBattleRestarted(change)
       else onAreaStarsChange(change.areaStars)
     })
-    if (!changed) return
-    setStarChange((current) => ({
-      from: area.stars.selected,
-      to: stars,
-      serial: (current?.serial ?? 0) + 1,
-    }))
+    if (changed) setLevelJump((current) => (current ?? 0) + 1)
   }
 
-  const liberate = async (area: WorldAreaVo) => {
+  const liberate = async (area: WorldAreaVo, stars: number) => {
     const liberated = await changeArea(async () => {
       const change = await api.liberate(area.id)
       onAdventureSettled(change.offline)
       onAreaStarsChange(change.areaStars)
     })
     if (!liberated) return
-    setSlipOpen(false)
-    setLiberatedStar(area.stars.unlocked + 1)
+    setLiberating(false)
+    setLiberatedStar(stars)
+    capsule.show(`解放了 ${stars} 星`)
   }
 
-  // 紙條開著時點星或分頁只關紙條
-  const unlessSlipOpen = (action: () => void) => {
-    if (slipOpen) setSlipOpen(false)
-    else action()
-  }
-
-  // 選中的大陸由下一顆星提示，分頁只提示別的大陸
-  const isReady = (candidate: WorldAreaVo) =>
-    candidate.id !== area?.id && candidate.liberation?.ready === true
-
-  // 等級跳動：每次換星數換 key 重播
-  const levelJump =
-    starChange === null
-      ? ""
-      : ` adventure-map__level--${starChange.to > starChange.from ? "higher" : "lower"}`
+  const loadFailure: HeroSpeech | null =
+    load === "failed"
+      ? {
+          ...mapLoadFailureTalk,
+          options: [
+            {
+              label: "再試一次",
+              kind: "primary",
+              onSelect: () => {
+                setLoad("loading")
+                setAttempt((current) => current + 1)
+              },
+            },
+            { label: "返回", isWayBack: true, onSelect: onClose },
+          ],
+        }
+      : null
 
   const map = (
     <section
       inert={simulated !== null}
-      className="adventure-map"
+      className="absolute inset-0 isolate overflow-hidden bg-(--map-sea) transition-opacity duration-200 starting:opacity-0"
       aria-label="地圖"
-      style={
-        {
-          "--adventure-map-stage-height": `${stageHeight}px`,
-          "--adventure-map-open-duration": `${MapOpenMilliseconds}ms`,
-          "--adventure-map-pan-duration": `${MapPanMilliseconds}ms`,
-          "--adventure-map-panel-duration": `${PlacePanelOpenMilliseconds}ms`,
-          "--adventure-map-pin-bounce-duration": `${PinBounceMilliseconds}ms`,
-          "--adventure-map-level-jump-duration": `${LevelJumpMilliseconds}ms`,
-        } as CSSProperties
-      }
+      style={durations}
     >
-      <div className="adventure-map__view">
-        {view !== null && (
+      <HeroTalk
+        character={character}
+        speech={failure.speech ?? loadFailure}
+        serial={failure.serial}
+      >
+        <MapSurface>
           <div
-            className="adventure-map__sheet"
-            style={
-              {
-                transform: `translate(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px) scale(${view.scale.toFixed(4)})`,
-              } as CSSProperties
-            }
+            className="map-world"
+            style={{
+              transform: `translate(${view.x.toFixed(1)}px, ${view.y.toFixed(1)}px) scale(${view.scale.toFixed(4)})`,
+            }}
           >
-            <div className="adventure-map__world" />
+            <span className="map-world__haze" />
+          </div>
+          {area?.places.map((candidate, index) => (
+            <MapPin
+              key={candidate.id}
+              place={candidate}
+              position={view.pins[index]}
+              here={candidate.id === character.placeId}
+              selected={candidate.id === place?.id}
+              jump={levelJump}
+              onSelect={() =>
+                setSelected(
+                  candidate.id === place?.id
+                    ? null
+                    : {
+                        placeId: candidate.id,
+                        subPlace: initialSubPlace(candidate, character),
+                      },
+                )
+              }
+            />
+          ))}
+        </MapSurface>
+        {/* 解放面板開著時，點外面只關面板 */}
+        {liberation !== null && (
+          <div
+            className="absolute inset-0"
+            aria-hidden="true"
+            data-testid="map-outside"
+            onClick={() => setLiberating(false)}
+          />
+        )}
+        {area !== null && (
+          <BottomPanel label="大陸與星數" open={opened === null}>
+            <Tabs
+              label="大陸"
+              look="spread"
+              // 選中的大陸由下一顆星提示，分頁只提示別的大陸
+              tabs={areas.map(({ id, name, liberation }) => ({
+                id,
+                label: name,
+                notice: id !== area.id && liberation?.ready === true ? readyDescription : undefined,
+              }))}
+              selected={area.id}
+              onSelect={(id) => {
+                setAreaId(id)
+                setLevelJump(null)
+                setLiberatedStar(null)
+              }}
+            />
+            <MapStars
+              area={area}
+              liberatedStar={liberatedStar}
+              onSelect={(stars) => void selectStars(area, stars)}
+              onNext={() => setLiberating(true)}
+            />
+          </BottomPanel>
+        )}
+        {shownPlace !== null && (
+          <PlacePanel
+            open={place !== null}
+            height={placeHeight}
+            place={shownPlace.place}
+            panel={placePanel(shownPlace.place, shownPlace.subPlace, character)}
+            onSelectSubPlace={(index) =>
+              setSelected({ placeId: shownPlace.place.id, subPlace: index })
+            }
+            onSimulate={setSimulated}
+            onGo={() => void go(shownPlace)}
+            onClose={() => setSelected(null)}
+          />
+        )}
+        {area !== null && shownLiberation !== null && (
+          <LiberationPanel
+            open={liberation !== null}
+            height={liberationHeight}
+            liberation={shownLiberation}
+            level={area.stars.levels.find(({ stars }) => stars === shownLiberation.stars)}
+            onLiberate={() => void liberate(area, shownLiberation.stars)}
+            onClose={() => setLiberating(false)}
+          />
+        )}
+        {load === "loading" && (
+          <div className="absolute inset-0 grid place-items-center">
+            <InkDots className="" label="讀取中" />
           </div>
         )}
-        {area !== null &&
-          view !== null &&
-          area.places.map((candidate) => {
-            const pin = view.pins.find((position) => position.placeId === candidate.id)
-            const here = candidate.id === character.placeId
-            const range = `Lv ${candidate.recommended.minimum}–${candidate.recommended.maximum}`
-            return (
-              <button
-                key={candidate.id}
-                type="button"
-                className={`adventure-map__pin adventure-map__pin--${pinTone(candidate)}`}
-                aria-pressed={candidate.id === place?.id}
-                aria-label={`${candidate.name} ${range}${here ? "，目前所在" : ""}`}
-                style={{ left: `${pin?.left ?? 0}px`, top: `${pin?.top ?? 0}px` } as CSSProperties}
-                onClick={() =>
-                  setSelected(
-                    candidate.id === place?.id
-                      ? null
-                      : { placeId: candidate.id, subPlace: initialSubPlace(candidate, character) },
-                  )
-                }
-              >
-                {here && <span className="adventure-map__here">目前所在</span>}
-                <svg aria-hidden="true" width="22" height="26" viewBox="0 0 22 26">
-                  <path d="M11 25s9-8.6 9-14.4A9 9 0 0 0 2 10.6C2 16.4 11 25 11 25z" />
-                  <circle cx="11" cy="10.5" r="3.4" />
-                </svg>
-                <span className="adventure-map__label adventure-map__scroll">
-                  <b>{candidate.name}</b>
-                  <small key={starChange?.serial} className={`adventure-map__level${levelJump}`}>
-                    {range}
-                  </small>
-                </span>
-              </button>
-            )
-          })}
-      </div>
-      <div className="adventure-map__shade" aria-hidden="true" />
-      <BackButton label={backLabel} onClick={onClose} />
-      {area !== null && (
-        <AreaStarCapsule
-          area={area}
-          poppedAbove={starChange?.from ?? null}
-          liberatedStar={liberatedStar}
-          onSelect={(stars) => unlessSlipOpen(() => void selectStars(area, stars))}
-          onNext={() => setSlipOpen(!slipOpen)}
-        />
-      )}
-      {area !== null && area.liberation !== null && slipOpen && (
-        <LiberationSlip
-          liberation={area.liberation}
-          stars={area.stars}
-          onLiberate={() => void liberate(area)}
-          onClose={() => setSlipOpen(false)}
-        />
-      )}
-      {area !== null && (
-        <div className="adventure-map__tabs" role="tablist" aria-label="大陸">
-          {areas.map((candidate) => (
-            <button
-              key={candidate.id}
-              type="button"
-              role="tab"
-              className={`adventure-map__tab adventure-map__scroll${isReady(candidate) ? " area-ready" : ""}`}
-              aria-selected={candidate.id === area.id}
-              aria-description={isReady(candidate) ? readyDescription : undefined}
-              onClick={() =>
-                unlessSlipOpen(() => {
-                  setAreaId(candidate.id)
-                  setStarChange(null)
-                  setLiberatedStar(null)
-                  setSelected(null)
-                })
-              }
-            >
-              {candidate.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {!Array.isArray(load) && (
-        <div className="adventure-map__waiting">
-          <InkDots className="adventure-waiting" label="讀取中" />
-        </div>
-      )}
-      {place !== null && panel !== null && (
-        <section className="adventure-map__panel" aria-label="地點">
-          <BackLayer onBack={() => setSelected(null)} />
-          <button
-            type="button"
-            className="adventure-map__close"
-            aria-label="關閉"
-            onClick={() => setSelected(null)}
-          />
-          <h2 className="adventure-map__ribbon">{place.name}</h2>
-          <div className="adventure-map__meta">
-            <span>
-              Lv{" "}
-              <b key={starChange?.serial} className={`adventure-map__level${levelJump}`}>
-                {place.recommended.minimum}–{place.recommended.maximum}
-              </b>
-            </span>
-            <RecommendationBadge place={place} />
-          </div>
-          {panel.subPlaces.length > 0 && (
-            <div className="adventure-map__sub-places">
-              {panel.subPlaces.map((subPlace) => (
-                <button
-                  key={subPlace.index}
-                  type="button"
-                  className="adventure-map__sub-place"
-                  aria-pressed={subPlace.selected}
-                  onClick={() => setSelected({ placeId: place.id, subPlace: subPlace.index })}
-                >
-                  {subPlace.name}
-                  {subPlace.here && <small>目前所在</small>}
-                </button>
-              ))}
-            </div>
-          )}
-          <div className="adventure-map__monsters">
-            <h3>{panel.monstersTitle}</h3>
-            <div className="adventure-map__monster-list">
-              {panel.monsters.map((monster, index) => (
-                <div key={index} className="adventure-map__monster">
-                  <b>{monster.name}</b>
-                  <span
-                    key={starChange?.serial}
-                    className={`adventure-map__monster-level adventure-map__level${levelJump}`}
-                  >
-                    Lv {monster.level}
-                  </span>
-                  <span
-                    className={`adventure-map__frequency${monster.rare ? " adventure-map__frequency--rare" : ""}`}
-                  >
-                    {monster.frequency}
-                  </span>
-                  {isDebugMode() && (
-                    <button
-                      type="button"
-                      className="adventure-map__simulate"
-                      aria-label={`模擬對${monster.name}的戰鬥`}
-                      onClick={() => setSimulated(monster.monsterId)}
-                    >
-                      模擬
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-          <div className="adventure-map__go">
-            {panel.go.note !== null && <small>{panel.go.note}</small>}
-            <button
-              type="button"
-              className="popup__button popup__button--go adventure-map__go-button"
-              disabled={!panel.go.enabled}
-              onClick={() => void go()}
-            >
-              {panel.go.text}
-            </button>
-          </div>
-        </section>
-      )}
-      <ActionWait feedback={feedback} />
-      {failure !== null && <FailurePopup text={failure} onClose={() => setFailure(null)} />}
-      {load === "failed" && (
-        <LoadFailurePopup
-          leave="close"
-          onRetry={() => {
-            setLoad("loading")
-            setAttempt((current) => current + 1)
-          }}
-          onLeave={onClose}
-        />
-      )}
+        <TopBar>
+          <BackButton label={backLabel} onClick={onClose} />
+        </TopBar>
+        <Capsule text={capsule.text} place="bottom" />
+        <ActionWait feedback={feedback} />
+      </HeroTalk>
     </section>
   )
   return (
@@ -440,12 +384,5 @@ export const AdventureMap = ({
         />
       )}
     </>
-  )
-}
-
-const RecommendationBadge = ({ place }: { place: WorldPlace }) => {
-  const label = recommendationLabel(place.recommendation)
-  return (
-    <span className={`adventure-map__badge adventure-map__badge--${label.tone}`}>{label.text}</span>
   )
 }

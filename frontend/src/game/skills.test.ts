@@ -2,17 +2,15 @@ import { describe, expect, it } from "vitest"
 import {
   clearSlot,
   draftsFrom,
-  equipSkill,
   slotSave,
   slotFailureText,
   jobReasonText,
   setSlot,
   skillRail,
-  slotSheet,
   toSlotCommands,
   validateLoadout,
 } from "./skills"
-import type { SlotDraft, SlotNumber } from "./skills"
+import type { SlotDraft } from "./skills"
 import { skillInformation } from "./skillInformation"
 import type { LearnableSkill, Skill, SkillOverviewVo } from "./skillOverview"
 
@@ -219,97 +217,9 @@ describe("skillRail", () => {
   })
 })
 
-describe("slotSheet", () => {
-  const loaded = railOverview([
-    { slot: 1, skillId: "burst" },
-    { slot: 2, skillId: "ruin" },
-  ])
-
-  it("lists the other learned skills of the slot type grouped by job", () => {
-    const sheet = slotSheet(loaded, 1)
-
-    expect(sheet.title).toBe("欄位 1・主動")
-    expect(sheet.current?.name).toBe("爆氣")
-    expect(sheet.groups).toEqual([
-      {
-        jobName: "戰士",
-        cards: [
-          {
-            skillId: "ruin",
-            iconKey: "ruin",
-            name: "破滅一擊",
-            level: "Lv 2/10",
-            role: null,
-            information: skillInformation(learnable({}).rows ?? []),
-            where: "欄位 2",
-            mastery: false,
-          },
-        ],
-      },
-      { jobName: "劍士", cards: [expect.objectContaining({ name: "嗜血", where: null })] },
-    ])
-    expect(sheet.emptyText).toBeNull()
-  })
-
-  // 規格「The role tag on the cards」：被動沒有
-  it("tags active skills with their role", () => {
-    const role = { kind: "Role" as const, text: "攻擊" }
-    const roleIn = (slot: SlotNumber, slotType: "Active" | "Passive") => {
-      const [job] = railOverview([]).jobs
-      const skills = [learnable({ slotType, rows: [role] })]
-      const sheet = slotSheet({ ...railOverview([]), jobs: [{ ...job, skills }] }, slot)
-      return sheet.groups[0].cards[0].role
-    }
-
-    expect(roleIn(1, "Active")).toBe("攻擊")
-    expect(roleIn(4, "Passive")).toBeNull()
-  })
-
-  it.each([
-    [4, [{ slot: 4, skillId: "thunder" }], "欄位 4・被動", "沒有其他學過的被動技能"],
-    [4, [], "欄位 4・被動", null],
-    [1, [{ slot: 1, skillId: "burst" }], "欄位 1・主動", null],
-  ])("titles slot %i and writes the empty text", (slot, slots, title, emptyText) => {
-    const sheet = slotSheet(railOverview(slots), slot as SlotNumber)
-
-    expect([sheet.title, sheet.emptyText]).toEqual([title, emptyText])
-  })
-
-  // 規格 skill-learning「Skill overview includes mastered mastery skills」：總覽裡已會的奧義（Lv 1／1）可以裝
-  it("SlotSheet_OffersAMasteredMasterySkill", () => {
-    const base = railOverview([])
-    const withMastery: SkillOverviewVo = {
-      ...base,
-      jobs: [
-        {
-          ...base.jobs[0],
-          skills: [
-            ...base.jobs[0].skills,
-            learnable({
-              id: "unbowed",
-              name: "不屈",
-              slotType: "Passive",
-              maxLevel: 1,
-              mastery: true,
-            }),
-          ],
-        },
-        base.jobs[1],
-      ],
-    }
-
-    const sheet = slotSheet(withMastery, 5)
-
-    // 規格 adventure-screen「Mastery skills in the skill slot sheet and the skill rail」：在所屬職業那組最後、「奧義」章取代等級
-    const warriorCards = sheet.groups.find((group) => group.jobName === "戰士")?.cards ?? []
-    expect(warriorCards.at(-1)).toEqual(
-      expect.objectContaining({ skillId: "unbowed", name: "不屈", level: "奧義", mastery: true }),
-    )
-    expect(warriorCards.slice(0, -1).every((card) => !card.mastery)).toBe(true)
-  })
-
+describe("slotSave", () => {
   // 奧義只在 jobs 裡：存檔前的檢查與技能列都要認得它
-  it("SlotSave_AcceptsAMasteredMasterySkill", () => {
+  it("accepts a mastered mastery skill", () => {
     const base = railOverview([])
     const withMastery: SkillOverviewVo = {
       ...base,
@@ -329,11 +239,11 @@ describe("slotSheet", () => {
       ],
     }
 
-    expect(slotSave(equipSkill(draftsFrom(withMastery), 5, "unbowed"), withMastery)).toEqual({
+    expect(slotSave(setSlot(draftsFrom(withMastery), 5, "unbowed"), withMastery)).toEqual({
       ok: true,
       commands: [{ slot: 5, skillId: "unbowed" }],
     })
-    expect(slotSave(equipSkill(draftsFrom(withMastery), 1, "unbowed"), withMastery)).toEqual({
+    expect(slotSave(setSlot(draftsFrom(withMastery), 1, "unbowed"), withMastery)).toEqual({
       ok: false,
       reasons: ["PASSIVE_IN_ACTIVE_SLOT"],
     })
@@ -352,40 +262,18 @@ describe("slotSheet", () => {
     })
   })
 
-  it("says nothing was learned when the slot is also empty", () => {
-    const noPassive: SkillOverviewVo = {
-      ...railOverview([]),
-      jobs: [{ ...railOverview([]).jobs[0] }],
-    }
-    const onlyPassive: SkillOverviewVo = {
-      ...railOverview([{ slot: 4, skillId: "thunder" }]),
-      jobs: [{ ...railOverview([]).jobs[1], skills: [] }],
-    }
-
-    expect(slotSheet(noPassive, 4).emptyText).toBe("還沒有學過被動技能")
-    expect(slotSheet(onlyPassive, 1).emptyText).toBe("還沒有學過主動技能")
-  })
-})
-
-describe("equipSkill", () => {
-  const loaded = railOverview([
-    { slot: 1, skillId: "burst" },
-    { slot: 2, skillId: "ruin" },
-  ])
-
-  it("moves a skill from its old slot", () => {
-    const moved = equipSkill(draftsFrom(loaded), 1, "ruin")
-
-    expect(slotSave(moved, loaded)).toEqual({ ok: true, commands: [{ slot: 1, skillId: "ruin" }] })
-  })
-
   it("refuses a loadout the server would refuse", () => {
-    const wrong = equipSkill(draftsFrom(loaded), 1, "thunder")
+    const loaded = railOverview([{ slot: 1, skillId: "burst" }])
+    const wrong = setSlot(draftsFrom(loaded), 1, "thunder")
 
     expect(slotSave(wrong, loaded)).toEqual({ ok: false, reasons: ["PASSIVE_IN_ACTIVE_SLOT"] })
   })
 
-  it("empties the slot when unequipping", () => {
+  it("leaves the emptied slot out", () => {
+    const loaded = railOverview([
+      { slot: 1, skillId: "burst" },
+      { slot: 2, skillId: "ruin" },
+    ])
     expect(slotSave(clearSlot(draftsFrom(loaded), 1), loaded)).toEqual({
       ok: true,
       commands: [{ slot: 2, skillId: "ruin" }],

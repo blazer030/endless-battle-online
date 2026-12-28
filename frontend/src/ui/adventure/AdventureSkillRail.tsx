@@ -2,9 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties } from "react"
 import type { SkillCooldown } from "../../game/battleEvents"
 import { isActiveSlot, type RailSeal, type SlotNumber } from "../../game/skills"
 import { cooldownPassed, type CooledSeal } from "../../game/stageModel"
-import { LongPressMilliseconds } from "../../motion/timings"
+import {
+  LongPressMilliseconds,
+  SkillSealGlowMilliseconds,
+  SkillSealReadyMilliseconds,
+  SkillSealSwapMilliseconds,
+} from "../../motion/timings"
 import { ContentImage } from "../ContentImage"
 import { SkillInformation } from "../skills/SkillInformation"
+import "./AdventureSkillRail.css"
 
 type Props = {
   seals: RailSeal[]
@@ -20,7 +26,19 @@ type Props = {
   selectedSlot?: SlotNumber | null
   // 這個動作減了冷卻的格子，外框亮一下
   reducedSlots?: readonly number[]
+  // 選技能頁的五格：沒選的變淡，不出說明框
+  choosing?: boolean
+  // 剛換好的格子彈一下；serial 換了就重播
+  swapped?: { readonly slots: readonly SlotNumber[]; readonly serial: number } | null
+  // 版位由外層決定
+  className?: string
 }
+
+const durations = {
+  "--adventure-seal-glow-duration": `${SkillSealGlowMilliseconds}ms`,
+  "--adventure-seal-ready-duration": `${SkillSealReadyMilliseconds}ms`,
+  "--adventure-seal-swap-duration": `${SkillSealSwapMilliseconds}ms`,
+} as CSSProperties
 
 const sealName = ({ label }: RailSeal, cooldown: SkillCooldown | undefined) => {
   if (label === "") return "讀取中"
@@ -48,10 +66,13 @@ export const AdventureSkillRail = ({
   onPick,
   selectedSlot,
   reducedSlots = [],
+  choosing = false,
+  swapped = null,
+  className = "",
 }: Props) => {
-  // center 是那一格中心離技能列左緣多遠，說明框照它擺
-  const [tip, setTip] = useState<{ slot: SlotNumber; center: number } | null>(null)
-  const tooltip = seals.find((seal) => seal.slot === tip?.slot)?.tooltip ?? null
+  // 說明框正在說哪一格
+  const [tipSlot, setTipSlot] = useState<SlotNumber | null>(null)
+  const tooltip = seals.find((seal) => seal.slot === tipSlot)?.tooltip ?? null
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const heldSlot = useRef<SlotNumber | null>(null)
 
@@ -65,11 +86,15 @@ export const AdventureSkillRail = ({
     cooled.slot === seal.slot && cooled.skillId === seal.skillId
   const cooldownOf = (seal: RailSeal) =>
     loaded && seal.iconKey !== null ? cooldowns.find(isOf(seal)) : undefined
-  const showTip = (slot: SlotNumber, seal: HTMLElement) =>
-    setTip({ slot, center: seal.offsetLeft + seal.offsetWidth / 2 })
+  const isSwapped = (slot: SlotNumber) => swapped?.slots.includes(slot) === true
 
   return (
-    <div className="adventure-rail" role="group" aria-label="戰鬥技能欄位">
+    <div
+      className={`adventure-rail ${choosing ? "adventure-rail--choosing" : ""} ${className}`}
+      style={durations}
+      role="group"
+      aria-label="戰鬥技能欄位"
+    >
       {seals.map((seal) => [
         seal.slot === 4 && (
           <i key="divider" className="adventure-rail__divider" aria-hidden="true" />
@@ -87,38 +112,39 @@ export const AdventureSkillRail = ({
             readySeals.some(isOf(seal)) ? "adventure-seal--ready" : "",
             selectedSlot === seal.slot ? "adventure-seal--selected" : "",
             reducedSlots.includes(seal.slot) ? "adventure-seal--reduced" : "",
+            isSwapped(seal.slot) ? "adventure-seal--swapped" : "",
           ]
             .filter((name) => name !== "")
             .join(" ")}
+          data-swap={isSwapped(seal.slot) ? (swapped?.serial ?? 0) % 2 : undefined}
           aria-label={sealName(seal, cooldownOf(seal))}
           aria-pressed={selectedSlot === undefined ? undefined : selectedSlot === seal.slot}
           onPointerEnter={(event) => {
-            if (event.pointerType === "mouse") showTip(seal.slot, event.currentTarget)
+            if (event.pointerType === "mouse" && !choosing) setTipSlot(seal.slot)
           }}
           onPointerLeave={(event) => {
             if (event.pointerType !== "mouse") cancelPress()
-            setTip(null)
+            setTipSlot(null)
           }}
           onPointerDown={(event) => {
-            if (event.pointerType === "mouse") return
+            if (event.pointerType === "mouse" || choosing) return
             // 觸控預設把指標鎖在按下的元素上，放開鎖定，手指移開才收得到 pointerleave
             event.currentTarget.releasePointerCapture?.(event.pointerId)
             heldSlot.current = null
             cancelPress()
-            const pressed = event.currentTarget
             pressTimer.current = setTimeout(() => {
               heldSlot.current = seal.slot
-              showTip(seal.slot, pressed)
+              setTipSlot(seal.slot)
             }, LongPressMilliseconds)
           }}
           onPointerUp={(event) => {
             if (event.pointerType === "mouse") return
             cancelPress()
-            setTip(null)
+            setTipSlot(null)
           }}
           onPointerCancel={() => {
             cancelPress()
-            setTip(null)
+            setTipSlot(null)
           }}
           onContextMenu={(event) => event.preventDefault()}
           onClick={() => {
@@ -126,7 +152,7 @@ export const AdventureSkillRail = ({
               heldSlot.current = null
               return
             }
-            setTip(null)
+            setTipSlot(null)
             onPick(seal.slot)
           }}
         >
@@ -142,14 +168,13 @@ export const AdventureSkillRail = ({
           <SealCooldown cooldown={cooldownOf(seal)} />
         </button>,
       ])}
-      {tip !== null && tooltip !== null && (
-        <span
-          className="adventure-seal__tip"
-          role="tooltip"
-          style={{ "--tip-center": `${tip.center}px` } as CSSProperties}
-        >
-          <b>{`${tooltip.name}  ${tooltip.level}`}</b>
-          <SkillInformation information={tooltip.information} />
+      {tooltip !== null && (
+        <span className="adventure-seal__tip" role="tooltip">
+          <b>
+            {tooltip.name}
+            <em>{tooltip.level}</em>
+          </b>
+          <SkillInformation information={tooltip.information} look="card" />
         </span>
       )}
     </div>

@@ -23,6 +23,8 @@ import { fitStage } from "./stage/fitStage"
 import { GameScreen } from "./GameScreen"
 import {
   advanceResponse,
+  goOn,
+  heroTalk,
   moveResponse,
   offlineResponse,
   openPlace,
@@ -1058,7 +1060,7 @@ test("GameScreen_AnEarlierBagAnswerArrivingLateKeepsTheLaterCharacter", async ()
   expect(screen.getByLabelText("金錢")).toHaveTextContent("800")
 })
 
-const timeAway = () => screen.queryByRole("dialog", { name: "離開期間" })
+const timeAway = () => heroTalk()
 
 // 規格情境「Elixir after two hours away」
 test("GameScreen_TheTimeAwaySettledInTheBagShowsOnceInTheAdventure", async () => {
@@ -1067,8 +1069,8 @@ test("GameScreen_TheTimeAwaySettledInTheBagShowsOnceInTheAdventure", async () =>
 
   await openAdventure()
 
-  expect(timeAway()).toHaveTextContent("戰鬥 300 場")
-  fireEvent.click(within(timeAway()!).getByRole("button", { name: "確定" }))
+  expect(timeAway()).toHaveTextContent("打了 300 場")
+  goOn()
   await backToTown()
   await openAdventure()
   expect(timeAway()).toBeNull()

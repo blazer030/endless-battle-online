@@ -14,9 +14,9 @@ import {
   heroSkill,
   hunter,
   levelUp,
+  makeHunt,
   moveResponse,
   offlineResponse,
-  openMap,
   openPlace,
   reward,
   world,
@@ -136,7 +136,7 @@ test("AdventureScreen_GearOpensTheSettings", async () => {
 
   fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
 
-  expect(screen.getByRole("dialog", { name: "冒險設定" })).toBeInTheDocument()
+  expect(screen.getByRole("heading", { name: "冒險設定" })).toBeInTheDocument()
 })
 
 const attackElixir = BuffVo.create({
@@ -149,30 +149,61 @@ const attackElixir = BuffVo.create({
 })
 
 // 規格 Location bar and area pass：加成列同城鎮；開著面板時不顯示
-test("AdventureScreen_ShowsTheBonusRowLikeTheTown", async () => {
+const bonuses = () => screen.getByRole("button", { name: "加成 1" })
+
+test("AdventureScreen_ThePressedBonusRow_OpensTheBonusList", async () => {
   await renderAdventure({
     api: createAdventureApi({ getBuffs: vi.fn().mockResolvedValue([attackElixir]) }),
   })
-  expect(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" })).toBeInTheDocument()
+  expect(bonuses()).toHaveTextContent("01:40")
 
-  fireEvent.click(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" }))
-  expect(screen.getByRole("dialog", { name: "生效中的加成" })).toBeInTheDocument()
+  fireEvent.click(bonuses())
+  expect(screen.getByRole("list", { name: "生效中的加成" })).toHaveTextContent("神力秘藥LV1")
 
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
-  fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
-  expect(screen.queryByRole("list", { name: "加成" })).not.toBeInTheDocument()
+  fireEvent.click(bonuses())
+  expect(screen.queryByRole("list", { name: "生效中的加成" })).not.toBeInTheDocument()
 })
 
-// 關掉面板時加成列不重讀，不會空一下再出現
-test("AdventureScreen_KeepsTheBonusRowLoaded_AcrossASheet", async () => {
+// 規格 Only one list is open；清單在播放中不會自己關，開別頁時收起
+test("AdventureScreen_BonusesAndMissions_OpenOneAtATime", async () => {
+  const settled = {
+    activeMissions: [makeHunt(3)],
+  }
+  await renderAdventure({
+    api: createAdventureApi({
+      getBuffs: vi.fn().mockResolvedValue([attackElixir]),
+      enterAdventure: vi.fn().mockResolvedValue(offlineResponse(settled)),
+      advance: vi.fn().mockResolvedValue(advanceResponse(settled)),
+    }),
+  })
+  const bonusList = () => screen.queryByRole("list", { name: "生效中的加成" })
+  const missionList = () => screen.queryByRole("list", { name: "手邊的任務" })
+  const plaque = () => screen.getByRole("button", { name: "任務 1" })
+
+  fireEvent.click(bonuses())
+  fireEvent.click(plaque())
+  expect(bonusList()).toBeNull()
+  expect(missionList()).toHaveTextContent("新人入門1")
+  await advanceTime(3_000)
+  expect(missionList()).not.toBeNull()
+
+  fireEvent.click(bonuses())
+  expect(missionList()).toBeNull()
+  expect(bonusList()).not.toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
+  expect(bonusList()).toBeNull()
+})
+
+test("AdventureScreen_KeepsTheBonusRowLoaded_AcrossAPage", async () => {
   const { api } = await renderAdventure({
     api: createAdventureApi({ getBuffs: vi.fn().mockResolvedValue([attackElixir]) }),
   })
 
   fireEvent.click(screen.getByRole("button", { name: "冒險設定" }))
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
+  fireEvent.click(screen.getByRole("button", { name: "冒險" }))
 
-  expect(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" })).toBeInTheDocument()
+  expect(bonuses()).toHaveTextContent("01:40")
   expect(vi.mocked(api.getBuffs)).toHaveBeenCalledTimes(1)
 })
 
@@ -184,8 +215,8 @@ test("AdventureScreen_BeforeTheFirstResponseNumbersAreBlankAndBackWorks", async 
 
   const status = screen.getByRole("region", { name: "角色狀態" })
   expect(within(status).getByLabelText("金錢")).toHaveTextContent(/^$/)
-  for (const name of ["HP", "SP", "EXP"])
-    expect(within(status).getByRole("meter", { name })).toHaveTextContent(/^$/)
+  for (const name of ["HP", "SP", "經驗"])
+    expect(within(status).getByRole("meter", { name })).toHaveTextContent(new RegExp(`^${name}$`))
   expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
   // 印章也空白，空欄不寫「空」
   // 讀取中的印章只有框，不放圖示
@@ -224,7 +255,7 @@ test("AdventureScreen_ShowsTheUnstableCapsuleUntilTheNextSuccess", async () => {
 
   // 進場不用等：第一個 advance 立刻送出
   await advanceTime(0)
-  expect(screen.getByRole("status")).toHaveTextContent("連線不穩，稍後自動重試")
+  expect(screen.getByText("連線不穩，稍後自動重試").closest("[role=status]")).not.toBeNull()
 
   await advanceTime(10_000)
   expect(screen.queryByText("連線不穩，稍後自動重試")).not.toBeInTheDocument()
@@ -291,7 +322,7 @@ test("AdventureStatus_ShowsIdentityMoneyAndThreeBars", async () => {
   expect(within(status).getByRole("meter", { name: "SP" })).toHaveTextContent(
     `${hunter.manaPoints} / ${hunter.stats.maxManaPoints}`,
   )
-  expect(within(status).getByRole("meter", { name: "EXP" })).toHaveTextContent(
+  expect(within(status).getByRole("meter", { name: "經驗" })).toHaveTextContent(
     `${hunter.experience} / ${formatNumber(hunter.nextLevelExperience)}`,
   )
 })
@@ -563,12 +594,12 @@ test("AdventureSkillRail_EmptySealsHaveNoTooltip", async () => {
   expect(screen.queryByRole("tooltip")).not.toBeInTheDocument()
 })
 
-test("AdventureSkillRail_ClickingASealOpensItsSlotSheet", async () => {
+test("AdventureSkillRail_ClickingASealOpensTheSkillPageOnThatSlot", async () => {
   await renderAdventure()
 
   fireEvent.click(seal(2))
 
-  expect(screen.getByRole("dialog", { name: "欄位 2・主動" })).toBeInTheDocument()
+  expect(screen.getByRole("group", { name: "這一格的技能" })).toHaveTextContent("破滅一擊")
 })
 
 // 技能總覽讀不到：印章空白、點了不開面板
@@ -1164,15 +1195,16 @@ test("requests no battlefields picture", async () => {
 })
 
 // 規格 device-back-key：地圖蓋著時，底下還開著的加成清單不算一層
-test("AdventureScreen_DeviceBackAtTheMap_ClosesTheMapNotTheListBelow", async () => {
-  await renderAdventure({
+test("AdventureScreen_DeviceBack_ClosesTheListThenLeaves", async () => {
+  const { onBack } = await renderAdventure({
     api: createAdventureApi({ getBuffs: vi.fn().mockResolvedValue([attackElixir]) }),
   })
-  fireEvent.click(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" }))
-  await openMap()
+  fireEvent.click(bonuses())
 
   pressBack()
+  expect(screen.queryByRole("list", { name: "生效中的加成" })).toBeNull()
+  expect(onBack).not.toHaveBeenCalled()
 
-  expect(screen.queryByRole("region", { name: "地圖" })).toBeNull()
-  expect(screen.getByRole("dialog", { name: "生效中的加成" })).toBeInTheDocument()
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
 })

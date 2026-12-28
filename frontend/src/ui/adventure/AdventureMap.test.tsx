@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
-import { MovedToastMilliseconds } from "../../motion/timings"
+import { CapsuleMilliseconds } from "../../motion/timings"
 import type { WorldAreaVo } from "../../game/world"
 import { StageContext } from "../stage/stageContext"
 import { AdventureMap } from "./AdventureMap"
@@ -11,12 +11,15 @@ import {
   attack,
   createAdventureApi,
   encounter,
+  goOn,
+  heroTalk,
   hunter,
   moveResponse,
   fightOnEntry,
   offlineResponse,
   openMap,
   openPlace,
+  saying,
   world,
 } from "./testing"
 import { pressBack } from "../../test/deviceBack"
@@ -39,9 +42,7 @@ test("AdventureMap_PanelOfTheCurrentPlace_SelectsTheSubPlaceTheHeroIsIn", async 
   const here = panel.getByRole("button", { name: /香茅綠地/ })
   expect(here).toHaveAttribute("aria-pressed", "true")
   expect(here).toHaveTextContent("目前所在")
-  expect(panel.getByText("目前在這裡")).toBeInTheDocument()
-  expect(panel.getByRole("button", { name: "前往" })).toBeDisabled()
-  expect(panel.getByRole("heading", { name: "香茅綠地・出現的怪物" })).toBeInTheDocument()
+  expect(panel.getByRole("button", { name: "目前在這裡" })).toBeDisabled()
   expect(panel.getByText("史萊姆")).toBeInTheDocument()
   expect(panel.getByText("毒蜂")).toBeInTheDocument()
 })
@@ -53,9 +54,7 @@ test("AdventureMap_MonstersFollowTheSelectedSubPlace", async () => {
 
   fireEvent.click(panel.getByRole("button", { name: /綠風草地/ }))
 
-  expect(panel.getByRole("heading", { name: "綠風草地・出現的怪物" })).toBeInTheDocument()
-  expect(panel.getByText("飛兔")).toBeInTheDocument()
-  expect(panel.getByText("稀有")).toBeInTheDocument()
+  expect(panel.getByRole("listitem")).toHaveTextContent(/^飛兔稀有Lv 6$/)
   expect(panel.queryByText("史萊姆")).not.toBeInTheDocument()
   expect(panel.getByRole("button", { name: "前往" })).toBeEnabled()
   expect(panel.queryByText("目前在這裡")).not.toBeInTheDocument()
@@ -90,7 +89,7 @@ test("AdventureMap_Moving_ClosesTheMapClearsTheStageAndShowsWhereTheHeroWent", a
   expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
   expect(screen.getByText("已前往 中央平原・綠風草地")).toBeInTheDocument()
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(MovedToastMilliseconds)
+    await vi.advanceTimersByTimeAsync(CapsuleMilliseconds)
   })
   expect(screen.queryByText("已前往 中央平原・綠風草地")).not.toBeInTheDocument()
   // 移動前排在 5 秒的那一下不再播
@@ -111,8 +110,9 @@ test("AdventureMap_APlaceThatUsedToBeRestricted_IsShownAndEnteredLikeAnyOther", 
   fireEvent.click(map.getByRole("button", { name: /^廢棄洞窟/ }))
 
   const panel = within(screen.getByRole("region", { name: "地點" }))
-  expect(panel.getByText("35–45")).toBeInTheDocument()
-  expect(panel.getByText("偏難")).toBeInTheDocument()
+  expect(panel.getByText("建議 Lv 35–45")).toBeInTheDocument()
+  // 規格 No difficulty labels
+  expect(screen.queryByText(/推薦|偏難|偏易/)).not.toBeInTheDocument()
   expect(panel.queryByText(/鑰匙|通行/)).not.toBeInTheDocument()
   fireEvent.click(panel.getByRole("button", { name: "前往" }))
   expect(api.moveTo).toHaveBeenCalledWith(17, 1)
@@ -128,7 +128,6 @@ test("AdventureMap_PlaceWithoutSubPlaces_ListsThePlaceMonsters", async () => {
 
   const panel = within(screen.getByRole("region", { name: "地點" }))
   expect(panel.queryByRole("button", { pressed: true })).not.toBeInTheDocument()
-  expect(panel.getByRole("heading", { name: "出現的怪物" })).toBeInTheDocument()
   expect(panel.getByText("黑曜守衛")).toBeInTheDocument()
 })
 
@@ -138,51 +137,51 @@ test("AdventureMap_ShowsNoPinsWhileTheWorldLoads", async () => {
   const map = await openMap()
 
   expect(map.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
-  expect(map.queryByRole("button", { name: /Lv/ })).not.toBeInTheDocument()
+  expect(map.queryByRole("button", { name: /建議/ })).not.toBeInTheDocument()
 })
 
-// 規格 World list fails to load：共用的讀取失敗彈窗（關閉），背後沒有圖釘、維持讀取中；再試一次重讀
-test("AdventureMap_WorldListFails_ShowsThePopupAndRetries", async () => {
+// 規格 The world list cannot be read：主角說話，背後沒有圖釘，也不再是讀取中；再試一次重讀
+test("AdventureMap_WorldListFails_TheHeroSaysSoAndRetries", async () => {
   const getWorld = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValue(world())
   await renderAdventure({ api: createAdventureApi({ getWorld }) })
   const map = await openMap()
 
-  const popup = screen.getByRole("alertdialog", { name: "讀取失敗" })
+  expect(saying().getByRole("alert")).toHaveTextContent("讀取失敗奇怪，地圖攤不開……")
   expect(
-    within(popup)
+    saying()
       .getAllByRole("button")
       .map((button) => button.textContent),
-  ).toEqual(["關閉", "再試一次"])
-  expect(map.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
-  expect(map.queryByRole("button", { name: /Lv/ })).not.toBeInTheDocument()
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  ).toEqual(["再試一次", "返回"])
+  expect(map.queryByRole("status", { name: "讀取中" })).not.toBeInTheDocument()
+  expect(map.queryByRole("button", { name: /建議/ })).not.toBeInTheDocument()
 
-  fireEvent.click(within(popup).getByRole("button", { name: "再試一次" }))
+  fireEvent.click(saying().getByRole("button", { name: "再試一次" }))
   await act(async () => {
-    await vi.advanceTimersByTimeAsync(150)
+    await vi.advanceTimersByTimeAsync(0)
   })
 
   expect(getWorld).toHaveBeenCalledTimes(2)
-  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(heroTalk()).toBeNull()
   expect(map.getByRole("button", { name: /^中央平原/ })).toBeInTheDocument()
 })
 
-test("a failed world list shows the load failure popup and 關閉 closes the map", async () => {
+test.each([
+  ["返回", () => fireEvent.click(saying().getByRole("button", { name: "返回" }))],
+  ["手機返回鍵", pressBack],
+])("AdventureMap_WorldListFails_GoingBackClosesTheMap %s", async (_, goBack) => {
   await renderAdventure({
     api: createAdventureApi({ getWorld: vi.fn().mockRejectedValue(new Error("offline")) }),
   })
   await openMap()
 
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(1000)
-  })
+  goBack()
 
-  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  expect(heroTalk()).toBeNull()
   expect(screen.queryByRole("region", { name: "地圖" })).not.toBeInTheDocument()
 })
 
-test("AdventureMap_MoveFails_ShowsTheFailurePopupAndKeepsTheMap", async () => {
+// 規格 A move refused with a reason
+test("AdventureMap_MoveFails_TheHeroSaysSoAndTheMapStays", async () => {
   const api = createAdventureApi({
     getWorld: vi.fn().mockResolvedValue(world()),
     moveTo: vi.fn().mockRejectedValue(new ApiError(400, ["SUB_PLACE_REQUIRED"])),
@@ -196,9 +195,46 @@ test("AdventureMap_MoveFails_ShowsTheFailurePopupAndKeepsTheMap", async () => {
     await vi.advanceTimersByTimeAsync(0)
   })
 
-  expect(screen.getByRole("alertdialog", { name: "失敗" })).toHaveTextContent("請選擇子地區")
+  expect(saying().getByRole("alert")).toHaveTextContent("請選擇子地區路好像不通…… 我等一下再出發。")
+  goOn()
+  expect(heroTalk()).toBeNull()
   expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "開啟地圖" })).toHaveTextContent("中央平原・香茅綠地")
+})
+
+const menu = () => screen.getByLabelText("大陸與星數")
+const placePanel = () => screen.getByRole("region", { name: "地點" })
+
+// 規格 Opening a place、Closing the place panel：選單讓位，關掉再出來；不送請求
+test.each([
+  ["同一個圖釘", () => fireEvent.click(screen.getByRole("button", { name: /^中央平原 / }))],
+  ["✕", () => fireEvent.click(within(placePanel()).getByRole("button", { name: "關閉" }))],
+  ["手機返回鍵", pressBack],
+])("AdventureMap_ClosingThePlace_ShowsTheMenuAgain %s", async (_, close) => {
+  const { api } = await renderAdventure()
+  await openMap()
+  expect(menu()).not.toHaveAttribute("inert")
+
+  fireEvent.click(screen.getByRole("button", { name: /^中央平原 / }))
+  expect(menu()).toHaveAttribute("inert")
+  expect(placePanel()).not.toHaveAttribute("inert")
+
+  close()
+  expect(menu()).not.toHaveAttribute("inert")
+  expect(placePanel()).toHaveAttribute("inert")
+  expect(api.moveTo).not.toHaveBeenCalled()
+})
+
+test("AdventureMap_AnotherPin_SwitchesThePlace", async () => {
+  await renderAdventure()
+  const map = await openMap()
+  fireEvent.click(map.getByRole("tab", { name: "禁區" }))
+  fireEvent.click(map.getByRole("button", { name: /^廢棄洞窟/ }))
+
+  fireEvent.click(map.getByRole("button", { name: /^黑曜神廟/ }))
+
+  expect(placePanel()).not.toHaveAttribute("inert")
+  expect(within(placePanel()).getByRole("heading", { name: "黑曜神廟" })).toBeInTheDocument()
 })
 
 test("AdventureMap_KeepsGoEnabledWhileMoving", async () => {
@@ -247,11 +283,11 @@ test("AdventureMap_MovingWhileLoading_StillShowsTheOfflineSummary", async () => 
     await vi.advanceTimersByTimeAsync(100)
   })
 
-  expect(screen.getByRole("dialog", { name: "離開期間" })).toBeInTheDocument()
+  expect(heroTalk()).toHaveTextContent("打了 5 場")
   expect(screen.queryByRole("group", { name: "史萊姆" })).not.toBeInTheDocument()
 })
 
-// 規格「Map opened from another screen」：目前所在的地點、沒指定小地區；讀不到時「關閉」回打開它的畫面
+// 規格「Map opened from another screen」：目前所在的地點、沒指定小地區；讀不到時「返回」回打開它的畫面
 const openFromForge = async (getWorld: () => Promise<WorldAreaVo[]>, placeId: number) => {
   const onClose = vi.fn()
   render(
@@ -280,8 +316,7 @@ test("AdventureMap_OpenedOnTheCurrentPlace_SelectsTheOwnSubPlace", async () => {
 
   const panel = within(screen.getByRole("region", { name: "地點" }))
   expect(panel.getByRole("button", { name: /香茅綠地/ })).toHaveAttribute("aria-pressed", "true")
-  expect(panel.getByText("目前在這裡")).toBeInTheDocument()
-  expect(panel.getByRole("button", { name: "前往" })).toBeDisabled()
+  expect(panel.getByRole("button", { name: "目前在這裡" })).toBeDisabled()
 })
 
 test("AdventureMap_OpenedOnAPlaceOfAnotherContinent_ShowsThatContinent", async () => {
@@ -291,13 +326,10 @@ test("AdventureMap_OpenedOnAPlaceOfAnotherContinent_ShowsThatContinent", async (
   expect(screen.getByRole("heading", { name: "黑曜神廟" })).toBeInTheDocument()
 })
 
-test("AdventureMap_LoadFailure_CloseReturnsToTheOpener", async () => {
+test("AdventureMap_LoadFailure_BackReturnsToTheOpener", async () => {
   const onClose = await openFromForge(() => Promise.reject(new Error("offline")), 1)
 
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(1000)
-  })
+  fireEvent.click(saying().getByRole("button", { name: "返回" }))
 
   expect(onClose).toHaveBeenCalledTimes(1)
 })
@@ -308,7 +340,7 @@ test("AdventureMap_DeviceBack_ClosesThePanelThenTheMap", async () => {
   await openPlace(/^中央平原/)
 
   pressBack()
-  expect(screen.queryByRole("region", { name: "地點" })).toBeNull()
+  expect(placePanel()).toHaveAttribute("inert")
   expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
 
   pressBack()

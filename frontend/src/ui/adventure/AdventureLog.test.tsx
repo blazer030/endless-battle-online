@@ -35,13 +35,13 @@ describe("AdventureLog", () => {
     ]
     render(<AdventureLog lines={lines} loaded />)
 
-    await user.click(screen.getByRole("button", { name: "掉落" }))
+    await user.click(screen.getByRole("tab", { name: "掉落" }))
     expect(shownLines()).toEqual(["獲得 鐵礦石"])
 
-    await user.click(screen.getByRole("button", { name: "觸發" }))
+    await user.click(screen.getByRole("tab", { name: "觸發" }))
     expect(shownLines()).toEqual(["暴擊！你攻擊史萊姆，造成 148 點傷害！"])
 
-    await user.click(screen.getByRole("button", { name: "全部" }))
+    await user.click(screen.getByRole("tab", { name: "全部" }))
     expect(shownLines()).toHaveLength(3)
   })
 
@@ -82,13 +82,13 @@ describe("AdventureLog", () => {
     ]
     render(<AdventureLog lines={lines} loaded />)
 
-    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+    expect(screen.getAllByRole("tab").map((button) => button.textContent)).toEqual([
       "全部",
       "掉落",
       "觸發",
       "升級",
     ])
-    await user.click(screen.getByRole("button", { name: "升級" }))
+    await user.click(screen.getByRole("tab", { name: "升級" }))
     const items = within(screen.getByRole("list")).getAllByRole("listitem")
     expect(items).toHaveLength(2)
     // 每一行是一個直接子元素；成長的兩組在同一行
@@ -100,10 +100,10 @@ describe("AdventureLog", () => {
     ).toEqual(["升級！Lv 9", "HP+44 SP+8 力量+2", "熟練度 +400"])
     expect(items[1]).toHaveTextContent("升級！Lv 8")
 
-    await user.click(screen.getByRole("button", { name: "觸發" }))
+    await user.click(screen.getByRole("tab", { name: "觸發" }))
     expect(shownLines()).toEqual(["施展 爆氣！", "暴擊！你攻擊史萊姆，造成 148 點傷害！"])
 
-    await user.click(screen.getByRole("button", { name: "全部" }))
+    await user.click(screen.getByRole("tab", { name: "全部" }))
     expect(shownLines()).toHaveLength(4)
   })
 
@@ -145,9 +145,9 @@ describe("AdventureLog", () => {
       true,
     ])
 
-    await user.click(screen.getByRole("button", { name: "升級" }))
-    await user.click(screen.getByRole("button", { name: "觸發" }))
-    await user.click(screen.getByRole("button", { name: "全部" }))
+    await user.click(screen.getByRole("tab", { name: "升級" }))
+    await user.click(screen.getByRole("tab", { name: "觸發" }))
+    await user.click(screen.getByRole("tab", { name: "全部" }))
 
     expect(fresh()).toEqual([])
   })

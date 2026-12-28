@@ -9,6 +9,7 @@ import {
   encounter,
   fightOnEntry,
   hunter,
+  makeHunt,
   moveResponse,
   offlineResponse,
   openPlace,
@@ -29,19 +30,6 @@ const settle = (milliseconds = 0) =>
   act(async () => {
     await vi.advanceTimersByTimeAsync(milliseconds)
   })
-
-const hunt = (progress: number, overrides: Partial<ActiveMission> = {}): ActiveMission => ({
-  id: "mission-1",
-  title: "新人入門1",
-  daily: false,
-  kills: [{ monsterId: "monster-1", monsterName: "史萊姆", count: 5, progress }],
-  deliver: [],
-  deliverPet: null,
-  requiredSkill: null,
-  ready: progress >= 5,
-  expiresAt: null,
-  ...overrides,
-})
 
 const progressed = (progress: number): MissionProgressEvent => ({
   type: "mission",
@@ -68,7 +56,7 @@ const enter = async (missions: ActiveMission[], advance = vi.fn()) => {
 }
 
 test("the first response shows the plaque at once, and none without missions", async () => {
-  await enter([hunt(3)])
+  await enter([makeHunt(3)])
   expect(plaque()).toHaveAccessibleName("任務 1")
 })
 
@@ -79,9 +67,9 @@ test("without active missions there is no plaque", async () => {
 
 // 規格 A kill advances the plaque when it is played
 test("a kill advances the plaque when it is played, not when the response arrives", async () => {
-  const later = { activeMissions: [hunt(4)] }
+  const later = { activeMissions: [makeHunt(4)] }
   const fight = [encounter(), reward({ atSeconds: 2 }), progressed(4)]
-  await enter([hunt(3)], fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later))
+  await enter([makeHunt(3)], fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later))
   fireEvent.click(plaque()!)
   await settle(1_000)
   expect(amount()).toHaveTextContent("3 / 5")
@@ -98,11 +86,11 @@ test("a kill advances the plaque when it is played, not when the response arrive
 
 // 規格 A response without events arrives while earlier fights are still playing（回到前景會重新結算）
 test("a response without events waits for the fights still playing", async () => {
-  const later = { activeMissions: [hunt(4)] }
+  const later = { activeMissions: [makeHunt(4)] }
   const fight = [encounter(), reward({ atSeconds: 2 }), progressed(4)]
   const enterAdventure = vi
     .fn()
-    .mockResolvedValueOnce(offlineResponse({ activeMissions: [hunt(3)] }))
+    .mockResolvedValueOnce(offlineResponse({ activeMissions: [makeHunt(3)] }))
     .mockResolvedValue(offlineResponse({ waitSecondsLeft: 5, ...later }))
   const advance = fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later)
   await renderAdventure({ api: createAdventureApi({ enterAdventure, advance }) })
@@ -119,9 +107,9 @@ test("a response without events waits for the fights still playing", async () =>
 })
 
 test("the last kill flashes gold once and keeps the seal", async () => {
-  const later = { activeMissions: [hunt(5)] }
+  const later = { activeMissions: [makeHunt(5)] }
   const fight = [encounter(), progressed(5)]
-  await enter([hunt(4)], fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later))
+  await enter([makeHunt(4)], fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later))
   await settle(2_100)
   expect(screen.getByTestId("plaque-flash")).toBeInTheDocument()
   await settle(2_000)
@@ -133,21 +121,21 @@ test("the last kill flashes gold once and keeps the seal", async () => {
 test("missions turning ready together all flash their rows in one flash", async () => {
   const second = { id: "mission-2", title: "清理草地" }
   const delivery = (owned: number) =>
-    hunt(0, {
+    makeHunt(0, {
       id: "mission-3",
       title: "收集蜘蛛絲",
       kills: [],
       deliver: [{ itemId: "item-web", name: "蜘蛛絲", quantity: 3, owned }],
       ready: owned >= 3,
     })
-  const later = { activeMissions: [hunt(5), hunt(5, second), delivery(3)] }
+  const later = { activeMissions: [makeHunt(5), makeHunt(5, second), delivery(3)] }
   const fight = [
     encounter(),
     progressed(5),
     { ...progressed(5), missionId: "mission-2", title: "清理草地" },
   ]
   await enter(
-    [hunt(4), hunt(4, second), delivery(2)],
+    [makeHunt(4), makeHunt(4, second), delivery(2)],
     fightOnEntry({ events: fight, waitSecondsLeft: 5, ...later }, later),
   )
   fireEvent.click(plaque()!)
@@ -159,14 +147,14 @@ test("missions turning ready together all flash their rows in one flash", async 
 })
 
 test("a mission ready on entry does not flash", async () => {
-  await enter([hunt(5)])
+  await enter([makeHunt(5)])
   expect(screen.getByTestId("plaque-seal")).toBeInTheDocument()
   expect(screen.queryByTestId("plaque-flash")).not.toBeInTheDocument()
 })
 
 // 規格 A daily mission expires
 test("the plaque goes away when its only daily mission expires", async () => {
-  const daily = hunt(3, { daily: true, expiresAt: new Date("2026-12-27T00:30:03Z") })
+  const daily = makeHunt(3, { daily: true, expiresAt: new Date("2026-12-27T00:30:03Z") })
   const advance = vi.fn(() => new Promise<never>(() => {}))
   await enter([daily], advance)
   expect(plaque()).toBeInTheDocument()
@@ -176,12 +164,12 @@ test("the plaque goes away when its only daily mission expires", async () => {
 
 // 移動：舊地區沒播完的丟掉，掛牌直接換成移動時結算的現況
 test("moving shows the missions settled by the move", async () => {
-  const later = { activeMissions: [hunt(4)] }
+  const later = { activeMissions: [makeHunt(4)] }
   const moveTo = vi
     .fn()
     .mockResolvedValue(moveResponse(hunter, 5, null, undefined, offlineResponse(later)))
   const api = createAdventureApi({
-    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ activeMissions: [hunt(3)] })),
+    enterAdventure: vi.fn().mockResolvedValue(offlineResponse({ activeMissions: [makeHunt(3)] })),
     advance: fightOnEntry({ events: [encounter(), progressed(4)], ...later }, later),
     getWorld: vi.fn().mockResolvedValue(world()),
     moveTo,
@@ -194,5 +182,7 @@ test("moving shows the missions settled by the move", async () => {
   fireEvent.click(place.getByRole("button", { name: /前往/ }))
   await settle()
   expect(moveTo).toHaveBeenCalled()
+  // 開地圖時清單收起來了
+  fireEvent.click(plaque()!)
   expect(amount()).toHaveTextContent("4 / 5")
 })

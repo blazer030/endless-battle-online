@@ -1,5 +1,7 @@
 // 冒險頁上主角自己說的話（規格 adventure-screen「Waiting and failures」「Offline summary popup」「Map and moving」）
+import type { AdventureOfflineVo, LevelUpReport } from "./battleEvents"
 import type { CharacterTalk } from "./characterTalk"
+import { offlineSummary, type OfflineSummary } from "./offlineSummary"
 import { slotFailureText } from "./skills"
 import { mapFailureText } from "./world"
 
@@ -14,6 +16,21 @@ const settingsReasonTexts: Record<string, string> = {
 export const awayLine = (fights: string) => `打了 ${fights} 場，\n收穫還不錯！`
 
 export const levelUpLine = "感覺力氣變大了，\n再往前走走看吧！"
+
+// 離開回來要說的：先是離開期間，那段有升級就接著說升級
+export type AwayStep =
+  | { readonly kind: "away"; readonly summary: OfflineSummary }
+  | { readonly kind: "level-up"; readonly report: LevelUpReport }
+
+// 離開太短或什麼都沒發生就不說
+export const awaySteps = (settled: AdventureOfflineVo): AwayStep[] => {
+  const summary = offlineSummary(settled)
+  if (summary === null) return []
+  return [
+    { kind: "away", summary },
+    ...(settled.levelUp === null ? [] : [{ kind: "level-up", report: settled.levelUp } as const]),
+  ]
+}
 
 export const mapLoadFailureTalk = {
   result: { kind: "failure", text: "讀取失敗" },

@@ -147,43 +147,59 @@ export const areaStarViews = ({
   }))
 }
 
-// 解放紙條的一行；met 是這個目標滿了
+// 解放面板的一行；ratio 是進度 0～1，met 是這個目標滿了
 export type LiberationRow = {
+  readonly picture: { readonly kind: "monster" | "item"; readonly id: string }
   readonly text: string
   readonly note: string | null
   readonly amount: string
+  readonly ratio: number
   readonly met: boolean
 }
 
-const amountText = (have: number, need: number) => `${formatNumber(have)} / ${formatNumber(need)}`
+// 超過需要時寫到需要的數量
+const progressOf = (have: number, need: number) => {
+  const reached = Math.min(have, need)
+  return {
+    amount: `${formatNumber(reached)} / ${formatNumber(need)}`,
+    ratio: reached / need,
+    met: have >= need,
+  }
+}
 
-// 擊殺在前、繳交在後，照任務的順序；持有超過需要時寫到需要的數量
-export const liberationRows = ({ kills, deliver }: Liberation): LiberationRow[] => [
-  ...kills.map(({ monsterName, placeName, minimumMonsterLevel, progress, count }) => ({
-    text: `擊敗 ${monsterName}`,
-    note:
-      minimumMonsterLevel === null ? placeName : `Lv ${minimumMonsterLevel} 以上\u3000${placeName}`,
-    amount: amountText(progress, count),
-    met: progress >= count,
-  })),
-  ...deliver.map(({ itemName, quantity, owned }) => ({
+// 擊殺在前、繳交在後，照任務的順序
+export const liberationRows = ({
+  kills,
+  deliver,
+}: Pick<Liberation, "kills" | "deliver">): LiberationRow[] => [
+  ...kills.map(
+    ({
+      monsterId,
+      monsterName,
+      placeName,
+      minimumMonsterLevel,
+      progress,
+      count,
+    }): LiberationRow => ({
+      picture: { kind: "monster", id: monsterId },
+      text: `擊敗 ${monsterName}`,
+      note:
+        minimumMonsterLevel === null
+          ? placeName
+          : `Lv ${minimumMonsterLevel} 以上\u3000${placeName}`,
+      ...progressOf(progress, count),
+    }),
+  ),
+  ...deliver.map(({ itemId, itemName, quantity, owned }): LiberationRow => ({
+    picture: { kind: "item", id: itemId },
     text: `交付 ${itemName}`,
     note: null,
-    amount: amountText(Math.min(owned, quantity), quantity),
-    met: owned >= quantity,
+    ...progressOf(owned, quantity),
   })),
 ]
 
-export type RecommendationTone = "recommended" | "too-hard" | "too-easy"
-export type RecommendationLabel = { text: string; tone: RecommendationTone }
-
-const labels: Record<Recommendation, RecommendationLabel> = {
-  Recommended: { text: "推薦", tone: "recommended" },
-  TooHard: { text: "偏難", tone: "too-hard" },
-  TooEasy: { text: "偏易", tone: "too-easy" },
-}
-
-export const recommendationLabel = (recommendation: Recommendation) => labels[recommendation]
+// 建議等級（建議 21–25）
+export const recommendedText = ({ minimum, maximum }: LevelRange) => `${minimum}–${maximum}`
 
 const mapReasonTexts: Record<string, string> = {
   UNKNOWN_PLACE: "地區不存在",
@@ -196,7 +212,7 @@ const mapReasonTexts: Record<string, string> = {
   STARS_ALL_LIBERATED: "已經全部解放",
 }
 
-// 地圖上失敗彈窗的字：第一個認得的原因，沒有就是連線失敗
+// 地圖上失敗的原因：第一個認得的原因，沒有就是連線失敗
 export const mapFailureText = (reasons: readonly string[] | null) =>
   reasons
     ?.map((code) => mapReasonTexts[code] ?? knownErrorText(code))
@@ -211,11 +227,13 @@ export const locationTitle = ({
 export type PlacePanel = {
   // here 是角色所在的小地區（「目前所在」）
   subPlaces: { index: number; name: string; selected: boolean; here: boolean }[]
-  // 選中小地區的怪物（沒有小地區用地點的清單）
-  monstersTitle: string
-  monsters: { monsterId: string; name: string; level: number; frequency: string; rare: boolean }[]
-  go: { enabled: boolean; text: string; note: string | null }
+  // 選中小地區的怪物（沒有小地區用地點的清單）；level 是「Lv 21–22」
+  monsters: { monsterId: string; name: string; level: string; rare: boolean }[]
+  go: { enabled: boolean; text: string }
 }
+
+const monsterLevel = ({ minimumLevel, maximumLevel }: PlaceMonster) =>
+  `Lv ${minimumLevel === maximumLevel ? minimumLevel : `${minimumLevel}–${maximumLevel}`}`
 
 export const placePanel = (
   place: WorldPlace,
@@ -227,12 +245,10 @@ export const placePanel = (
     inPlace && (place.subPlaces.length === 0 || character.subPlace === selectedSubPlace)
   const selected = place.subPlaces.find((subPlace) => subPlace.index === selectedSubPlace)
   return {
-    monstersTitle: selected === undefined ? "出現的怪物" : `${selected.name}・出現的怪物`,
     monsters: (selected?.monsters ?? place.monsters).map((monster) => ({
       monsterId: monster.monsterId,
       name: monster.name,
-      level: monster.minimumLevel,
-      frequency: monster.frequency === "Rare" ? "稀有" : "常見",
+      level: monsterLevel(monster),
       rare: monster.frequency === "Rare",
     })),
     subPlaces: place.subPlaces.map((subPlace) => ({
@@ -241,9 +257,7 @@ export const placePanel = (
       selected: subPlace.index === selectedSubPlace,
       here: inPlace && subPlace.index === character.subPlace,
     })),
-    go: hereSelected
-      ? { enabled: false, text: "前往", note: "目前在這裡" }
-      : { enabled: true, text: "前往", note: null },
+    go: hereSelected ? { enabled: false, text: "目前在這裡" } : { enabled: true, text: "前往" },
   }
 }
 

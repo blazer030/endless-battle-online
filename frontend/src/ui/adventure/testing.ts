@@ -259,6 +259,7 @@ export const createAdventureApi = (overrides: Partial<AdventureApi> = {}): Adven
   liberate: vi.fn(() => new Promise<never>(() => {})),
   simulateBattle: vi.fn(() => new Promise<never>(() => {})),
   updateSettings: vi.fn(() => new Promise<never>(() => {})),
+  getAdventurePotions: vi.fn(() => new Promise<never>(() => {})),
   setSkillSlots: vi.fn(() => new Promise<never>(() => {})),
   ...overrides,
 })
@@ -396,3 +397,35 @@ export const openPlace = async (name: RegExp) => {
   fireEvent.click(map.getByRole("button", { name }))
   return within(screen.getByRole("region", { name: "地點" }))
 }
+
+// 主角正在說話的那一層，沒在說是 null；收起的那一層還留著淡出，整塊 inert
+export const heroTalk = () =>
+  [...document.querySelectorAll<HTMLElement>(".group\\/talk")].find(
+    (layer) => layer.closest("[inert]") === null,
+  ) ?? null
+
+export const saying = () => {
+  const talk = heroTalk()
+  if (talk === null) throw new Error("主角沒有在說話")
+  return within(talk)
+}
+
+// 按台詞往下
+export const goOn = () => fireEvent.click(saying().getByRole("button", { name: "繼續" }))
+
+// 新人入門1：打 5 隻史萊姆
+export const makeHunt = (
+  progress: number,
+  overrides: Partial<ActiveMission> = {},
+): ActiveMission => ({
+  id: "mission-1",
+  title: "新人入門1",
+  daily: false,
+  kills: [{ monsterId: "monster-1", monsterName: "史萊姆", count: 5, progress }],
+  deliver: [],
+  deliverPet: null,
+  requiredSkill: null,
+  ready: progress >= 5,
+  expiresAt: null,
+  ...overrides,
+})

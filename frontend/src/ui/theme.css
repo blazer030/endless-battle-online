@@ -305,6 +305,7 @@
   --bag-gained-glow-edge-rgb: 255 226 150;
   /* 舞台外的空間：所有新畫面共用，之後換成靜態大圖只改這裡 */
   /* 冒險頁（AdventureFit）；狀態框沿用城鎮狀態板的 --town-* */
+  --map-sea: #bfdce2;
   --adventure-ground: #efe7d6;
   --adventure-ground-deep: #e8ddc6;
   --adventure-ground-rgb: 239 231 214;
