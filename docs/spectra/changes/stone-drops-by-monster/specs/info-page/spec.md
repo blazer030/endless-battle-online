@@ -9,7 +9,7 @@ Below the head the detail SHALL show, each part only when it has content: 能力
 It SHALL always show 取得方式 with one group per kind of source the item has, in this order:
 
 - 商店: `Lv <shop level>` and `<price> 金錢`;
-- 怪物掉落: one row per `monsterDrops` entry with the monster's picture, name, place name and chance; when the entry does not hold at every star of the area the row SHALL also name its stars, a single star as `<n> 星` and several as `<first>～<last> 星` (or joined by 、 when they are not consecutive);
+- 怪物掉落: one row per `monsterDrops` entry with the monster's picture, name, place name and chance; when the entry's `stars` is not null the row SHALL also name its stars, a single star as `<n> 星` and several as `<first>～<last> 星` (or joined by 、 when they are not consecutive);
 - 地點掉落: one row per place with its name, its area's name and chance;
 - one group per recipe, headed 配方, `成功率 <rate>%` and `<cost> 金錢`, with 一次 `<n>` 個 added when the recipe makes more than one, and one row per material with its picture, name and `× <quantity>`; a material that has no source of its own SHALL carry the note 目前沒有取得方式;
 - one group per honour exchange, headed 勳章所, with 一次 `<n>` 個 added when it gives more than one, and one row per cost item with `× <quantity>`;
