@@ -157,7 +157,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `seal` | 紅印章（入城、登記、出發、就職、重試）（128） | `759746ed` |
 | `note` | 讀取失敗的字條、建角的回答彈窗紙（439；`border-image` 切 `84 126 42 36`） | `75aeed6c` |
 | `hall`、`bubble` | 公會大廳、對話框（940／432） | `12b6be86`、`b97d9abd` |
-| `clerk` | 接待員莉瑟，全身圖；建角顯示高 738、勳章所 863，頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
+| `clerk` | 接待員莉瑟，全身圖；建角顯示高 738、勳章所 720，任務板的頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
 | `book-page` | 職業介紹冊的紙（780，原圖 720） | `dd89ce59` |
 | `bookmark-warrior`、`-sorcerer`、`-thief`、`-bard` | 介紹冊的書籤（88） | `d702e92f`、`d371eec9`、`88b2eedf`、`2ccfd7be` |
 
@@ -205,17 +205,13 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 門牌、木台、羊皮紙、圖釘、關閉鈕沿用 `inn/`，印章、對話框沿用 `title/`，錢袋沿用 `town/purse`。名冊上的勳章是道具內容圖 `items/item-1304`（大陸勳章 `1e8f0f15`）、`items/item-1305`（王國勳章 `88ffe03e`）。
 
-### `honour/`：勳章所（設計板 HonourFit）
+### `honour/`：勳章所（設計板 HonourTalk）
 
-| 檔名 | 用途 | blob id |
+| 檔名 | 用途 | 原始檔 |
 | --- | --- | --- |
-| `tag` | 陳列板上的麻繩吊牌（原圖 189） | `13deafb3` |
-| `rack-frame` | 陳列板木框（`border-image` 切 110，不縮，564） | `3677319e` |
-| `felt` | 陳列板的綠絨布（375） | `c85cc481` |
-| `medal-case` | 櫃檯上的絲絨勳章盒（750，原圖 900） | `fed58e66` |
-| `mercenary-helmet` | 傭兵吊牌與詳情的紅羽頭盔（80，原檔 `.design-work/out/hn-merc-a.png` 640） | `9ae2440a` |
+| `hall` | 整個舞台的大廳背景（正方形母檔（1254），頁面用 CSS 裁；品質 75） | `.design-work/work/shopbg/raw/hall.png` |
 
-榮譽廳背景、莉瑟、對話框、印章沿用 `title/hall`、`title/clerk`、`title/bubble`、`title/seal`；櫃檯與木條沿用 `inn/counter-wood`、`inn/counter-edge`；羊皮紙、吊牌圖釘、關閉鈕沿用 `inn/parchment`、`inn/pin`、`inn/close`；僱用中紙條沿用 `title/book-page`；分區銘牌沿用 `companions/name-plate`。五枚勳章是道具內容圖 `items/item-1304`、`1305`、`1306`（雨林，重產的 199×420 `.design-work/work/honour/hn-medal-rainforest.png`）、`1307`（王城 `644c74e7`）、`2222`（白銀 `f2285d8c`），用 `import` 上傳 R2。
+莉瑟沿用 `title/clerk`。五枚勳章是道具內容圖 `items/item-1304`、`1305`、`1306`（雨林，重產的 199×420 `.design-work/work/honour/hn-medal-rainforest.png`）、`1307`（王城 `644c74e7`）、`2222`（白銀 `f2285d8c`），用 `import` 上傳 R2。
 
 ### `missions/`：任務板（設計板 MissionsFit）
 

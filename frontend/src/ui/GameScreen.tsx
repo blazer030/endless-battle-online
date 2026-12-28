@@ -42,7 +42,7 @@ import { adventureRevealOrigin } from "../game/adventureScreen"
 import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
-import { CompanionsScreen } from "./companions/CompanionsScreen"
+import { CompanionsScreen, type CompanionsPage } from "./companions/CompanionsScreen"
 import { ForgeScreen } from "./forge/ForgeScreen"
 import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
@@ -69,7 +69,13 @@ type RevealPhase = "opening" | "open" | "closing"
 type View =
   | { name: "town"; segment: TownSegment }
   // opening：第幾次打開；收回後才回來的回應只收最後打開的那次，較早的不蓋掉較新的角色
-  | { name: "revealed"; facility: TownFacility; phase: RevealPhase; opening: number }
+  | {
+      name: "revealed"
+      facility: TownFacility
+      phase: RevealPhase
+      opening: number
+      companionsPage: CompanionsPage
+    }
 
 type Props = {
   api: ApiClient
@@ -124,10 +130,14 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const [missionAttention] = useState(() => new MissionAttention())
   const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
-  const show = (facility: TownFacility, phase: RevealPhase) => {
+  const show = (
+    facility: TownFacility,
+    phase: RevealPhase,
+    companionsPage: CompanionsPage = "entrance",
+  ) => {
     latestOpening.current += 1
     if (facility === "adventure") setAdventureKept(keptOffline.take())
-    setView({ name: "revealed", facility, phase, opening: latestOpening.current })
+    setView({ name: "revealed", facility, phase, opening: latestOpening.current, companionsPage })
   }
   const open = (facility: TownFacility) => show(facility, "opening")
   // 從鐵舖直接打開的地方：蓋在鐵舖上，回來時鐵舖照舊
@@ -138,6 +148,11 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     setCharacter(move.character)
     setForgeSource(null)
     show("adventure", "open")
+  }
+  // 勳章所簽下傭兵後「去派遣」：直接換成傭兵所，從鐵舖開的勳章所也一樣
+  const deployMercenary = () => {
+    setForgeSource(null)
+    show("companions", "open", "hall")
   }
   const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
   const signOut = () => {
@@ -205,14 +220,15 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               onCharacterChange={setCharacter}
+              initialPage={view.companionsPage}
               onBack={close}
             />
           ) : view.facility === "honour" ? (
             <HonourScreen
               api={api}
-              character={character}
               onCharacterChange={setCharacter}
               onBack={close}
+              onDeploy={deployMercenary}
             />
           ) : view.facility === "shop" ? (
             <ShopScreen
@@ -245,10 +261,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               {forgeSource?.kind === "honour" && (
                 <HonourScreen
                   api={api}
-                  character={character}
                   onCharacterChange={setCharacter}
                   arrivalExchangeId={forgeSource.exchangeId}
                   onBack={backToForge}
+                  onDeploy={deployMercenary}
                 />
               )}
               {forgeSource?.kind === "place" && (

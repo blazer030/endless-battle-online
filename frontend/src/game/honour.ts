@@ -1,13 +1,5 @@
-import { buffLabel, type BuffKind } from "./buffs"
-import { formatNumber } from "./format"
-import {
-  bonusLabels,
-  categoryLabel,
-  type ConsumableKind,
-  type ItemCategory,
-  type StatBonus,
-} from "./inventory"
-import { statLabel } from "./stats"
+import type { BuffKind } from "./buffs"
+import { categoryLabel, type ConsumableKind, type ItemCategory, type StatBonus } from "./inventory"
 import { facilitySignCenter } from "./town"
 
 // 勳章所的資料（來自 /api/honour），由 api/companionData.ts 轉換
@@ -96,9 +88,7 @@ export class HonourShopVo {
   }
 }
 
-// ---- 勳章所畫面（設計板 HonourFit）的純模型：莉瑟的話、陳列板分區、詳情文字、版位 ----
-
-// 五枚勳章的道具 id（勳章盒預載用）
+// 五枚勳章的道具 id（預載用）
 export const MedalKeys = ["item-1304", "item-1305", "item-1306", "item-1307", "item-2222"] as const
 
 // 展開圓心＝公會前「勳章所」名牌中心，取整
@@ -107,189 +97,8 @@ export const honourRevealOrigin = (stageHeight: number) => {
   return { x: Math.round(center.x), y: Math.round(center.y) }
 }
 
-// 勳章盒貼舞台下緣：寬 330～374、高＝寬 × 0.47；top 是盒上緣
-export const medalCase = (stageHeight: number) => {
-  const width = Math.round(330 + (stageHeight - 624) * 0.282)
-  const height = Math.round(width * 0.47)
-  const bottom = Math.round(20 + (stageHeight - 624) * 0.051)
-  return { width, height, bottom, top: stageHeight - bottom - height }
-}
-
-// 陳列板從舞台上緣 50 開始，高＝盒上緣 − 112
-export const rackHeight = (stageHeight: number) => medalCase(stageHeight).top - 112
-
-type RackSection = { title: string; exchanges: HonourExchange[] }
-
-const rackOrder: readonly (ItemCategory | "Mercenary")[] = [
-  "Mercenary",
-  "Weapon",
-  "Head",
-  "Body",
-  "Hand",
-  "Foot",
-  "Accessory",
-  "Key",
-  "Consumable",
-  "Stone",
-  "RefineStone",
-  "Material",
-  "Medal",
-]
-
-const sectionOf = (exchange: HonourExchange) => exchange.item?.category ?? "Mercenary"
-
-const needed = (exchange: HonourExchange, medalId: string) =>
-  exchange.cost.find((cost) => cost.itemId === medalId)?.quantity
-
-// 為了某一項兌換打開陳列板時看哪種勳章：它要的第一種；沒有這一項時看第一枚
-export const medalOfExchange = (shop: HonourShopVo, exchangeId: string): string | null =>
-  shop.exchanges.find((exchange) => exchange.id === exchangeId)?.cost[0]?.itemId ??
-  shop.medals[0]?.itemId ??
-  null
-
-// 那種勳章換得到的全部：依分區，組內依這種勳章的需要數由少到多、同數照內容順序
-export const rackSections = (
-  exchanges: readonly HonourExchange[],
-  medalId: string,
-): RackSection[] => {
-  const paid = exchanges
-    .map((exchange, index) => ({ exchange, index, quantity: needed(exchange, medalId) }))
-    .filter(
-      (row): row is { exchange: HonourExchange; index: number; quantity: number } =>
-        row.quantity !== undefined,
-    )
-  return rackOrder
-    .map((section) => ({
-      title: section === "Mercenary" ? "傭兵" : categoryLabel(section),
-      exchanges: paid
-        .filter((row) => sectionOf(row.exchange) === section)
-        .sort((left, right) => left.quantity - right.quantity || left.index - right.index)
-        .map((row) => row.exchange),
-    }))
-    .filter((section) => section.exchanges.length > 0)
-}
-
-export type ClerkLine = { text: string; failed: boolean }
-
-// first：剛進來；browsed：從陳列板回來、沒換過；exchanged：換過再回來
-export type CounterState = {
-  load: "loading" | "ready"
-  medals: number
-  visit: "first" | "browsed" | "exchanged"
-}
-
-// 櫃檯對話框裡莉瑟說的話（\n 是對話框裡的換行）
-export const clerkGreeting = (state: CounterState): string => {
-  if (state.load === "loading") return "歡迎來到勳章所！\n我翻一下您的帳冊喔……"
-  if (state.visit === "exchanged") return "兌換好了！\n祝您冒險一路順風。"
-  if (state.visit === "browsed") return "慢慢挑沒關係，\n陳列板不會跑掉的～"
-  if (state.medals === 0) return "啊，您還沒有勳章呢……\n有了再來找我喔！"
-  return "歡迎來到勳章所！\n今天想兌換些什麼呢？"
-}
-
-export type ClerkEvent =
-  | { kind: "exchangedItem" }
-  | { kind: "exchangedMercenary"; name: string }
-  | { kind: "refused"; reasons: readonly string[]; category: ItemCategory | null }
-  | { kind: "failed" }
-
-const ClerkFailed = "咦，剛剛沒送出去……再試一次吧？"
-
-// 羊皮紙裡印章上方莉瑟說的一句；多個原因照伺服器順序取第一個認得的
-export const clerkLine = (event: ClerkEvent): ClerkLine => {
-  switch (event.kind) {
-    case "exchangedItem":
-      return { text: "換好了！已經幫您放進背包囉。", failed: false }
-    case "exchangedMercenary":
-      return { text: `${event.name}的契約簽好囉，祝您順利！`, failed: false }
-    case "failed":
-      return { text: ClerkFailed, failed: true }
-    case "refused": {
-      const category = event.category
-      for (const reason of event.reasons) {
-        if (reason === "MEDALS_MISSING") return { text: "勳章好像還差一點呢……", failed: true }
-        if (reason === "MERCENARY_HIRED")
-          return { text: "您已經有一位傭兵了，一次只能一位喔。", failed: true }
-        if (reason === "BAG_FULL" && category !== null)
-          return { text: `哎呀，${categoryLabel(category)}的格子已經滿了……`, failed: true }
-      }
-      return { text: ClerkFailed, failed: true }
-    }
-  }
-}
-
 export const durationText = (seconds: number) =>
   seconds % 3600 === 0 ? `${seconds / 3600} 小時` : `${Math.round(seconds / 60)} 分鐘`
 
-// 消耗品的效果；裝備、材料與鑰匙沒有
-export const effectText = (item: HonourItemDetail): string | null => {
-  switch (item.consumable) {
-    case "Supply":
-      return item.supplyHealthPoints > 0
-        ? `補給欄自動使用：HP 回復 ${formatNumber(item.supplyHealthPoints)}`
-        : `補給欄自動使用：SP 回復 ${formatNumber(item.supplyManaPoints)}`
-    case "Elixir":
-      return item.elixir === null
-        ? null
-        : `${buffLabel(item.elixir.kind)} ×${item.elixir.multiplier}，${durationText(item.elixir.seconds)}`
-    case "StoneBox":
-      return `打開隨機獲得魔石 ×${item.amount}`
-    case "RefineBox":
-      return `打開隨機獲得精鍊石 ×${item.amount}`
-    default:
-      return null
-  }
-}
-
-// 裝備需求：夠不夠由伺服器判斷（換上後的判斷：裸點＋其他有效裝備再套職業補正），畫面只把數字標紅綠
-export const requirementRows = (item: HonourItemDetail) =>
-  item.requirements.map((requirement) => ({
-    stat: requirement.stat,
-    label: statLabel(requirement.stat),
-    value: formatNumber(requirement.minimum),
-    met: requirement.met,
-  }))
-
 export const categoryLine = (item: HonourItemDetail) =>
   item.bound ? `${categoryLabel(item.category)}・綁定` : categoryLabel(item.category)
-
-export const slotLine = (item: HonourItemDetail) =>
-  item.holes > 0 || item.refineMax > 0 ? `孔 ${item.holes}・精鍊上限 +${item.refineMax}` : null
-
-// 照設計稿：七項能力在前，物理攻擊、魔法攻擊、物理護甲、魔法護甲、HP 上限在後
-const bonusOrder: (keyof StatBonus)[] = [
-  "strength",
-  "intelligence",
-  "agility",
-  "spirit",
-  "attack",
-  "magicAttack",
-  "defense",
-  "magicDefense",
-  "maxHealthPoints",
-]
-
-export const bonusRows = (bonus: StatBonus) =>
-  bonusOrder
-    .filter((key) => bonus[key] !== 0)
-    .map((key) => ({
-      label: bonusLabels.find((row) => row.key === key)?.label ?? key,
-      value: `+${formatNumber(bonus[key])}`,
-    }))
-
-export const mercenaryRows = (mercenary: HonourMercenaryDetail) => [
-  { label: "可戰鬥", value: `${formatNumber(mercenary.fights)} 次` },
-  { label: "金錢", value: `${mercenary.moneyPercent}%` },
-  { label: "寶物", value: `${mercenary.dropPercent}%` },
-  { label: "經驗", value: `${mercenary.experiencePercent}%` },
-  { label: "戰敗消耗", value: `${mercenary.deathCost} 次` },
-]
-
-export const quantityBadge = (quantity: number) => (quantity > 1 ? `×${quantity}` : null)
-
-// 印章停用時旁邊的說明；已有傭兵先於勳章不足
-export const sealBlock = (exchange: HonourExchange, hiredName: string | null) => {
-  if (exchange.kind === "mercenary" && hiredName !== null) return `僱用中：${hiredName}`
-  if (!exchange.affordable) return "勳章不足"
-  return null
-}

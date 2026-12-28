@@ -264,6 +264,8 @@ export const PlaceholderPulseMilliseconds = 1100
 export const DialogueShakeMilliseconds = 360
 // 再做一次的新結果：結果圖示與卡上的道具圖彈一下
 export const ResultHopMilliseconds = 320
+// 勳章所再換一次：卡片上累計的數字閃一下綠色
+export const ExchangeCountFlashMilliseconds = 600
 // 對話框右下「還有下文」的三角形上下跳的週期
 export const DialogueMarkerMilliseconds = 1_200
 // 前層（說話、確認）：整層一起淡入淡出；立繪、對話框、選項的位移；後面的壓暗

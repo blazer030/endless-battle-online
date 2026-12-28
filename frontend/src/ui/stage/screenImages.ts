@@ -26,21 +26,16 @@ const companionsArt = import.meta.glob<string>("../../assets/companions/*.webp",
   eager: true,
   import: "default",
 })
-const honourArt = import.meta.glob<string>("../../assets/honour/*.webp", {
-  eager: true,
-  import: "default",
-})
-const missionsArt = import.meta.glob<string>(
-  ["../../assets/missions/*.webp", "../../assets/title/desk-edge.webp"],
+const honourArt = import.meta.glob<string>(
+  ["../../assets/honour/*.webp", "../../assets/title/clerk.webp"],
   { eager: true, import: "default" },
 )
-// 勳章所沿用標題的榮譽廳、莉瑟、僱用中紙條，以及同伴的分區銘牌
-const honourSharedArt = import.meta.glob<string>(
+const missionsArt = import.meta.glob<string>(
   [
-    "../../assets/title/hall.webp",
+    "../../assets/missions/*.webp",
+    "../../assets/title/desk-edge.webp",
     "../../assets/title/clerk.webp",
     "../../assets/title/book-page.webp",
-    "../../assets/companions/name-plate.webp",
   ],
   { eager: true, import: "default" },
 )
@@ -89,20 +84,13 @@ export const companionsImages = (): string[] => [
   ...firstArt("items", HonourMedalKeys),
 ]
 
-// 勳章所：櫃檯、陳列板、羊皮紙與五枚勳章（道具佔位圖是很小的 SVG，不預載）
-export const honourImages = (): string[] => [
-  ...urlsOf(honourArt),
-  ...urlsOf(honourSharedArt),
-  ...urlsOf(innArt).filter((url) => /(parchment|pin|close|counter-)/.test(url)),
-  ...urlsOf(sharedArt),
-  ...firstArt("items", MedalKeys),
-]
+// 勳章所：大廳、莉瑟與五枚勳章（道具佔位圖是很小的 SVG，不預載）
+export const honourImages = (): string[] => [...urlsOf(honourArt), ...firstArt("items", MedalKeys)]
 
 // 任務板：公會內牆、佈告欄、紅圖釘；單子紙、黃銅圖釘、關閉、櫃檯沿用旅館，木條、重置紙條、莉瑟沿用標題
 export const missionsImages = (): string[] => [
   ...urlsOf(missionsArt),
   ...urlsOf(innArt).filter((url) => /(parchment|pin|close|counter-wood)/.test(url)),
-  ...urlsOf(honourSharedArt).filter((url) => /(clerk|book-page)/.test(url)),
   ...urlsOf(sharedArt),
 ]
 

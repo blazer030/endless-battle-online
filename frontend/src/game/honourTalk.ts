@@ -3,6 +3,7 @@ import { zeroBonus } from "./equipmentStats"
 import { formatNumber } from "./format"
 import {
   categoryLine,
+  type HonourCost,
   type HonourExchange,
   type HonourItemDetail,
   type HonourMedal,
@@ -215,7 +216,9 @@ const rowTags = ({ item, mercenary }: HonourExchange): ItemTag[] => {
   ]
 }
 
-const costRows = ({ cost }: HonourExchange) =>
+export type MedalCost = HonourCost & { readonly short: boolean }
+
+const costRows = ({ cost }: HonourExchange): MedalCost[] =>
   cost.map((entry) => ({ ...entry, short: entry.owned < entry.quantity }))
 
 // 夠不夠由伺服器判斷（換上後的判斷，同背包與商店）

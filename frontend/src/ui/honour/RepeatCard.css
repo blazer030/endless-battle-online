@@ -1,0 +1,15 @@
+.repeat-count {
+  animation: repeat-count var(--flash) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .repeat-count {
+    animation: none;
+  }
+}
+
+@keyframes repeat-count {
+  from {
+    color: var(--color-success-200);
+  }
+}

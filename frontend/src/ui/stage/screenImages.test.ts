@@ -36,7 +36,7 @@ test("InnerPageImages_IncludeContentArt", () => {
 test("HonourImages_IncludeArtAndTheFiveMedals", () => {
   const urls = honourImages()
 
-  for (const name of ["rack-frame", "tag", "medal-case", "clerk", "hall", "parchment"]) {
+  for (const name of ["honour/hall", "clerk"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
   for (const medal of ["item-1304", "item-1305", "item-1306", "item-1307", "item-2222"]) {

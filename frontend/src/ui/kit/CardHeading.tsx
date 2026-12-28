@@ -5,7 +5,7 @@ type Props = {
   // 圖示框
   picture: ReactNode
   title: string
-  subtitle: string
+  subtitle: ReactNode
 }
 
 // 前層資料卡最上面：是哪一件

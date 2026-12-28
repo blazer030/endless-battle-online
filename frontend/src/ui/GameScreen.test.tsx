@@ -4,8 +4,8 @@ import type { ApiClient } from "../api/client"
 import { InnBookVo, InnVo } from "../game/inn"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
-import { makeCharacter, makeMercenaryOverview } from "../test/fixtures"
-import { createCompanionsApi } from "./companions/testing"
+import { makeCharacter, makeInventory, makeMercenaryOverview } from "../test/fixtures"
+import { createCompanionsApi, fighting } from "./companions/testing"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { MissionCompletionVo } from "../game/missions"
 import { createMissionsApi, lv150Board, regular } from "./missions/testing"
@@ -112,7 +112,7 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
 
   expect(preloads).toHaveLength(2)
   expect(preloads[1]!.urls.some((url) => url.includes("stall-gate"))).toBe(true)
-  expect(preloads[1]!.urls.some((url) => url.includes("medal-case"))).toBe(true)
+  expect(preloads[1]!.urls.some((url) => url.includes("honour/hall"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("forge/workshop"))).toBe(true)
 
@@ -273,40 +273,99 @@ test("GameScreen_BackFromCompanionsShowsTheGate", async () => {
   expect(screen.getByLabelText("金錢")).toHaveTextContent("300")
 })
 
-// 規格 honour-screen：Enter and leave the honour screen——公會前「勳章所」展開櫃檯，不呼叫推進
-test("GameScreen_HonourOpensTheHonourScreen", async () => {
-  const api = renderGame()
-
+const revealed = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+const settled = () =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(0)
+  })
+// 勳章所還要讀背包
+const createHonourVisitApi = (overrides: Partial<ApiClient> = {}) => ({
+  ...createApi(),
+  getInventory: vi.fn().mockResolvedValue(makeInventory()),
+  ...overrides,
+})
+const openHonour = async (api = createHonourVisitApi()) => {
+  renderGame(api)
   click("市集")
   click("公會前")
   click("勳章所")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
-  })
+  await revealed()
+  return api
+}
 
-  expect(screen.getByRole("group", { name: "持有勳章" })).toBeInTheDocument()
-  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+// 規格 honour-screen「Enter and leave the honour screen」：公會前「勳章所」展開，不呼叫推進
+test("GameScreen_HonourOpensTheHonourScreen", async () => {
+  const api = await openHonour()
+
+  expect(screen.getByText(/歡迎來到勳章所/)).toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
 })
 
-// 規格 honour-screen：「公會前」收回、停在公會前
+// 規格 honour-screen「Back during the greeting」：「公會前」收回、停在公會前
 test("GameScreen_BackFromHonourShowsTheGuildSquare", async () => {
-  renderGame()
-  click("市集")
-  click("公會前")
-  click("勳章所")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
-  })
+  await openHonour()
 
   click("公會前")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
-  })
+  await revealed()
 
-  expect(screen.queryByRole("group", { name: "持有勳章" })).not.toBeInTheDocument()
+  expect(screen.queryByText(/歡迎來到勳章所/)).not.toBeInTheDocument()
   expect(segmentOf()).toBe("2")
+})
+
+// 規格 honour-screen「Leaving after a failure」
+test("GameScreen_LeavingHonourAfterALoadFailureShowsTheGuildSquare", async () => {
+  await openHonour(
+    createHonourVisitApi({ getHonourShop: vi.fn().mockRejectedValue(new Error("offline")) }),
+  )
+
+  click("回公會前")
+  await revealed()
+
+  expect(segmentOf()).toBe("2")
+})
+
+// 簽下傭兵，選「去派遣」
+const signAndDeploy = async () => {
+  click("繼續")
+  fireEvent.click(screen.getByRole("tab", { name: "傭兵" }))
+  fireEvent.click(screen.getByRole("button", { name: /^C級傭兵/ }))
+  click("兌換")
+  await settled()
+  click("去派遣")
+  await settled()
+}
+
+// 規格 companions-screen「Opening on the mercenary contract」
+test("GameScreen_DeployingFromHonourOpensTheContractAndReturnsThroughTheEntrance", async () => {
+  const signed = { ...demoExchanges[0], affordable: true }
+  const contract = { ...fighting, name: "C級傭兵", fighting: false, placeId: null, placeName: null }
+  const api = createHonourVisitApi({
+    getHonourShop: vi.fn().mockResolvedValue(shopWith({ exchanges: [signed] })),
+    exchangeHonour: vi
+      .fn()
+      .mockResolvedValue(shopWith({ exchanges: [signed], hiredMercenaryName: "C級傭兵" })),
+    getMercenaries: vi.fn().mockResolvedValue(makeMercenaryOverview({ contract })),
+    getMyCharacter: vi.fn().mockResolvedValue({ ...character, money: 777 }),
+  })
+  await openHonour(api)
+
+  await signAndDeploy()
+
+  expect(screen.getByText("C級傭兵")).toBeInTheDocument()
+  expect(screen.getByRole("button", { name: "派遣" })).toBeInTheDocument()
+  expect(api.getPets).not.toHaveBeenCalled()
+
+  click("同伴")
+  await settled()
+  expect(screen.getByRole("button", { name: "傭兵所" })).toBeInTheDocument()
+  click("城門")
+  await revealed()
+  expect(segmentOf()).toBe("0")
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
 })
 
 // 規格 rebirth-screen「Back returns to the guild square」：神殿從公會前展開、收回停在公會前
@@ -330,39 +389,22 @@ test("GameScreen_BackFromTempleShowsTheGuildSquare", async () => {
 
 // 規格 honour-screen：兌換後回公會前，城鎮帶著兌換後重讀的角色
 test("GameScreen_BackFromHonourCarriesTheLatestCharacter", async () => {
-  const api = createApi()
   const shop = shopWith({ exchanges: demoExchanges })
-  vi.mocked(api.getHonourShop).mockResolvedValue(shop)
-  vi.mocked(api.exchangeHonour).mockResolvedValue(shop)
-  vi.mocked(api.getMyCharacter).mockResolvedValue({ ...character, money: 777 })
-  renderGame(api)
-  click("市集")
-  click("公會前")
-  click("勳章所")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
-  })
-
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "持有勳章" })).getByRole("button", {
-      name: /^大陸勳章/,
+  await openHonour(
+    createHonourVisitApi({
+      getHonourShop: vi.fn().mockResolvedValue(shop),
+      exchangeHonour: vi.fn().mockResolvedValue(shop),
+      getMyCharacter: vi.fn().mockResolvedValue({ ...character, money: 777 }),
     }),
   )
+
+  click("繼續")
   fireEvent.click(screen.getByRole("button", { name: /^巨石槌/ }))
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "巨石槌" })).getByRole("button", { name: "兌換" }),
-  )
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "巨石槌" })).getByRole("button", { name: "關閉" }),
-  )
-  click("櫃檯")
+  click("兌換")
+  await settled()
+  click("繼續")
   click("公會前")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
-  })
+  await revealed()
 
   expect(segmentOf()).toBe("2")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")

@@ -262,8 +262,9 @@ test("ForgeSource_TheHonourHallOpensOnTheExchangeAndReturns", async () => {
   await openRecipePage(createApi())
 
   await press("勳章所", recipePage())
-  expect(screen.getByRole("dialog", { name: demoExchanges[0].rewardName })).toBeInTheDocument()
-  expect(screen.queryByRole("button", { name: "櫃檯" })).not.toBeInTheDocument()
+  expect(screen.getByTestId("talk-card")).toHaveTextContent(demoExchanges[0].rewardName)
+  expect(screen.queryByText("歡迎來到勳章所", { exact: false })?.closest("[inert]")).not.toBeNull()
+  await press("繼續")
   await press("鐵舖")
 
   expect(within(recipePage()).getAllByText("鐵刃")[0]).toBeInTheDocument()

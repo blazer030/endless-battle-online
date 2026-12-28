@@ -35,21 +35,30 @@ export type CompanionsApi = Pick<
   | "getMyCharacter"
 >
 
+export type CompanionsPage = "entrance" | "stable" | "hall"
+
 type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
+  // 打開時先看哪一頁；勳章所簽完傭兵直接看傭兵所的契約
+  initialPage?: CompanionsPage
   // 入口按「城門」：回城鎮城門口
   onBack: () => void
 }
 
-type Page = "entrance" | "stable" | "hall"
 type Entrance = { pets: PetsVo; mercenaries: MercenaryOverviewVo } | "failed" | null
 
 // 同伴（設計板 CompanionsFit）：入口兩扇門（米菈的獸欄、巴頓的傭兵所），點門進各頁
-export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
+export const CompanionsScreen = ({
+  api,
+  character,
+  onCharacterChange,
+  initialPage = "entrance",
+  onBack,
+}: Props) => {
   const stage = useStage()
-  const [page, setPage] = useState<Page>("entrance")
+  const [page, setPage] = useState<CompanionsPage>(initialPage)
   // 從頁面回入口時淡入；第一次進來不淡入（外層已經圓形展開）
   const [returned, setReturned] = useState(false)
   const [entrance, setEntrance] = useState<Entrance>(null)
@@ -72,7 +81,7 @@ export const CompanionsScreen = ({ api, character, onCharacterChange, onBack }: 
     }
   }, [api, page, attempt])
 
-  const open = (target: Page) => {
+  const open = (target: CompanionsPage) => {
     // 回入口時清掉上一次讀到的，重讀完成前對話框留空、不放小籤
     if (target === "entrance") setEntrance(null)
     setPage(target)

@@ -1,7 +1,7 @@
 import { vi } from "vitest"
 import type { ApiClient } from "../../api/client"
 import type { HonourExchange, HonourItemDetail, HonourShopVo } from "../../game/honour"
-import { makeHonourItem, makeHonourShop } from "../../test/fixtures"
+import { makeHonourItem, makeHonourShop, makeInventory } from "../../test/fixtures"
 import type { HonourScreenApi } from "./HonourScreen"
 
 // 勳章所測試共用的勳章：大陸 14、王國 6、雨林 3、王城 0、白銀 2（同設計稿示範）
@@ -21,6 +21,7 @@ export const createHonourApi = (
 ): HonourScreenApi & Pick<ApiClient, "advance"> => ({
   getHonourShop: vi.fn().mockResolvedValue(shop),
   exchangeHonour: vi.fn(),
+  getInventory: vi.fn().mockResolvedValue(makeInventory()),
   getMyCharacter: vi.fn().mockResolvedValue(null),
   advance: vi.fn(),
 })

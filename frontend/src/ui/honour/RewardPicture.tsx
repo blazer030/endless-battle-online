@@ -1,23 +1,15 @@
 import type { HonourExchange } from "../../game/honour"
-import { ContentImage } from "../ContentImage"
-import { categoryPlaceholders } from "../itemPlaceholders"
-import mercenaryHelmet from "../../assets/honour/mercenary-helmet.webp"
-// 獎品圖：道具用內容圖（缺圖時分類佔位圖），傭兵用紅羽頭盔
-export const RewardPicture = ({
-  exchange,
-  className,
-}: {
-  exchange: HonourExchange
-  className: string
-}) =>
-  exchange.item === null ? (
-    <img className={`${className} ${className}--mercenary`} src={mercenaryHelmet} alt="" />
+import { SocketedItemPicture } from "../items/SocketedItemPicture"
+import { serif } from "../kit/classes"
+
+// 放進圖示框的獎品圖；傭兵是名稱的第一個字（等級）
+export const RewardPicture = ({ item, rewardId, rewardName }: HonourExchange) =>
+  item === null ? (
+    <span
+      className={`absolute inset-0 flex items-center justify-center ${serif} text-[26px] leading-none font-bold text-secondary-900`}
+    >
+      {[...rewardName][0]}
+    </span>
   ) : (
-    <ContentImage
-      className={className}
-      category="items"
-      assetKey={exchange.rewardId}
-      alt=""
-      placeholder={categoryPlaceholders[exchange.item.category]}
-    />
+    <SocketedItemPicture itemId={rewardId} category={item.category} />
   )

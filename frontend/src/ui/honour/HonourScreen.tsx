@@ -1,248 +1,254 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
+import hall from "../../assets/honour/hall.webp"
 import type { CharacterVo } from "../../game/character"
+import type { HonourExchange, HonourShopVo } from "../../game/honour"
 import {
-  clerkGreeting,
-  clerkLine,
-  MedalKeys,
-  medalCase,
-  medalOfExchange,
-  rackHeight,
-  type ClerkLine,
-  type CounterState,
-  type HonourExchange,
-} from "../../game/honour"
-import type { HonourShopVo } from "../../game/honour"
-import { ContentImage } from "../ContentImage"
-import { BackButton } from "../companions/BackButton"
-import { useStage } from "../stage/stageContext"
+  confirmationTalk,
+  failureTalk,
+  greetingTalk,
+  loadFailureTalk,
+  successTalk,
+  tabOf,
+  type HonourAction,
+  type HonourTalk,
+} from "../../game/honourTalk"
 import { ActionWait } from "../feedback/ActionWait"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
+import { createAnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
-import { HonourRack } from "./HonourRack"
-import { HonourSheet } from "./HonourSheet"
-import "../companions/CompanionsScreen.css"
-import clerk from "../../assets/title/clerk.webp"
-import "../inn/InnScreen.css"
-import "./HonourScreen.css"
+import { useLoad } from "../feedback/useLoad"
+import { BackButton } from "../kit/BackButton"
+import { SceneBackground } from "../kit/SceneBackground"
+import { TopBar } from "../kit/TopBar"
+import { ClerkTalk, type Speech } from "./ClerkTalk"
+import { ExchangeCard } from "./ExchangeCard"
+import { ExchangePanel, type ListView } from "./ExchangePanel"
+import { RepeatCard } from "./RepeatCard"
 
-export type HonourScreenApi = Pick<ApiClient, "getHonourShop" | "exchangeHonour" | "getMyCharacter">
+export type HonourScreenApi = Pick<
+  ApiClient,
+  "getHonourShop" | "exchangeHonour" | "getInventory" | "getMyCharacter"
+>
 
 type Props = {
   api: HonourScreenApi
-  character: CharacterVo
+  // 伺服器確認過的角色交給外層保管，離開時顯示
   onCharacterChange: (character: CharacterVo) => void
-  // 從鐵舖來：直接打開這項兌換的吊牌，不經過櫃檯
+  // 從鐵舖來：不說招呼，直接開著這項兌換的確認
   arrivalExchangeId?: string | null
-  // 櫃檯按「公會前」：回城鎮公會前；從鐵舖來的按「鐵舖」回鐵舖
+  // 「公會前」回城鎮公會前；從鐵舖來的是「鐵舖」
   onBack: () => void
+  // 簽下傭兵後「去派遣」
+  onDeploy: () => void
 }
 
-type Shop = HonourShopVo | "failed" | null
+// 莉瑟正在說的事；serial 是第幾次的結果
+type Step =
+  | { readonly kind: "greeting" }
+  | { readonly kind: "confirmation"; readonly exchangeId: string; readonly serial: number }
+  // times 是從確認打開算起換了幾次
+  | {
+      readonly kind: "success"
+      readonly exchangeId: string
+      readonly times: number
+      readonly serial: number
+    }
+  | { readonly kind: "failure"; readonly talk: HonourTalk; readonly serial: number }
 
-// 勳章所（設計板 HonourFit）：櫃檯的莉瑟與勳章盒；點一枚勳章，陳列板降下來掛著它換得到的吊牌
+type Sent = {
+  // 換好之後的清單，沒換成是 null
+  readonly exchanged: HonourShopVo | null
+  // 沒換成的原因，沒連到伺服器是 null
+  readonly reasons: readonly string[] | null
+  // 已經有傭兵時重讀的清單：要說契約的名字，等它回來才說
+  readonly latest: HonourShopVo | null
+}
+
+const sendExchange = async (api: HonourScreenApi, exchangeId: string): Promise<Sent> => {
+  try {
+    const exchanged = await api.exchangeHonour(exchangeId)
+    return { exchanged, reasons: null, latest: null }
+  } catch (error) {
+    const reasons = error instanceof ApiError ? error.reasons : null
+    const needsName = reasons?.at(0) === "MERCENARY_HIRED"
+    const latest = needsName ? await api.getHonourShop().catch(() => null) : null
+    return { exchanged: null, reasons, latest }
+  }
+}
+
+// 勳章所：莉瑟打過招呼就看兌換清單；確認、結果與讀取失敗都由莉瑟在前層說
 export const HonourScreen = ({
   api,
   onCharacterChange,
   arrivalExchangeId = null,
   onBack,
+  onDeploy,
 }: Props) => {
-  const stage = useStage()
-  const [shop, setShop] = useState<Shop>(null)
-  const [attempt, setAttempt] = useState(0)
   const fromForge = arrivalExchangeId !== null
-  // null＝櫃檯（從鐵舖來時是那項兌換要的勳章）；有值＝陳列板正在看這種勳章
-  const [pickedMedalId, setMedalId] = useState<string | null>(null)
-  const [visit, setVisit] = useState<CounterState["visit"]>("first")
-  // 打開的吊牌（羊皮紙詳情）、送出中、莉瑟在羊皮紙裡說的話
-  const [sheetId, setSheetId] = useState<string | null>(arrivalExchangeId)
+  const backLabel = fromForge ? "鐵舖" : "公會前"
+  const shop = useLoad(useCallback(() => api.getHonourShop(), [api]))
+  const inventory = useLoad(useCallback(() => api.getInventory(), [api]))
+  const [view, setView] = useState<ListView>({ tab: null, medalIds: [] })
+  const [step, setStep] = useState<Step | null>(fromForge ? null : { kind: "greeting" })
   const feedback = useActionFeedback()
-  const busy = feedback.phase !== "idle"
-  const { unlessBusy } = feedback
-  const [say, setSay] = useState<ClerkLine | null>(null)
-  const alive = useRef(true)
 
+  const data =
+    shop.value === null || inventory.value === null
+      ? null
+      : { shop: shop.value, inventory: inventory.value }
+  const hasFailed = shop.failure !== null || inventory.failure !== null
+  const findExchange = (exchangeId: string) =>
+    data?.shop.exchanges.find(({ id }) => id === exchangeId)
+
+  const serial = useRef(0)
+  const nextSerial = () => {
+    serial.current += 1
+    return serial.current
+  }
+
+  // 從鐵舖來要開的那項；資料到了就開它的確認，只開一次
+  const [arrivalId, setArrivalId] = useState(arrivalExchangeId)
+  if (arrivalId !== null && data !== null) {
+    setArrivalId(null)
+    const exchange = findExchange(arrivalId)
+    if (exchange !== undefined) {
+      setView({ tab: tabOf(exchange), medalIds: [] })
+      setStep({ kind: "confirmation", exchangeId: arrivalId, serial: 0 })
+    }
+  }
+
+  const speechOf = (): Speech | null => {
+    if (hasFailed)
+      return {
+        talk: loadFailureTalk(backLabel),
+        serial: (shop.failure ?? 0) + (inventory.failure ?? 0),
+      }
+    if (step === null) return null
+    if (step.kind === "greeting")
+      return { talk: greetingTalk(shop.value?.medals ?? null), serial: 0 }
+    if (step.kind === "failure") return step
+    const exchange = findExchange(step.exchangeId)
+    if (data === null || exchange === undefined) return null
+    if (step.kind === "confirmation")
+      return {
+        talk: confirmationTalk(exchange, data.shop.hiredMercenaryName),
+        serial: step.serial,
+        card: <ExchangeCard exchange={exchange} inventory={data.inventory} />,
+      }
+    const talk = successTalk(exchange, step.times)
+    const repeatable = talk.options.some(({ action }) => action === "exchange")
+    return {
+      talk,
+      serial: step.serial,
+      hops: repeatable,
+      card: repeatable ? <RepeatCard exchange={exchange} times={step.times} /> : undefined,
+    }
+  }
+  const speech = speechOf()
+  const isGreeting = step?.kind === "greeting" && !hasFailed
+  // 說完之後內容留著，淡出的過程才不會變空
+  const [lastSpeech, setLastSpeech] = useState<Speech>({ talk: greetingTalk(null), serial: 0 })
+
+  // 離開後才回來的角色不交上去，可能比外面的舊
+  const alive = useRef(true)
   useEffect(() => {
     alive.current = true
     return () => {
       alive.current = false
     }
   }, [])
+  const [sendCharacterRead] = useState(createAnswerOrder)
 
-  useEffect(() => {
-    let isCurrent = true
-    api.getHonourShop().then(
-      (loaded) => {
-        if (isCurrent) setShop(loaded)
-      },
-      () => {
-        if (isCurrent) setShop("failed")
-      },
-    )
-    return () => {
-      isCurrent = false
-    }
-  }, [api, attempt])
-
-  const loaded = shop !== null && shop !== "failed" ? shop : null
-  const layout = medalCase(stage.height)
-  const greeting = clerkGreeting({
-    load: loaded === null ? "loading" : "ready",
-    medals: loaded?.medals.reduce((total, medal) => total + medal.owned, 0) ?? 0,
-    visit,
-  })
-  const medalId =
-    pickedMedalId ??
-    (loaded === null || !fromForge ? null : medalOfExchange(loaded, arrivalExchangeId))
-  const atCounter = medalId === null && !fromForge
-  const medal = loaded?.medals.find((entry) => entry.itemId === medalId)
-  const sheet =
-    medal === undefined ? undefined : loaded?.exchanges.find((entry) => entry.id === sheetId)
-
-  // 兌換（共用等待，墨點收掉後才換畫面）：成功時整個畫面換成回傳的資料、羊皮紙留著可再換；失敗時莉瑟說原因並重讀勳章所
-  const exchange = async (entry: HonourExchange) => {
-    setSay(null)
-    const outcome = await feedback.run(() => api.exchangeHonour(entry.id))
-    if (!alive.current) return
-    if (outcome.ok) {
-      const next = outcome.value
-      setShop(next)
-      setVisit("exchanged")
-      setSay(
-        clerkLine(
-          entry.kind === "mercenary"
-            ? { kind: "exchangedMercenary", name: next.hiredMercenaryName ?? entry.rewardName }
-            : { kind: "exchangedItem" },
-        ),
-      )
-      void reloadCharacter(api, (character) => {
+  // 讀不到就維持原來的
+  const reloadAfterExchange = () => {
+    const inOrder = sendCharacterRead()
+    void reloadCharacter(api, (character) =>
+      inOrder(() => {
         if (alive.current) onCharacterChange(character)
-      })
+      }),
+    )
+    api.getInventory().then(inventory.expectNewer(), () => undefined)
+  }
+
+  // 等待時前層照舊；成功用回傳的清單，失敗重讀清單
+  const send = async (exchange: HonourExchange, times: number) => {
+    const accept = shop.expectNewer()
+    const answer = await feedback.run(() => sendExchange(api, exchange.id))
+    if (!answer.ok) return
+    const { exchanged, reasons, latest } = answer.value
+    if (exchanged !== null) {
+      accept(exchanged)
+      setStep({ kind: "success", exchangeId: exchange.id, times, serial: nextSerial() })
+      reloadAfterExchange()
       return
     }
-    const { error } = outcome
-    setSay(
-      clerkLine(
-        error instanceof ApiError && error.reasons.length > 0
-          ? { kind: "refused", reasons: error.reasons, category: entry.item?.category ?? null }
-          : { kind: "failed" },
-      ),
-    )
-    api.getHonourShop().then(
-      (latest) => {
-        if (alive.current) setShop(latest)
-      },
-      () => undefined,
-    )
+    if (latest !== null) shop.expectNewer()(latest)
+    else api.getHonourShop().then(shop.expectNewer(), () => undefined)
+    const talk = failureTalk(exchange, reasons, latest?.hiredMercenaryName ?? null)
+    setStep({ kind: "failure", talk, serial: nextSerial() })
   }
 
-  const openSheet = (exchangeId: string | null) => {
-    setSay(null)
-    setSheetId(exchangeId)
+  const sendCurrent = () => {
+    if (step?.kind !== "confirmation" && step?.kind !== "success") return
+    const exchange = findExchange(step.exchangeId)
+    if (exchange === undefined) return
+    void send(exchange, step.kind === "success" ? step.times + 1 : 1)
   }
 
-  const backToCounter = () => {
-    setMedalId(null)
-    openSheet(null)
-    setVisit((current) => (current === "exchanged" ? current : "browsed"))
+  const select = (action: HonourAction) => {
+    switch (action) {
+      case "exchange":
+        return sendCurrent()
+      case "deploy":
+        return onDeploy()
+      case "leave":
+        return onBack()
+      case "retry":
+        setLastSpeech(speech ?? lastSpeech)
+        setStep(null)
+        shop.retry()
+        inventory.retry()
+        return
+      case "close":
+        // 招呼要等資料到了才點得掉
+        if (data === null) return
+        setLastSpeech(speech ?? lastSpeech)
+        setStep(null)
+    }
   }
 
   return (
-    <div
-      className={`honour${atCounter ? " honour--counter" : ""}`}
-      style={
-        {
-          "--h": `${stage.height}px`,
-          "--case-top": `${layout.top}px`,
-          "--case-width": `${layout.width}px`,
-          "--case-height": `${layout.height}px`,
-          "--rack-height": `${rackHeight(stage.height)}px`,
-        } as CSSProperties
-      }
-    >
-      <img className="honour__clerk" src={clerk} alt="" aria-hidden={!atCounter} />
-      {atCounter && shop !== "failed" && (
-        <p className="honour__bubble" role="status" data-testid="clerk-line">
-          {greeting}
-        </p>
-      )}
-
-      {loaded !== null && medal !== undefined && (
-        <HonourRack
-          shop={loaded}
-          medal={medal}
-          onPick={(exchangeId) => {
-            // 送出中不換吊牌，回來的結果才會說在送出的那張羊皮紙裡
-            if (!busy) openSheet(exchangeId)
-          }}
-        />
-      )}
-
-      <div className="honour__counter" aria-hidden="true" />
-      <div className="honour__plank" aria-hidden="true" />
-      <div className="honour-case" role="group" aria-label="持有勳章">
-        {(loaded?.medals ?? placeholderMedals).map((entry, index) => (
-          <button
-            key={entry.itemId}
-            type="button"
-            className={`honour-case__medal${entry.itemId === medalId ? " honour-case__medal--on" : ""}${loaded !== null && entry.owned === 0 ? " honour-case__medal--zero" : ""}${loaded === null ? " honour-case__medal--wait" : ""}`}
-            style={{ left: `${medalSlots[index] ?? 0}%` }}
-            aria-label={`${entry.name} ${loaded === null ? "" : entry.owned}`.trim()}
-            aria-pressed={entry.itemId === medalId}
-            disabled={loaded === null}
-            onClick={() => {
-              if (!busy) setMedalId(entry.itemId)
-            }}
-          >
-            <ContentImage category="items" assetKey={entry.itemId} alt="" />
-            <span className="honour-case__count">{loaded === null ? "" : entry.owned}</span>
-          </button>
-        ))}
+    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
+      <SceneBackground picture={hall} talking={speech !== null} placement="bg-cover bg-top" />
+      {/* 招呼時前層蓋著整個舞台，頂列要在它上面才按得到 */}
+      <div
+        className={`absolute inset-x-0 top-0 ${isGreeting ? "z-1" : ""}`}
+        inert={speech !== null && !isGreeting}
+      >
+        <TopBar>
+          <BackButton label={backLabel} onClick={onBack} />
+        </TopBar>
       </div>
-      {loaded?.hiredMercenaryName != null && (
-        <div className="honour__hired">
-          僱用中<b>{loaded.hiredMercenaryName}</b>
-        </div>
-      )}
-
-      {loaded !== null && sheet !== undefined && (
-        <HonourSheet
-          exchange={sheet}
-          hiredMercenaryName={loaded.hiredMercenaryName}
-          busy={busy}
-          say={say}
-          onExchange={() => void exchange(sheet)}
-          onClose={() => openSheet(null)}
+      <ClerkTalk
+        open={speech !== null}
+        dimmed={!isGreeting}
+        speech={speech ?? lastSpeech}
+        onSelect={(action) => feedback.unlessBusy(() => select(action))()}
+      >
+        <ExchangePanel
+          shop={shop.value}
+          open={data !== null && !isGreeting}
+          view={view}
+          onViewChange={setView}
+          onSelect={({ id }) =>
+            setStep({ kind: "confirmation", exchangeId: id, serial: nextSerial() })
+          }
         />
-      )}
-
-      {fromForge ? (
-        <BackButton label="鐵舖" onClick={unlessBusy(onBack)} />
-      ) : atCounter ? (
-        <BackButton label="公會前" onClick={unlessBusy(onBack)} />
-      ) : (
-        <BackButton label="櫃檯" onClick={unlessBusy(backToCounter)} />
-      )}
-      {loaded === null && <LoadingStatus />}
-      {shop === "failed" && (
-        <LoadFailurePopup
-          leave={fromForge ? "close" : "town"}
-          onRetry={() => {
-            setShop(null)
-            setAttempt((count) => count + 1)
-          }}
-          onLeave={onBack}
-        />
-      )}
+      </ClerkTalk>
+      {data === null && !hasFailed && <LoadingStatus />}
       <ActionWait feedback={feedback} />
     </div>
   )
 }
-
-// 勳章盒五格的左緣（盒寬的百分比，照設計稿）
-const medalSlots = [5.9, 24.3, 42, 59.7, 77.6]
-
-// 還沒讀到時勳章盒照樣畫五枚勳章（不寫數字、不能點）
-const placeholderMedals = MedalKeys.map((itemId) => ({ itemId, name: "勳章", owned: 0 }))
