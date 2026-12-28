@@ -1,4 +1,4 @@
-import { figureBounds } from "./portraitFigure"
+import { figureBounds, figureRows } from "./portraitFigure"
 
 type PortraitPoints = { readonly headX: number; readonly feetX: number; readonly feetY: number }
 
@@ -45,6 +45,26 @@ const pointsOf = (portraitKey: string) => points[portraitKey] ?? canvasCenter
 // 畫布畫成 size 見方時的左緣，頭中心落在 at
 export const headAlignedLeft = (portraitKey: string, size: number, at: number) =>
   at - (pointsOf(portraitKey).headX * size) / CanvasSize
+
+// 立繪畫布畫成 size 見方、頭中心在 headX 時，人物框的高、左緣，與它的上緣離畫布上緣多遠
+export const figureOnCanvas = (portraitKey: string, size: number, headX: number) => {
+  const scale = size / CanvasSize
+  return {
+    height: figureRows.rows * scale,
+    left: headAlignedLeft(portraitKey, size, headX) + (figureBounds[portraitKey]?.[0] ?? 0) * scale,
+    top: figureRows.top * scale,
+  }
+}
+
+const SpeakerCanvas = 640
+const SpeakerHeadAt = 108
+const SpeakerCanvasAboveBottom = 470
+
+// 角色頁上說話的主角：畫布 640 見方、頭中心在 x 108、上緣離舞台底 470
+export const speakerFigure = (portraitKey: string) => {
+  const { height, left, top } = figureOnCanvas(portraitKey, SpeakerCanvas, SpeakerHeadAt)
+  return { height, left, aboveBottom: SpeakerCanvasAboveBottom - top }
+}
 
 const StageWidth = 390
 const StageEdge = 8

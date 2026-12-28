@@ -7,17 +7,10 @@ import { BackButton } from "../companions/BackButton"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 
-export type StatDetailFocus = "stats" | "combat"
-
 type Props = {
   api: Pick<ApiClient, "getStatBreakdown">
-  // 能力的「明細」停在頂；戰鬥數值的「明細」捲到戰鬥數值段
-  focus: StatDetailFocus
   onBack: () => void
 }
-
-// 捲到戰鬥數值段時，小標停在和頂端「能力」小標一樣的高度（頁面上內距）
-const SectionTop = 60
 
 type RowProps = { row: StatDetailRow; open: boolean; onToggle: () => void }
 
@@ -48,12 +41,11 @@ const StatDetailItem = ({ row, open, onToggle }: RowProps) => (
 )
 
 // 能力明細頁（設計板 CharacterFit 能力明細）：打開時讀 stat-breakdown，每列收著、可同時展開多列
-export const StatDetailPage = ({ api, focus, onBack }: Props) => {
+export const StatDetailPage = ({ api, onBack }: Props) => {
   const [load, setLoad] = useState<StatBreakdownVo | "failed" | null>(null)
   const [attempt, setAttempt] = useState(0)
   const [openRows, setOpenRows] = useState<ReadonlySet<string>>(() => new Set())
   const scrollRef = useRef<HTMLDivElement>(null)
-  const sectionRefs = useRef<Partial<Record<StatDetailFocus, HTMLElement | null>>>({})
 
   useEffect(() => {
     let isCurrent = true
@@ -72,14 +64,11 @@ export const StatDetailPage = ({ api, focus, onBack }: Props) => {
 
   const breakdown = load !== null && load !== "failed" ? load : null
 
-  // 讀到後：捲到要看的那段、焦點放在那段第一列
+  // 讀到後焦點放在第一列
   useLayoutEffect(() => {
-    const section = sectionRefs.current[focus]
-    const scroll = scrollRef.current
-    if (breakdown === null || section == null || scroll === null) return
-    scroll.scrollTop = focus === "combat" ? section.offsetTop - SectionTop : 0
-    section.querySelector("button")?.focus({ preventScroll: true })
-  }, [breakdown, focus])
+    if (breakdown !== null)
+      scrollRef.current?.querySelector("button")?.focus({ preventScroll: true })
+  }, [breakdown])
 
   const toggle = (key: string) =>
     setOpenRows((current) => {
@@ -104,14 +93,7 @@ export const StatDetailPage = ({ api, focus, onBack }: Props) => {
               ["combat", "戰鬥數值", sections.combat],
             ] as const
           ).map(([key, title, rows]) => (
-            <section
-              key={key}
-              ref={(element) => {
-                sectionRefs.current[key] = element
-              }}
-              className="stat-detail__group"
-              aria-label={title}
-            >
+            <section key={key} className="stat-detail__group" aria-label={title}>
               <h3 className="stat-detail__title">{title}</h3>
               {rows.map((row) => (
                 <StatDetailItem

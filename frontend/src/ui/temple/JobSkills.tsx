@@ -2,35 +2,15 @@ import { useState, type ReactNode } from "react"
 import type { MasteryCard } from "../../game/jobPages"
 import type { SkillInformation as Information } from "../../game/skillInformation"
 import type { TempleSkillCard } from "../../game/templeJobs"
-import { ContentImage } from "../ContentImage"
 import { number, plainButton, sans, serif } from "../kit/classes"
 import { LevelSlider } from "../kit/LevelSlider"
 import { RequirementTag } from "../kit/RequirementTag"
 import { StatTag } from "../kit/StatTag"
 import { StatusTag } from "../kit/StatusTag"
 import { SkillInformation } from "../skills/SkillInformation"
+import { SkillPicture } from "../skills/SkillPicture"
 
 type Skill = Pick<MasteryCard, "id" | "name" | "icon" | "slotType" | "typeLabel" | "description">
-
-const frames = {
-  Active: "border-(--skill-frame-active)",
-  Passive: "border-(--skill-frame-passive)",
-  mastery: "border-(--skill-frame-mastery) shadow-[0_0_8px_rgb(var(--mastery-glow-rgb)/.55)]",
-}
-
-const SkillPicture = ({ skill, frame, grey }: { skill: Skill; frame: string; grey: boolean }) => (
-  <span
-    className={`block size-[48px] flex-none rounded-[8px] border-[3px] border-solid bg-(--skill-frame-fill) p-px ${frame} ${grey ? "brightness-70 grayscale" : ""}`}
-    data-grey={grey ? "" : undefined}
-  >
-    <ContentImage
-      className="block size-full rounded-[5px] object-cover"
-      category="skills"
-      assetKey={skill.icon ?? skill.id}
-      alt=""
-    />
-  </span>
-)
 
 const SkillHeading = ({ skill, status }: { skill: Skill; status: string }) => (
   <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
@@ -62,7 +42,7 @@ const SkillEffects = ({ information }: { information: Information }) => (
         ))}
       </span>
     )}
-    <SkillInformation information={{ facts: [], effects: information.effects }} dark />
+    <SkillInformation information={{ facts: [], effects: information.effects }} />
   </>
 )
 
@@ -80,7 +60,7 @@ export const MasterySkill = ({ mastery }: { mastery: MasteryCard }) => (
   <ul className="m-0 list-none p-0">
     <Row>
       <div className={rowClass}>
-        <SkillPicture skill={mastery} frame={frames.mastery} grey={!mastery.mastered} />
+        <SkillPicture icon={mastery.icon ?? mastery.id} frame="mastery" grey={!mastery.mastered} />
         <SkillHeading skill={mastery} status={mastery.statusText} />
       </div>
       <div className="pr-[6px] pb-[10px] pl-[64px]">
@@ -144,7 +124,7 @@ export const SkillList = ({ skills }: { skills: readonly TempleSkillCard[] }) =>
               aria-expanded={isExpanded}
               onClick={() => setExpandedId(isExpanded ? null : skill.id)}
             >
-              <SkillPicture skill={skill} frame={frames[skill.slotType]} grey={false} />
+              <SkillPicture icon={skill.icon ?? skill.id} frame={skill.slotType} />
               <SkillHeading skill={skill} status={skill.levelText} />
               <svg
                 className={`flex-none fill-none stroke-secondary-200 transition-[rotate] duration-200 ${isExpanded ? "rotate-180" : ""}`}

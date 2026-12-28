@@ -6,8 +6,8 @@ import "./SkillInformation.css"
 
 type Props = {
   information: SkillInformationData
-  // 深色卡用淺色字
-  dark?: boolean
+  // 主角說話時的資料卡：色票的顏色、「新」放在字後面；其他是冒險頁與職業頁的深色底
+  look?: "dark" | "card"
 }
 
 // 舊數值後面一定接著新數值，箭頭跟著舊數值寫
@@ -27,8 +27,8 @@ const Segments = ({ segments }: { segments: readonly InformationSegment[] }) =>
 
 // 技能一級的資訊：第一行是發動、機率、消耗、冷卻，下面效果一條一行。
 // 冒險頁的技能卡整張是按鈕，裡面只能放行內元素，所以都用 span
-export const SkillInformation = ({ information, dark = false }: Props) => (
-  <span className={`skill-information${dark ? " skill-information--dark" : ""}`}>
+export const SkillInformation = ({ information, look = "dark" }: Props) => (
+  <span className={`skill-information${look === "card" ? " skill-information--card" : ""}`}>
     {information.facts.length > 0 && (
       <span className="skill-information__facts" data-testid="skill-facts">
         {information.facts.map(({ label, segments }, index) => (
@@ -49,7 +49,7 @@ export const SkillInformation = ({ information, dark = false }: Props) => (
           data-testid="skill-effect"
           data-status={status}
         >
-          {status === "new" && <em>新</em>}
+          {status === "new" && look === "dark" && <em>新</em>}
           {status === "removed" ? (
             <del>
               <Segments segments={segments} />
@@ -57,6 +57,7 @@ export const SkillInformation = ({ information, dark = false }: Props) => (
           ) : (
             <Segments segments={segments} />
           )}
+          {status === "new" && look === "card" && <em>新</em>}
         </span>
       ))}
     </span>

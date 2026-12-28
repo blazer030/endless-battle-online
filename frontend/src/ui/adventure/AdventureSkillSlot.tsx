@@ -65,7 +65,7 @@ const CardBody = ({ card, passive, action }: CardBodyProps) => (
         {card.where !== null && <span className="adventure-skill-card__where">{card.where}</span>}
         {action}
       </span>
-      <SkillInformation information={card.information} dark />
+      <SkillInformation information={card.information} />
     </span>
   </>
 )

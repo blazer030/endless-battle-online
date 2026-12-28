@@ -61,23 +61,11 @@ test("MissionsImages_IncludeTheBoardArt", () => {
   }
 })
 
-// 角色頁：裝備間、手帳、索引籤、技能等級菱形，加上沿用的登記證、木桌、紅印章與彈窗紙（證書紙、正式紙）
-test("CharacterImages_IncludeTheRoomArt", () => {
-  const urls = characterImages()
+test("CharacterImages_AreTheBackgroundOfTheJob", () => {
+  const urls = characterImages("job-6")
 
-  for (const name of [
-    "room",
-    "journal",
-    "tab",
-    "level-pip-lit",
-    "card-sealed",
-    "desk-edge",
-    "seal",
-    "parchment-certificate",
-    "parchment-formal",
-  ]) {
-    expect(urls.some((url) => url.includes(name))).toBe(true)
-  }
+  expect(urls).toHaveLength(1)
+  expect(urls[0]).toContain("job-backgrounds/job-6")
 })
 
 // 背包：房間、分類圖示與空孔；舊版的彈窗紙不用了

@@ -102,6 +102,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
   // 在城鎮時先把旅館、同伴、勳章所、任務板、神殿、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬；店內的大圖最後載
+  const [openedJobId] = useState(initialCharacter.jobId)
   useEffect(() => {
     let isCurrent = true
     const preload = async () => {
@@ -112,7 +113,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
         ...companionsImages(),
         ...honourImages(),
         ...missionsImages(),
-        ...characterImages(),
+        ...characterImages(openedJobId),
         ...bagImages(),
         ...shopImages(),
         ...forgeImages(),
@@ -125,7 +126,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     return () => {
       isCurrent = false
     }
-  }, [])
+  }, [openedJobId])
   // 背包用道具時先結算好的離開期間報告：留到下次打開冒險頁才顯示，打開時就拿走
   const [keptOffline] = useState(() => new KeptOfflineReport())
   // 任務板名牌紅點的上一次結果：城鎮卸載再顯示時沿用到新的讀取回來

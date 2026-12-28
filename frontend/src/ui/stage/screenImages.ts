@@ -39,18 +39,6 @@ const missionsArt = import.meta.glob<string>(
   ],
   { eager: true, import: "default" },
 )
-// 角色頁沿用標題的登記證、木桌與木條；彈窗用證書紙（升級、習得、轉職成功）與正式紙（失敗、登出確認）
-const characterArt = import.meta.glob<string>(
-  [
-    "../../assets/character/*.webp",
-    "../../assets/title/card-sealed.webp",
-    "../../assets/title/desk.webp",
-    "../../assets/title/desk-edge.webp",
-    "../../assets/inn/parchment-certificate.webp",
-    "../../assets/inn/parchment-formal.webp",
-  ],
-  { eager: true, import: "default" },
-)
 const bagArt = import.meta.glob<string>("../../assets/bag/*.webp", {
   eager: true,
   import: "default",
@@ -94,8 +82,8 @@ export const missionsImages = (): string[] => [
   ...urlsOf(sharedArt),
 ]
 
-// 角色頁（立繪是內容圖，打開時才載）
-export const characterImages = (): string[] => [...urlsOf(characterArt), ...urlsOf(sharedArt)]
+// 角色頁：現職的滿版背景（立繪打開時才載）
+export const characterImages = (jobId: string): string[] => firstArt("job-backgrounds", [jobId])
 
 // 背包頁（道具、技能圖示是內容圖，打開時才載）
 export const bagImages = (): string[] => urlsOf(bagArt)

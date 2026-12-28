@@ -675,7 +675,7 @@ test("GameScreen_CharacterOpensTheCharacterScreen", async () => {
 
   await openCharacter()
 
-  expect(screen.getByRole("group", { name: "冒險者登記證" })).toBeInTheDocument()
+  expect(screen.getByRole("group", { name: "角色資料" })).toBeInTheDocument()
   expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
@@ -691,7 +691,7 @@ test("GameScreen_BackFromCharacterShowsTheGate", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("group", { name: "冒險者登記證" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("group", { name: "角色資料" })).not.toBeInTheDocument()
   expect(segmentOf()).toBe("0")
 })
 
@@ -708,13 +708,13 @@ test("GameScreen_BackFromCharacterCarriesTheLatestCharacter", async () => {
   expect(screen.getByLabelText("金錢")).toHaveTextContent("555")
 })
 
-// 規格 character-screen「Registration card and portrait」：登記證的「轉職」在角色頁裡打開職業列表，不開舊外殼
+// 規格 character-screen「Character summary and portrait」：「轉職」在角色頁裡打開職業列表，不開舊外殼
 test("GameScreen_JobChangeOpensTheJobList", async () => {
   renderGame(characterApi())
   await openCharacter()
 
   fireEvent.click(
-    within(screen.getByRole("group", { name: "冒險者登記證" })).getByRole("button", {
+    within(screen.getByRole("group", { name: "角色資料" })).getByRole("button", {
       name: "轉職",
     }),
   )
@@ -1091,11 +1091,8 @@ test("GameScreen_SigningOutClearsTheKeptTimeAway", async () => {
   await useElixirInTheBag()
   await openCharacter()
 
-  const abilities = () => screen.getByRole("tabpanel", { name: "能力" })
-  fireEvent.click(within(abilities()).getByRole("button", { name: "登出" }))
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "登出" })).getByRole("button", { name: "登出" }),
-  )
+  fireEvent.click(shown("button", "登出"))
+  fireEvent.click(shown("button", "登出"))
   await backToTown()
   await openAdventure()
 
@@ -1291,9 +1288,9 @@ test("GameScreen_JobChangeFromTheCharacterScreen_ComesBackWithTheNewJob", async 
   }
   renderGame(api)
   await openCharacter()
-  const card = () => within(screen.getByRole("group", { name: "冒險者登記證" }))
+  const summary = () => within(screen.getByRole("group", { name: "角色資料" }))
 
-  fireEvent.click(card().getByRole("button", { name: "轉職" }))
+  fireEvent.click(summary().getByRole("button", { name: "轉職" }))
   await settled()
   expect(allShown("status")).toHaveLength(0)
   fireEvent.click(shown("tab", "二階"))
@@ -1306,7 +1303,7 @@ test("GameScreen_JobChangeFromTheCharacterScreen_ComesBackWithTheNewJob", async 
   click("角色")
   await settled()
 
-  expect(card().getByText("劍士")).toBeInTheDocument()
+  expect(summary().getByText("劍士")).toBeInTheDocument()
   click("城鎮")
   await revealed()
   expect(segmentOf()).toBe("0")

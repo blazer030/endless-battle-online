@@ -1,9 +1,10 @@
-/* 技能資訊區塊：紙底用深色字，深色卡加 --dark */
+/* 技能資訊區塊：深色底；主角說話的資料卡加 --card */
 .skill-information {
-  --information-label: var(--character-muted);
-  --information-value: var(--umber-deep);
-  --information-positive: var(--character-teal);
-  --information-earlier: var(--skill-information-earlier);
+  --information-label: var(--bag-meta);
+  --information-value: var(--bag-value);
+  --information-positive: var(--bonus-effect);
+  --information-earlier: var(--skill-information-earlier-light);
+  --information-bullet: var(--information-label);
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -15,11 +16,14 @@
   color: var(--information-value);
 }
 
-.skill-information--dark {
-  --information-label: var(--bag-meta);
-  --information-value: var(--bag-value);
-  --information-positive: var(--bonus-effect);
-  --information-earlier: var(--skill-information-earlier-light);
+.skill-information--card {
+  --information-label: var(--color-secondary-200);
+  --information-value: var(--color-secondary-50);
+  --information-positive: var(--color-success-200);
+  --information-earlier: var(--color-secondary-200);
+  --information-bullet: var(--color-tertiary-300);
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
 }
 
 .skill-information__facts {
@@ -64,7 +68,7 @@
   width: 5px;
   height: 5px;
   transform: rotate(45deg);
-  background: var(--information-label);
+  background: var(--information-bullet);
 }
 
 .skill-information del {
@@ -97,4 +101,43 @@
   font-weight: 700;
   color: var(--information-positive);
   box-shadow: inset 0 0 0 1px var(--information-positive);
+}
+
+.skill-information--card .skill-information__facts {
+  gap: 2px 12px;
+}
+
+.skill-information--card .skill-information__fact {
+  line-height: 1.6;
+}
+
+.skill-information--card .skill-information__fact small {
+  font-size: 13px;
+}
+
+.skill-information--card .skill-information__fact b {
+  font-weight: 400;
+}
+
+.skill-information--card .skill-information__effect {
+  padding-left: 11px;
+  line-height: 1.55;
+}
+
+.skill-information--card .skill-information__effect::before {
+  left: 1px;
+}
+
+.skill-information--card .skill-information__effect[data-status="removed"] > del {
+  color: var(--color-secondary-300);
+}
+
+.skill-information--card em {
+  margin: 0 0 0 5px;
+  padding: 1px 4px;
+  border-radius: 2px;
+  line-height: 1.4;
+  color: var(--color-secondary-50);
+  background: var(--color-success-700);
+  box-shadow: none;
 }

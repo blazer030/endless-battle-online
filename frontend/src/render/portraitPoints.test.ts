@@ -1,6 +1,12 @@
 import { expect, test } from "vitest"
 import { measuredPortraitKeys } from "./portraitFigure"
-import { ceremonyStand, headAlignedLeft, pointedPortraitKeys } from "./portraitPoints"
+import {
+  ceremonyStand,
+  headAlignedLeft,
+  pointedPortraitKeys,
+  speakerFigure,
+} from "./portraitPoints"
+import { portraitFigure } from "./portraitFigure"
 
 const CanvasSize = 1200
 
@@ -47,4 +53,14 @@ test("CeremonyStand_WeaponPastTheLeftEdge_MovesFeetAndCircleTogether", () => {
 
   expect(center).toBeCloseTo(201.55)
   expect(left + (116 * 420) / CanvasSize).toBeCloseTo(8)
+})
+
+// 規格 character-screen design「說話的主角」：畫布 640、頭在 x 108、上緣離底 470
+test("speakerFigure_PutsTheHeadAt108", () => {
+  const figure = speakerFigure("job-6-male")
+  const image = portraitFigure("job-6-male", figure.height)
+
+  expect(image.imageHeight).toBeCloseTo(640)
+  expect(figure.left + image.imageLeft + (566 * 640) / 1200).toBeCloseTo(108)
+  expect(figure.aboveBottom - image.imageTop).toBeCloseTo(470)
 })

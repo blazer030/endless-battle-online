@@ -4,6 +4,7 @@ import type { InnRoom, Lodging } from "./inn"
 import { timeOfDay } from "./timeOfDay"
 import {
   bonusRows,
+  effectParts,
   expiredSince,
   facilitySign,
   isEndingSoon,
@@ -107,6 +108,10 @@ const lodging: Lodging = {
   startsAt: later(-14400),
   endsAt: later(14400),
 }
+
+test("EffectParts_SplitsTheKindAndTheMultiplier", () => {
+  expect(effectParts("物理傷害 ×1.05")).toEqual({ name: "物理傷害", value: "×1.05" })
+})
 
 describe("bonusRows", () => {
   test("BonusRows_NamesTheItemOrTheKind", () => {

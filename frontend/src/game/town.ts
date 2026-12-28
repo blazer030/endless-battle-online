@@ -130,6 +130,12 @@ export type BonusRow = {
   readonly progress: number
 }
 
+// 「經驗 ×1.10」拆成種類與倍率
+export const effectParts = (effect: string) => {
+  const [name, value = ""] = effect.split(" ")
+  return { name, value }
+}
+
 const isActive = (endsAt: Date, now: Date) => endsAt.getTime() > now.getTime()
 
 const progressOf = (startsAt: Date, endsAt: Date, now: Date) => {

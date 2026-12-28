@@ -140,7 +140,7 @@ export const AdventureSkillRail = ({
           style={{ "--tip-center": `${tip.center}px` } as CSSProperties}
         >
           <b>{`${tooltip.name}  ${tooltip.level}`}</b>
-          <SkillInformation information={tooltip.information} dark />
+          <SkillInformation information={tooltip.information} />
         </span>
       )}
     </div>

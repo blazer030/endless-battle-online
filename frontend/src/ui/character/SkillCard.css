@@ -1,0 +1,16 @@
+/* 升級或學會：新等級彈一下 */
+.skill-level-gained {
+  animation: skill-level-gained var(--hop) ease-out;
+}
+
+@keyframes skill-level-gained {
+  40% {
+    transform: scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skill-level-gained {
+    animation: none;
+  }
+}

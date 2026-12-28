@@ -1,46 +1,48 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { Account } from "../../game/account"
 import type { BuffVo } from "../../game/buffs"
 import type { CharacterVo } from "../../game/character"
+import { characterSummary, loadingSummary } from "../../game/characterScreen"
 import {
-  characterLayout,
-  learnedPopup,
-  learnFailureText,
-  portraitOffset,
-  type LearnedPopup as LearnedPopupData,
-} from "../../game/characterScreen"
+  characterJobList,
+  characterJobRow,
+  characterSkillRows,
+  shownSkillJob,
+  withMoney,
+} from "../../game/characterSkills"
+import { characterStage } from "../../game/characterStage"
+import { learnFailureTalk } from "../../game/characterTalk"
 import type { CreationOptionsVo } from "../../game/creationOptions"
 import type { InnVo } from "../../game/inn"
-import { portraitKey } from "../../game/portrait"
-import type {
-  JobChoiceVo,
-  LearnableSkill,
-  SkillJob,
-  SkillOverviewVo,
-} from "../../game/skillOverview"
 import { fullOffsetOf } from "../../game/panelSlide"
-import { JournalCoverFadeMilliseconds } from "../../motion/timings"
-import { hasContentArt } from "../../render/contentAssets"
-import { PortraitFigure } from "../PortraitFigure"
-import { BackButton } from "../companions/BackButton"
-import { PutAway } from "../stage/PutAway"
-import { useStage } from "../stage/stageContext"
+import { portraitKey } from "../../game/portrait"
+import type { JobChoiceVo, LearnableSkill, SkillOverviewVo } from "../../game/skillOverview"
+import { contentAsset } from "../../render/contentAssets"
+import { isDebugMode } from "../debugMode"
 import { ActionWait } from "../feedback/ActionWait"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
-import { FailurePopup } from "../feedback/FailurePopup"
-import { Popup } from "../feedback/Popup"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
+import { useLoad } from "../feedback/useLoad"
+import { BackButton } from "../kit/BackButton"
+import { MoneyPill } from "../kit/MoneyPill"
+import { PanelButton } from "../kit/PanelButton"
+import { SceneBackground } from "../kit/SceneBackground"
+import { Tabs } from "../kit/Tabs"
+import { TopBar } from "../kit/TopBar"
+import { PutAway } from "../stage/PutAway"
+import { useStage } from "../stage/stageContext"
 import { AbilitiesPage } from "./AbilitiesPage"
-import { LearnedPopup } from "./LearnedPopup"
-import { RegistrationCard } from "./RegistrationCard"
-import { SkillsPage } from "./SkillsPage"
-import { StatDetailPage, type StatDetailFocus } from "./StatDetailPage"
+import { CharacterPanel } from "./CharacterPanel"
+import { CharacterPortrait } from "./CharacterPortrait"
+import { CharacterSummary } from "./CharacterSummary"
+import { CharacterTalkLayer, type Speech } from "./CharacterTalkLayer"
+import { JobListPanel } from "./JobListPanel"
+import { SkillJobRow, SkillsPage } from "./SkillsPage"
+import { StatDetailPage } from "./StatDetailPage"
 import { usePanelSlide } from "./usePanelSlide"
 import "../inn/InnScreen.css"
-import "./CharacterScreen.css"
 import "./StatDetailPage.css"
 
 export type CharacterScreenApi = Pick<
@@ -58,9 +60,10 @@ export type CharacterScreenApi = Pick<
 
 type Props = {
   api: CharacterScreenApi
+  // 遊戲手上的角色：還沒讀到時的背景與說話的人
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 登記證上的「轉職」：到神殿的職業列表
+  // 「轉職」：到神殿的職業列表
   onOpenJobs: () => void
   // 左上「城鎮」：回城門口
   onBack: () => void
@@ -78,12 +81,17 @@ export type CharacterData = {
   readonly jobs: readonly JobChoiceVo[]
 }
 
-type Load = CharacterData | "failed" | null
-
-type Result =
-  | { kind: "learned"; popup: LearnedPopupData; skill: LearnableSkill }
-  | { kind: "failure"; text: string }
 type Page = "abilities" | "skills"
+
+type Spoken = { readonly speech: Speech; readonly serial: number }
+
+const failedLoad: Speech = { kind: "loadFailure" }
+
+const pages = [
+  { id: "abilities", label: "能力" },
+  { id: "skills", label: "技能" },
+] as const satisfies readonly { id: Page; label: string }[]
+
 // 打開時一次讀齊；任何一個失敗（含沒有角色）就整頁讀取失敗
 const loadAll = async (api: CharacterScreenApi): Promise<CharacterData> => {
   const [character, account, buffs, inn, skills, options, jobs] = await Promise.all([
@@ -99,253 +107,262 @@ const loadAll = async (api: CharacterScreenApi): Promise<CharacterData> => {
   return { character, account, buffs, inn, skills, options, jobs }
 }
 
-// 角色頁（設計板 CharacterFit）：裝備間的立繪與冒險者登記證，桌上攤開的手帳（能力／技能）
+const findSkill = (skills: SkillOverviewVo, skillId: string) =>
+  skills.jobs.flatMap((job) => job.skills).find(({ id }) => id === skillId)
+
+// 角色頁：職業背景前的主角與左邊資料，下面的面板（能力／技能）可以往上滑；技能卡、登出與失敗都由主角自己說
 export const CharacterScreen = ({
   api,
+  character: heldCharacter,
   onCharacterChange,
   onOpenJobs,
   onBack,
   onSignOut,
 }: Props) => {
   const stage = useStage()
-  const [load, setLoad] = useState<Load>(null)
-  const [attempt, setAttempt] = useState(0)
+  const load = useLoad(useCallback(() => loadAll(api), [api]))
+  const data = load.value
   const [page, setPage] = useState<Page>("abilities")
-  const [askingSignOut, setAskingSignOut] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  // null 是現職
+  const [chosenJobId, setChosenJobId] = useState<string | null>(null)
+  const [jobList, setJobList] = useState<{
+    open: boolean
+    opening: number
+    // null 是正在看的職業那一階
+    tier: number | null
+  }>({ open: false, opening: 0, tier: null })
+  // 關掉之後內容留著，淡出的過程才不會變空
+  const [talk, setTalk] = useState<Spoken & { open: boolean }>({
+    open: false,
+    speech: { kind: "signOut" },
+    serial: 0,
+  })
   // 能力明細：每次打開重新掛載（重讀、全部收著）；關掉時留著最後的畫面滑出去
-  const [statDetail, setStatDetail] = useState<{ focus: StatDetailFocus; opening: number } | null>(
-    null,
-  )
-  const [statDetailOpen, setStatDetailOpen] = useState(false)
+  const [statDetail, setStatDetail] = useState({ open: false, opening: 0 })
   const feedback = useActionFeedback()
+  const { unlessBusy } = feedback
 
+  const loadedCharacter = data?.character ?? null
   useEffect(() => {
-    let isCurrent = true
-    loadAll(api).then(
-      (loaded) => {
-        if (!isCurrent) return
-        setLoad(loaded)
-        onCharacterChange(loaded.character)
-      },
-      () => {
-        if (isCurrent) setLoad("failed")
-      },
-    )
-    return () => {
-      isCurrent = false
+    if (loadedCharacter !== null) onCharacterChange(loadedCharacter)
+  }, [loadedCharacter, onCharacterChange])
+
+  const { panelTop, portraitTop, summaryHeight } = characterStage(stage.height)
+  const { frame, parts, covered, toTop } = usePanelSlide(fullOffsetOf(panelTop))
+
+  const say = (speech: Speech) =>
+    setTalk(({ serial }) => ({ open: true, speech, serial: serial + 1 }))
+  const closeTalk = () => setTalk((current) => ({ ...current, open: false }))
+
+  const openSkill = (skillId: string) => {
+    const skill = data === null ? undefined : findSkill(data.skills, skillId)
+    if (data === null || skill === undefined) {
+      closeTalk()
+      return
     }
-  }, [api, attempt, onCharacterChange])
-
-  const data = load !== null && load !== "failed" ? load : null
-
-  const changeCharacter = (character: CharacterVo) => {
-    setLoad((current) =>
-      current === null || current === "failed" ? current : { ...current, character },
-    )
-    onCharacterChange(character)
+    say({ kind: "skill", skill: withMoney(skill, data.character.money) })
   }
 
-  // 升級、學習：等待墨點收掉後，畫面換成新的技能與角色，再跳成功彈窗；失敗時畫面不變、跳失敗彈窗。
   // 回應只有技能，錢要重讀角色、技能等級要重讀職業清單；讀不到的留著舊的
-  const learn = async (skill: LearnableSkill, job: SkillJob) => {
+  const learn = async (skill: LearnableSkill) => {
+    if (data === null) return
+    const show = load.expectNewer()
     const outcome = await feedback.run(async () => {
       const skills = await api.learnSkill(skill.id)
       const [character, jobs] = await Promise.all([
         api.getMyCharacter().catch(() => null),
         api.getJobs().catch(() => null),
       ])
-      return { skills, character, jobs }
+      return { skills, character: character ?? data.character, jobs: jobs ?? data.jobs }
     })
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
-      setResult({ kind: "failure", text: learnFailureText(reasons, skill) })
-      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter(api, changeCharacter)
+      say({ kind: "learnFailure", talk: learnFailureTalk(reasons, skill), skillId: skill.id })
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) {
+        const showReloaded = load.expectNewer()
+        void reloadCharacter(api, (character) => showReloaded({ ...data, character }))
+      }
       return
     }
-    const { skills, character, jobs } = outcome.value
-    setLoad((current) =>
-      current === null || current === "failed"
-        ? current
-        : {
-            ...current,
-            skills,
-            character: character ?? current.character,
-            jobs: jobs ?? current.jobs,
-          },
-    )
-    if (character !== null) onCharacterChange(character)
-    const after = skills.jobs
-      .find((entry) => entry.jobId === job.jobId)
-      ?.skills.find((entry) => entry.id === skill.id)
-    if (after !== undefined)
-      setResult({ kind: "learned", popup: learnedPopup(skill, after), skill: after })
+    const { skills, character } = outcome.value
+    show({ ...data, ...outcome.value })
+    const after = findSkill(skills, skill.id)
+    if (after === undefined) {
+      closeTalk()
+      return
+    }
+    say({
+      kind: "skill",
+      skill: withMoney(after, character.money),
+      gain: skill.level === 0 ? "learned" : "upgraded",
+    })
   }
-  const closeResult = useCallback(() => setResult(null), [])
-  const layout = characterLayout(stage.height)
-  const {
-    scroller,
-    page: journalPage,
-    spacer,
-    raised,
-    apply,
-    followPage,
-    slide,
-  } = usePanelSlide(fullOffsetOf(layout.deskTop))
-  // 換分頁：手帳高度不變，內容從頂端開始
-  useLayoutEffect(() => slide.toTop(), [page, slide])
-  const character = data?.character ?? null
-  const hasPortrait =
-    character !== null && hasContentArt("portraits", portraitKey(character.jobId, character.sex))
-  const offset = character === null ? 0 : portraitOffset(character.jobId, character.sex)
-  const openStatDetail = (focus: StatDetailFocus) => {
-    setStatDetail((current) => ({ focus, opening: (current?.opening ?? 0) + 1 }))
-    setStatDetailOpen(true)
+
+  const isTalking = talk.open || load.failure !== null
+  const current: Spoken =
+    load.failure !== null ? { speech: failedLoad, serial: load.failure } : talk
+  // 收起時留著最後說的
+  const [lastSpoken, setLastSpoken] = useState<Spoken>(current)
+  if (isTalking && (lastSpoken.speech !== current.speech || lastSpoken.serial !== current.serial))
+    setLastSpoken({ speech: current.speech, serial: current.serial })
+  const { speech, serial } = isTalking ? current : lastSpoken
+
+  const character = loadedCharacter ?? heldCharacter
+  const portrait = portraitKey(character.jobId, character.sex)
+  const skillJobs = data?.skills.jobs ?? []
+  const shownJob = shownSkillJob(
+    skillJobs,
+    chosenJobId ?? skillJobs.find((job) => job.current)?.jobId ?? "",
+  )
+  const list = characterJobList(skillJobs, shownJob?.jobId ?? "", jobList.tier)
+
+  // 換分頁、換職業：面板高度不變，內容從頂端開始
+  const openPage = (id: Page) => {
+    toTop()
+    setPage(id)
   }
+  const closeJobList = () => setJobList((opened) => ({ ...opened, open: false }))
+  const chooseJob = (jobId: string) => {
+    toTop()
+    setChosenJobId(jobId)
+    closeJobList()
+  }
+
   return (
     <div
-      className={`character${raised ? " character--raised" : ""}`}
-      style={
-        {
-          "--h": `${stage.height}px`,
-          "--cs": layout.scale,
-          "--dt": `${layout.deskTop}px`,
-          "--portrait-top": `${layout.portraitTop}px`,
-          "--portrait-height": `${layout.portraitHeight}px`,
-          "--portrait-shift": `${-offset * layout.portraitHeight}px`,
-          "--journal-cover-fade": `${JournalCoverFadeMilliseconds}ms`,
-        } as CSSProperties
-      }
+      ref={frame}
+      className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]"
     >
-      <div className="character__desk" aria-hidden="true" />
-      {/* 整頁一起捲：桌面上的東西黏著不動，手帳往上蓋過去 */}
-      <div ref={scroller} className="character__scroll" onScroll={apply}>
-        <div className="character__track">
-          <div className="character__fixed">
-            <div className="character__portrait">
-              {character !== null &&
-                (hasPortrait ? (
-                  <PortraitFigure
-                    className="character__portrait-figure"
-                    portraitKey={portraitKey(character.jobId, character.sex)}
-                    height={layout.portraitHeight}
-                    alt={`${character.name}（${character.jobName}）`}
-                  />
-                ) : (
-                  <span className="character__portrait-pending">立繪待補</span>
-                ))}
-            </div>
-
-            <RegistrationCard data={data} onOpenJobs={onOpenJobs} />
-          </div>
-          <div className="character__fixed character__fixed--front">
-            <BackButton label="城鎮" onClick={onBack} />
-          </div>
-          <div className="character__book">
-            <div className="character__tabs" role="tablist" aria-label="手帳">
-              {(
-                [
-                  ["abilities", "能力"],
-                  ["skills", "技能"],
-                ] as const
-              ).map(([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  className="character__tab"
-                  aria-selected={page === id}
-                  onClick={() => setPage(id)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="character__journal">
-              {/* 換分頁時重新掛載，捲動從頂端開始 */}
-              <div key={page} ref={journalPage} className="character__page" onScroll={followPage}>
-                {data === null && (
-                  <div className="character__blank" aria-hidden="true">
-                    {Array.from({ length: 8 }, (_, index) => (
-                      <i key={index} />
-                    ))}
-                  </div>
-                )}
-                {data !== null && page === "abilities" && (
-                  <AbilitiesPage
-                    data={data}
-                    onOpenStatDetail={openStatDetail}
-                    onAskSignOut={() => setAskingSignOut(true)}
-                  />
-                )}
-                {data !== null && page === "skills" && (
-                  <SkillsPage
-                    jobs={data.skills.jobs}
-                    money={data.character.money}
-                    journal={slide}
-                    onLearn={(skill, job) => void learn(skill, job)}
-                  />
+      <SceneBackground
+        picture={contentAsset("job-backgrounds", character.jobId).url}
+        talking={isTalking}
+        placement="bg-[length:auto_100%] bg-[position:center_0] bg-no-repeat"
+      />
+      {data !== null && (
+        <CharacterPortrait
+          portraitKey={portrait}
+          alt={`${character.name}（${character.jobName}）`}
+          top={portraitTop}
+          look={isTalking ? "hidden" : jobList.open ? "faint" : "shown"}
+        />
+      )}
+      <div className="pointer-events-none absolute inset-y-0 left-0 w-[290px] bg-linear-to-r from-black/72 via-black/60 via-55% to-transparent" />
+      <div className="contents" inert={isTalking}>
+        <TopBar above={!isTalking}>
+          <BackButton
+            label={jobList.open ? "技能" : "城鎮"}
+            onClick={() => unlessBusy(jobList.open ? closeJobList : onBack)()}
+          />
+          {page === "skills" && <MoneyPill amount={data?.character.money ?? null} />}
+        </TopBar>
+      </div>
+      <CharacterTalkLayer
+        open={isTalking}
+        speech={speech}
+        serial={serial}
+        name={character.name}
+        portraitKey={portrait}
+        onLearn={(skill) => void learn(skill)}
+        onOpenSkill={openSkill}
+        onClose={() => unlessBusy(closeTalk)()}
+        onSignOut={onSignOut}
+        onRetryLoad={load.retry}
+        onLeave={onBack}
+      >
+        <CharacterPanel
+          label={page === "abilities" ? "能力" : "技能"}
+          open={!jobList.open}
+          stageHeight={stage.height}
+          panelTop={panelTop}
+          parts={parts}
+          summary={
+            <CharacterSummary
+              summary={
+                data === null
+                  ? loadingSummary
+                  : characterSummary(data.character, data.options, data.jobs)
+              }
+              loading={data === null}
+              height={summaryHeight}
+              covered={covered}
+              onOpenJobs={onOpenJobs}
+            />
+          }
+          header={
+            <>
+              <div className="relative flex-none">
+                <Tabs label="角色" tabs={pages} selected={page} wide onSelect={openPage} />
+                {page === "abilities" && isDebugMode() && (
+                  <span className="absolute inset-y-0 right-[6px] flex items-center">
+                    <PanelButton
+                      kind="plain"
+                      onClick={() =>
+                        setStatDetail(({ opening }) => ({ open: true, opening: opening + 1 }))
+                      }
+                    >
+                      明細
+                    </PanelButton>
+                  </span>
                 )}
               </div>
-            </div>
-          </div>
-          <div ref={spacer} className="character__rest" />
-        </div>
-      </div>
+              {page === "skills" && shownJob !== undefined && (
+                <div className="mx-[8px] mt-[8px] mb-[4px] flex-none">
+                  <SkillJobRow
+                    row={characterJobRow(skillJobs, shownJob.jobId)}
+                    sex={character.sex}
+                    opensList={{ enabled: list.hasOthers }}
+                    onSelect={() =>
+                      setJobList(({ opening }) => ({
+                        open: true,
+                        opening: opening + 1,
+                        tier: null,
+                      }))
+                    }
+                  />
+                </div>
+              )}
+            </>
+          }
+        >
+          {page === "abilities" ? (
+            <AbilitiesPage data={data} onAskSignOut={() => say({ kind: "signOut" })} />
+          ) : (
+            <SkillsPage
+              rows={characterSkillRows(
+                (shownJob?.skills ?? []).map((skill) => withMoney(skill, character.money)),
+              )}
+              onOpenSkill={openSkill}
+            />
+          )}
+        </CharacterPanel>
+        <JobListPanel
+          open={jobList.open}
+          list={list}
+          sex={character.sex}
+          opening={jobList.opening}
+          onTierChange={(tier) => setJobList((opened) => ({ ...opened, tier }))}
+          onChoose={chooseJob}
+        />
+      </CharacterTalkLayer>
 
       <div
-        className={`stat-detail-layer${statDetailOpen ? " stat-detail-layer--open" : ""}`}
-        aria-hidden={!statDetailOpen || undefined}
-        inert={!statDetailOpen}
+        className={`stat-detail-layer${statDetail.open ? " stat-detail-layer--open" : ""}`}
+        aria-hidden={!statDetail.open || undefined}
+        inert={!statDetail.open}
       >
-        <PutAway when={!statDetailOpen}>
-          {statDetail !== null && (
+        <PutAway when={!statDetail.open}>
+          {statDetail.opening > 0 && (
             <StatDetailPage
               key={statDetail.opening}
               api={api}
-              focus={statDetail.focus}
-              onBack={() => setStatDetailOpen(false)}
+              onBack={() => setStatDetail((opened) => ({ ...opened, open: false }))}
             />
           )}
         </PutAway>
       </div>
 
-      {result?.kind === "learned" && (
-        <LearnedPopup popup={result.popup} skill={result.skill} onClose={closeResult} />
-      )}
-      {result?.kind === "failure" && <FailurePopup text={result.text} onClose={closeResult} />}
-      {data === null && <LoadingStatus />}
-      {load === "failed" && (
-        <LoadFailurePopup
-          leave="town"
-          onRetry={() => {
-            setLoad(null)
-            setAttempt((count) => count + 1)
-          }}
-          onLeave={onBack}
-        />
-      )}
+      {data === null && load.failure === null && <LoadingStatus />}
       <ActionWait feedback={feedback} />
-
-      {askingSignOut && data !== null && (
-        <Popup
-          label="登出"
-          className="character-sign-out-ask"
-          onClose={() => setAskingSignOut(false)}
-          actions={(close) => (
-            <div className="character-sign-out-ask__actions">
-              <button type="button" className="popup__button" onClick={close}>
-                取消
-              </button>
-              <button type="button" className="popup__button popup__button--go" onClick={onSignOut}>
-                登出
-              </button>
-            </div>
-          )}
-        >
-          <p className="character-sign-out-ask__question">要登出 {data.account.username} 嗎？</p>
-        </Popup>
-      )}
     </div>
   )
 }

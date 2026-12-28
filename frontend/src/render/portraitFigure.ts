@@ -5,6 +5,8 @@ const CanvasHeight = 1200
 const FigureTop = 80
 const FigureRows = 1101
 
+export const figureRows = { top: FigureTop, rows: FigureRows }
+
 // 各張立繪人物的左右邊界（畫布座標、含兩端），量圖得到；換圖要重量
 export const figureBounds: Record<string, readonly [number, number]> = {
   "job-6-male": [232, 954],
