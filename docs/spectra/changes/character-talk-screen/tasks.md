@@ -1,0 +1,30 @@
+## 1. 共用元件
+
+- [ ] 1.1 進度條的顏色與高度（ui-kit「Progress bar tone and height」；design「Design Source」的四條）：`ProgressBar` 多 tone（金〔預設〕、紅、藍）與高度（4〔預設〕、5）；不給就跟現在一樣。完成時：元件測試覆蓋「A red bar keeps its value」並通過，Storybook 的進度條頁面有三種顏色，現有用到 `ProgressBar` 的頁面測試不用改就通過。
+- [ ] 1.2 對話層的寬卡片（ui-kit「Talk layer wide card」；design「Design Source」的技能卡）：`TalkLayer`／`DialogueBox` 的卡片可以標成寬的——寬 236、選項同寬、最高是舞台高減 312、超過在卡片裡捲；沒標的維持 208 與原本的高度上限。完成時：元件測試覆蓋「Options follow the wide card」並通過，Storybook 有寬卡片的例子，鐵舖、背包、神殿現有的對話層測試不用改就通過。
+
+## 2. 資料準備（frontend/src/game）
+
+- [ ] 2.1 上半部與版面的資料（character-screen「Character summary and portrait」「Character screen layout」；design「資料與台詞是 src/game 的純資料」）：純函式產生左邊資料（名字、職業、Lv、性別・出生地、熟練度一行與條、HP、SP、`經驗 N%`、名字要不要縮小）與版面數值（面板上緣、立繪上緣、左邊資料的高）；沿用 `characterScreen.ts` 現有的熟練度與百分比算法，舊的 `characterLayout`、`portraitOffset` 沒有別處用到就連同測試刪掉。完成時：`src/game` 的測試覆蓋「Summary values」「Proficiency at level 5」「Proficiency at level 0」與「Layout by stage height」的表並通過。
+- [ ] 2.2 面板滑動（character-screen「The panel slides over the portrait」；design「面板滑動沿用現有的算法」）：先做結構性變更——`journalSlide.ts`、`useJournalSlide` 改名成面板（行為不變、測試照過），單獨 commit；再做行為變更——位移範圍改成 0 ～ 面板上緣 − 56，拿掉「展開卡片時把按鈕捲進畫面」「打開職業清單時抬高」兩段，並提供左邊資料與立繪的淡出比例。完成時：`src/game` 的測試覆蓋「Raising before scrolling」「Scrolling the content at the full offset」「Lowering after the content is back at its top」並通過。
+- [ ] 2.3 技能列與職業清單的資料（character-screen「Skill rows」「Skills page job switcher」「Mastery skills on the skills page」；design「主 session 定的（列給使用者，可以改）」的職業清單兩條）：純函式把技能總覽轉成——職業列的文字（`N階・已學 L / T 招`、`N階・已學 L 招`、`現職`）、能不能打開、職業清單（現職固定在上、五個分頁與哪些停用、每階的列、哪一列選中、一開始停在哪一階）、技能列（類型標籤、右邊的等級或「未習得」「奧義」、說明或「（說明待補）」、前置那一行、花費與是否紅字）。完成時：測試覆蓋「Rows of a job」的表、「A skill at its maximum level」「A skill without a description」「Job row of the current job」「Job list entries」「The list opens on the shown job's tier」「Only the current job」「Mastery row」的資料部分並通過。
+- [ ] 2.4 [after: 2.3] 技能卡與台詞（character-screen「Skill card」「Learning from the skills page」「Sign out from the abilities page」「Loading and load failure」的台詞；design「設計 session 定、跟整頁一起定案的（照做）」「主 session 定的」的升級後與前置金錢兩條）：純資料描述技能卡的每種狀態（標題、區塊是對照還是單獨、台詞、選項與停用、卡片最下面的前置）、學習成功後的第一行與新狀態、學習失敗的第一行（沿用 `learnFailureText`）、登出的問句、讀取失敗的台詞與選項。完成時：測試覆蓋「Skill card」的表（六種狀態）、「Prerequisite and money both missing」、「Learning from the skills page」的表（四種新狀態）與失敗第一行的四個原因並通過；`learnedPopup` 沒有別處用到就連同測試刪掉。
+
+## 3. 新畫面（frontend/src/ui/character）
+
+- [ ] 3.1 [after: 1.1, 2.1] 上半部、讀取中與讀取失敗（character-screen「Character summary and portrait」「Loading and load failure」「Enter and leave the character screen」不變；design「使用者定的」的「轉職」鈕）：`CharacterScreen` 換成新版面——職業背景滿版（`job-backgrounds`，用 `SceneBackground`）、立繪在右（缺圖「立繪待補」）、左邊資料與四條、「轉職」開神殿的職業列表、返回「城鎮」；讀取中各處顯示「—」、沒有立繪、「轉職」不能按、分頁可切；任何一支失敗由主角在對話層說，「再試一次」七支全部重讀，「回城鎮」回城門口。完成時：`CharacterScreen.test.tsx` 覆蓋這兩條的全部 Scenario 並通過，現有「Open from the gate」「Back to the gate」「No adventure requests」的測試照樣通過。
+- [ ] 3.2 [after: 3.1, 2.2] 面板與能力分頁（character-screen「The panel slides over the portrait」「Abilities page」「Wallet」的能力分頁部分）：下方面板與「能力」「技能」分頁（kit 的 `Tabs`），面板照 2.2 滑動、換分頁保留高度內容回頂；能力分頁照規格排四項能力、戰鬥數值、密藥與住宿（每秒倒數、不到 10 分鐘紅字、到期自己消失、沒有時「目前沒有」）、帳號與「登出」；網址帶 `debug` 時分頁列右端有「明細」，開現有的明細頁（明細頁內容不改，返回「角色」回能力分頁）。完成時：畫面測試覆蓋「Abilities page」的七個 Scenario、「Changing the tab keeps the offset」「The abilities page has no wallet」並通過，明細頁現有的測試照樣通過。
+- [ ] 3.3 [after: 3.2, 2.3] 技能分頁與職業清單（character-screen「Skills page job switcher」「Skill rows」「Mastery skills on the skills page」「Wallet」「Skill icons sit in rounded square frames」；design「使用者定的」的職業列與錢包）：技能分頁右上的錢包（`MoneyPill`）、固定的職業列（kit 的 `JobRow`，高 64）、技能列（kit 的 `ListRow`、標籤、圓角方框圖示）；點職業列開整個面板的職業清單（現職固定在上、一階～五階分頁、選中的列金框），返回鍵寫「技能」，選了職業回技能分頁並從頂端開始，關掉後面板回到打開前的高度。完成時：畫面測試覆蓋「Choosing a previous job」「Back from the job list」「Only the current job」「Job list entries」「Money after learning」之外的錢包行為（技能分頁與職業清單有錢包）並通過。
+- [ ] 3.4 [after: 3.3, 1.2, 2.4] 技能卡與學習（character-screen「Skill card」「Learning from the skills page」「Mastery skills on the skills page」的卡片、「Skill information block」；design「等待與重複送出」）：點技能列由主角在對話層開寬卡片（說話的立繪是現職、依性別）；「升級／學習」用 `useActionFeedback` 送 `POST /api/skills/learn`（只帶技能 id），送出中選項與返回都不反應；成功後用回應換掉技能總覽與角色、回報給遊戲畫面、錢包更新、卡片留著換成新狀態；失敗由主角說、點了回同一張卡，`NOT_ENOUGH_MONEY` 照現行規則重讀角色。完成時：畫面測試覆蓋這兩條的全部 Scenario（含「Second press while sending is ignored」「Upgrade with a previous job shown」「Reaching the maximum level」）與「Money after learning」並通過。
+- [ ] 3.5 [after: 3.2, 2.4] 登出（character-screen「Sign out from the abilities page」）：按「登出」由主角問，「登出」清掉 token 回標題、不送請求，「取消」回能力分頁。完成時：畫面測試覆蓋「Confirm sign out」「Cancel sign out」並通過。
+- [ ] 3.6 [after: 3.4, 3.5] 景深（character-screen「Talk steps set the page back」；design「Design Source」的景深）：對話層出現時職業背景虛化壓暗放大、左邊資料與面板虛化、後面的立繪藏起來、返回鍵與錢包不虛化。完成時：畫面測試覆蓋「A skill card over the skills page」裡可以從 DOM 判斷的部分（後面的立繪不在畫面上），其餘在 5.1 實機確認。
+
+## 4. 接線與清理
+
+- [ ] 4.1 [after: 3.4, 3.5] 返回鍵（character-screen「Device back key on the character screen」）：角色頁的每一層照表登記返回鍵的動作。完成時：測試覆蓋表上八種情況（含「Back key on the job list」「Back key on a skill card」「Back key while sending」）並通過。
+- [ ] 4.2 [after: 3.6] 刪掉舊角色頁（design「主 session 定的（列給使用者，可以改）」的舊圖；action-feedback「Shared failure popup」「Shared load failure popup」「Loading and failures are announced」「Popup button colours」「Popup papers」「Disabled controls look」——角色頁不再用這些彈窗，條文的例子換成還存在的彈窗，程式不用為這幾條另外改）：刪掉 `RegistrationCard.tsx`、`LearnedPopup.tsx`、`CharacterScreen.css` 裡舊畫面的樣式、`AbilitiesPage`／`SkillsPage` 的舊寫法、`theme.css` 裡只給舊角色頁用的 `--character-*` 變數（明細頁還在用的留著，逐一搜尋確認）；`assets/character/` 的 `guild-hall`、`tier-shield`、`tier-shield-selected`、`room`、`job-button`、`tab`、`journal`、`level-pip`、`level-pip-lit` 逐一搜尋確認沒有別處引用再刪，並從 `screenImages.ts` 的預載拿掉（`sheet-top`、`sheet`、`info-frame` 冒險頁在用，保留）。完成時：搜尋這些檔名與被刪的元件名在 `frontend/src` 沒有結果，角色頁測試裡沒有 `alertdialog` 與「升級成功」「習得成功」的斷言，`pnpm check` 通過。
+
+## 5. 驗證
+
+- [ ] 5.1 [after: 4.1, 4.2] 實機確認並截圖（樣式不寫測試，在這裡看）：用測試帳號在舞台高 624、683、780 各走一遍——能力分頁（有與沒有加成、不到 10 分鐘的紅字）、面板往上滑到頂再滑回來（左邊資料淡出、立繪變淡）、技能分頁（錢夠與不夠、前置未達、未習得、滿級、奧義）、職業清單（只有現職、學過多個職業、停用的分頁）、技能卡（可升級、沒學過、錢不夠、前置未達、滿級、奧義、升級後、升到滿級、學會新招、失敗）、登出的問句、讀取中、讀取失敗、「轉職」到神殿再回來、女性角色、名字超過 7 個字、帶 `debug` 的「明細」。景深逐項看（背景虛化、面板虛化、後面的立繪不見、返回與錢包清楚）。28 張立繪逐張看：頭有沒有對到 x 292、武器有沒有被面板或左邊資料擋住、說話的主角位置對不對。624 高時挑效果行最多的技能看卡片內捲。截圖放共用筆記並回報哪些沒看到。
+- [ ] 5.2 [after: 5.1] `./scripts/check.sh` exit code 0。
