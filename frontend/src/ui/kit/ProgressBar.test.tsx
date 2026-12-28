@@ -10,3 +10,12 @@ test("ProgressBar_ExposesTheFractionAsAPercentage", () => {
     "21",
   )
 })
+
+// 規格 ui-kit「A red bar keeps its value」
+test("ProgressBar_WithAToneAndHeight_KeepsItsNameAndValue", () => {
+  render(<ProgressBar label="HP" value={0.644} tone="red" height={5} />)
+
+  const bar = screen.getByRole("progressbar", { name: "HP" })
+  expect(bar).toHaveAttribute("aria-valuenow", "64")
+  expect(bar).toHaveAttribute("data-tone", "red")
+})

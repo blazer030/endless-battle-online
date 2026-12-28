@@ -21,3 +21,5 @@ type Story = StoryObj<typeof meta>
 export const Partial: Story = { name: "21%" }
 export const Empty: Story = { name: "0%", args: { value: 0 } }
 export const Full: Story = { name: "100%", args: { value: 1 } }
+export const Red: Story = { name: "紅、高 5", args: { value: 0.644, tone: "red", height: 5 } }
+export const Blue: Story = { name: "藍、高 5", args: { value: 0.81, tone: "blue", height: 5 } }
