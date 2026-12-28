@@ -194,7 +194,9 @@ test("opens the temple from the guild square", () => {
   fireEvent.click(screen.getByRole("button", { name: "市集" }))
   expect(screen.queryByRole("button", { name: "神殿" })).not.toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "公會前" }))
-  fireEvent.click(screen.getByRole("button", { name: "神殿" }))
+  const sign = screen.getByRole("button", { name: "神殿" })
+  expect(sign).toHaveTextContent("神殿轉職・轉生")
+  fireEvent.click(sign)
 
   expect(onOpen.mock.calls.map(([facility]) => facility)).toEqual(["temple"])
 })

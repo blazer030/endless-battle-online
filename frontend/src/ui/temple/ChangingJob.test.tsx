@@ -148,6 +148,24 @@ test("a successful change shows the new job and returns to its tier", async () =
   expect(shown("button", /^劍士 目前/).closest("[data-testid=panel-body]")).toBeNull()
 })
 
+// 規格「Job detail」「Job change result」：清單裡沒有立繪的職業
+test("a job without a portrait says so in its detail and after the change", async () => {
+  const jobs = jobChoices().map((job) => (job.id === "job-7" ? { ...job, id: "job-900" } : job))
+  await renderTemple({
+    api: createTempleApi({
+      getJobs: vi.fn().mockResolvedValue(jobs),
+      changeJob: vi.fn().mockResolvedValue({ ...warrior, jobId: "job-900", jobName: "術士" }),
+    }),
+  })
+  await click("轉職")
+  await openRow("術士")
+  expect(within(shown("region", "術士")).getByText("立繪待補")).toBeInTheDocument()
+
+  await click("轉職")
+  await click("轉職")
+  expect(within(screen.getByTestId("job-changed")).getByText("立繪待補")).toBeInTheDocument()
+})
+
 // 規格「Job change result」：重讀失敗就留著原來的，只換目前職業
 test("a failed reload keeps the old jobs with the new job marked", async () => {
   await askForSwordsman({
