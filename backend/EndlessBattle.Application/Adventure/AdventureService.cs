@@ -131,7 +131,7 @@ public sealed class AdventureService(
             .. LiberationTracker.Track(content.AllAreas, stars),
         ];
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
-        var supply = SupplyOf(equipped, character.Settings);
+        var supply = SupplySlot.StateOf(equipped, character.Settings, content);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
         // 戰鬥用的寵物由物種、等級、親密度現算；物種已從內容移除時當作沒帶寵物
         var species = carriedPet is null ? null : content.AllMonsters.FirstOrDefault(monster => monster.Id == carriedPet.MonsterId);
@@ -300,24 +300,6 @@ public sealed class AdventureService(
 
             await missions.UpdateProgressAsync(characterId, mission.MissionId, progress, cancellationToken);
         }
-    }
-
-    // 補給欄只有補給品會喝（舊存檔留在補給欄的其他道具不喝）。補給門檻取自角色設定
-    private SupplyState? SupplyOf(Loadout equipped, AdventureSettings settings)
-    {
-        if (!equipped.Equipped.TryGetValue(EquipmentSlot.Supply, out var entry))
-        {
-            return null;
-        }
-
-        var item = content.GetItem(entry.ItemId);
-        return item.Consumable != ConsumableKind.Supply
-            ? null
-            : new SupplyState(item.Id, item.Name, item.SupplyHealthPoints, item.SupplyManaPoints, equipped.SupplyQuantity)
-            {
-                HealthPointsPercent = settings.PotionHealthPointsPercent,
-                ManaPointsPercent = settings.PotionManaPointsPercent,
-            };
     }
 
     // 地點的戰鬥條件：大區經驗倍率、地點掉落，與角色在那個大區選的星數

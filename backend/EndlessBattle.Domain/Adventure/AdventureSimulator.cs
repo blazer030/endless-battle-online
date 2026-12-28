@@ -285,12 +285,10 @@ public static class AdventureSimulator
                 return;
             }
 
-            var player = Buffs.ApplyTo(CombatBridge.ToCombatant(character, job, levelBonuses, bonus), buffs, fightStartsAt, lodgings);
-            var monster = CombatantState.From(definition, encounter.Level);
             // 補給的剩餘數量一場接一場帶下去；每場的 9 次上限由戰鬥自己重新計算
-            var pet = carriedPet?.ToBattlePet(player);
-            var outcome = WogBattle.Run(
-                player, monster, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, definition.Skills);
+            var fight = AdventureFight.Run(
+                character, job, levelBonuses, bonus, skills, supply, carriedPet, buffs, lodgings, fightStartsAt, definition, encounter.Level, random);
+            var outcome = fight.Outcome;
             supply = outcome.Supply;
             var fightStart = Cursor;
             var fightEnd = fightStart + outcome.Events[^1].AtSeconds;
@@ -300,15 +298,7 @@ public static class AdventureSimulator
 
             if (keepEvents)
             {
-                events.Add(new EncounterEvent(fightStart, definition.Id, definition.Name, encounter.Level, monster.MaxHealthPoints, monster.MaxHealthPoints,
-                    player.HealthPoints, player.MaxHealthPoints, player.ManaPoints, player.MaxManaPoints, carriedPet?.Pet.Name, carriedPet?.Pet.MonsterId)
-                {
-                    MonsterElement = definition.Element,
-                    PetElement = carriedPet?.Species.Element,
-                    PetLevel = carriedPet?.Pet.Level,
-                    PetMaxHealthPoints = pet?.State.MaxHealthPoints,
-                    PetOnField = pet is null ? null : false,
-                });
+                events.Add(fight.EncounterAt(fightStart, definition, encounter.Level, carriedPet));
                 foreach (var battleEvent in outcome.Events)
                 {
                     events.Add(battleEvent with { AtSeconds = battleEvent.AtSeconds + fightStart });
@@ -357,7 +347,7 @@ public static class AdventureSimulator
                     // 超限：部分經驗，沒有金錢，不計敗場
                     timeouts++;
                     experience = RewardFormulas.TimeoutExperience(
-                        RewardFormulas.Experience(encounter.Monster, encounter.Level, conditions.ExperienceMultiplier), monster.MaxHealthPoints, outcome.DamageDealtToMonster);
+                        RewardFormulas.Experience(encounter.Monster, encounter.Level, conditions.ExperienceMultiplier), fight.Monster.MaxHealthPoints, outcome.DamageDealtToMonster);
                     break;
             }
 
