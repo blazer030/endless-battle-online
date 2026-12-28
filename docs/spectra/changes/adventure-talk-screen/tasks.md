@@ -8,7 +8,7 @@
 
 ## 2. 主畫面
 
-- [ ] 2.1 [after: 1.5] 新版面（adventure-screen「Adventure screen layout」「Skill rail」；design「Design Source」的主面板、技能格、「稿上沒畫、照現行保留的」）：一塊面板放狀態、技能、戰報，地面線改在面板上緣往上 16，舞台元件不動；空格的樣子；讀取中與連線不穩照舊。
+- [ ] 2.1 [after: 1.5] 新版面（adventure-screen「Adventure screen layout」「Status box」「Skill rail」；design「Design Source」的主面板、技能格、「稿上沒畫、照現行保留的」）：一塊面板放狀態、技能、戰報，地面線改在面板上緣往上 16，舞台元件不動；空格的樣子；讀取中與連線不穩照舊。
 - [ ] 2.2 [after: 2.1] 加成與委託（adventure-screen「Location bar」「Mission plaque」「Mission plaque list」）：加成點開黑色清單、委託移到同一列右邊、兩個只開一個。
 - [ ] 2.3 [after: 2.1] 離開摘要與離開期間的升級改成主角說話（adventure-screen「Offline summary popup」「Talk steps set the adventure screen back」；level-up-popup「Level-up popup follows the offline summary」）：卡片內容、固定與捲動、接續順序（含道具與地圖留下來的報告）。
 

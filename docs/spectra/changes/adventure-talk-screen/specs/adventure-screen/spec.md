@@ -529,3 +529,17 @@ The rows SHALL NOT be pressable: the plaque does not report, abandon or open a m
 
 - **WHEN** the player presses the plaque, a fight is played, and the player presses the plaque again
 - **THEN** the list is open after the first press and through the fight, and closed after the second press
+
+### Requirement: Status box
+
+The status box SHALL show the character's name, job name, "Lv" with the level, the money with thousands separators, and three bars with their numbers as "current / maximum": labelled `HP`, `SP` and `經驗` (current experience over the experience the next level needs). The values SHALL follow the battles as they are played, not the newest response: the money, experience and level SHALL change when the reward, rest or level-up being played happens; HP SHALL follow each played blow, heal and rest; SP SHALL follow the played encounter, the hero's skills, potions and rests.
+
+#### Scenario: Money changes when the reward is played
+
+- **WHEN** a response containing a fight that pays 35 money arrives while that fight has not been played yet
+- **THEN** the status box still shows the money before the fight, and shows 35 more once the reward is played
+
+#### Scenario: SP follows a skill
+
+- **WHEN** the hero's skill event with `manaPointsAfter` 80 is played
+- **THEN** the SP bar shows 80 over the maximum
