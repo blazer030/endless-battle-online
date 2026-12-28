@@ -26,6 +26,7 @@ import {
   townImages,
 } from "./stage/screenImages"
 import { timeOfDay } from "../game/timeOfDay"
+import { useBackHold } from "./stage/backStep"
 import { RevealLayer, type RevealOrigin } from "./stage/RevealLayer"
 import "./stage/RevealLayer.css"
 import "./GameScreen.css"
@@ -160,6 +161,8 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
 
   const revealedFacility = view.name === "revealed" ? view.facility : null
   const revealPhase = view.name === "revealed" ? view.phase : null
+  // 只看最上面的層擋不住：動畫中才出現的彈窗會蓋在上面
+  useBackHold(arriving || revealPhase === "opening" || revealPhase === "closing")
   useEffect(() => {
     if (revealedFacility === null || (revealPhase !== "opening" && revealPhase !== "closing"))
       return

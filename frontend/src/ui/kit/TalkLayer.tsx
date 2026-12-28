@@ -5,6 +5,7 @@ import {
   TalkScrimMilliseconds,
 } from "../../motion/timings"
 import { PortraitFigure } from "../PortraitFigure"
+import { useBackStep } from "../stage/backStep"
 import { BehindTalkContext } from "./behindTalk"
 import { DialogueBox, type DialogueBoxProps } from "./DialogueBox"
 import "./kit.css"
@@ -24,6 +25,8 @@ type Props = DialogueBoxProps & {
   children: ReactNode
   // 沒有要壓暗的東西時（例如頁面入口的選單）給 false
   dimmed?: boolean
+  // 頁面入口的選單：上面的返回鍵按得到，裝置的返回鍵也歸它
+  isMenu?: boolean
   // 放大站在舞台中間的東西：說話的人先不顯示，選項橫著排在下面
   showcase?: ReactNode
 }
@@ -66,12 +69,16 @@ export const TalkLayer = ({
   portrait,
   children,
   dimmed = true,
+  isMenu = false,
   showcase,
   ...dialogue
 }: Props) => {
   // 第幾次打開：每次打開卡片都從頂端開始，不沿用上一次捲到的位置
   const [opening, setOpening] = useState({ open, count: 0 })
   if (opening.open !== open) setOpening({ open, count: opening.count + (open ? 1 : 0) })
+  const wayBack =
+    dialogue.onAdvance ?? dialogue.options?.find(({ isWayBack }) => isWayBack)?.onSelect
+  useBackStep(open && !isMenu ? (wayBack ?? "blocked") : null)
   return (
     <>
       <div className="contents" inert={open}>

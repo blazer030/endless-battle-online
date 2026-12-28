@@ -33,6 +33,11 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
     latest.current.onRetry()
     setShown((count) => count + 1)
   }, [])
+  const choose = (choice: "retry" | "leave", close: () => void) => {
+    if (chosen.current !== null) return
+    chosen.current = choice
+    close()
+  }
   return (
     <Popup
       key={shown}
@@ -40,29 +45,14 @@ export const LoadFailurePopup = ({ leave, onRetry, onLeave }: Props) => {
       role="alertdialog"
       className="failure-popup load-failure-popup"
       closesOnScrim={false}
+      onBack={(close) => choose("leave", close)}
       onClose={closed}
       actions={(close) => (
         <div className="load-failure-popup__buttons">
-          <button
-            type="button"
-            className="popup__button"
-            onClick={() => {
-              if (chosen.current !== null) return
-              chosen.current = "leave"
-              close()
-            }}
-          >
+          <button type="button" className="popup__button" onClick={() => choose("leave", close)}>
             {leaveLabels[leave]}
           </button>
-          <button
-            type="button"
-            className="popup__button"
-            onClick={() => {
-              if (chosen.current !== null) return
-              chosen.current = "retry"
-              close()
-            }}
-          >
+          <button type="button" className="popup__button" onClick={() => choose("retry", close)}>
             再試一次
           </button>
         </div>

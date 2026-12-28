@@ -31,6 +31,7 @@ import { JournalCoverFadeMilliseconds } from "../../motion/timings"
 import { hasContentArt } from "../../render/contentAssets"
 import { PortraitFigure } from "../PortraitFigure"
 import { BackButton } from "../companions/BackButton"
+import { PutAwayContext } from "../stage/backStep"
 import { useStage } from "../stage/stageContext"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
@@ -370,27 +371,29 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         aria-hidden={!jobsOpen || undefined}
         inert={!jobsOpen}
       >
-        {data !== null && jobView.page === "list" && (
-          <JobList
-            jobs={data.jobs}
-            character={data.character}
-            tier={jobView.tier}
-            onTier={(tier) => setJobView({ page: "list", tier })}
-            onOpenJob={openJobDetail}
-            onClose={() => setJobsOpen(false)}
-          />
-        )}
-        {data !== null && shownJob !== undefined && (
-          <JobDetail
-            key={shownJob.id}
-            job={shownJob}
-            jobs={data.jobs}
-            character={data.character}
-            onOpenJob={openJobDetail}
-            onChange={(job) => void askBeforeChange(job)}
-            onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
-          />
-        )}
+        <PutAwayContext value={!jobsOpen}>
+          {data !== null && jobView.page === "list" && (
+            <JobList
+              jobs={data.jobs}
+              character={data.character}
+              tier={jobView.tier}
+              onTier={(tier) => setJobView({ page: "list", tier })}
+              onOpenJob={openJobDetail}
+              onClose={() => setJobsOpen(false)}
+            />
+          )}
+          {data !== null && shownJob !== undefined && (
+            <JobDetail
+              key={shownJob.id}
+              job={shownJob}
+              jobs={data.jobs}
+              character={data.character}
+              onOpenJob={openJobDetail}
+              onChange={(job) => void askBeforeChange(job)}
+              onBack={() => setJobView({ page: "list", tier: shownJob.tier })}
+            />
+          )}
+        </PutAwayContext>
       </div>
 
       <div
@@ -398,14 +401,16 @@ export const CharacterScreen = ({ api, onCharacterChange, onBack, onSignOut }: P
         aria-hidden={!statDetailOpen || undefined}
         inert={!statDetailOpen}
       >
-        {statDetail !== null && (
-          <StatDetailPage
-            key={statDetail.opening}
-            api={api}
-            focus={statDetail.focus}
-            onBack={() => setStatDetailOpen(false)}
-          />
-        )}
+        <PutAwayContext value={!statDetailOpen}>
+          {statDetail !== null && (
+            <StatDetailPage
+              key={statDetail.opening}
+              api={api}
+              focus={statDetail.focus}
+              onBack={() => setStatDetailOpen(false)}
+            />
+          )}
+        </PutAwayContext>
       </div>
 
       {askingChange !== null && (

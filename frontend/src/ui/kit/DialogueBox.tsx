@@ -19,6 +19,8 @@ type Option = {
   disabled?: boolean
   // 跟相鄰的另一個有標的排成一列，各佔一半
   sharesRow?: boolean
+  // 什麼都不做就退回去的那一個（取消、好了、回市集），裝置的返回鍵等於選它
+  isWayBack?: boolean
   onSelect: () => void
 }
 

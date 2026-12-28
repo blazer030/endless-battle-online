@@ -62,7 +62,7 @@ const dialogueOf = ({
       ...bookingConfirmation(room, stay),
       options: [
         { label: "入住", kind: "primary", amount: room.price, onSelect: () => onBook(room) },
-        { label: "取消", onSelect: onClose },
+        { label: "取消", isWayBack: true, onSelect: onClose },
       ],
     }
   }
@@ -73,7 +73,7 @@ const dialogueOf = ({
     ...speech,
     options: [
       { label: "再試一次", kind: "primary", onSelect: onRetryLoad },
-      { label: "回市集", onSelect: onLeave },
+      { label: "回市集", isWayBack: true, onSelect: onLeave },
     ],
   }
 }
@@ -83,6 +83,7 @@ export const InnkeeperTalk = (props: Props) => (
   <TalkLayer
     open={props.open}
     dimmed={props.dimmed}
+    isMenu={props.talk === null}
     portrait={{ source: innkeeper, left: -30 }}
     {...dialogueOf(props)}
   >

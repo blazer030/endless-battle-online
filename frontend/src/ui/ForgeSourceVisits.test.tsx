@@ -11,6 +11,7 @@ import { createForgeApi, forgeInventoryWith } from "./forge/testing"
 import { GameScreen } from "./GameScreen"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { createShopApi, goods } from "./shop/testing"
+import { pressBack } from "../test/deviceBack"
 
 // 從鐵舖的配方頁直接到地圖、商店、勳章所再回來（規格 forge-screen「Opening a source outside the forge」）
 
@@ -294,4 +295,16 @@ test("ForgeSource_ComingBackFromTheHall_LeavesToTheGuildSquare", async () => {
   await press("公會前")
   await settle(RevealMilliseconds)
   expect(screen.getByTestId("town-world").dataset.segment).toBe("2")
+})
+
+// 規格 device-back-key「A screen opened from the forge」
+test("ForgeSource_DeviceBackInTheShop_ShowsTheForge", async () => {
+  await openRecipePage(createApi())
+  await press("Lv 6", recipePage())
+  pressBack()
+
+  expect(pressBack()).toBe("done")
+
+  expect(recipePage()).toBeInTheDocument()
+  expect(screen.queryByTestId("shop-top-bar")).toBeNull()
 })

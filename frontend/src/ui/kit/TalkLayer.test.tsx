@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { expect, test, vi } from "vitest"
 import portraitPlaceholder from "../../assets/placeholders/portraits.svg"
+import { BackButton } from "./BackButton"
 import { TalkLayer } from "./TalkLayer"
+import { pressBack } from "../../test/deviceBack"
 
 // jsdom 不處理 inert 的點擊，只看按鈕在不在 inert 裡；按不按得到在真的瀏覽器確認
 const isBlocked = (name: string) => screen.getByRole("button", { name }).closest("[inert]") !== null
@@ -161,4 +163,17 @@ test.each([
   const portrait = document.querySelector<HTMLImageElement>('img[src="lise.webp"]')
   expect(portrait?.style.height).toBe(height)
   expect(portrait?.style.top).toBe(top)
+})
+
+// 規格 device-back-key「A blocked layer does not let the press through」
+test("TalkLayer_WhoseOptionsAllDoSomething_BlocksTheDeviceBack", () => {
+  const leave = vi.fn()
+  render(
+    <TalkLayer open name="葛雷" line="要哪一把？" options={[{ label: "這把", onSelect: vi.fn() }]}>
+      <BackButton label="市集" onClick={leave} />
+    </TalkLayer>,
+  )
+
+  expect(pressBack()).toBe("blocked")
+  expect(leave).not.toHaveBeenCalled()
 })

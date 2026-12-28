@@ -6,6 +6,7 @@ import type { HonourExchange } from "../game/honour"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
 import { makeCharacter, makeInventory, makeMercenaryOverview } from "../test/fixtures"
+import { pressBack } from "../test/deviceBack"
 import { allShown, shown } from "../test/talkScreen"
 import { createCompanionsApi, fighting } from "./companions/testing"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
@@ -1135,3 +1136,189 @@ test.each([
     expect(timeAway() !== null).toBe(shown)
   },
 )
+
+// 規格 device-back-key：返回鍵等於最上面那一層的退回一步
+const goBackByDevice = async () => {
+  const outcome = pressBack()
+  await revealed()
+  return outcome
+}
+const openMercenaryConfirmation = async (api: ApiClient) => {
+  await openHonour(api)
+  click("繼續")
+  fireEvent.click(screen.getByRole("tab", { name: "傭兵" }))
+  fireEvent.click(screen.getByRole("button", { name: /^C級傭兵/ }))
+}
+const honourList = () => shown("tab", "傭兵")
+
+// 「Back from a screen」
+test("GameScreen_DeviceBackAtTheExchangePanel_ShowsTheGuildSquare", async () => {
+  await openHonour()
+  click("繼續")
+
+  await goBackByDevice()
+
+  expect(segmentOf()).toBe("2")
+})
+
+// 「A dialogue closes first」
+test("GameScreen_DeviceBackAtAConfirmation_ShowsThePanelAndSendsNothing", async () => {
+  const api = createSigningApi()
+  await openMercenaryConfirmation(api)
+
+  await goBackByDevice()
+
+  expect(honourList()).toBeInTheDocument()
+  expect(api.exchangeHonour).not.toHaveBeenCalled()
+})
+
+// 「A result with options」
+test("GameScreen_DeviceBackAtASignedMercenary_ShowsThePanel", async () => {
+  await openMercenaryConfirmation(createSigningApi())
+  await clickAndSettle("兌換")
+  expect(shown("button", "去派遣")).toBeInTheDocument()
+
+  await goBackByDevice()
+
+  expect(honourList()).toBeInTheDocument()
+})
+
+// 「Waiting for a result」
+test("GameScreen_DeviceBackWhileWaiting_KeepsTheConfirmationUntilTheResult", async () => {
+  const api = createSigningApi()
+  const exchanged = await api.exchangeHonour("any")
+  let answer: (shop: typeof exchanged) => void = () => {}
+  vi.mocked(api.exchangeHonour).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+  await openMercenaryConfirmation(api)
+  click("兌換")
+
+  expect(await goBackByDevice()).toBe("blocked")
+  expect(shown("button", "取消")).toBeInTheDocument()
+
+  answer(exchanged)
+  await revealed()
+  expect(shown("button", "去派遣")).toBeInTheDocument()
+})
+
+const openInn = async () => {
+  click("市集")
+  click("旅館")
+  await revealed()
+}
+
+// 「An entrance menu is not a layer」
+test.each([
+  { api: () => forgeApi(), open: () => openForge(), segment: "1" },
+  { api: () => bagApi(), open: () => openBag(), segment: "0" },
+  { api: () => createApi(), open: () => openInn(), segment: "1" },
+])("GameScreen_DeviceBackAtAnEntranceMenu_ShowsTheTown (%#)", async ({ api, open, segment }) => {
+  renderGame(api())
+  await open()
+
+  await goBackByDevice()
+
+  expect(segmentOf()).toBe(segment)
+})
+// 「A popup closes first」
+test("GameScreen_DeviceBackAtAFailurePopup_ClosesItAndKeepsTheHall", async () => {
+  const api = createApi()
+  vi.mocked(api.getMercenaries).mockResolvedValue(
+    makeMercenaryOverview({ contract: { ...fighting, fighting: false } }),
+  )
+  api.getWorld = vi.fn().mockRejectedValue(new Error("offline"))
+  renderGame(api)
+  click("同伴")
+  await revealed()
+  await clickAndSettle("傭兵所")
+  await clickAndSettle("派遣")
+  await revealed()
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+
+  await goBackByDevice()
+
+  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "契約" })).toBeInTheDocument()
+})
+
+// 「Load failure popup leaves」
+test("GameScreen_DeviceBackAtALoadFailure_LeavesWithoutRetrying", async () => {
+  const api = createApi()
+  vi.mocked(api.getPets).mockRejectedValue(new Error("offline"))
+  renderGame(api)
+  click("同伴")
+  await revealed()
+
+  await goBackByDevice()
+  await revealed()
+
+  expect(segmentOf()).toBe("0")
+  expect(api.getPets).toHaveBeenCalledTimes(1)
+})
+
+// 「One step per press」
+test("GameScreen_DeviceBackAtAJobDetail_GoesBackOneStepPerPress", async () => {
+  renderGame(characterApi())
+  await openCharacter()
+  // 收著的職業列表不算一層
+  fireEvent.click(
+    within(screen.getByRole("group", { name: "冒險者登記證" })).getByRole("button", {
+      name: "轉職",
+    }),
+  )
+  fireEvent.click(within(shown("list", "職業")).getAllByRole("button")[0]!)
+  expect(allShown("list", { name: "職業" })).toHaveLength(0)
+
+  await goBackByDevice()
+  expect(shown("list", "職業")).toBeInTheDocument()
+
+  await goBackByDevice()
+  expect(allShown("list", { name: "職業" })).toHaveLength(0)
+  expect(screen.getByRole("group", { name: "冒險者登記證" })).toBeInTheDocument()
+
+  await goBackByDevice()
+  expect(segmentOf()).toBe("0")
+})
+
+// 「Town」
+test("GameScreen_DeviceBackInTheTown_DoesNothing", async () => {
+  renderGame()
+  click("市集")
+
+  expect(await goBackByDevice()).toBe("none")
+
+  expect(segmentOf()).toBe("1")
+})
+
+// 展開與收回的動畫中不動；讀取失敗彈窗在動畫中才出現也一樣
+test("GameScreen_DeviceBackDuringAReveal_DoesNothing", async () => {
+  const api = createApi()
+  vi.mocked(api.getPets).mockRejectedValue(new Error("offline"))
+  renderGame(api)
+  click("同伴")
+  await settled()
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+
+  expect(pressBack()).toBe("blocked")
+  await revealed()
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+
+  click("城門")
+  expect(pressBack()).toBe("blocked")
+  await revealed()
+  expect(pressBack()).toBe("none")
+})
+
+test("GameScreen_DeviceBackWhileArriving_DoesNothing", async () => {
+  render(
+    <GameScreen
+      api={createApi()}
+      initialCharacter={character}
+      onSignOut={vi.fn()}
+      arrival={<p>歡迎回來過場</p>}
+    />,
+  )
+
+  expect(pressBack()).toBe("blocked")
+  await revealed()
+  expect(pressBack()).toBe("none")
+})

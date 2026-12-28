@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 import { PopupOutSeconds } from "../../motion/timings"
+import { useBackStep } from "../stage/backStep"
 import "./Paper.css"
 import "./Popup.css"
 
@@ -10,6 +11,8 @@ type Props = {
   onClose: () => void
   // 點遮罩是否關閉；讀取失敗彈窗不行，一定要選一顆鈕
   closesOnScrim?: boolean
+  // 裝置的返回鍵要做的事；沒給就跟點遮罩一樣
+  onBack?: (close: () => void) => void
   children: ReactNode
   // 下方的按鈕；沒給就是一個「確定」。close 會先淡出再呼叫 onClose
   actions?: (close: () => void) => ReactNode
@@ -22,6 +25,7 @@ export const Popup = ({
   className,
   onClose,
   closesOnScrim = true,
+  onBack,
   children,
   actions,
 }: Props) => {
@@ -33,6 +37,8 @@ export const Popup = ({
     return () => clearTimeout(timer)
   }, [closing, onClose])
   const close = () => setClosing(true)
+  const back = onBack ?? (closesOnScrim ? close : null)
+  useBackStep(closing || back === null ? "blocked" : () => back(close))
   return (
     <>
       <div

@@ -42,7 +42,7 @@ const dialogueOf = (
       result: { kind: "failure", text: "讀取失敗", serial: talk.serial },
       options: [
         { label: "再試一次", kind: "primary", onSelect: onRetryLoad },
-        { label: "回市集", onSelect: onLeave },
+        { label: "回市集", isWayBack: true, onSelect: onLeave },
       ],
     }
   if (talk.kind === "failure")
@@ -94,14 +94,15 @@ const dialogueOf = (
           if (next !== null) onSend(next, talk)
         },
       },
-      { label: close, onSelect: onClose },
+      { label: close, isWayBack: true, onSelect: onClose },
     ],
   }
 }
 
 // 前層：入口的選單，或洛岡正在說的確認、結果與失敗
 export const SmithTalk = ({ open, dimmed, talk, data, children, ...handlers }: Props) => {
-  const dialogue = (talk === null ? null : dialogueOf(talk, data, handlers)) ?? {
+  const spoken = talk === null ? null : dialogueOf(talk, data, handlers)
+  const dialogue = spoken ?? {
     name: SmithName,
     line: "爐子剛燒旺。\n今天要敲點什麼？",
     options: forgeLists.map(({ id, name }) => ({
@@ -110,7 +111,13 @@ export const SmithTalk = ({ open, dimmed, talk, data, children, ...handlers }: P
     })),
   }
   return (
-    <TalkLayer open={open} dimmed={dimmed} portrait={{ source: smith, left: -22 }} {...dialogue}>
+    <TalkLayer
+      open={open}
+      dimmed={dimmed}
+      isMenu={spoken === null}
+      portrait={{ source: smith, left: -22 }}
+      {...dialogue}
+    >
       {children}
     </TalkLayer>
   )

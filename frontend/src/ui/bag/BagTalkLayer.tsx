@@ -167,10 +167,17 @@ const speech = (name: string, { line, result }: BagTalk, serial = 0) => ({
   result: result && { ...result, serial },
 })
 
+const waysBack: readonly string[] = ["cancel", "close", "leave"]
+
 const optionsOf = <Action extends string>(
   options: readonly BagOption<Action>[],
   onSelect: (action: Action) => void,
-) => options.map(({ action, ...option }) => ({ ...option, onSelect: () => onSelect(action) }))
+) =>
+  options.map(({ action, ...option }) => ({
+    ...option,
+    isWayBack: waysBack.includes(action),
+    onSelect: () => onSelect(action),
+  }))
 
 const choice = <Action extends string>(
   name: string,
@@ -323,6 +330,7 @@ export const BagTalkLayer = (props: Props) => (
     open={props.open}
     // 入口後面還沒有東西要壓暗
     dimmed={props.step.kind !== "entrance"}
+    isMenu={props.step.kind === "entrance"}
     portrait={portraitOf(props.character)}
     {...dialogueOf(props)}
   >

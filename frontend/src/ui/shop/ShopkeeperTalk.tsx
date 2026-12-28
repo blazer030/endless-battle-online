@@ -89,7 +89,7 @@ const dialogueOf = ({
           disabled: !affordable,
           onSelect: () => onBuy(item, quantity),
         },
-        { label: "取消", onSelect: onClose },
+        { label: "取消", isWayBack: true, onSelect: onClose },
       ],
     }
   }
@@ -98,7 +98,7 @@ const dialogueOf = ({
       ...speechOf(level, goodsFailureTalk(level), talk.serial),
       options: [
         { label: "再試一次", kind: "primary", onSelect: onRetryGoods },
-        { label: leaveLabel, onSelect: onLeave },
+        { label: leaveLabel, isWayBack: true, onSelect: onLeave },
       ],
     }
   if (talk.kind === "outcome")

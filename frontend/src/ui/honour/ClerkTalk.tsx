@@ -37,6 +37,7 @@ export const ClerkTalk = ({ open, dimmed, speech, onSelect, children }: Props) =
         ? {
             options: options.map(({ action, ...option }) => ({
               ...option,
+              isWayBack: action === "close" || action === "leave",
               onSelect: () => onSelect(action),
             })),
           }
