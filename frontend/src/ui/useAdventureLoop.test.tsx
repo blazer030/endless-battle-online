@@ -518,6 +518,7 @@ test("asks for the next fight only when the received one and its wait are played
         targetManaPointsLoss: 0,
         stunned: false,
         skillId: null,
+        nextHit: false,
       },
       { type: "defeat", atSeconds: 1.5, loser: "Monster" },
       { type: "interval", atSeconds: 1.5, waitSeconds: 5 },

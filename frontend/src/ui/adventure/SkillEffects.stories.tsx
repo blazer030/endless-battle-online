@@ -234,6 +234,7 @@ const attackOf = ({ caster, kinds, skillId }: Entry): AttackEvent => ({
     critical: false,
     resisted: false,
     damage: 10,
+    trueDamage: 0,
   })),
   damage: 10,
   elementMultiplier: 1,
@@ -241,6 +242,7 @@ const attackOf = ({ caster, kinds, skillId }: Entry): AttackEvent => ({
   targetManaPointsLoss: 0,
   stunned: false,
   skillId,
+  nextHit: false,
 })
 
 const castOf = (
@@ -275,6 +277,7 @@ const castOf = (
   layers: null,
   slot: null,
   cooldownRounds: null,
+  cooldownReductions: [],
   ...overrides,
 })
 

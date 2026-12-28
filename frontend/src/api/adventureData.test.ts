@@ -52,6 +52,7 @@ const eventDtos = [
         critical: false,
         resisted: false,
         damage: 20,
+        trueDamage: 0,
       },
     ],
     damage: 20,
@@ -60,6 +61,7 @@ const eventDtos = [
     targetManaPointsLoss: 0,
     stunned: false,
     skillId: "skill-701",
+    nextHit: true,
   },
   {
     type: "skill",
@@ -88,6 +90,7 @@ const eventDtos = [
     layers: null,
     slot: null,
     cooldownRounds: null,
+    cooldownReductions: [],
   },
   {
     type: "potion",
@@ -252,8 +255,17 @@ test("AdvanceConverter_KeepsTheStrikeParts", () => {
       critical: false,
       resisted: false,
       damage: 20,
+      trueDamage: 5,
     },
-    { kind: "Magic", damageType: "Magic", hit: true, critical: true, resisted: false, damage: 90 },
+    {
+      kind: "Magic",
+      damageType: "Magic",
+      hit: true,
+      critical: true,
+      resisted: false,
+      damage: 90,
+      trueDamage: 0,
+    },
   ]
 
   expect(attackOf(attackDto(parts, 110))).toMatchObject({ parts, damage: 110 })
@@ -268,6 +280,7 @@ test("AdvanceConverter_KeepsTheDamageTypeOfAPart", () => {
     critical: false,
     resisted: false,
     damage: 300,
+    trueDamage: 0,
   }
 
   expect(attackOf(attackDto([part], 300))).toMatchObject({ parts: [part] })
@@ -316,15 +329,44 @@ test("SkillEvent_ConvertsTheSlotAndCooldown", () => {
   })
 })
 
+// 規格 battle-turn-flow「A reduction is reported when it happens」；下一擊的標記（skill-effects「The events name the action that took it」）
+test("Events_ConvertTheReductionsAndTheNextHit", () => {
+  const skillDto = eventDtos.find((dto) => dto.type === "skill")!
+  const cooldownReductions = [{ slot: 1, skillId: "skill-7", rounds: 1 }]
+
+  expect(attackOf({ ...skillDto, cooldownReductions })).toMatchObject({ cooldownReductions })
+  expect(attackOf({ ...attackDto([], 0), nextHit: true })).toMatchObject({ nextHit: true })
+})
+
+const without = (type: string, ...keys: string[]) =>
+  Object.fromEntries(
+    Object.entries(eventDtos.find((dto) => dto.type === type)!).filter(
+      ([key]) => !keys.includes(key),
+    ),
+  )
+
+// 沒有真實傷害、下一擊與減冷卻欄位的舊事件照樣轉換
+test("Events without the newer fields", () => {
+  const part = {
+    kind: "Physical",
+    damageType: "Physical",
+    hit: true,
+    critical: false,
+    resisted: false,
+    damage: 20,
+  }
+
+  expect(attackOf({ ...without("attack", "nextHit"), parts: [part] })).toMatchObject({
+    parts: [{ ...part, trueDamage: 0 }],
+    nextHit: false,
+  })
+  expect(attackOf(without("skill", "cooldownReductions"))).toMatchObject({
+    cooldownReductions: [],
+  })
+})
+
 // 同一條「Events without cooldown data」：沒有這些欄位的事件照樣轉換，當作沒有冷卻
 test("Events without cooldown data", () => {
-  const without = (type: string, ...keys: string[]) =>
-    Object.fromEntries(
-      Object.entries(eventDtos.find((dto) => dto.type === type)!).filter(
-        ([key]) => !keys.includes(key),
-      ),
-    )
-
   expect(attackOf(without("round", "skillCooldowns"))).toMatchObject({ skillCooldowns: [] })
   expect(attackOf(without("skill", "slot", "cooldownRounds"))).toMatchObject({
     slot: null,

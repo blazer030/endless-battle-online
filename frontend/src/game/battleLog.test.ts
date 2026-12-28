@@ -62,13 +62,24 @@ const attack = ({
     type: "attack",
     attacker: "Player",
     target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
-    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [
+      {
+        kind,
+        damageType: kind,
+        hit,
+        critical,
+        resisted: false,
+        damage: hit ? damage : 0,
+        trueDamage: 0,
+      },
+    ],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 5,
     targetManaPointsLoss: 0,
     stunned: false,
     skillId: null,
+    nextHit: false,
     ...overrides,
   })
 }
@@ -100,6 +111,7 @@ const skill = (overrides: Partial<SkillEvent>) =>
     layers: null,
     slot: null,
     cooldownRounds: null,
+    cooldownReductions: [],
     ...overrides,
   })
 
@@ -740,7 +752,15 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     attacker,
     target: attacker === "Player" ? "Monster" : "Player",
     parts: [
-      { kind: "Magic", damageType: "Magic", hit: true, critical: false, resisted: true, damage },
+      {
+        kind: "Magic",
+        damageType: "Magic",
+        hit: true,
+        critical: false,
+        resisted: true,
+        damage,
+        trueDamage: 0,
+      },
     ],
     damage,
     elementMultiplier: 1,
@@ -748,6 +768,7 @@ test("ResistedMagicPart_IsMarkedAndLogged", () => {
     targetManaPointsLoss: 0,
     stunned: false,
     skillId: null,
+    nextHit: false,
   })
   const onMonster = resisted("Player", 321)
   const onHero = resisted("Monster", 58)

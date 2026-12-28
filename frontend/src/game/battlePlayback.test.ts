@@ -253,6 +253,7 @@ describe("BattlePlayback", () => {
           critical: false,
           resisted: false,
           damage: 40,
+          trueDamage: 0,
         },
       ],
       damage: 40,
@@ -261,6 +262,7 @@ describe("BattlePlayback", () => {
       targetManaPointsLoss: 0,
       stunned: false,
       skillId: null,
+      nextHit: false,
     }
     playback.enqueue(
       response([
@@ -340,6 +342,7 @@ describe("BattlePlayback", () => {
     layers: null,
     slot: null,
     cooldownRounds: null,
+    cooldownReductions: [],
   })
 
   const logOf = (items: PlaybackItem[]) =>
@@ -435,6 +438,7 @@ describe("BattlePlayback", () => {
           critical: false,
           resisted: false,
           damage: 400,
+          trueDamage: 0,
         },
       ],
       damage: 400,
@@ -443,6 +447,7 @@ describe("BattlePlayback", () => {
       targetManaPointsLoss: 0,
       stunned: false,
       skillId: null,
+      nextHit: false,
     }
     const next = encounter(2)
     playback.enqueue(response([round, delayed, hit, next]), 1000)

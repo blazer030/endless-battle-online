@@ -168,7 +168,7 @@ describe("怪物挨打", () => {
     ["Physical", 1],
     ["Magic", 0.4],
   ] as const)("物理加魔法的一下，職業偏 %s 時白閃強度 %s", (dominantAttackKind, flash) => {
-    const part = { hit: true, critical: false, resisted: false, damage: 37 }
+    const part = { hit: true, critical: false, resisted: false, damage: 37, trueDamage: 0 }
     const mixed = attack({
       parts: [
         { ...part, kind: "Physical", damageType: "Physical" },

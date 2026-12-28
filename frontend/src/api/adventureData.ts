@@ -11,6 +11,7 @@ import {
   type LevelUpReport,
   type MercenaryReport,
   type OfflineReport,
+  type CooldownReduction,
   type SkillCooldown,
   type WaitEvent,
 } from "../game/battleEvents"
@@ -62,6 +63,16 @@ const toStrikePart = (value: unknown, path: string) => {
     critical: parseBoolean(dto.critical, `${path}.critical`),
     resisted: parseBoolean(dto.resisted, `${path}.resisted`),
     damage: parseNumber(dto.damage, `${path}.damage`),
+    trueDamage: parseNumber(dto.trueDamage ?? 0, `${path}.trueDamage`),
+  }
+}
+
+const toCooldownReduction = (value: unknown, path: string): CooldownReduction => {
+  const dto = parseObject(value, path)
+  return {
+    slot: parseNumber(dto.slot, `${path}.slot`),
+    skillId: parseString(dto.skillId, `${path}.skillId`),
+    rounds: parseNumber(dto.rounds, `${path}.rounds`),
   }
 }
 
@@ -75,7 +86,8 @@ const toSkillCooldown = (value: unknown, path: string): SkillCooldown => {
   }
 }
 
-// 冷卻的欄位（回合事件的 skillCooldowns、技能事件的 slot 與 cooldownRounds）可以沒有，當作沒有冷卻
+// 後來才加的欄位可以沒有：冷卻（回合事件的 skillCooldowns、技能事件的 slot、cooldownRounds 與 cooldownReductions）當作沒有冷卻，
+// 出手的 trueDamage 當作 0、nextHit 當作 false
 const toEvent = (value: unknown, path: string): BattleEvent => {
   const dto = parseObject(value, path)
   const text = (key: string) => parseString(dto[key], `${path}.${key}`)
@@ -134,6 +146,7 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         targetManaPointsLoss: number("targetManaPointsLoss"),
         stunned: flag("stunned"),
         skillId: nullableText("skillId"),
+        nextHit: parseBoolean(dto.nextHit ?? false, `${path}.nextHit`),
       }
     case "skill":
       return {
@@ -169,6 +182,11 @@ const toEvent = (value: unknown, path: string): BattleEvent => {
         layers: parseNullableNumber(dto.layers, `${path}.layers`),
         slot: parseNullableNumber(dto.slot ?? null, `${path}.slot`),
         cooldownRounds: parseNullableNumber(dto.cooldownRounds ?? null, `${path}.cooldownRounds`),
+        cooldownReductions: parseArray(
+          dto.cooldownReductions ?? [],
+          `${path}.cooldownReductions`,
+          toCooldownReduction,
+        ),
       }
     case "potion":
       return {

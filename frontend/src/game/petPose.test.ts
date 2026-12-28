@@ -48,6 +48,7 @@ const part = (kind: StrikePart["kind"]): StrikePart => ({
   critical: false,
   resisted: false,
   damage: 10,
+  trueDamage: 0,
 })
 
 // 在各個時刻（毫秒）各播一批事件

@@ -13,6 +13,7 @@ const part = (overrides: Partial<StrikePart>): StrikePart => ({
   critical: false,
   resisted: false,
   damage: 9,
+  trueDamage: 0,
   ...overrides,
   damageType: overrides.damageType ?? overrides.kind ?? "Physical",
 })
@@ -29,6 +30,7 @@ const strike = (parts: StrikePart[]): AttackEvent => ({
   targetManaPointsLoss: 0,
   stunned: parts.length === 0,
   skillId: null,
+  nextHit: false,
 })
 
 // 戰報的合計：任一份命中就算命中、任一份暴擊就算暴擊，種類取第一份

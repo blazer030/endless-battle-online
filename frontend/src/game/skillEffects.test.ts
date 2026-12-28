@@ -66,6 +66,7 @@ const attack = (
     critical: false,
     resisted: false,
     damage: 10,
+    trueDamage: 0,
   })),
   damage: 10 * kinds.length,
   elementMultiplier: 1,
@@ -73,6 +74,7 @@ const attack = (
   targetManaPointsLoss: 0,
   stunned: false,
   skillId,
+  nextHit: false,
   ...overrides,
 })
 
@@ -273,6 +275,7 @@ const cast = (skillId: string, overrides: Partial<SkillEvent> = {}): SkillEvent 
   layers: null,
   slot: null,
   cooldownRounds: null,
+  cooldownReductions: [],
   ...overrides,
 })
 

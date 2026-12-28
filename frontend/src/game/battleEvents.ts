@@ -51,8 +51,15 @@ export type SkillCooldown = {
   readonly totalRounds: number
 }
 
+// 減冷卻的效果對一招實際減掉的回合數
+export type CooldownReduction = {
+  readonly slot: number
+  readonly skillId: string
+  readonly rounds: number
+}
+
 // 一次出手的一份：kind 是判定的那一面（命中、暴擊照它），damageType 是造成的類型；
-// 未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半
+// 未命中時 damage 為 0，resisted 是魔法被抵抗、傷害減半；trueDamage 是 damage 裡不過護甲的真實傷害，沒有時 0
 export type StrikePart = {
   readonly kind: AttackKind
   readonly damageType: DamageType
@@ -60,10 +67,12 @@ export type StrikePart = {
   readonly critical: boolean
   readonly resisted: boolean
   readonly damage: number
+  readonly trueDamage: number
 }
 
 // damage 是各份的合計；stunned 表示攻方暈眩、這次沒有出手，parts 是空的；targetHealthPointsAfter 是 target 的 HP；
-// targetManaPointsLoss 是這一下改扣 target SP 的量，沒有時為 0；skillId 是打出這一下的技能，普通攻擊與暈眩時 null
+// targetManaPointsLoss 是這一下改扣 target SP 的量，沒有時為 0；skillId 是打出這一下的技能，普通攻擊與暈眩時 null；
+// nextHit 表示這次出手吃到下一擊，同一次出手的每一下都是 true
 export type AttackEvent = EventBase<"attack"> & {
   readonly attacker: CombatSide
   readonly target: CombatSide
@@ -74,6 +83,7 @@ export type AttackEvent = EventBase<"attack"> & {
   readonly targetManaPointsLoss: number
   readonly stunned: boolean
   readonly skillId: string | null
+  readonly nextHit: boolean
 }
 
 // 觸發的技能事件是哪一種：普通攻擊命中後的追擊、HP 歸零時撐住、反射、斬殺、HP 低時回復、施放時的放大、延後的出手落下、
@@ -127,6 +137,8 @@ export type SkillEvent = EventBase<"skill"> & {
   // 主角新發動的技能所在的欄位與那一級的冷卻（沒有冷卻是 0），其他事件 null
   readonly slot: number | null
   readonly cooldownRounds: number | null
+  // 主角的減冷卻效果這次減了哪些技能，照欄位順序；其他事件是空清單
+  readonly cooldownReductions: readonly CooldownReduction[]
 }
 
 // healthPoints、manaPoints 是實際回復量；remaining 是喝完後的剩餘數量

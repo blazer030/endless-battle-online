@@ -133,13 +133,24 @@ export const attack = ({
     atSeconds: 1,
     attacker: "Player",
     target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
-    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [
+      {
+        kind,
+        damageType: kind,
+        hit,
+        critical,
+        resisted: false,
+        damage: hit ? damage : 0,
+        trueDamage: 0,
+      },
+    ],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 46,
     targetManaPointsLoss: 0,
     stunned: false,
     skillId: null,
+    nextHit: false,
     ...overrides,
   }
 }
@@ -200,6 +211,7 @@ export const heroSkill = (overrides: Partial<SkillEvent> = {}): SkillEvent => ({
   layers: null,
   slot: null,
   cooldownRounds: null,
+  cooldownReductions: [],
   ...overrides,
 })
 

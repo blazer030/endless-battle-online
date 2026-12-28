@@ -264,6 +264,7 @@ describe("AdventureStage", () => {
               critical: false,
               resisted: false,
               damage: 0,
+              trueDamage: 0,
             },
             {
               kind: "Magic",
@@ -272,6 +273,7 @@ describe("AdventureStage", () => {
               critical: false,
               resisted: true,
               damage: 321,
+              trueDamage: 0,
             },
           ],
           damage: 321,

@@ -17,6 +17,7 @@ import type {
   EncounterEvent,
   MissionProgressEvent,
   RestEvent,
+  CooldownReduction,
   SkillCooldown,
   SkillEvent,
   StrikePart,
@@ -60,13 +61,24 @@ const attack = ({
     type: "attack",
     attacker: "Player",
     target: (overrides.attacker ?? "Player") === "Player" ? "Monster" : "Player",
-    parts: [{ kind, damageType: kind, hit, critical, resisted: false, damage: hit ? damage : 0 }],
+    parts: [
+      {
+        kind,
+        damageType: kind,
+        hit,
+        critical,
+        resisted: false,
+        damage: hit ? damage : 0,
+        trueDamage: 0,
+      },
+    ],
     damage,
     elementMultiplier: 1,
     targetHealthPointsAfter: 70,
     targetManaPointsLoss: 0,
     stunned: false,
     skillId: null,
+    nextHit: false,
     atSeconds: 1,
     ...overrides,
   }
@@ -98,6 +110,7 @@ const skill = (overrides: Partial<SkillEvent> = {}): BattleEvent => ({
   layers: null,
   slot: null,
   cooldownRounds: null,
+  cooldownReductions: [],
   atSeconds: 1,
   ...overrides,
 })
@@ -605,6 +618,7 @@ const part = (overrides: Partial<StrikePart>): StrikePart => ({
   critical: false,
   resisted: false,
   damage: 0,
+  trueDamage: 0,
   ...overrides,
   damageType: overrides.damageType ?? overrides.kind ?? "Physical",
 })
@@ -666,6 +680,36 @@ describe("damage lines", () => {
       target: "monster",
       lines: [line({ kind: "True", damage: 300 })],
     })
+  })
+
+  // 規格 adventure-screen「A part with a true share shows two numbers」：每一份先原本的類型、下一行真實傷害；
+  // 暴擊兩行都有，抵抗只標在第一行
+  it("A part with a true share shows two numbers", () => {
+    const split = strike("Player", [
+      part({ damage: 130, trueDamage: 60, critical: true }),
+      part({ kind: "Magic", damage: 80, trueDamage: 30, resisted: true }),
+    ])
+
+    expect(stageCuesFor(split)).toContainEqual(
+      expect.objectContaining({
+        type: "damage",
+        lines: [
+          line({ damage: 70, critical: true }),
+          line({ kind: "True", damage: 60, critical: true }),
+          line({ kind: "Magic", damage: 50, resisted: true }),
+          line({ kind: "True", damage: 30 }),
+        ],
+      }),
+    )
+  })
+
+  // 規格「Nothing but the true share」
+  it("Nothing but the true share", () => {
+    const only = strike("Player", [part({ damage: 100, trueDamage: 100 })])
+
+    expect(stageCuesFor(only)).toContainEqual(
+      expect.objectContaining({ type: "damage", lines: [line({ kind: "True", damage: 100 })] }),
+    )
   })
 
   // 物理沒中寫 MISS；全部沒中時目標不閃（出手沒有傷害）
@@ -1276,6 +1320,35 @@ describe("skill cooldowns", () => {
     const cast = play([skill({ slot: 1, skillId: "skill-1", cooldownRounds: 6 })])
 
     expect(play([roundWith(cooldown(1, 3, 6))], cast).skillCooldowns).toEqual([cooldown(1, 3, 6)])
+  })
+
+  const reduced = (...cooldownReductions: CooldownReduction[]) =>
+    skill({ triggered: true, cooldownReductions })
+
+  test("A reduction shows at once", () => {
+    const before = play([skill({ slot: 1, skillId: "skill-1", cooldownRounds: 4 })])
+    const after = play([reduced({ slot: 1, skillId: "skill-1", rounds: 1 })], before)
+
+    expect(after).toMatchObject({ skillCooldowns: [cooldown(1, 3, 4)], readySeals: [] })
+    expect(play([roundWith(cooldown(1, 2, 4))], after).skillCooldowns).toEqual([cooldown(1, 2, 4)])
+  })
+
+  test("A reduction ends the cooldown", () => {
+    const before = play([roundWith(cooldown(1, 1, 4), cooldown(2, 3, 3))])
+    const after = play([reduced({ slot: 1, skillId: "skill-1", rounds: 1 })], before)
+
+    expect(after).toMatchObject({
+      skillCooldowns: [cooldown(2, 3, 3)],
+      readySeals: [{ slot: 1, skillId: "skill-1" }],
+    })
+    expect(play([roundWith(cooldown(2, 2, 3))], after).readySeals).toEqual([])
+  })
+
+  // 列到的那一格沒有顯示冷卻時不動、也不閃
+  test("A reduction leaves a seal without a cooldown", () => {
+    const state = play([reduced({ slot: 1, skillId: "skill-1", rounds: 1 })])
+
+    expect(state).toMatchObject({ skillCooldowns: [], readySeals: [] })
   })
 
   // 冷卻結束的那一回合又發動：直接進冷卻，不閃

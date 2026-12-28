@@ -9,6 +9,7 @@ import {
   type SkillCooldown,
   type SkillEvent,
   type StageTarget,
+  type StrikePart,
 } from "./battleEvents"
 import type { AttackKind } from "./character"
 import { formatNumber } from "./format"
@@ -132,6 +133,27 @@ const castCooldown = (
   }
 }
 
+// 減冷卻的效果：列到的那幾格馬上減，減到 0 的當下就算冷卻完、閃一次；沒有顯示冷卻的格不動
+const reduceCooldowns = (state: StageState, { cooldownReductions }: SkillEvent): StageState => {
+  if (cooldownReductions.length === 0) return state
+  const reduced = state.skillCooldowns.map((cooldown) => ({
+    ...cooldown,
+    remainingRounds:
+      cooldown.remainingRounds -
+      (cooldownReductions.find(({ slot }) => slot === cooldown.slot)?.rounds ?? 0),
+  }))
+  return {
+    ...state,
+    skillCooldowns: reduced.filter(({ remainingRounds }) => remainingRounds > 0),
+    readySeals: [
+      ...state.readySeals,
+      ...reduced
+        .filter(({ remainingRounds }) => remainingRounds <= 0)
+        .map(({ slot, skillId }) => ({ slot, skillId })),
+    ],
+  }
+}
+
 // 冷卻整份換成這一回合的；原本在冷卻、這一回合不在的就是剛冷卻完
 const roundCooldowns = (state: StageState, { skillCooldowns }: RoundEvent) => ({
   skillCooldowns,
@@ -227,7 +249,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     }
     case "skill": {
       // 施放者扣消耗、加回復；削減 HP、持續傷害時被做了事的一方改成剩下的 HP；對象是主角時扣掉被削減的 SP
-      const casterChanged = casterHealed(castCooldown(state, event), event)
+      const casterChanged = casterHealed(reduceCooldowns(castCooldown(state, event), event), event)
       const opponentChanged =
         event.opponentHealthPointsAfter === null
           ? casterChanged
@@ -434,18 +456,31 @@ export const stageCuesFor = (event: BattleEvent, dominantAttackKind: AttackKind)
 
 const kindOrder: Record<AttackKind, number> = { Physical: 0, Magic: 1 }
 
+// 一份的數字：帶真實傷害時拆成兩行，過護甲的部分在上（被抵抗的樣子只在這一行）、真實傷害在下；只有真實傷害時一行
+const partLines = (part: StrikePart): DamageLine[] => {
+  const line = {
+    kind: part.damageType,
+    damage: part.damage - part.trueDamage,
+    critical: part.critical,
+    resisted: part.resisted,
+    missed: !part.hit,
+  }
+  if (part.trueDamage <= 0) return [line]
+  const trueLine: DamageLine = {
+    ...line,
+    kind: "True",
+    damage: part.trueDamage,
+    resisted: line.damage <= 0 && part.resisted,
+  }
+  return line.damage > 0 ? [line, trueLine] : [trueLine]
+}
+
 // 物理判定在上、魔法判定在下；魔法判定不會落空，沒中的魔法不寫 MISS；顏色照造成的類型
 const attackLines = (event: AttackEvent): DamageLine[] =>
   [...event.parts]
     .sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind])
     .filter((part) => part.hit || part.kind === "Physical")
-    .map((part) => ({
-      kind: part.damageType,
-      damage: part.damage,
-      critical: part.critical,
-      resisted: part.resisted,
-      missed: !part.hit,
-    }))
+    .flatMap(partLines)
 
 // 反射、打在寵物身上的技能跟著出手的那一下落地，其他一播出就跳
 const trueDamageLands = (event: SkillEvent) =>
