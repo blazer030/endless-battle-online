@@ -20,7 +20,7 @@ In the official content, magic stones (category `Stone`) and refine stones (cate
 
 ### Requirement: The stone's level and chance follow the area and the star
 
-Within one star of an area, a monster SHALL drop the same level of its stone at the same chance whatever level it is met at; each stone drop SHALL carry the monster level range of one star, and the ranges of a monster's stone drops SHALL NOT overlap. Each star SHALL move one step along a ladder of twelve steps, and the step at one star SHALL follow the area: 中央大陸 starts at step 1, 魔法王國 at step 3, 蠻荒邊境 at step 4, 末日王城 at step 6 and 禁區 at step 8. Refine stones and magic stones SHALL share the ladder, a magic stone level spanning two refine stone levels:
+Within one star of an area, a monster SHALL drop the same level of its stone at the same chance whatever level it is met at: every monster met in an encounter SHALL have an entry for each star of its area (capability `monster-star-settings`), each entry holding exactly one stone drop without a monster level range, next to the monster's drops that are not stones. Each star SHALL move one step along a ladder of twelve steps, and the step at one star SHALL follow the area: 中央大陸 starts at step 1, 魔法王國 at step 3, 蠻荒邊境 at step 4, 末日王城 at step 6 and 禁區 at step 8. Refine stones and magic stones SHALL share the ladder, a magic stone level spanning two refine stone levels:
 
 | Steps | Refine stone | Magic stone |
 | ----- | ------------ | ----------- |

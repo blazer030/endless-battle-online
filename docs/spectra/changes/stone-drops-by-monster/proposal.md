@@ -6,6 +6,7 @@
 
 ## What Changes
 
+- **怪物可以照星數各有一份設定**：怪物多一個 `stars` 清單，一個星數一份；這次裡面只有掉落，那一星有設定時就用它的掉落取代怪物原本的掉落。之後技能、等級也放進同一份。結算、傭兵、遊戲內的道具來源、資訊頁、後台、內容試算表都認得。
 - **魔石與精鍊石改由怪物掉，一隻怪只掉其中一類的一種**：種類照那隻怪擅長的（攻擊型態＋定位，沿用 2026-12-26 排怪物數值時的分配）。每個地點掉魔石與掉精鍊石的怪大約各半，每個大區九種魔石、七種單項精鍊石都有來源。211 隻的分配在本變更的 `values.json`。
 - **同一個星數掉的等級與機率固定，每升一星走一步**：同一級裡機率逐步提高，升級後回到起點。精鍊石每兩步升一級、魔石每四步升一級，兩者起點相同——魔石 LV1 對精鍊石 LV1、LV2，LV2 對 LV3、LV4，LV3 對 LV5、LV6。起點看大區：中央大陸 1 星是第 1 步，禁區 5 星是第 12 步（精鍊石 LV6、魔石 LV3）。
 - **高級的只能合成**：魔石 LV4、LV5 與六顆頂級魔石；精鍊石 LV7～LV10；11 種混合精鍊石（維持用組合配方）。這些都沒有掉落來源。
@@ -19,13 +20,14 @@
 - 不改材料、消耗品、蛋的掉落；「材料搬到怪物身上」之後另談。
 - 不把種族、定位寫成怪物的欄位；分配照表直接填進每隻怪的掉落。
 - 不改合成規則與配方、不改商店與勳章所。
-- 不新增掉落機制：等級條件用現有的 `minimumMonsterLevel`／`maximumMonsterLevel`。
+- 這次每星的設定只有掉落；技能與等級照星數之後另開變更。掉落的怪物等級範圍條件保留不動。
 - 不改資訊頁機率的寫法（小數百分比），不改怪物明細。
 
 ## Capabilities
 
 ### New Capabilities
 
+- `monster-star-settings`：怪物每個星數的設定（這次是掉落）怎麼寫、怎麼生效、後台與試算表怎麼編。
 - `stone-drops`：正式內容裡魔石與精鍊石由誰掉、掉幾級、哪些只能合成。
 
 ### Modified Capabilities
@@ -35,7 +37,8 @@
 
 ## Impact
 
-- backend/content/monsters.json（211 隻的 `drops`）、backend/content/world.json（21 個地點的 `drops`）
+- backend/content/monsters.json（211 隻的 `drops` 與新的 `stars`）、backend/content/world.json（21 個地點的 `drops`）
 - docs/spectra/changes/stone-drops-by-monster/values.json（分配與要寫進內容的掉落項目）
+- backend/EndlessBattle.Domain（怪物定義、掉落結算、傭兵模擬、道具來源）、backend/EndlessBattle.Infrastructure（內容讀寫）、admin 怪物表單、tools/content-sheet
 - backend/EndlessBattle.Application 的公開道具資料（`monsterDrops` 加 `stars`、不再合併成一筆）、backend/EndlessBattle.Api 的回應與 OpenAPI、frontend/src/api/schema.ts（產生）、frontend 資訊頁道具詳情
 - 「EBO 遊戲機制」成品的掉落說明要在封存後更新
