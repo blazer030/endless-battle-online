@@ -4132,3 +4132,81 @@ tests:
   - frontend/src/api/companionData.test.ts
   - frontend/src/ui/adventure/LocationStars.test.tsx
 -->
+
+---
+### Requirement: The console edits an area's published flag
+
+The area form SHALL have a switch labelled 公開在資訊頁, on for a published area, and saving SHALL send its value as `published`. The area list SHALL show the tag 未公開 on an area whose `published` is false and no tag on a published area.
+
+#### Scenario: Hiding an area
+
+- **GIVEN** the area form of a published area
+- **WHEN** the admin turns the switch off and saves
+- **THEN** the save request carries `published` false, and the area list shows 未公開 on that area
+
+#### Scenario: A published area has no tag
+
+- **GIVEN** an area list whose areas are all published
+- **WHEN** the list is shown
+- **THEN** no row shows 未公開
+
+<!-- @trace
+source: area-publish-flag
+updated: 2026-12-28
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+tests:
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+-->

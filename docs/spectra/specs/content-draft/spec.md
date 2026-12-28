@@ -2365,3 +2365,166 @@ tests:
   - frontend/src/game/forgeScreen.test.ts
   - frontend/src/api/infoItemData.test.ts
 -->
+
+---
+### Requirement: Area records carry the published flag
+
+An area record of `world.json` SHALL accept the optional field `published`, a boolean; a record without it SHALL be read as published. The content loader and the draft validation SHALL reject an area whose `published` is not a boolean, naming the area. Saving an area record whose `published` is true SHALL write no `published` field, and saving one whose `published` is false SHALL write `"published": false`. The admin API's area record SHALL always carry `published` as a boolean.
+
+#### Scenario: An area without the field is published
+
+- **GIVEN** a `world.json` whose area `central` has no `published` field
+- **WHEN** the content is loaded
+- **THEN** the area `central` is published
+
+#### Scenario: A hidden area is written with the field
+
+- **GIVEN** a draft whose area `hidden` is published
+- **WHEN** the admin saves the area with `published` false
+- **THEN** the draft's `world.json` has `"published": false` on that area, and reading the area back gives `published` false
+
+#### Scenario: A published area is written without the field
+
+- **GIVEN** a draft whose area `hidden` has `"published": false`
+- **WHEN** the admin saves the area with `published` true
+- **THEN** the draft's `world.json` has no `published` field on that area
+
+#### Scenario: A flag that is not a boolean is rejected
+
+- **GIVEN** a `world.json` whose area `central` has `"published": "no"`
+- **WHEN** the content is loaded
+- **THEN** loading fails with a message that names the area `central` and the field `published`
+
+
+<!-- @trace
+source: area-publish-flag
+updated: 2026-12-28
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+tests:
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+-->
+
+---
+### Requirement: The content sheet carries the published flag
+
+`tools/content-sheet` SHALL export an area's `published` as a column of the areas sheet, empty for an area without the field and `false` for an area that has `"published": false`, and SHALL import the column back so that exporting and importing an unchanged sheet leaves `world.json` byte for byte the same.
+
+#### Scenario: Round trip of a hidden area
+
+- **GIVEN** a `world.json` with one area without `published` and one with `"published": false`
+- **WHEN** the content is exported to a sheet and the unchanged sheet is imported back
+- **THEN** `world.json` is unchanged
+
+<!-- @trace
+source: area-publish-flag
+updated: 2026-12-28
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+tests:
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+-->

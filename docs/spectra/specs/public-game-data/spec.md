@@ -886,7 +886,7 @@ tests:
 
 `GET /api/public/info/monsters` SHALL return, without a token, everything the monster section of the information page (capability `info-page`) shows, as one object with `areas`, `places` and `monsters`. Every number in it SHALL be computed by the same domain rules the game uses when the monster is met (capabilities `monster-levels`, `monster-experience`, `monster-skills`, `equipment-drops`); the response SHALL NOT leave any of those rules for the client to apply.
 
-`areas` SHALL list the public areas in content order, each with `id` and `name`. An area is public unless its id is in the set of unpublished areas, which holds `restricted`. `places` SHALL list the places of the public areas, ordered by area and then by the place's position in its area, each with `id`, `name`, `areaId`, `subPlaces` (the names of its sub-places), `stars` and `drops`. A place's `stars` SHALL have one entry per star level of its area, each with `stars`, `minimumLevel` and `maximumLevel` — the place's recommended levels plus that star level's level bonus. A place's `drops` SHALL list the place's own drops in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit).
+`areas` SHALL list the public areas in content order, each with `id` and `name`. An area is public unless its content record has `published` set to false; an area without the field is public. The flag SHALL only decide what the public information data lists and SHALL NOT change where a character can travel, fight or liberate. `places` SHALL list the places of the public areas, ordered by area and then by the place's position in its area, each with `id`, `name`, `areaId`, `subPlaces` (the names of its sub-places), `stars` and `drops`. A place's `stars` SHALL have one entry per star level of its area, each with `stars`, `minimumLevel` and `maximumLevel` — the place's recommended levels plus that star level's level bonus. A place's `drops` SHALL list the place's own drops in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit).
 
 `monsters` SHALL list every monster that has an encounter row in a public place and no other monster, ordered by place and then by the number in the monster id. Each SHALL carry `id`, `name`, `element`, `elementName`, `rarity`, `placeId`, `subPlaces` (the names of the sub-places its encounter rows name; empty when a row covers the whole place or the rows together name every sub-place), `drops` and `stars`. A monster's `drops` SHALL list its own drops in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit).
 
@@ -901,9 +901,15 @@ A monster's `stars` SHALL have one entry per star level of its area at which the
 
 #### Scenario: Unpublished areas are left out
 
-- **GIVEN** content with the areas `central` and `restricted`, each with one place and one monster met there
+- **GIVEN** content with the areas `central` and `hidden`, where `hidden` has `published` false, each with one place and one monster met there
 - **WHEN** a client requests `GET /api/public/info/monsters`
 - **THEN** `areas` holds only `central`, `places` holds only the place of `central`, and `monsters` holds only the monster met there
+
+#### Scenario: An area without the flag is public
+
+- **GIVEN** content with the areas `central` and `restricted`, neither with a `published` field, each with one place and one monster met there
+- **WHEN** a client requests `GET /api/public/info/monsters`
+- **THEN** `areas` holds both areas in content order and `monsters` holds both monsters
 
 #### Scenario: A monster that is met nowhere is left out
 
@@ -970,62 +976,67 @@ A monster's `stars` SHALL have one entry per star level of its area at which the
 
 
 
+
+
 <!-- @trace
-source: review-gaps-batch
-updated: 2026-12-27
+source: area-publish-flag
+updated: 2026-12-28
 code:
-  - frontend/src/game/battleEvents.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
-  - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/game/infoPath.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - frontend/src/ui/info/ItemDetail.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - docs/art/prompts/demo/MagicStones.md
-  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - tools/content-sheet/src/tables.ts
-  - frontend/src/game/infoMonsters.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - CLAUDE.md
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/ui/info/InfoPage.tsx
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
 tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
   - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/infoPath.test.ts
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/api/infoItemData.test.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
 -->
 
 ---
@@ -1084,7 +1095,7 @@ Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes 
 | --- | --- | --- |
 | 木刀 | sold by the shop | yes |
 | 獸皮 | dropped by a monster met in a public place | yes |
-| 禁區之牙 | dropped only by a monster met in the area `restricted` | no |
+| 祕境之牙 | dropped only by a monster met in an area whose `published` is false | no |
 | 鐵劍 | result of a content recipe from 鐵礦 | yes |
 | 鐵礦 | material of that recipe, no source of its own | yes |
 | 勳章劍 | result of an honour exchange costing 銅勳章 | yes |
@@ -1105,7 +1116,7 @@ Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes 
 
 #### Scenario: An item that only unreleased places drop
 
-- **GIVEN** an item that is the material of a content recipe and is dropped only by a monster met in the area `restricted`
+- **GIVEN** an item that is the material of a content recipe and is dropped only by a monster met in an area whose `published` is false
 - **WHEN** a client requests `GET /api/public/info/items`
 - **THEN** the item is listed with empty `monsterDrops` and `placeDrops` and `unreleasedDrop` true
 
@@ -1130,62 +1141,67 @@ Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes 
 
 
 
+
+
 <!-- @trace
-source: review-gaps-batch
-updated: 2026-12-27
+source: area-publish-flag
+updated: 2026-12-28
 code:
-  - frontend/src/game/battleEvents.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
-  - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/game/infoPath.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - frontend/src/ui/info/ItemDetail.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - docs/art/prompts/demo/MagicStones.md
-  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
   - tools/content-sheet/src/tables.ts
-  - frontend/src/game/infoMonsters.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - CLAUDE.md
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/ui/info/InfoPage.tsx
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
 tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
   - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/infoPath.test.ts
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/api/infoItemData.test.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
 -->
 
 ---
@@ -1213,7 +1229,7 @@ tests:
 
 #### Scenario: Star levels of the public areas
 
-- **GIVEN** content with the areas `central` and `restricted`, where the star levels of `central` are level bonus 0 with experience multiplier 1 and no liberation, and level bonus 12 with experience multiplier 1.2 and a liberation mission of 30 kills of one monster and 5 of another, and `central` itself has an experience multiplier of 2
+- **GIVEN** content with the areas `central` and `hidden`, where `hidden` has `published` false and the star levels of `central` are level bonus 0 with experience multiplier 1 and no liberation, and level bonus 12 with experience multiplier 1.2 and a liberation mission of 30 kills of one monster and 5 of another, and `central` itself has an experience multiplier of 2
 - **WHEN** a client requests `GET /api/public/info/guide`
 - **THEN** `areaStars` has one entry, for `central`, whose stars are `{ stars: 1, levelBonus: 0, experienceMultiplier: 1, liberationKills: null }` and `{ stars: 2, levelBonus: 12, experienceMultiplier: 1.2, liberationKills: 35 }`
 
@@ -1242,84 +1258,62 @@ tests:
 | one job 100, 200, 400, 800, 1600 and another 100, 200, 400, 800, 2000 | null |
 
 <!-- @trace
-source: info-page-guide
-updated: 2026-12-27
+source: area-publish-flag
+updated: 2026-12-28
 code:
-  - frontend/src/ui/info/SectionStatus.tsx
-  - frontend/src/ui/info/GuideBlocks.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/useReturnFocus.ts
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/info/ItemTags.tsx
-  - frontend/src/game/infoItemPage.ts
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - admin/src/content/world/WorldConverter.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
   - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - frontend/src/ui/info/FilterPanel.tsx
-  - backend/EndlessBattle.Application/World/InfoGuideService.cs
-  - frontend/src/ui/info/InfoPage.tsx
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/game/infoGuide.ts
-  - frontend/src/ui/info/InfoTag.tsx
-  - frontend/src/ui/info/DetailWindow.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/InfoWindow.tsx
-  - frontend/src/ui/info/SectionList.tsx
-  - scripts/smoke-compose.sh
-  - frontend/src/ui/info/ItemDetail.tsx
-  - frontend/src/ui/info/StarSwitch.tsx
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
   - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - frontend/src/ui/info/GuideSection.tsx
-  - frontend/src/ui/info/JobDetail.tsx
-  - frontend/src/game/infoPath.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/info/MonsterSection.tsx
-  - frontend/src/game/infoMonsters.ts
-  - frontend/src/api/infoItemData.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/info/InfoHeader.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/ui/info/DetailSection.tsx
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/api/infoGuideData.ts
-  - frontend/src/ui/info/JobSection.tsx
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - frontend/nginx.conf
-  - frontend/src/game/infoItems.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/ui/info/DetailRow.tsx
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/game/infoGuidePage.ts
-  - frontend/src/ui/info/SkillEntry.tsx
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/classes.ts
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
   - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/ui/info/useSectionData.ts
-  - frontend/src/ui/info/ItemSection.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/character/SkillsPage.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/game/infoGuidePage.ts
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - admin/src/content/world/testData.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
 tests:
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/game/infoPath.test.ts
-  - frontend/src/ui/info/InfoPage.test.tsx
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/ui/info/GuideSection.test.tsx
-  - frontend/src/api/infoItemData.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/infoGuideData.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/infoMonsterPage.test.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/game/infoGuidePage.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
 -->
