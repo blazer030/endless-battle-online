@@ -15,6 +15,7 @@ import { plainButton, serif } from "../kit/classes"
 import { PictureFrame } from "../kit/PictureFrame"
 import { StatusTag } from "../kit/StatusTag"
 import { BagItemPicture } from "./BagItemPicture"
+import { categoryIcons } from "./categoryIcons"
 import { EquipmentStats } from "./EquipmentStats"
 
 export type BagData = {
@@ -49,6 +50,15 @@ const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => 
       aria-describedby={`${id}-state ${id}-tags`}
       onClick={onSelect}
     >
+      <span
+        className="absolute top-1/2 left-[9px] size-[22px] -translate-y-1/2 bg-tertiary-200 [mask:var(--icon)_center/contain_no-repeat]"
+        style={
+          {
+            "--icon": `url(${categoryIcons[slot === "Supply" ? "Consumable" : slot]})`,
+          } as CSSProperties
+        }
+        aria-hidden
+      />
       {worn === null ? (
         <span className="size-[44px] rounded-[5px] bg-secondary-50/8" />
       ) : (
