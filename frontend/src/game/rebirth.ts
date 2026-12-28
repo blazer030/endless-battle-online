@@ -124,6 +124,19 @@ export const keptItemLines = [
   "金錢・同伴・密藥能力",
 ] as const
 
+// 轉生面板的「全部保留」
+export const keptItems = [
+  "職業",
+  "熟練度",
+  "奧義",
+  "技能等級",
+  "裝備",
+  "道具",
+  "金錢",
+  "同伴",
+  "密藥能力",
+] as const
+
 // 保留比例刻度：左端 Lv 100、右端 Lv 500；標記在 (等級 − 100) ÷ 400，限制在 0～1；已達到的門檻強調。未達時沒有填色與標記
 const scaleStart = 100
 const scaleEnd = 500
@@ -207,3 +220,9 @@ export const rebirthInactiveEquipment = <T extends WornEquipment>(
 
 // 展開圓心＝公會前「神殿」名牌中心（同旅館、商店、鐵舖，不取整）
 export const templeRevealOrigin = (stageHeight: number) => facilitySignCenter("temple", stageHeight)
+
+// 轉生演出的等級倒數：progress 0 是轉生前的等級，1 是 Lv 1；先慢後快再慢
+export const countdownLevel = (from: number, progress: number) => {
+  const at = Math.min(1, Math.max(0, progress))
+  return Math.round(1 + (from - 1) * (1 - at * at * (3 - 2 * at)))
+}

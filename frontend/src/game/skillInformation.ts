@@ -211,21 +211,6 @@ export const skillInformationWithAdditions = (
   effects: comparedEffects(rows, earlierRows, "additions"),
 })
 
-// 等級條上要標出來的等級：比前一級多了效果、多出文字或拿掉效果；只有數字變的不標
-export const milestoneLevels = (
-  levels: readonly { readonly level: number; readonly rows: readonly SkillDetailRow[] }[],
-): number[] =>
-  levels
-    .filter(
-      ({ rows }, index) =>
-        index > 0 &&
-        comparedEffects(rows, levels[index - 1].rows, "changes").some(
-          ({ status, segments }) =>
-            status !== "kept" || segments.some(({ kind }) => kind === "added"),
-        ),
-    )
-    .map(({ level }) => level)
-
 // 技能卡右上的標籤：主動技能帶類型
 export const skillTypeLabel = (slotType: SkillType, rows: readonly SkillDetailRow[]) => {
   if (slotType === "Passive") return "被動"

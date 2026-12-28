@@ -1,611 +1,298 @@
-/* 神殿（設計板 RebirthFit）：舞台寬 390、高 624～780；--pt＝250 − (844 − 高) × 0.4（同旅館） */
-.temple {
+/* 轉職完成：場景淡入，立繪晚一點浮上來、從亮變正常 */
+.temple-job {
+  animation: temple-fade var(--fade) ease-out;
+}
+
+.temple-job__shade {
+  background:
+    radial-gradient(
+      ellipse 75% 60% at 50% 42%,
+      transparent 40%,
+      --alpha(var(--color-secondary-900) / 55%) 100%
+    ),
+    linear-gradient(transparent 60%, --alpha(var(--color-secondary-900) / 60%));
+}
+
+.temple-job__portrait {
+  filter: drop-shadow(0 4px 6px --alpha(var(--color-secondary-900) / 50%));
+  animation: temple-rise var(--rise) var(--delay) ease-out backwards;
+}
+
+@keyframes temple-fade {
+  0% {
+    opacity: 0;
+  }
+}
+
+@keyframes temple-rise {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: brightness(3) drop-shadow(0 0 24px var(--color-secondary-50));
+  }
+}
+
+/* 轉生演出：平常的樣子就是最後停住的樣子，動畫只管怎麼走到那裡。
+   等級倒數、對話框與全長的時間在 motion/timings.ts */
+.rebirth {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  overflow: clip;
+  cursor: pointer;
+  color: var(--color-secondary-50);
   font-family: var(--font-ui);
-  color: var(--umber-deep);
-  background: var(--temple-stone);
-  user-select: none;
 }
 
-.temple .inn__back {
-  z-index: 6;
-}
-
-/* 聖堂內景貼上緣、高 --pt＋200，往下漸暗成石地 */
-.temple__interior {
+.rebirth > * {
   position: absolute;
+}
+
+.rebirth__night {
   inset: 0;
   background:
-    linear-gradient(
-      180deg,
-      transparent calc(var(--pt) - 30px),
-      rgb(var(--temple-floor-rgb) / 0.7) calc(var(--pt) + 60px),
-      var(--temple-floor) 92%
+    radial-gradient(
+      ellipse 70% 55% at 50% 45%,
+      transparent,
+      --alpha(var(--color-primary-1000) / 78%)
     ),
-    url("../../assets/temple/interior.webp") 50% 0 / auto calc(var(--pt) + 200px) no-repeat,
-    var(--temple-stone);
+    linear-gradient(
+      --alpha(var(--color-primary-900) / 62%),
+      --alpha(var(--color-primary-1000) / 72%)
+    ),
+    var(--hall) center / cover;
+  animation: temple-fade 0.45s ease-out backwards;
 }
 
-.temple__priest {
-  position: absolute;
-  z-index: 1;
-  left: calc(-6px + (var(--pt) + 150px) * 0.0163);
-  top: calc(30px + (var(--pt) + 150px) * 0.0104);
-  height: calc((var(--pt) + 150px) * 1.0835);
-  width: auto;
-  pointer-events: none;
-  filter: drop-shadow(3px 0 10px rgb(var(--temple-priest-shadow-rgb) / 0.45));
+.rebirth__beam {
+  left: var(--center);
+  top: -20px;
+  bottom: 150px;
+  width: 250px;
+  margin-left: -125px;
+  opacity: 0.42;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    --alpha(var(--color-secondary-50) / 50%) 32%,
+    --alpha(var(--color-secondary-50) / 85%) 50%,
+    --alpha(var(--color-secondary-50) / 50%) 68%,
+    transparent
+  );
+  mask-image: linear-gradient(var(--color-black) 55%, transparent);
+  transform-origin: 50% 0;
+  animation: rebirth-beam 2.21s 0.2s ease-in-out backwards;
 }
 
-.temple__bubble {
-  position: absolute;
-  z-index: 2;
-  left: 162px;
-  top: 22px;
-  width: 218px;
-  height: 104px;
-  box-sizing: border-box;
-  margin: 0;
-  padding: 12px 16px 12px 50px;
-  display: flex;
-  align-items: center;
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--umber-deep);
-  background: url("../../assets/title/bubble.webp") center / 100% 100% no-repeat;
-  filter: drop-shadow(0 3px 5px rgb(var(--inn-dark-rgb) / 0.35));
+@keyframes rebirth-beam {
+  0% {
+    opacity: 0;
+    transform: scale(0.06, 0.2);
+  }
+  25% {
+    opacity: 0.7;
+    transform: scale(0.3, 1);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1.25, 1);
+  }
 }
 
-.temple__bubble--failed {
-  color: var(--feedback-failure-text);
+/* 圓心離舞台底 262，跟兩腳中心同一點 */
+.rebirth__circle {
+  left: var(--center);
+  bottom: 150px;
+  width: 300px;
+  height: 300px;
+  margin-left: -150px;
+  transform: translateY(38px) scaleY(0.21);
+  animation: temple-fade 0.65s 0.39s ease-out backwards;
 }
 
-.temple__bubble > span {
-  display: block;
-  animation: inn-bubble 0.25s ease-out;
-}
-
-/* 誓約書：星紋紙九宮格（336×440 原寸切值），底下鋪紙色蓋掉各塊之間的細縫；標題與立誓列固定、中段捲動 */
-.temple-oath {
-  position: absolute;
-  z-index: 3;
-  left: 10px;
-  right: 10px;
-  top: calc(var(--pt) - 6px);
-  bottom: 10px;
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  border-style: solid;
-  border-width: 8px;
-  border-image: url("../../assets/temple/oath-paper.webp") 139 138 158 124 fill / 47px 47px 54px
-    42px round;
-  padding: 18px 20px 16px 22px;
-  background: var(--temple-paper);
-  filter: drop-shadow(0 6px 12px rgb(var(--shade-rgb) / 0.55));
-}
-
-.temple-oath__heading {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin: 0;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgb(var(--temple-rule-rgb) / 0.35);
-  font-weight: 400;
-}
-
-.temple-oath__title {
-  font-family: var(--font-serif);
-  font-size: 18px;
-  font-weight: 900;
-  letter-spacing: 0.3em;
-  text-indent: 0.3em;
-  line-height: 1.3;
-}
-
-.temple-oath__english {
-  font-family: var(--font-script);
-  font-style: normal;
-  font-size: 17px;
-  line-height: 1;
-  color: var(--bag-title-line);
-}
-
-.temple-oath__job {
-  margin-top: 3px;
-  font-size: 12px;
-  color: var(--temple-label);
-}
-
-.temple-oath__job b {
-  font-family: var(--font-number);
-  font-size: 13px;
-  color: var(--umber-deep);
-}
-
-.temple-oath__body {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: none;
-  padding: 8px 0 6px;
-  mask: linear-gradient(180deg, var(--ink) calc(100% - 14px), transparent);
-}
-
-.temple-oath__body::-webkit-scrollbar {
-  display: none;
-}
-
-/* 保留比例：大字＋「保留」與 info 鈕；右邊刻度條 */
-.temple-retain {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.temple-retain__percent {
-  flex: 0 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 56px;
-}
-
-.temple-retain__percent b {
-  font-family: var(--font-number);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--temple-red);
-}
-
-.temple-retain__percent small {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  font-size: 11px;
-  color: var(--temple-label);
-}
-
-.temple-info {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  margin: -6px -8px -6px -2px;
-  padding: 0;
-  border: 0;
-  background: none;
-  cursor: pointer;
-}
-
-.temple-info i {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1.5px solid var(--bag-title-line);
-  font-family: var(--font-serif);
-  font-style: normal;
-  font-size: 11px;
-  font-weight: 900;
-  line-height: 1;
-  color: var(--bag-title-line);
-}
-
-.temple-info[aria-expanded="true"] i {
-  background: var(--bag-title-line);
-  color: var(--paper);
-}
-
-.temple-info:not(:disabled):active i {
-  transform: scale(0.88);
-}
-
-.temple-scale {
-  flex: 1;
-  position: relative;
-  height: 32px;
-}
-
-.temple-scale__bar,
-.temple-scale__fill {
-  position: absolute;
-  left: 0;
-  top: 9px;
-  height: 6px;
-  border-radius: 3px;
-}
-
-.temple-scale__bar {
-  right: 0;
-  background: rgb(var(--temple-bar-rgb) / 0.22);
-}
-
-.temple-scale__fill {
-  background: linear-gradient(90deg, var(--adventure-level-glow-text), var(--temple-gold-light));
-}
-
-.temple-scale__tick {
-  position: absolute;
-  top: 5px;
-  width: 2px;
-  height: 14px;
-  margin-left: -1px;
-  background: rgb(var(--temple-bar-rgb) / 0.45);
-}
-
-.temple-scale__label {
-  position: absolute;
-  top: 20px;
-  transform: translateX(-50%);
-  font-family: var(--font-number);
-  font-size: 11px;
-  color: var(--temple-tick);
-  white-space: nowrap;
-}
-
-.temple-scale__label--start {
-  transform: none;
-}
-
-.temple-scale__label--end {
-  transform: translateX(-100%);
-}
-
-.temple-scale__label--reached {
-  color: var(--temple-red);
-  font-weight: 700;
-}
-
-.temple-scale__marker {
-  position: absolute;
-  top: 6px;
-  width: 12px;
-  height: 12px;
-  margin-left: -6px;
-  transform: rotate(45deg);
-  background: var(--temple-red);
-  box-shadow: 0 0 0 2px var(--paper-sheet);
-}
-
-/* 全部保留的小紙條：在保留比例那一列下方，小三角指向 info 鈕 */
-.temple-keep {
-  position: absolute;
-  z-index: 4;
-  left: -4px;
-  top: calc(100% + 6px);
-  width: 212px;
-  padding: 6px 10px;
-  box-sizing: border-box;
-  background: var(--temple-note);
-  border-radius: 4px;
-  box-shadow:
-    0 0 0 1px rgb(var(--temple-rule-rgb) / 0.45),
-    0 4px 10px rgb(var(--inn-dark-rgb) / 0.3);
-}
-
-.temple-keep::before {
-  content: "";
-  position: absolute;
-  left: 44px;
-  top: -6px;
-  width: 10px;
-  height: 10px;
-  transform: rotate(45deg);
-  background: var(--temple-note);
-  box-shadow: -1px -1px 0 0 rgb(var(--temple-rule-rgb) / 0.45);
-}
-
-.temple-keep b {
-  display: block;
-  padding-bottom: 3px;
-  margin-bottom: 2px;
-  border-bottom: 1px solid rgb(var(--temple-kept-rgb) / 0.4);
-  font-family: var(--font-serif);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
-  color: var(--temple-kept);
-}
-
-.temple-keep ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.temple-keep li {
-  padding: 3px 0;
-  font-size: 13px;
-  line-height: 1.35;
-  color: var(--umber-deep);
-  border-bottom: 1px dashed rgb(var(--temple-rule-rgb) / 0.25);
-}
-
-.temple-keep li:last-child {
-  border-bottom: 0;
-}
-
-/* 未達：Lv 62 / 100＋進度條，取代能力六列 */
-.temple-lock {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 0 2px;
-}
-
-.temple-lock b {
-  font-family: var(--font-number);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--temple-lock);
-}
-
-.temple-lock small {
-  font-size: 16px;
-  color: var(--temple-lock-sub);
-}
-
-.temple-lock__bar {
-  width: 70%;
-  height: 6px;
-  border-radius: 3px;
-  background: rgb(var(--temple-bar-rgb) / 0.2);
-  overflow: hidden;
-}
-
-.temple-lock__bar i {
-  display: block;
+.rebirth__circle svg {
+  width: 100%;
   height: 100%;
-  background: var(--temple-progress);
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-tertiary-200);
+  stroke-width: 2.5;
+  animation: rebirth-spin 24s linear infinite;
 }
 
-.temple-abilities__title {
-  margin: 10px 0 4px;
-  font-family: var(--font-serif);
-  font-size: 13px;
-  font-weight: 900;
-  letter-spacing: 0.2em;
-  color: var(--adventure-offline-soft);
+@keyframes rebirth-spin {
+  100% {
+    transform: rotate(360deg);
+  }
 }
 
-.temple-abilities {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.rebirth__figure {
+  max-width: none;
+  filter: grayscale(0) brightness(1) sepia(0)
+    drop-shadow(0 0 14px --alpha(var(--color-secondary-50) / 45%));
+  animation: rebirth-glow 2.21s 0.13s ease-in-out backwards;
 }
 
-/* 能力一列：名稱｜現在 → 轉生後；下一行本輪成長與留下的 */
-.temple-ability {
-  display: grid;
-  grid-template-columns: 40px 1fr 18px 1fr;
-  align-items: baseline;
-  column-gap: 4px;
-  padding: 3px 2px 2px;
-  border-top: 1px dashed rgb(var(--temple-rule-rgb) / 0.3);
+@keyframes rebirth-glow {
+  0% {
+    filter: grayscale(0) brightness(1) sepia(0) drop-shadow(0 0 0 transparent);
+  }
+  30%,
+  66% {
+    filter: grayscale(1) brightness(2.9) sepia(0.22) drop-shadow(0 0 26px var(--color-secondary-50));
+  }
 }
 
-.temple-ability__name {
-  font-size: 13px;
-}
-
-.temple-ability__now {
-  text-align: right;
-  font-family: var(--font-number);
-  font-size: 14px;
-  color: var(--temple-tick);
-}
-
-.temple-ability__arrow {
+.rebirth__pending {
+  inset: 45% 0 auto;
   text-align: center;
-  font-size: 12px;
-  color: var(--temple-tick);
 }
 
-.temple-ability__after {
-  font-family: var(--font-number);
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--umber-deep);
+.rebirth__wave {
+  left: var(--center);
+  bottom: calc(246px + var(--size) * 0.45);
+  width: 120px;
+  height: 120px;
+  margin: 0 0 -60px -60px;
+  border: 2px solid var(--color-tertiary-50);
+  border-radius: 50%;
+  box-shadow:
+    0 0 10px 2px var(--color-tertiary-200),
+    inset 0 0 10px 2px var(--color-tertiary-200);
+  opacity: 0;
+  animation: rebirth-wave 0.91s 1.56s ease-out;
 }
 
-.temple-ability__note {
-  grid-column: 2 / 5;
-  margin-top: -2px;
-  font-size: 11px;
-  color: var(--temple-label);
-  text-align: right;
+@keyframes rebirth-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(5);
+  }
 }
 
-.temple-ability__note b {
-  font-family: var(--font-number);
-  font-weight: 700;
-  color: var(--temple-kept);
+.rebirth__star,
+.rebirth__ambient {
+  fill: var(--color-tertiary-200);
+  opacity: 0;
 }
 
-/* 立誓列（捲動區外）：立誓者＋簽名線、線尾羽毛筆；右邊星紋朱印 */
-.temple-oath__footer {
-  flex: 0 0 auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-top: 6px;
-  border-top: 1px solid rgb(var(--temple-rule-rgb) / 0.35);
+.rebirth__star {
+  animation: rebirth-star 1.5s var(--delay) ease-in;
 }
 
-.temple-sign {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+@keyframes rebirth-star {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  20% {
+    opacity: 1;
+    transform: translateY(-20px);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -380px) rotate(90deg);
+  }
 }
 
-.temple-sign small {
-  font-size: 11px;
-  color: var(--temple-lock-sub);
-  letter-spacing: 0.1em;
+.rebirth__ambient {
+  animation: rebirth-ambient 4s var(--delay) ease-in-out infinite;
 }
 
-.temple-sign b {
-  position: relative;
-  padding: 0 4px 2px;
-  border-bottom: 1px solid var(--temple-label);
-  font-family: var(--font-serif);
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--umber-deep);
+@keyframes rebirth-ambient {
+  50% {
+    opacity: 0.85;
+    transform: translateY(-26px);
+  }
+  100% {
+    transform: translateY(-52px);
+  }
 }
 
-.temple-sign img {
-  position: absolute;
-  right: -2px;
-  bottom: 2px;
-  width: 30px;
-  height: 30px;
-  opacity: 0.9;
-  pointer-events: none;
-}
-
-.temple-stamp {
-  position: relative;
-  flex: 0 0 auto;
-  width: 70px;
-  height: 70px;
-  margin: -6px 0 -4px;
-  padding: 0;
-  border: 0;
-  cursor: pointer;
-  background: url("../../assets/temple/stamp.webp") center / contain no-repeat;
-  filter: drop-shadow(0 1px 1px rgb(var(--temple-stamp-shadow-rgb) / 0.3));
-  transform: rotate(-6deg);
-}
-
-.temple-stamp span {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 0 3px 0.06em;
-  line-height: 1;
-  font-family: var(--font-serif);
-  font-size: 17px;
-  font-weight: 900;
-  letter-spacing: 0.06em;
-  color: var(--paper);
-}
-
-.temple-stamp:not(:disabled):active {
-  transform: rotate(-6deg) scale(0.9);
-}
-
-.temple-stamp:disabled {
-  cursor: default;
-  filter: grayscale(0.85) opacity(0.45);
-}
-
-/* 轉生確認：兩行置中的紅字、「以下裝備會失效」小標 */
-.rebirth-confirm__question {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.5;
-  color: var(--feedback-failure-text);
-}
-
-.rebirth-confirm__inactive {
-  margin: 12px 0 4px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: var(--adventure-offline-soft);
-}
-
-.rebirth-confirm .inactive-confirm__list {
-  margin-top: 0;
-}
-
-/* 轉生完成：證書紙、標題＋Reborn、Lv 1＋保留 %、六項兩欄 */
-.rebirth-done__title {
-  margin: 0;
-}
-
-.rebirth-done__title b {
-  display: block;
-  font-family: var(--font-serif);
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: 0.24em;
-  text-indent: 0.24em;
-}
-
-.rebirth-done__title i {
-  display: block;
-  font-family: var(--font-script);
-  font-style: normal;
-  font-size: 20px;
-  font-weight: 400;
-  line-height: 1.1;
-  color: var(--bag-title-line);
-}
-
-.rebirth-done__level {
-  margin: 0;
-  padding: 8px 0 6px;
-  font-family: var(--font-number);
-  font-size: 22px;
-  font-weight: 700;
-  color: var(--adventure-level-glow-text);
-}
-
-.rebirth-done__level small {
-  margin-left: 8px;
-  font-family: var(--font-ui);
-  font-size: 12px;
-  font-weight: 400;
-  color: var(--adventure-offline-soft);
-}
-
-.rebirth-done__kept {
+.rebirth__level {
+  inset: 30px 0 auto;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 16px;
+  justify-items: center;
+  text-shadow: 0 2px 6px --alpha(var(--color-secondary-900) / 80%);
+  animation: temple-fade 0.39s 0.2s backwards;
+}
+
+.rebirth__level b {
+  font-size: 44px;
+  line-height: 48px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rebirth__level small {
+  font-size: 20px;
+}
+
+.rebirth__level span {
+  font: 700 14px/20px var(--font-ui);
+  color: var(--color-tertiary-300);
+  animation: temple-fade 0.39s 1.95s backwards;
+}
+
+.rebirth__cells {
+  inset: auto 16px 164px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
-  text-align: left;
 }
 
-.rebirth-done__kept li {
+.rebirth__cells li {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 4px 2px 3px;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: --alpha(var(--color-black) / 78%);
   font-size: 13px;
-  color: var(--character-number);
-  border-bottom: 1px dashed rgb(var(--temple-rule-rgb) / 0.3);
+  line-height: 20px;
+  color: var(--color-secondary-100);
+  animation: rebirth-land 0.58s var(--delay) cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
 }
 
-.rebirth-done__kept span {
-  flex: 1;
-}
-
-.rebirth-done__kept b {
-  font-family: var(--font-number);
+.rebirth__cells b {
   font-size: 14px;
-  color: var(--temple-kept);
+  color: var(--color-success-200);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes rebirth-land {
+  0% {
+    opacity: 0;
+    transform: translateY(-150px) scale(0.5);
+    filter: brightness(3);
+  }
+  60% {
+    opacity: 1;
+    filter: brightness(2.5);
+  }
+}
+
+/* 點一下跳到結尾：留著法陣慢轉與飄著的星星 */
+.rebirth[data-ended] :where(*):not(.rebirth__circle svg, .rebirth__ambient) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .temple-job,
+  .temple-job__portrait,
+  .rebirth *,
+  .rebirth[data-ended] * {
+    animation: none;
+  }
 }

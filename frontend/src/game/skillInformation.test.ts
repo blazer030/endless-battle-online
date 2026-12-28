@@ -1,7 +1,6 @@
 import { describe, expect, test } from "vitest"
 import {
   comparedSkillInformation,
-  milestoneLevels,
   skillInformation,
   skillInformationWithAdditions,
   skillTypeLabel,
@@ -184,30 +183,6 @@ describe("skillInformationWithAdditions", () => {
       "受到的物理傷害 -8%",
       "新：+HP 低於 30% 時 受到的物理傷害 -8%+",
     ])
-  })
-})
-
-// 規格「Job detail」：等級條上比較大的點
-describe("milestoneLevels", () => {
-  const level = (number: number, ...effects: string[]) => ({
-    level: number,
-    rows: passive(...effects),
-  })
-
-  test("OnlyTheLevelWithANewEffect", () => {
-    const levels = [1, 2, 3, 4].map((number) => level(number, `受到的物理傷害 -${number}%`))
-
-    expect(milestoneLevels([...levels, level(5, "受到的物理傷害 -8%", "必定命中")])).toEqual([5])
-  })
-
-  test("AddedTextAndRemovedEffectsCount", () => {
-    expect(
-      milestoneLevels([
-        level(1, "物理傷害 +1%", "自己命中 -30%"),
-        level(2, "物理傷害 +2%（必定命中）", "自己命中 -30%"),
-        level(3, "物理傷害 +3%（必定命中）"),
-      ]),
-    ).toEqual([2, 3])
   })
 })
 

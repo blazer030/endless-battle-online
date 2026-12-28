@@ -92,7 +92,7 @@ export const StatDetailPage = ({ api, focus, onBack }: Props) => {
 
   return (
     <section
-      className="job-page stat-detail"
+      className="stat-detail"
       aria-label="能力明細"
       style={{ "--stat-detail-row-duration": `${StatDetailRowSeconds}s` } as CSSProperties}
     >

@@ -75,7 +75,7 @@ type View =
       facility: TownFacility
       phase: RevealPhase
       opening: number
-      // 從另一頁直接換過來的：勳章所簽完傭兵「去派遣」到同伴頁與回來；從城鎮打開是 null
+      // 從另一頁直接換過來的：勳章所簽完傭兵「去派遣」到同伴頁與回來、角色頁「轉職」到神殿；從城鎮打開是 null
       from: TownFacility | null
     }
 
@@ -153,6 +153,9 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
     show("companions", "open", "honour")
   }
   const backToHonour = () => show("honour", "open", "companions")
+  // 角色頁的「轉職」：直接換成神殿的職業列表，回來時角色頁重讀
+  const openJobs = () => show("temple", "open", "character")
+  const backToCharacter = () => show("character", "open")
   const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
   const signOut = () => {
     keptOffline.clear()
@@ -308,13 +311,15 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               character={character}
               onCharacterChange={setCharacter}
               onAdventureSettled={keepOffline}
-              onBack={close}
+              fromCharacter={view.from === "character"}
+              onBack={view.from === "character" ? backToCharacter : close}
             />
           ) : view.facility === "character" ? (
             <CharacterScreen
               api={api}
               character={character}
               onCharacterChange={setCharacter}
+              onOpenJobs={openJobs}
               onBack={close}
               onSignOut={signOut}
             />

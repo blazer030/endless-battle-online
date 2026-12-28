@@ -302,3 +302,14 @@ export const EffectShakeDistance = 2
 // 資訊頁：打開明細時清單淡出、關掉淡入；按鈕底色變化
 export const InfoListFadeMilliseconds = 200
 export const InfoPressMilliseconds = 100
+
+// 神殿：轉職完成時職業場景淡入多久；立繪晚多久、用多久浮上來站好
+export const JobSceneFadeMilliseconds = 400
+export const JobPortraitDelayMilliseconds = 100
+export const JobPortraitRiseMilliseconds = 550
+// 轉生演出（從收到成功回應起算）：全長；對話框什麼時候出現；等級什麼時候開始倒數、數多久。
+// 其他各段的時間在 ui/temple/TempleScreen.css
+export const RebirthCeremonyMilliseconds = 3_400
+export const RebirthDialogueMilliseconds = 2_470
+export const RebirthCountdownStartMilliseconds = 450
+export const RebirthCountdownMilliseconds = 1_250

@@ -40,10 +40,10 @@ test.each([
   }
 })
 
-// 規格 rebirth-screen「Enter and leave the temple from the guild square」：神殿名牌圖釘 (1242, 417)、寬 104、屬於公會前
+// 規格 rebirth-screen「Enter and leave the temple from the guild square」：神殿名牌圖釘 (1242, 417)、寬 140、屬於公會前
 test("temple sign position", () => {
-  expect(facilitySign("temple", 624)).toMatchObject({ segment: 2, width: 104, left: 254, top: 344 })
-  expect(facilitySign("temple", 780)).toMatchObject({ segment: 2, width: 104, left: 233, top: 430 })
+  expect(facilitySign("temple", 624)).toMatchObject({ segment: 2, width: 140, left: 236, top: 344 })
+  expect(facilitySign("temple", 780)).toMatchObject({ segment: 2, width: 140, left: 215, top: 430 })
 })
 
 // 規格 Change segment by sign or swipe：swipe outcomes

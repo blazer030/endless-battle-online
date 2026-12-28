@@ -1,299 +1,357 @@
-import { Fragment, useCallback, useEffect, useRef, useState, type CSSProperties } from "react"
-import type { ApiClient } from "../../api/client"
+import { useCallback, useEffect, useRef, useState } from "react"
+import { ApiError, type ApiClient } from "../../api/client"
+import hall from "../../assets/temple/hall.webp"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
-import type { WornEquipment } from "../../game/equipmentActivity"
+import { newlyInactiveEquipment } from "../../game/equipmentActivity"
+import { markCurrentJob } from "../../game/jobPages"
+import { portraitKey } from "../../game/portrait"
 import {
-  abilityRowTexts,
-  keptItemLines,
-  levelProgress,
-  priestessLine,
   rebirthInactiveEquipment,
-  retainScale,
   withoutLevelUp,
-  type PriestessMoment,
   type RebirthPreviewVo,
   type RebirthResultVo,
 } from "../../game/rebirth"
-import type { InventoryVo } from "../../game/inventory"
-import { counterTop } from "../../game/stageLayout"
-import { BackButton } from "../companions/BackButton"
+import type { JobChoiceVo } from "../../game/skillOverview"
+import { currentTierOf, templeJobDetail, templeJobList } from "../../game/templeJobs"
+import {
+  connectionFailureTalk,
+  jobChangeFailureTalk,
+  rebirthFailureTalk,
+} from "../../game/templeTalk"
+import { RebirthCeremonyMilliseconds, RebirthDialogueMilliseconds } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
-import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useActionFeedback } from "../feedback/useActionFeedback"
+import { useLoad } from "../feedback/useLoad"
+import { BackButton } from "../kit/BackButton"
+import { SceneBackground } from "../kit/SceneBackground"
+import { TopBar } from "../kit/TopBar"
 import { useStage } from "../stage/stageContext"
-import { RebirthConfirmPopup } from "./RebirthConfirmPopup"
-import { RebirthDonePopup } from "./RebirthDonePopup"
-import priest from "../../assets/temple/priest.webp"
-import quill from "../../assets/temple/quill.webp"
-import "../inn/InnScreen.css"
-import "./TempleScreen.css"
+import { JobChangedScene } from "./JobChangedScene"
+import { JobDetailPanel } from "./JobDetailPanel"
+import { JobListPanel } from "./JobListPanel"
+import { PriestessTalk, type Speech } from "./PriestessTalk"
+import { RebirthCeremony } from "./RebirthCeremony"
+import { RebirthPanel } from "./RebirthPanel"
 
-export type TempleApi = Pick<ApiClient, "getRebirth" | "getInventory" | "rebirth">
+export type TempleApi = Pick<
+  ApiClient,
+  "getJobs" | "changeJob" | "getRebirth" | "getInventory" | "rebirth"
+>
 
 type Props = {
   api: TempleApi
   character: CharacterVo
-  // 轉生回應的角色交給外層保管，回城鎮時顯示
+  // 轉職與轉生回應的角色交給外層保管
   onCharacterChange: (character: CharacterVo) => void
   // 轉生前先結算的那段離開期間：留到下次進冒險頁才顯示
   onAdventureSettled: (report: AdventureOfflineVo) => void
+  // 從角色頁來：直接開職業列表，沒有入口、不提供轉生
+  fromCharacter?: boolean
   onBack: () => void
 }
 
-// 神殿（設計板 RebirthFit）：祭司瑟蕾娜與轉生誓約
+type Place = "entrance" | "jobs" | "job" | "rebirth"
+
+type Spoken = { readonly speech: Speech; readonly serial: number }
+
+type Ceremony = {
+  readonly result: RebirthResultVo
+  readonly fromLevel: number
+  readonly ended: boolean
+}
+
+const prefersReducedMotion = () =>
+  window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+
+// 神殿：瑟蕾娜在入口問要做什麼，選了換成職業列表或轉生的面板；確認、結果與失敗都在前層說
 export const TempleScreen = ({
   api,
   character,
   onCharacterChange,
   onAdventureSettled,
+  fromCharacter = false,
   onBack,
 }: Props) => {
   const stage = useStage()
-  // 預覽與背包一起讀：確認彈窗要用背包算會失效的裝備，按下去就能馬上問
-  const [loaded, setLoaded] = useState<{
-    preview: RebirthPreviewVo
-    inventory: InventoryVo
-  } | null>(null)
-  const [asking, setAsking] = useState<readonly WornEquipment[] | null>(null)
-  const [completed, setCompleted] = useState<RebirthResultVo | null>(null)
-  const [moment, setMoment] = useState<PriestessMoment>(null)
-  const [loadFailed, setLoadFailed] = useState(false)
+  const jobs = useLoad(useCallback(() => api.getJobs(), [api]))
+  const preview = useLoad<RebirthPreviewVo | null>(
+    useCallback(
+      () => (fromCharacter ? Promise.resolve(null) : api.getRebirth()),
+      [api, fromCharacter],
+    ),
+  )
+  const [place, setPlace] = useState<Place>(fromCharacter ? "jobs" : "entrance")
+  // null 是目前職業的那一階
+  const [chosenTier, setChosenTier] = useState<number | null>(null)
+  // 每次打開列表、換一個職業的詳情都加一：回到頂端
+  const [opening, setOpening] = useState(0)
+  const [detailId, setDetailId] = useState<string | null>(null)
+  // 動作之後說的話；關掉之後內容留著，淡出的過程才不會變空
+  const [talk, setTalk] = useState<{ open: boolean; speech: Speech; serial: number }>({
+    open: false,
+    speech: { kind: "menu" },
+    serial: 0,
+  })
+  const [ceremony, setCeremony] = useState<Ceremony | null>(null)
   const feedback = useActionFeedback()
-  const mounted = useRef(true)
+  const { unlessBusy } = feedback
 
-  const load = useCallback(() => {
-    Promise.all([api.getRebirth(), api.getInventory()]).then(
-      ([preview, inventory]) => {
-        if (mounted.current) setLoaded({ preview, inventory })
-      },
-      () => {
-        if (mounted.current) setLoadFailed(true)
-      },
-    )
-  }, [api])
-
+  // 離開後才回來的回應不收：角色可能比外面的舊
+  const alive = useRef(true)
   useEffect(() => {
-    mounted.current = true
-    load()
+    alive.current = true
     return () => {
-      mounted.current = false
+      alive.current = false
     }
-  }, [load])
+  }, [])
 
-  const ask = () => {
-    if (loaded === null) return
-    setAsking(rebirthInactiveEquipment(character, loaded.inventory, loaded.preview))
+  const say = (speech: Speech) =>
+    setTalk(({ serial }) => ({ open: true, speech, serial: serial + 1 }))
+  const closeTalk = () => setTalk((current) => ({ ...current, open: false }))
+
+  const allJobs = jobs.value ?? []
+  const tier = chosenTier ?? currentTierOf(allJobs)
+  const detailJob = allJobs.find(({ id }) => id === detailId)
+
+  const openJobs = (at: number | null) => {
+    setPlace("jobs")
+    setChosenTier(at)
+    setOpening((count) => count + 1)
   }
-  // 確認後送一次（送出中再按的不送）：先結算的那段留給冒險頁（不帶升級），角色換成回應的；
-  // 失敗不跳框，祭司說失敗那句、數字不動
-  const send = async () => {
-    setAsking(null)
-    const outcome = await feedback.run(() => api.rebirth())
-    if (!mounted.current) return
-    if (!outcome.ok) {
-      setMoment("failed")
+  const openJob = (jobId: string) => {
+    setDetailId(jobId)
+    setPlace("job")
+    setOpening((count) => count + 1)
+  }
+  const goBack = () => {
+    if (place === "job") {
+      setPlace("jobs")
+      setChosenTier(detailJob?.tier ?? null)
       return
     }
-    const result = outcome.value
+    if (place === "entrance" || fromCharacter) {
+      onBack()
+      return
+    }
+    setPlace("entrance")
+  }
+
+  // 讀不到就維持原來的
+  const refreshJobs = () => {
+    api.getJobs().then(jobs.expectNewer(), () => undefined)
+  }
+
+  // 每次都問：先讀背包，算轉職後會失效的裝備
+  const askJobChange = async (job: JobChoiceVo) => {
+    const inventory = await feedback.run(() => api.getInventory())
+    if (!alive.current) return
+    if (!inventory.ok) {
+      say({ kind: "failure", talk: connectionFailureTalk })
+      return
+    }
+    const equipment = newlyInactiveEquipment(character, inventory.value, {
+      changeJob: { jobId: job.id, bonuses: job.bonuses },
+    })
+    say({ kind: "jobConfirmation", job, equipment })
+  }
+
+  const changeJob = async (job: JobChoiceVo) => {
+    const answer = await feedback.run(() => api.changeJob(job.id))
+    if (!alive.current) return
+    if (!answer.ok) {
+      const reasons = answer.error instanceof ApiError ? answer.error.reasons : null
+      const failure = jobChangeFailureTalk(reasons, job.proficiencyRequirements)
+      say({ kind: "failure", talk: failure })
+      if (failure.isKnown) refreshJobs()
+      return
+    }
+    const changed = answer.value
+    onCharacterChange(changed)
+    jobs.expectNewer()(markCurrentJob(allJobs, changed.jobId))
+    refreshJobs()
+    say({ kind: "jobChanged", job, portraitKey: portraitKey(job.id, changed.sex) })
+  }
+
+  const askRebirth = async (shown: RebirthPreviewVo) => {
+    const inventory = await feedback.run(() => api.getInventory())
+    if (!alive.current) return
+    if (!inventory.ok) {
+      say({ kind: "failure", talk: connectionFailureTalk })
+      return
+    }
+    const equipment = rebirthInactiveEquipment(character, inventory.value, shown)
+    say({ kind: "rebirthConfirmation", preview: shown, equipment })
+  }
+
+  // 先結算的那段留給冒險頁（不帶升級），角色換成回應的；舊的預覽丟掉重讀
+  const sendRebirth = async (fromLevel: number) => {
+    const answer = await feedback.run(() => api.rebirth())
+    if (!alive.current) return
+    if (!answer.ok) {
+      say({ kind: "failure", talk: rebirthFailureTalk })
+      return
+    }
+    const result = answer.value
     onAdventureSettled(withoutLevelUp(result.offline))
     onCharacterChange(result.character)
-    setCompleted(result)
+    preview.reload()
+    refreshJobs()
+    const ended = prefersReducedMotion()
+    setCeremony({ result, fromLevel, ended })
+    if (ended) say({ kind: "reborn" })
+    else closeTalk()
   }
-  // 關掉完成彈窗：先收掉舊的誓約書（不留轉生前的數字、朱印不能再按），重新要 Lv 1 的預覽；祭司說完成那句直到離開
-  const closeCompleted = useCallback(() => {
-    setCompleted(null)
-    setMoment("completed")
-    setLoaded(null)
-    load()
-  }, [load])
 
-  const popupOpen = asking !== null || completed !== null
-  return (
-    <div className="temple" style={{ "--pt": `${counterTop(stage.height)}px` } as CSSProperties}>
-      <div className="temple__interior" aria-hidden="true" />
-      <img className="temple__priest" src={priest} alt="祭司 瑟蕾娜" />
-      <BackButton label="公會前" onClick={onBack} />
-      {loaded !== null && !popupOpen && (
-        <p
-          className={`temple__bubble${moment === "failed" ? " temple__bubble--failed" : ""}`}
-          role="status"
-          aria-label="祭司"
-        >
-          <span key={moment}>{priestessLine(loaded.preview, moment)}</span>
-        </p>
-      )}
-      {loaded !== null && <Oath preview={loaded.preview} character={character} onRebirth={ask} />}
-      {asking !== null && (
-        <RebirthConfirmPopup
-          items={asking}
-          onCancel={() => setAsking(null)}
-          onConfirm={() => void send()}
-        />
-      )}
-      {completed !== null && <RebirthDonePopup result={completed} onClose={closeCompleted} />}
-      {loaded === null && <LoadingStatus />}
-      {loadFailed && (
-        <LoadFailurePopup
-          leave="close"
-          onRetry={() => {
-            setLoadFailed(false)
-            load()
-          }}
-          onLeave={onBack}
-        />
-      )}
-      <ActionWait feedback={feedback} />
-    </div>
+  const isPlaying = ceremony !== null && !ceremony.ended
+  const finishCeremony = () => {
+    setCeremony((current) => current && { ...current, ended: true })
+    setTalk((current) =>
+      current.open
+        ? current
+        : { open: true, speech: { kind: "reborn" }, serial: current.serial + 1 },
+    )
+  }
+  useEffect(() => {
+    if (!isPlaying) return
+    const timers = [
+      setTimeout(
+        () =>
+          setTalk(({ serial }) => ({
+            open: true,
+            speech: { kind: "reborn" },
+            serial: serial + 1,
+          })),
+        RebirthDialogueMilliseconds,
+      ),
+      setTimeout(
+        () => setCeremony((current) => current && { ...current, ended: true }),
+        RebirthCeremonyMilliseconds,
+      ),
+    ]
+    return () => timers.forEach(clearTimeout)
+  }, [isPlaying])
+  const advanceCeremony = () => {
+    if (isPlaying) {
+      finishCeremony()
+      return
+    }
+    setCeremony(null)
+    closeTalk()
+  }
+
+  const failedLoad = place === "rebirth" ? preview : place === "entrance" ? null : jobs
+  const loadFailure = talk.open || ceremony !== null ? null : (failedLoad?.failure ?? null)
+  const isMenu = place === "entrance" && !talk.open && ceremony === null
+  const isTalking = isMenu || talk.open || loadFailure !== null
+
+  // 入口與讀取失敗不是動作的結果，跟著位置與讀取狀態走；收起時留著最後說的
+  const current: Spoken = isMenu
+    ? { speech: { kind: "menu" }, serial: 0 }
+    : loadFailure !== null
+      ? { speech: { kind: "loadFailure" }, serial: loadFailure }
+      : talk
+  const [lastSpoken, setLastSpoken] = useState<Spoken>(current)
+  if (
+    isTalking &&
+    (lastSpoken.speech.kind !== current.speech.kind || lastSpoken.serial !== current.serial)
   )
-}
+    setLastSpoken({ speech: current.speech, serial: current.serial })
+  const { speech, serial } = isTalking ? current : lastSpoken
 
-type OathProps = { preview: RebirthPreviewVo; character: CharacterVo; onRebirth: () => void }
+  const changed = talk.open && talk.speech.kind === "jobChanged" ? talk.speech : null
+  const isScene = changed !== null || ceremony !== null
 
-// 誓約書：標題固定；中段捲動（保留比例、能力六列或未達進度）；下緣立誓列固定
-const Oath = ({ preview, character, onRebirth }: OathProps) => {
-  const scale = retainScale(preview)
-  const [keptOpen, setKeptOpen] = useState(false)
+  const backLabel =
+    place === "job" ? "職業列表" : place === "entrance" ? "公會前" : fromCharacter ? "角色" : "神殿"
+
   return (
-    <section className="temple-oath" aria-label="轉生誓約">
-      <h2 className="temple-oath__heading">
-        <span className="temple-oath__title">轉生誓約</span>
-        <i className="temple-oath__english">Oath of Rebirth</i>
-        <small className="temple-oath__job">
-          {character.jobName} <b>Lv {preview.level}</b>
-        </small>
-      </h2>
-      <div className="temple-oath__body">
-        <div className="temple-retain">
-          <span className="temple-retain__percent">
-            <b>{scale.figure}</b>
-            <small>
-              保留
-              <button
-                type="button"
-                className="temple-info"
-                aria-label="保留的項目"
-                aria-expanded={keptOpen}
-                onClick={() => setKeptOpen((open) => !open)}
-              >
-                <i aria-hidden="true">i</i>
-              </button>
-            </small>
-          </span>
-          <div className="temple-scale" aria-hidden="true">
-            <i className="temple-scale__bar" />
-            {scale.marker !== null && (
-              <i className="temple-scale__fill" style={{ width: `${scale.marker * 100}%` }} />
-            )}
-            {scale.thresholds.map((threshold, index) => {
-              const last = scale.thresholds.length - 1
-              const left = `${threshold.position * 100}%`
-              const edge =
-                index === 0
-                  ? " temple-scale__label--start"
-                  : index === last
-                    ? " temple-scale__label--end"
-                    : ""
-              return (
-                <Fragment key={threshold.label}>
-                  <i className="temple-scale__tick" style={{ left }} />
-                  <span
-                    className={`temple-scale__label${edge}${threshold.emphasised ? " temple-scale__label--reached" : ""}`}
-                    style={{ left }}
-                  >
-                    {threshold.label}
-                  </span>
-                </Fragment>
-              )
-            })}
-            {scale.marker !== null && (
-              <i className="temple-scale__marker" style={{ left: `${scale.marker * 100}%` }} />
-            )}
-          </div>
-          {keptOpen && (
-            <div className="temple-keep" role="note">
-              <b>全部保留</b>
-              <ul>
-                {keptItemLines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
+      <SceneBackground
+        picture={hall}
+        talking={isTalking && !isScene}
+        placement="bg-cover bg-[position:56%_0]"
+      />
+      {/* 入口的選單蓋著整個舞台，頂列要在它上面才按得到 */}
+      {!isScene && (
+        <div
+          className={`absolute inset-x-0 top-0 ${isMenu ? "z-1" : ""}`}
+          inert={isTalking && !isMenu}
+        >
+          <TopBar>
+            <BackButton label={backLabel} onClick={unlessBusy(goBack)} />
+          </TopBar>
         </div>
-        {preview.available ? <Abilities preview={preview} /> : <LevelLock preview={preview} />}
-      </div>
-      <footer className="temple-oath__footer">
-        <span className="temple-sign">
-          <small>立誓者</small>
-          <b>
-            {character.name}
-            <img src={quill} alt="" />
-          </b>
-        </span>
-        <button
-          type="button"
-          className="temple-stamp"
-          disabled={!preview.available}
-          onClick={onRebirth}
-        >
-          <span>轉生</span>
-        </button>
-      </footer>
-    </section>
-  )
-}
-
-const Abilities = ({ preview }: { preview: RebirthPreviewVo }) => (
-  <>
-    <h3 className="temple-abilities__title">能力</h3>
-    <ul className="temple-abilities">
-      {abilityRowTexts(preview).map((row) => (
-        <li
-          key={row.name}
-          className="temple-ability"
-          aria-label={`${row.name} ${row.current} → ${row.after}，本輪 ${row.growth}・留 ${row.retained}`}
-        >
-          <span className="temple-ability__name" aria-hidden="true">
-            {row.name}
-          </span>
-          <span className="temple-ability__now" aria-hidden="true">
-            {row.current}
-          </span>
-          <span className="temple-ability__arrow" aria-hidden="true">
-            →
-          </span>
-          <span className="temple-ability__after" aria-hidden="true">
-            {row.after}
-          </span>
-          <span className="temple-ability__note" aria-hidden="true">
-            本輪 {row.growth}・留 <b>{row.retained}</b>
-          </span>
-        </li>
-      ))}
-    </ul>
-  </>
-)
-
-const LevelLock = ({ preview }: { preview: RebirthPreviewVo }) => {
-  const progress = levelProgress(preview)
-  return (
-    <div
-      className="temple-lock"
-      role="progressbar"
-      aria-valuemin={0}
-      aria-valuemax={preview.requiredLevel}
-      aria-valuenow={preview.level}
-      aria-valuetext={progress.text}
-    >
-      <b aria-hidden="true">
-        Lv {preview.level}
-        <small> / {preview.requiredLevel}</small>
-      </b>
-      <span className="temple-lock__bar" aria-hidden="true">
-        <i style={{ width: `${progress.ratio * 100}%` }} />
-      </span>
+      )}
+      <PriestessTalk
+        open={isTalking}
+        dimmed={isTalking && !isMenu && !isScene}
+        speech={speech}
+        serial={serial}
+        jobName={character.jobName}
+        leaveLabel={fromCharacter ? "回角色" : "回公會前"}
+        onOpenJobs={() => openJobs(null)}
+        onOpenRebirth={() => setPlace("rebirth")}
+        onChangeJob={(job) => void changeJob(job)}
+        onRebirth={({ level }) => void sendRebirth(level)}
+        onClose={unlessBusy(closeTalk)}
+        onJobChangedRead={({ tier: changedTier }) => {
+          closeTalk()
+          openJobs(changedTier)
+        }}
+        onRebornRead={advanceCeremony}
+        onRetryLoad={() => failedLoad?.retry()}
+        onLeave={onBack}
+      >
+        <JobListPanel
+          open={place === "jobs" && !isScene}
+          list={templeJobList(allJobs, tier, character)}
+          tier={tier}
+          opening={opening}
+          onTierChange={setChosenTier}
+          onOpen={openJob}
+        />
+        {detailJob !== undefined && (
+          <JobDetailPanel
+            open={place === "job" && !isScene}
+            detail={templeJobDetail(detailJob, allJobs, character)}
+            opening={opening}
+            onOpenJob={openJob}
+            onChangeJob={() => void askJobChange(detailJob)}
+          />
+        )}
+        <RebirthPanel
+          open={place === "rebirth" && !isScene}
+          jobName={character.jobName}
+          preview={preview.value}
+          onRebirth={() => {
+            if (preview.value !== null) void askRebirth(preview.value)
+          }}
+        />
+        {changed !== null && (
+          <JobChangedScene
+            jobId={changed.job.id}
+            jobName={changed.job.name}
+            portraitKey={changed.portraitKey}
+            stageHeight={stage.height}
+          />
+        )}
+        {ceremony !== null && (
+          <RebirthCeremony
+            result={ceremony.result}
+            portraitKey={portraitKey(
+              ceremony.result.character.jobId,
+              ceremony.result.character.sex,
+            )}
+            jobName={ceremony.result.character.jobName}
+            fromLevel={ceremony.fromLevel}
+            stageHeight={stage.height}
+            ended={ceremony.ended}
+            onAdvance={advanceCeremony}
+          />
+        )}
+      </PriestessTalk>
+      <ActionWait feedback={feedback} />
     </div>
   )
 }

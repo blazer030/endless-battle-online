@@ -4,6 +4,8 @@ import {
   RebirthPreviewVo,
   RebirthResultVo,
   abilityRowTexts,
+  countdownLevel,
+  keptItems,
   levelProgress,
   retainScale,
   rebirthInactiveEquipment,
@@ -175,4 +177,29 @@ describe("templeRevealOrigin", () => {
     expect(origin.x).toBeCloseTo(x, 1)
     expect(origin.y).toBeCloseTo(y, 1)
   })
+})
+
+test("kept items are nine tags", () => {
+  expect(keptItems).toEqual([
+    "職業",
+    "熟練度",
+    "奧義",
+    "技能等級",
+    "裝備",
+    "道具",
+    "金錢",
+    "同伴",
+    "密藥能力",
+  ])
+})
+
+// 倒數先慢後快再慢，從轉生前的等級到 1
+test.each([
+  [0, 180],
+  [0.5, 91],
+  [1, 1],
+  [-0.2, 180],
+  [1.4, 1],
+])("countdown at %f of the way shows level %i", (progress, level) => {
+  expect(countdownLevel(180, progress)).toBe(level)
 })

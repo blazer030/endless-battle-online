@@ -64,7 +64,7 @@ const facilityPins: Readonly<Record<FacilitySignKey, FacilityPin>> = {
   forge: { x: 850, y: 435, width: 138, segment: 1 },
   honour: { x: 1052, y: 277, width: 86, segment: 2 },
   missions: { x: 1033, y: 504, width: 86, segment: 2 },
-  temple: { x: 1242, y: 417, width: 104, segment: 2 },
+  temple: { x: 1242, y: 417, width: 140, segment: 2 },
 }
 
 export type FacilitySign = {

@@ -12,7 +12,7 @@ import { createCompanionsApi, fighting } from "./companions/testing"
 import { createHonourApi, demoExchanges, shopWith } from "./honour/testing"
 import { MissionCompletionVo } from "../game/missions"
 import { createMissionsApi, lv150Board, regular } from "./missions/testing"
-import { createCharacterApi } from "./character/testing"
+import { createCharacterApi, jobChoices } from "./character/testing"
 import { bagWith, createBagApi, makeBagItem } from "./bag/testing"
 import { ItemUseVo } from "../game/inventory"
 import { createShopApi } from "./shop/testing"
@@ -56,7 +56,8 @@ const createApi = () =>
     getBuffs: vi.fn().mockResolvedValue([]),
     getInn: vi.fn().mockResolvedValue(InnVo.create({ rooms: [loft], lodging: null, restFee: 0 })),
     bookInn: vi.fn(),
-    // 神殿的預覽與背包一直沒回來：只看進出
+    // 神殿的職業、預覽與背包一直沒回來：只看進出
+    getJobs: vi.fn(() => new Promise<never>(() => undefined)),
     getRebirth: vi.fn(() => new Promise<never>(() => undefined)),
     getInventory: vi.fn(() => new Promise<never>(() => undefined)),
     rebirth: vi.fn(),
@@ -1257,25 +1258,57 @@ test("GameScreen_DeviceBackAtALoadFailure_LeavesWithoutRetrying", async () => {
 
 // 「One step per press」
 test("GameScreen_DeviceBackAtAJobDetail_GoesBackOneStepPerPress", async () => {
-  renderGame(characterApi())
-  await openCharacter()
-  // 收著的職業列表不算一層
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "冒險者登記證" })).getByRole("button", {
-      name: "轉職",
-    }),
-  )
-  fireEvent.click(within(shown("list", "職業")).getAllByRole("button")[0]!)
-  expect(allShown("list", { name: "職業" })).toHaveLength(0)
+  renderGame({ ...createApi(), getJobs: vi.fn().mockResolvedValue(jobChoices()) })
+  click("市集")
+  click("公會前")
+  click("神殿")
+  await revealed()
+  click("轉職")
+  fireEvent.click(shown("button", /^術士/))
+  expect(shown("region", "術士")).toBeInTheDocument()
 
   await goBackByDevice()
   expect(shown("list", "職業")).toBeInTheDocument()
 
   await goBackByDevice()
-  expect(allShown("list", { name: "職業" })).toHaveLength(0)
-  expect(screen.getByRole("group", { name: "冒險者登記證" })).toBeInTheDocument()
+  expect(shown("status")).toHaveTextContent("今天要向星光祈求什麼呢？")
 
   await goBackByDevice()
+  expect(segmentOf()).toBe("2")
+})
+
+// 規格 temple-jobs「Round trip」：角色頁 → 神殿的職業列表 → 轉職 → 角色頁
+test("GameScreen_JobChangeFromTheCharacterScreen_ComesBackWithTheNewJob", async () => {
+  const swordsman = { ...character, jobId: "job-10", jobName: "劍士" }
+  const api = {
+    ...characterApi(),
+    getInventory: vi.fn().mockResolvedValue(makeInventory()),
+    getJobs: vi.fn().mockResolvedValue(jobChoices({ proficiency: { "job-6": 30_000 } })),
+    changeJob: vi.fn(async () => {
+      vi.mocked(api.getMyCharacter).mockResolvedValue(swordsman)
+      return swordsman
+    }),
+  }
+  renderGame(api)
+  await openCharacter()
+  const card = () => within(screen.getByRole("group", { name: "冒險者登記證" }))
+
+  fireEvent.click(card().getByRole("button", { name: "轉職" }))
+  await settled()
+  expect(allShown("status")).toHaveLength(0)
+  fireEvent.click(shown("tab", "二階"))
+  fireEvent.click(shown("button", /^劍士/))
+  fireEvent.click(shown("button", "轉職"))
+  await settled()
+  fireEvent.click(shown("button", "轉職"))
+  await settled()
+  fireEvent.click(shown("button", "繼續"))
+  click("角色")
+  await settled()
+
+  expect(card().getByText("劍士")).toBeInTheDocument()
+  click("城鎮")
+  await revealed()
   expect(segmentOf()).toBe("0")
 })
 

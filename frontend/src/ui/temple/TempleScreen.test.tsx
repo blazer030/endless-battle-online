@@ -1,414 +1,291 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
-import { RebirthPreviewVo, RebirthResultVo } from "../../game/rebirth"
+import { screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { makeJobChoice, proficiencyProgressOf } from "../../test/fixtures"
+import { allShown, click, pressBackground, shown } from "../../test/talkScreen"
+import { jobChoices } from "../character/testing"
 import {
-  makeCharacter,
-  makeInventory,
-  makeItem,
-  makeLevelUpReport,
-  makeOffline,
-} from "../../test/fixtures"
-import { TempleScreen, type TempleApi } from "./TempleScreen"
+  createTempleApi,
+  openRow,
+  openTier,
+  optionNames,
+  panel,
+  renderTemple,
+  rowNames,
+  spoken,
+} from "./templeScreenTesting"
 
-const belowPreview = RebirthPreviewVo.create({
-  level: 62,
-  requiredLevel: 100,
-  available: false,
-  retainPercent: 0,
-  tiers: [
-    { level: 100, percent: 5 },
-    { level: 300, percent: 10 },
-    { level: 500, percent: 20 },
-  ],
-  // 未達時後端照樣回六項，保留量都是 0
-  abilities: [
-    { ability: "strength", current: 120, growth: 100, retained: 0, after: 20 },
-    { ability: "intelligence", current: 40, growth: 30, retained: 0, after: 10 },
-    { ability: "agility", current: 60, growth: 50, retained: 0, after: 10 },
-    { ability: "spirit", current: 60, growth: 50, retained: 0, after: 10 },
-    { ability: "maxHealthPoints", current: 2100, growth: 2000, retained: 0, after: 100 },
-    { ability: "maxManaPoints", current: 300, growth: 250, retained: 0, after: 50 },
-  ],
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
 })
 
-// 規格 rebirth 的「level 180 warrior at 5 percent」
-const eligiblePreview = RebirthPreviewVo.create({
-  level: 180,
-  requiredLevel: 100,
-  available: true,
-  retainPercent: 5,
-  tiers: belowPreview.tiers,
-  abilities: [
-    { ability: "strength", current: 498, growth: 448, retained: 23, after: 73 },
-    { ability: "intelligence", current: 112, growth: 90, retained: 5, after: 27 },
-    { ability: "agility", current: 205, growth: 179, retained: 9, after: 35 },
-    { ability: "spirit", current: 214, growth: 179, retained: 9, after: 44 },
-    { ability: "maxHealthPoints", current: 9640, growth: 8950, retained: 448, after: 1138 },
-    { ability: "maxManaPoints", current: 1205, growth: 537, retained: 27, after: 695 },
-  ],
-})
+const offline = () => new TypeError("Failed to fetch")
 
-// 規格「Confirmation lists equipment that turns inactive」：力量需求 127 的劍與 131 的頭盔，轉生後力量 73
-const sword = makeItem({
-  inventoryId: 1,
-  name: "大劍",
-  category: "Weapon",
-  requires: { strength: 127, intelligence: 0, agility: 0, spirit: 0 },
-})
-const helmet = makeItem({
-  inventoryId: 2,
-  name: "鐵盔",
-  category: "Head",
-  requires: { strength: 131, intelligence: 0, agility: 0, spirit: 0 },
-})
-const wearingSwordAndHelmet = makeInventory([], {
-  equipment: [
-    { slot: "Head", item: helmet, quantity: 1, active: true },
-    { slot: "Weapon", item: sword, quantity: 1, active: true },
-  ],
-})
+// 規格 rebirth-screen「Menu options」
+test("the entry menu greets the player with two options", async () => {
+  const { api } = await renderTemple()
 
-// 轉生後重新要的預覽：Lv 1、本輪還沒有成長
-const levelOnePreview = RebirthPreviewVo.create({
-  level: 1,
-  requiredLevel: 100,
-  available: false,
-  retainPercent: 0,
-  tiers: belowPreview.tiers,
-  abilities: eligiblePreview.abilities.map((row) => ({
-    ...row,
-    current: row.after,
-    growth: 0,
-    retained: 0,
-  })),
-})
-
-// 規格「Completion for the example warrior」：先結算的兩小時 300 場、途中升過級
-const rebornCharacter = makeCharacter({ name: "收尾者", jobName: "戰士", level: 1 })
-const settledOffline = makeOffline({
-  levelUp: makeLevelUpReport(),
-  offline: {
-    awaySeconds: 7200,
-    capped: false,
-    items: [],
-    discardedItems: 0,
-    missions: [],
-  },
-})
-const rebirthResult = RebirthResultVo.create({
-  character: rebornCharacter,
-  retainPercent: 5,
-  retained: [
-    { ability: "strength", amount: 23 },
-    { ability: "intelligence", amount: 5 },
-    { ability: "agility", amount: 9 },
-    { ability: "spirit", amount: 9 },
-    { ability: "maxHealthPoints", amount: 448 },
-    { ability: "maxManaPoints", amount: 27 },
-  ],
-  offline: settledOffline,
-})
-
-const rebirthApi = (): Partial<TempleApi> => ({
-  getRebirth: vi.fn().mockResolvedValueOnce(eligiblePreview).mockResolvedValue(levelOnePreview),
-  rebirth: vi.fn().mockResolvedValue(rebirthResult),
-})
-
-const confirmRebirth = async () => {
-  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
-  const popup = screen.getByRole("dialog", { name: "轉生確認" })
-  fireEvent.click(within(popup).getByRole("button", { name: "轉生" }))
-}
-
-const renderTemple = (api: Partial<TempleApi> = {}) => {
-  const fullApi: TempleApi = {
-    getRebirth: vi.fn().mockResolvedValue(belowPreview),
-    getInventory: vi.fn().mockResolvedValue(makeInventory()),
-    rebirth: vi.fn(),
-    ...api,
-  }
-  const onBack = vi.fn()
-  const onCharacterChange = vi.fn()
-  const onAdventureSettled = vi.fn()
-  render(
-    <TempleScreen
-      api={fullApi}
-      character={makeCharacter({
-        name: "收尾者",
-        jobName: "戰士",
-        baseStats: { strength: 498, intelligence: 112, agility: 205, spirit: 214 },
-      })}
-      onCharacterChange={onCharacterChange}
-      onAdventureSettled={onAdventureSettled}
-      onBack={onBack}
-    />,
-  )
-  return { api: fullApi, onBack, onCharacterChange, onAdventureSettled }
-}
-
-// 規格 rebirth-screen「Open the temple」「Back returns to the guild square」：進來就要預覽，左上「‹ 公會前」離開
-test("back returns to the guild square", () => {
-  const { api, onBack } = renderTemple()
-
+  expect(spoken()).toBe("歡迎回來，旅人。\n今天要向星光祈求什麼呢？")
+  expect(optionNames()).toEqual(["轉職", "轉生"])
+  expect(api.getJobs).toHaveBeenCalledTimes(1)
   expect(api.getRebirth).toHaveBeenCalledTimes(1)
-  fireEvent.click(screen.getByRole("button", { name: "公會前" }))
+  await pressBackground()
+  expect(optionNames()).toEqual(["轉職", "轉生"])
+})
 
+// 規格 rebirth-screen「Back returns to the guild square」
+test("back on the entry menu leaves the temple", async () => {
+  const { onBack } = await renderTemple()
+  await click("公會前")
   expect(onBack).toHaveBeenCalledTimes(1)
 })
 
-// 規格「Oath heading and signature row」
-test("shows job, level and oath-taker", async () => {
-  renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
+// 規格 rebirth-screen「Back from the rebirth panel」，職業列表也一樣
+test.each(["轉生", "轉職"])("back from %s returns to the entry menu", async (option) => {
+  const { onBack } = await renderTemple()
+  await click(option)
+  expect(allShown("status")).toHaveLength(0)
+  await click("神殿")
 
-  const oath = await screen.findByRole("region", { name: "轉生誓約" })
-  expect(within(oath).getByRole("heading", { level: 2 })).toHaveTextContent(
-    "轉生誓約Oath of Rebirth戰士 Lv 180",
-  )
-  expect(within(oath).getByText("立誓者")).toBeInTheDocument()
-  expect(within(oath).getByText("收尾者")).toBeInTheDocument()
-})
-
-// 規格「Rows for the example warrior」「Retain percent scale」
-test("eligible character sees six ability rows", async () => {
-  renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
-
-  const rows = await screen.findAllByRole("listitem", { name: /→/ })
-  expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
-    "力量 498 → 73，本輪 +448・留 +23",
-    "智力 112 → 27，本輪 +90・留 +5",
-    "敏捷 205 → 35，本輪 +179・留 +9",
-    "精神 214 → 44，本輪 +179・留 +9",
-    "HP 9,640 → 1,138，本輪 +8,950・留 +448",
-    "SP 1,205 → 695，本輪 +537・留 +27",
-  ])
-  expect(screen.getByText("5%")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "轉生" })).toBeEnabled()
-})
-
-// 規格「Level 62」
-test("below level 100 sees progress and a disabled button", async () => {
-  renderTemple()
-
-  expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuetext", "Lv 62 / 100")
-  expect(screen.queryAllByRole("listitem", { name: /→/ })).toEqual([])
-  expect(screen.getByText("—")).toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "轉生" })).toBeDisabled()
-})
-
-// 規格「Kept items note opens from the info button」：進畫面收起、未達也能按
-test("info button toggles the kept items note", async () => {
-  renderTemple()
-
-  const info = await screen.findByRole("button", { name: "保留的項目" })
-  expect(screen.queryByRole("note")).toBeNull()
-  expect(info).toHaveAttribute("aria-expanded", "false")
-
-  fireEvent.click(info)
-  const note = screen.getByRole("note")
-  expect(within(note).getByText("全部保留")).toBeInTheDocument()
-  expect(
-    within(note)
-      .getAllByRole("listitem")
-      .map((item) => item.textContent),
-  ).toEqual(["職業・熟練度・奧義", "技能等級・裝備・道具", "金錢・同伴・密藥能力"])
-  expect(info).toHaveAttribute("aria-expanded", "true")
-
-  fireEvent.click(info)
-  expect(screen.queryByRole("note")).toBeNull()
-})
-
-// 規格「Confirmation without inactive equipment」：一定先問、不送；開著時台詞泡泡藏起來
-test("asks before sending", async () => {
-  const { api } = renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
-
-  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
-
-  const popup = screen.getByRole("dialog", { name: "轉生確認" })
-  expect(popup).toHaveTextContent("轉生後回到 Lv 1，無法復原。")
-  expect(within(popup).queryByText("以下裝備會失效")).toBeNull()
-  expect(within(popup).getByRole("button", { name: "取消" })).toBeInTheDocument()
-  expect(within(popup).getByRole("button", { name: "轉生" })).toBeInTheDocument()
-  expect(screen.queryByRole("status", { name: "祭司" })).toBeNull()
-  expect(api.rebirth).not.toHaveBeenCalled()
-})
-
-// 規格「Confirmation lists equipment that turns inactive」：照人偶順序，武器在頭部前面
-test("lists equipment that turns inactive", async () => {
-  renderTemple({
-    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
-    getInventory: vi.fn().mockResolvedValue(wearingSwordAndHelmet),
-  })
-
-  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
-
-  const popup = screen.getByRole("dialog", { name: "轉生確認" })
-  expect(within(popup).getByText("以下裝備會失效")).toBeInTheDocument()
-  expect(
-    within(popup)
-      .getAllByRole("listitem")
-      .map((row) => row.textContent),
-  ).toEqual(["大劍武器", "鐵盔頭部"])
-})
-
-// 規格「Cancel sends nothing」
-test("cancel sends nothing", async () => {
-  const { api } = renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
-
-  fireEvent.click(await screen.findByRole("button", { name: "轉生" }))
-  fireEvent.click(screen.getByRole("button", { name: "取消" }))
-
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  expect(api.rebirth).not.toHaveBeenCalled()
-  expect(screen.getAllByRole("listitem", { name: /→/ })).toHaveLength(6)
-  expect(screen.getByRole("status", { name: "祭司" })).toBeInTheDocument()
-})
-
-// 規格「Completion for the example warrior」：數字用回應的
-test("shows the completion popup from the response", async () => {
-  const { api } = renderTemple(rebirthApi())
-
-  await confirmRebirth()
-
-  const popup = await screen.findByRole("dialog", { name: "轉生完成" })
-  expect(api.rebirth).toHaveBeenCalledTimes(1)
-  expect(popup).toHaveTextContent("轉生完成Reborn")
-  expect(popup).toHaveTextContent("Lv 1保留 5%")
-  expect(
-    within(popup)
-      .getAllByRole("listitem")
-      .map((row) => row.textContent),
-  ).toEqual(["力量+23", "智力+5", "敏捷+9", "精神+9", "HP+448", "SP+27"])
-  expect(screen.queryByRole("status", { name: "祭司" })).toBeNull()
-})
-
-// 規格「After confirming」「Completion line stays」：重新要預覽、角色換成回應的
-test("after confirming shows level 1 and the completion line", async () => {
-  const { api, onCharacterChange } = renderTemple(rebirthApi())
-
-  await confirmRebirth()
-  const popup = await screen.findByRole("dialog", { name: "轉生完成" })
-  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
-
-  expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuetext", "Lv 1 / 100")
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  expect(api.getRebirth).toHaveBeenCalledTimes(2)
-  expect(screen.getByRole("button", { name: "轉生" })).toBeDisabled()
-  expect(onCharacterChange).toHaveBeenCalledWith(rebornCharacter)
-  expect(screen.getByRole("status", { name: "祭司" })).toHaveTextContent(
-    "星光記住你的努力了。從這裡，重新出發吧。",
-  )
-})
-
-// 規格「Line follows eligibility」
-test("line follows eligibility", async () => {
-  renderTemple()
-  expect(await screen.findByRole("status", { name: "祭司" })).toHaveTextContent(
-    "星光還沒為你停下腳步。走到 Lv 100，再來找我吧。",
-  )
-})
-
-test("eligible character hears the welcome line", async () => {
-  renderTemple({ getRebirth: vi.fn().mockResolvedValue(eligiblePreview) })
-  expect(await screen.findByRole("status", { name: "祭司" })).toHaveTextContent(
-    "歡迎回來，旅人。要把這段旅程交給星光嗎？",
-  )
-})
-
-// 規格「The offline report of a rebirth is kept for the adventure screen」：拿掉升級再交出去
-test("keeps the offline report without its level-up", async () => {
-  const { onAdventureSettled } = renderTemple(rebirthApi())
-
-  await confirmRebirth()
-  await screen.findByRole("dialog", { name: "轉生完成" })
-
-  expect(onAdventureSettled).toHaveBeenCalledTimes(1)
-  const kept = onAdventureSettled.mock.calls[0]?.[0] as typeof settledOffline
-  expect(kept.levelUp).toBeNull()
-  expect(kept.offline).toBe(settledOffline.offline)
-  expect(kept.summary).toBe(settledOffline.summary)
-  expect(screen.queryByRole("dialog", { name: /升級|離開期間/ })).toBeNull()
-})
-
-// 規格「Preview fails to load」：讀取中＋共用讀取失敗彈窗；再試一次重讀、關閉回公會前
-test("load failure offers retry", async () => {
-  const getRebirth = vi
-    .fn()
-    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
-    .mockResolvedValue(eligiblePreview)
-  const { onBack } = renderTemple({ getRebirth })
-
-  const popup = await screen.findByRole("alertdialog", { name: "讀取失敗" })
-  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
-  fireEvent.click(within(popup).getByRole("button", { name: "再試一次" }))
-
-  expect(await screen.findAllByRole("listitem", { name: /→/ })).toHaveLength(6)
-  expect(getRebirth).toHaveBeenCalledTimes(2)
-  expect(screen.queryByRole("alertdialog")).toBeNull()
+  expect(optionNames()).toEqual(["轉職", "轉生"])
   expect(onBack).not.toHaveBeenCalled()
 })
 
-test("load failure closes back to the guild square", async () => {
-  const { onBack } = renderTemple({
-    getRebirth: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
-  })
+// 規格 temple-jobs「Opens on the current tier」
+test("the job list opens on the current tier with the current job fixed on top", async () => {
+  await renderTemple()
+  await click("轉職")
 
-  const popup = await screen.findByRole("alertdialog", { name: "讀取失敗" })
-  fireEvent.click(within(popup).getByRole("button", { name: "關閉" }))
-
-  await waitFor(() => expect(onBack).toHaveBeenCalledTimes(1))
+  expect(shown("tab", "一階")).toHaveAttribute("aria-selected", "true")
+  expect(rowNames("職業")).toEqual(["術士 可轉職", "盜賊 可轉職", "樂手 可轉職"])
+  expect(shown("button", "戰士 目前").closest("[data-testid=panel-body]")).toBeNull()
 })
 
-// 規格「Rebirth request fails」：不跳框、祭司說失敗那句（錯誤色）、數字不動、按鈕能再按
-test("failed rebirth keeps the numbers and speaks the failure line", async () => {
-  const { onCharacterChange, onAdventureSettled } = renderTemple({
-    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
-    rebirth: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+// 規格「Eligible and locked rows」的畫面部分、再次打開回到目前職業那一階
+test("another tier shows its rows and opening the list again goes back to the current tier", async () => {
+  await renderTemple()
+  await click("轉職")
+  await openTier("二階")
+  expect(rowNames("職業")[1]).toBe("騎士 戰士 Lv 3（未達到）")
+
+  await click("神殿")
+  await click("轉職")
+  expect(shown("tab", "一階")).toHaveAttribute("aria-selected", "true")
+})
+
+// 規格「Tiers without jobs」
+test("tiers without jobs are disabled", async () => {
+  await renderTemple()
+  await click("轉職")
+  for (const tier of ["三階", "四階", "五階"]) expect(shown("tab", tier)).toBeDisabled()
+  await openTier("三階")
+  expect(shown("tab", "一階")).toHaveAttribute("aria-selected", "true")
+})
+
+// 規格「Loading the job list」：還沒回來時只有分頁
+test("the job list has no rows until the jobs arrive", async () => {
+  await renderTemple({
+    api: createTempleApi({ getJobs: vi.fn(() => new Promise<never>(() => undefined)) }),
   })
+  await click("轉職")
+  expect(panel("職業列表").getAllByRole("tab")).toHaveLength(5)
+  expect(rowNames("職業")).toEqual([])
+  expect(allShown("alert")).toHaveLength(0)
+})
 
-  await confirmRebirth()
+// 規格「The list cannot be loaded」
+test("a job list that cannot be loaded offers a retry", async () => {
+  const getJobs = vi.fn().mockRejectedValueOnce(offline()).mockResolvedValue(jobChoices())
+  const { onBack } = await renderTemple({ api: createTempleApi({ getJobs }) })
+  // 入口不說，選了才說
+  expect(allShown("alert")).toHaveLength(0)
+  await click("轉職")
 
-  const bubble = await screen.findByText("祈禱被打斷了……稍後再來一次吧。")
-  expect(bubble.closest("p")).toHaveClass("temple__bubble--failed")
-  expect(screen.queryByRole("dialog")).toBeNull()
-  expect(screen.queryByRole("alertdialog")).toBeNull()
-  expect(screen.getAllByRole("listitem", { name: /→/ })[0]).toHaveAttribute(
-    "aria-label",
-    "力量 498 → 73，本輪 +448・留 +23",
+  expect(spoken("alert")).toBe("讀取失敗星光有些模糊……\n請再等我一下。")
+  expect(optionNames()).toEqual(["再試一次", "回公會前"])
+  await click("再試一次")
+  expect(getJobs).toHaveBeenCalledTimes(2)
+  expect(rowNames("職業")).toHaveLength(3)
+  expect(onBack).not.toHaveBeenCalled()
+})
+
+// 規格 rebirth-screen「Preview fails to load」
+test("a rebirth preview that cannot be loaded offers a retry", async () => {
+  const getRebirth = vi.fn().mockRejectedValue(offline())
+  const { onBack } = await renderTemple({ api: createTempleApi({ getRebirth }) })
+  await click("轉生")
+  expect(optionNames()).toEqual(["再試一次", "回公會前"])
+
+  await click("再試一次")
+  expect(getRebirth).toHaveBeenCalledTimes(2)
+  await click("回公會前")
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+// 規格「Arriving from the character screen」
+test("arriving from the character screen starts on the job list", async () => {
+  const { api, onBack } = await renderTemple({ fromCharacter: true })
+
+  expect(rowNames("職業")).toHaveLength(3)
+  expect(allShown("status")).toHaveLength(0)
+  expect(api.getRebirth).not.toHaveBeenCalled()
+  await click("角色")
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("a load failure after arriving from the character screen leads back to it", async () => {
+  const { onBack } = await renderTemple({
+    fromCharacter: true,
+    api: createTempleApi({ getJobs: vi.fn().mockRejectedValue(offline()) }),
+  })
+  expect(optionNames()).toEqual(["再試一次", "回角色"])
+  await click("回角色")
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+// ── 職業詳情 ──
+
+// 規格「Current job」
+test("the current job's detail has no conditions and cannot be changed to", async () => {
+  await renderTemple()
+  await click("轉職")
+  await openRow("戰士")
+
+  expect(panel("戰士").queryByRole("region", { name: "轉職條件" })).toBeNull()
+  expect(panel("戰士").getByText("目前的職業")).not.toHaveAttribute("data-error")
+  expect(shown("button", "轉職")).toBeDisabled()
+})
+
+// 規格「Locked job」：戰士熟練度 4 級、樂手 0 級看騎士
+test("a locked job's detail lists its conditions", async () => {
+  const requirement = (jobId: string, name: string, currentLevel: number) => ({
+    jobId,
+    name,
+    level: 3,
+    currentLevel,
+    met: currentLevel >= 3,
+  })
+  const jobs = jobChoices().map((job) =>
+    job.id === "job-11"
+      ? makeJobChoice({
+          ...job,
+          proficiencyRequirements: [
+            requirement("job-6", "戰士", 4),
+            requirement("job-9", "樂手", 0),
+          ],
+        })
+      : job,
   )
-  expect(screen.getByRole("button", { name: "轉生" })).toBeEnabled()
-  expect(onCharacterChange).not.toHaveBeenCalled()
-  expect(onAdventureSettled).not.toHaveBeenCalled()
+  await renderTemple({ api: createTempleApi({ getJobs: vi.fn().mockResolvedValue(jobs) }) })
+  await click("轉職")
+  await openTier("二階")
+  await openRow("騎士")
+
+  const conditions = within(panel("騎士").getByRole("region", { name: "轉職條件" }))
+  expect(conditions.getAllByRole("listitem").map(({ textContent }) => textContent)).toEqual([
+    "戰士熟練度 Lv 3目前 Lv 4",
+    "樂手熟練度 Lv 3目前 Lv 0",
+  ])
+  expect(conditions.getByText("目前 Lv 4")).toHaveAttribute("data-met", "true")
+  expect(conditions.getByText("目前 Lv 0")).toHaveAttribute("data-met", "false")
+  expect(panel("騎士").getByText("條件未達")).toHaveAttribute("data-error")
+  expect(shown("button", "轉職")).toBeDisabled()
 })
 
-// 規格「Second press while sending is ignored」
-test("second confirm while sending is ignored", async () => {
-  const { api } = renderTemple({
-    getRebirth: vi.fn().mockResolvedValue(eligiblePreview),
-    rebirth: vi.fn(() => new Promise<never>(() => undefined)),
+// 規格「One skill open at a time」：展開的那一招停在自己的等級
+test("one skill is open at a time and starts on the character's level", async () => {
+  const skill = jobChoices()[0].skills[0]
+  const jobs = jobChoices({
+    skills: {
+      "job-6": [
+        { ...skill, id: "skill-1", name: "鐵壁", level: 6 },
+        { ...skill, id: "skill-2", name: "連擊", level: 0 },
+      ],
+    },
   })
+  await renderTemple({ api: createTempleApi({ getJobs: vi.fn().mockResolvedValue(jobs) }) })
+  await click("轉職")
+  await openRow("戰士")
 
-  await confirmRebirth()
-  await confirmRebirth()
-
-  expect(api.rebirth).toHaveBeenCalledTimes(1)
+  await click(/^鐵壁/)
+  expect(shown("slider")).toHaveAttribute("aria-valuenow", "6")
+  await click(/^連擊/)
+  expect(shown("slider", "連擊等級")).toHaveAttribute("aria-valuenow", "1")
+  expect(shown("button", /^鐵壁/)).toHaveAttribute("aria-expanded", "false")
 })
 
-// 審查：關掉完成彈窗後、新預覽還沒回來時，不留舊的 Lv 180 誓約書，也不能再按轉生
-test("old oath is cleared while the fresh preview loads", async () => {
-  renderTemple({
-    getRebirth: vi
-      .fn()
-      .mockResolvedValueOnce(eligiblePreview)
-      .mockImplementation(() => new Promise<never>(() => undefined)),
-    rebirth: vi.fn().mockResolvedValue(rebirthResult),
-  })
+// 規格「Mastery skill not mastered」與熟練度獎勵
+test("the detail shows proficiency rewards and an unmastered mastery skill", async () => {
+  const jobs = jobChoices().map((job) =>
+    job.id === "job-6"
+      ? makeJobChoice({
+          ...job,
+          ...proficiencyProgressOf(27_000),
+          proficiencyLevelBonuses: [1, 2, 3, 4, 5].map((level) => ({
+            target: "Strength" as const,
+            kind: "Flat" as const,
+            value: 10,
+            level,
+            reached: level <= 3,
+          })),
+          masterySkill: {
+            id: "skill-605",
+            name: "血怒",
+            slotType: "Active",
+            timing: "BeforeAttack",
+            description: "怒氣化為力量",
+            icon: null,
+            rows: [{ kind: "Trigger", text: "機率 100%" }],
+            mastered: false,
+          },
+        })
+      : job,
+  )
+  await renderTemple({ api: createTempleApi({ getJobs: vi.fn().mockResolvedValue(jobs) }) })
+  await click("轉職")
+  await openRow("戰士")
 
-  await confirmRebirth()
-  const popup = await screen.findByRole("dialog", { name: "轉生完成" })
-  fireEvent.click(within(popup).getByRole("button", { name: "確定" }))
-  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  const rewards = within(panel("戰士").getByRole("region", { name: "熟練度獎勵" }))
+  expect(rewards.getAllByRole("listitem").map((cell) => cell.hasAttribute("data-reached"))).toEqual(
+    [true, true, true, false, false],
+  )
+  const mastery = within(panel("戰士").getByRole("region", { name: "奧義" }))
+  expect(mastery.getByText("未習得")).toBeInTheDocument()
+  expect(mastery.getByText("熟練度")).toHaveTextContent("熟練度Lv Max（未達到）")
+  expect(mastery.queryByRole("button")).toBeNull()
+})
 
-  expect(screen.queryByText(/Lv 180/)).toBeNull()
-  expect(screen.queryByRole("button", { name: "轉生" })).toBeNull()
-  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+// 規格「Following a route and going back」：馴獸師的上一階是樂手，另外要求盜賊
+test("following a route shows that job and going back lists its tier", async () => {
+  await renderTemple()
+  await click("轉職")
+  await openTier("二階")
+  await openRow("馴獸師")
+  expect(rowNames("前一階職業")).toEqual(["樂手 可轉職", "盜賊 可轉職"])
+
+  await openRow("樂手")
+  expect(rowNames("進階路線")).toEqual([
+    "吟遊詩人 樂手 Lv 3（未達到）",
+    "馴獸師 樂手 Lv 3（未達到） 盜賊 Lv 3（未達到）",
+  ])
+  await click("職業列表")
+  expect(shown("tab", "一階")).toHaveAttribute("aria-selected", "true")
+})
+
+// 換一個職業從頂端開始、技能收起來
+test("following a route collapses the skill that was open", async () => {
+  const [{ skills }] = jobChoices()
+  const jobs = jobChoices({ skills: { "job-10": [...skills], "job-6": [...skills] } })
+  await renderTemple({ api: createTempleApi({ getJobs: vi.fn().mockResolvedValue(jobs) }) })
+  await click("轉職")
+  await openTier("二階")
+  await openRow("劍士")
+  await click(/^爆氣/)
+  const body = screen.getAllByTestId("panel-body").find((each) => !each.closest("[inert]"))
+  await openRow("戰士")
+
+  expect(allShown("slider")).toHaveLength(0)
+  expect(body?.isConnected).toBe(false)
 })

@@ -349,7 +349,7 @@ export const TownScreen = ({
             label="神殿"
             onClick={() => open("temple", 2)}
           >
-            神殿<i>轉生</i>
+            神殿<i>轉職・轉生</i>
           </Sign>
         </Segment>
       </div>

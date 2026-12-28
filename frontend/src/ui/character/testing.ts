@@ -14,7 +14,6 @@ import {
 import {
   makeCharacter,
   makeCreationOptions,
-  makeInventory,
   makeJobChoice,
   proficiencyProgressOf,
 } from "../../test/fixtures"
@@ -275,9 +274,7 @@ export const createCharacterApi = (
   getSkills: vi.fn().mockResolvedValue(overviewWith()),
   getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
   getJobs: vi.fn().mockResolvedValue(jobChoices()),
-  getInventory: vi.fn().mockResolvedValue(makeInventory()),
   getStatBreakdown: vi.fn().mockResolvedValue(statBreakdown),
   learnSkill: vi.fn(),
-  changeJob: vi.fn(),
   ...overrides,
 })
