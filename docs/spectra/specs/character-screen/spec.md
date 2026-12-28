@@ -28,163 +28,118 @@ Pressing "角色" at the town gate SHALL open the character screen with a 0.55-s
 ---
 ### Requirement: Loading and load failure
 
-Each time the character screen opens, it SHALL request `GET /api/characters/me`, `GET /api/accounts/me`, `GET /api/characters/me/buffs`, `GET /api/inn`, `GET /api/skills`, `GET /api/public/settings` and `GET /api/jobs`. While any of them is loading, the registration card SHALL keep the place of every name and number as a faint block with empty bars, the portrait SHALL not be shown, the wallet number SHALL be a faint block, and the journal SHALL show blank lines. When any of them fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); behind it the card and the journal SHALL keep their loading look, and pressing `再試一次` SHALL request all seven again.
+Each time the character screen opens, it SHALL request `GET /api/characters/me`, `GET /api/accounts/me`, `GET /api/characters/me/buffs`, `GET /api/inn`, `GET /api/skills`, `GET /api/public/settings` and `GET /api/jobs`. While any of them is loading, the summary SHALL show `—` in place of every name and number with empty bars, the portrait SHALL not be shown, "轉職" SHALL NOT be pressable, the abilities page SHALL show `—` for every value with no bonus rows and no account name, the skills page SHALL show no job row and no skill rows, and the wallet SHALL show `—`. The two tabs SHALL stay usable while loading.
+
+When any of them fails, the character screen SHALL NOT show the shared load failure popup: the player's character SHALL say it in a talk step with the failure result `讀取失敗`, the line `奇怪，我一時想不起來……` and the options `再試一次` (primary) and `回城鎮`, while what lies behind keeps its loading look. The speaker SHALL be drawn from the character the game already holds. `再試一次` SHALL close the talk step and request all seven again; when that load fails the talk step SHALL be shown again. `回城鎮` SHALL leave for the town the same way the back button does. The stat detail page is not part of this: when its breakdown fails to load it SHALL keep showing the shared load failure popup with `再試一次` and `關閉` (see the `action-feedback` capability, "Shared load failure popup").
 
 #### Scenario: Loading
 
 - **WHEN** the character screen opens and the requests have not answered
-- **THEN** the card shows faint blocks instead of text and the journal shows blank lines
+- **THEN** the summary shows `—` for the name, the abilities page shows `—` for 力量, and no portrait is shown
 
 #### Scenario: Retry after a failure
 
-- **WHEN** `GET /api/jobs` fails and the player presses "再試一次"
-- **THEN** the seven requests are sent again and the screen shows the loaded character when they succeed
+- **WHEN** `GET /api/jobs` fails and the player presses `再試一次`
+- **THEN** the failure `讀取失敗` was spoken with `奇怪，我一時想不起來……` and no popup, the seven requests are sent again, and the screen shows the loaded character when they succeed
+
+#### Scenario: Retry fails again
+
+- **WHEN** the player presses `再試一次` and the load fails again
+- **THEN** the same talk step is shown again
+
+#### Scenario: Leaving after a failed load
+
+- **WHEN** the load fails and the player chooses `回城鎮`
+- **THEN** the town is shown at the gate
 
 
 <!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
--->
-
----
-### Requirement: Registration card and portrait
-
-The registration card SHALL show the character's name; the current job's name and `Lv N`; a "轉職" button; `熟練度 Lv N` for the current job's proficiency level with `inLevel / forNextLevel` on the right and one bar below, taken from the current job's entry in `GET /api/jobs` (`proficiencyLevel`, `proficiencyInLevel`, `proficiencyForNextLevel`); the bar SHALL show only the progress inside the current level, filled to `proficiencyInLevel` ÷ `proficiencyForNextLevel` as a percent rounded down; at level 5 the level SHALL read `Lv Max`, the right side SHALL be empty, and the bar SHALL be full and gold; the sex and birth names from the public settings; `HP current / maximum`, `SP current / maximum` and `EXP N%` (experience divided by the next level's experience, rounded down), each with a bar. Numbers SHALL use thousands separators. The portrait SHALL be the current job's portrait for the character's sex (the female portrait for sex 2, the male portrait otherwise). When the content manifest has no portrait for that job and sex, the portrait area SHALL show `立繪待補` instead, without any image. The card SHALL NOT show a job icon. The "轉職" button SHALL open the temple's job list (see the `temple-jobs` capability, "Arriving from the character screen"); the character screen SHALL have no job list, job detail or job change of its own. The card SHALL NOT show an element.
-
-#### Scenario: Card values
-
-- **GIVEN** a level 162 戰士 named 收尾者 with 12,450 戰士 proficiency points (level 2, 2,450 of 9,000 inside the level), 6,212 of 9,640 HP, 980 of 1,205 SP and 42,000 of 100,000 experience
-- **WHEN** the character screen has loaded
-- **THEN** the card shows 收尾者, 戰士, `Lv 162`, `熟練度 Lv 2`, `2,450 / 9,000` with the bar filled to 27%, `HP 6,212 / 9,640`, `SP 980 / 1,205` and `EXP 42%`
-
-#### Scenario: Proficiency at level 5
-
-- **WHEN** the current job's proficiency level is 5
-- **THEN** the card shows `熟練度 Lv Max`, no numbers beside it, and a full gold bar
-
-#### Scenario: Proficiency at level 0
-
-- **WHEN** the current job has 1,260 proficiency points
-- **THEN** the card shows `熟練度 Lv 0`, `1,260 / 4,000` and the bar filled to 31%
-
-#### Scenario: Portrait by sex
-
-- **WHEN** a female 術士 opens the character screen
-- **THEN** the portrait is the 術士 female portrait
-
-#### Scenario: Job without a portrait
-
-- **WHEN** a 劍士 (`job-10`) opens the character screen and the manifest has no 劍士 portrait
-- **THEN** the portrait area shows `立繪待補` and no image
-
-#### Scenario: No element on the card
-
-- **WHEN** the character screen has loaded
-- **THEN** the card shows the sex and birth names and no 屬性 entry
-
-#### Scenario: No job icon beside the job name
-
-- **WHEN** a 戰士 (`job-6`) opens the character screen
-- **THEN** the card shows the job name 戰士 as text and contains no job icon image
-
-#### Scenario: The job change button leads to the temple
-
-- **WHEN** the player presses "轉職" on the registration card
-- **THEN** the temple's job list is shown with the back button "角色", and pressing it shows the character screen again
-
-
-<!-- @trace
-source: temple-talk-screen
+source: character-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/assets/temple/hall.webp
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/temple/PriestessTalk.tsx
-  - frontend/src/ui/temple/TempleScreen.tsx
-  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/character/JobList.tsx
-  - docs/art/README.md
-  - frontend/src/ui/skills/SkillLevelSlider.css
-  - frontend/src/ui/temple/templeScreenTesting.tsx
-  - frontend/src/ui/kit/Slider.tsx
-  - frontend/src/ui/kit/LevelSlider.stories.tsx
-  - frontend/src/ui/character/JobRowButton.tsx
-  - frontend/src/ui/temple/JobRows.tsx
-  - frontend/src/ui/feedback/InactiveConfirmPopup.css
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/kit/LevelSlider.tsx
-  - frontend/src/ui/skills/SkillLevelSlider.tsx
-  - frontend/src/assets/temple/oath-paper.webp
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/sliderKeys.ts
-  - frontend/src/ui/temple/RebirthCeremony.tsx
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/skillInformation.ts
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/temple/JobDetailPanel.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/templeTalk.ts
-  - frontend/src/assets/temple/quill.webp
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/temple/interior.webp
-  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
-  - frontend/src/ui/temple/RebirthDonePopup.tsx
-  - frontend/src/ui/temple/RebirthPanel.tsx
-  - frontend/src/assets/temple/stamp.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/temple/ConfirmationCard.tsx
-  - frontend/src/ui/temple/TempleScreen.css
-  - frontend/src/ui/town/TownScreen.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/temple/JobChangedScene.tsx
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/town.ts
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/character/StatDetailPage.css
-  - frontend/src/game/rebirth.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
-  - frontend/src/ui/kit/Panel.test.tsx
-  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/game/panelSlide.test.ts
   - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/ui/temple/TempleScreen.test.tsx
-  - frontend/src/game/skillInformation.test.ts
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/feedback/useLoad.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/templeTalk.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/ui/temple/ChangingJob.test.tsx
-  - frontend/src/game/templeJobs.test.ts
   - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/rebirth.test.ts
-  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/temple/Rebirth.test.tsx
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
 ### Requirement: Wallet
 
-The wallet SHALL show the character's money with thousands separators on the skills page only, on a line of its own above the job switcher, at the right; it SHALL stay at the top of the journal together with the switcher while the skills scroll, and SHALL show the new amount as soon as a learning response arrives. The abilities page and the desk edge SHALL NOT show the wallet.
+The wallet SHALL show the character's money with thousands separators on the skills page only — its job list included — at the top right of the stage, in the row of the back button; it SHALL stay there whatever the panel's offset and SHALL show the new amount as soon as a learning response arrives. The abilities page SHALL NOT show the wallet.
 
 #### Scenario: Money after learning
 
@@ -198,108 +153,109 @@ The wallet SHALL show the character's money with thousands separators on the ski
 
 
 <!-- @trace
-source: character-journal-slide
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - admin/src/content/jobs/testData.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/game/statDetail.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/create/JobBook.css
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/character/JobList.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
   - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/game/journalSlide.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobPages.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/test/setup.ts
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
 ### Requirement: Abilities page
 
-The abilities page SHALL show, in order:
+The abilities page SHALL show, in order, without the headings 能力 and 戰鬥數值:
 
-- **能力**: the four base stats (力量, 智力, 敏捷, 精神) in two columns, each as the adjusted value the character response reports (own value, equipment, job bonuses and proficiency rewards together). The parts SHALL NOT be shown separately on this page. Only when the page URL's query string has a `debug` parameter, the heading's right end SHALL hold a "明細" button that opens the stat detail page at its top; otherwise the page SHALL have no way to open the stat detail page.
-- **戰鬥數值**: twelve values from the character response — for 物理 and for 魔法 each 傷害, 護甲, 暴擊 and 暴擊抵抗, and the single values 命中, 迴避, 魔法抵抗 and 異常狀態抵抗 — as a table headed 物理 and 魔法 with the rows 傷害, 護甲, 暴擊 and 暴擊抵抗, followed by a two-column grid with 命中 and 迴避 on the left and 魔法抵抗 and 異常狀態抵抗 on the right. 傷害 SHALL show the maximums; every number SHALL have thousands separators and SHALL be shown as a value, never as a percentage. HP 上限 and SP 上限 SHALL NOT be listed here. With the `debug` parameter, the heading's right end SHALL hold a "明細" button that opens the stat detail page scrolled to its 戰鬥數值 section. The page SHALL NOT have a separate section for proficiency rewards.
-- **密藥與住宿**: the active lodging and elixirs, in the same order, names, effect lines and remaining-time format as the town's bonus list. Each remaining time counts down every second and is marked red when less than 10 minutes remain. When nothing is active, the section shows `沒有生效中的密藥或住宿`. When a bonus's end time passes, it disappears without a new request.
-- **Sign-out row**: the account's username and a "登出" button.
+- The four base stats 力量, 智力, 敏捷 and 精神 in one row of four, each as the adjusted value the character response reports (own value, equipment, job bonuses and proficiency rewards together). The parts SHALL NOT be shown separately on this page.
+- Twelve battle values from the character response — for 物理 and for 魔法 each 傷害, 護甲, 暴擊 and 暴擊抵抗, and the single values 命中, 迴避, 魔法抵抗 and 異常狀態抵抗 — as a table headed 物理 and 魔法 with the rows 傷害, 護甲, 暴擊 and 暴擊抵抗, followed by a two-column grid with 命中 and 迴避 on the left and 魔法抵抗 and 異常狀態抵抗 on the right. 傷害 SHALL show the maximums; every number SHALL have thousands separators and SHALL be shown as a value, never as a percentage. HP 上限 and SP 上限 SHALL NOT be listed here. The page SHALL NOT have a separate section for proficiency rewards.
+- **密藥與住宿**: the active lodging and elixirs, in the same order, names, effect texts and remaining-time format as the town's bonus list, each row with its picture (the lodging's room badge, the elixir's item picture, the placeholder when it is missing). Each remaining time counts down every second and is in the error colour when less than 10 minutes remain. When nothing is active, the section shows `目前沒有`. When a bonus's end time passes, it disappears without a new request.
+- **Sign-out row**: `帳號`, the account's username and a "登出" button.
+
+Only when the page URL's query string has a `debug` parameter, the right end of the tab row SHALL hold a "明細" button while the abilities page is shown; pressing it SHALL open the stat detail page at its top. Otherwise the screen SHALL have no way to open the stat detail page.
 
 #### Scenario: Stat with an equipment bonus
 
 - **WHEN** the base strength is 412 and the effective strength is 430
-- **THEN** the 力量 row shows `430` and no `+18`
+- **THEN** 力量 shows `430` and no `+18`
 
 #### Scenario: Battle values of a physical job
 
 - **WHEN** the character response's stats have physical damage 1128, magic damage 0, physical armor 864, magic armor 302, hit 3420, evasion 3420, physical critical 3460, magic critical 2560, physical critical resistance 3420, magic critical resistance 2560, magic resistance 2560 and status resistance 2585
-- **THEN** the section shows 物理 傷害 `1,128` and 魔法 傷害 `0`, 護甲 `864` and `302`, 暴擊 `3,460` and `2,560`, 暴擊抵抗 `3,420` and `2,560`, 命中 `3,420`, 迴避 `3,420`, 魔法抵抗 `2,560` and 異常狀態抵抗 `2,585`, no percent sign, and no HP 上限 or SP 上限
+- **THEN** the page shows 物理 傷害 `1,128` and 魔法 傷害 `0`, 護甲 `864` and `302`, 暴擊 `3,460` and `2,560`, 暴擊抵抗 `3,420` and `2,560`, 命中 `3,420`, 迴避 `3,420`, 魔法抵抗 `2,560` and 異常狀態抵抗 `2,585`, no percent sign, and no HP 上限 or SP 上限
 
 #### Scenario: Bonus list
 
@@ -309,473 +265,469 @@ The abilities page SHALL show, in order:
 #### Scenario: Nothing active
 
 - **WHEN** no lodging and no elixir is active
-- **THEN** the section shows `沒有生效中的密藥或住宿`
+- **THEN** the section shows `目前沒有`
+
+#### Scenario: No section headings
+
+- **WHEN** the abilities page has loaded
+- **THEN** it shows no heading reading 能力 or 戰鬥數值
+
+#### Scenario: Opening the detail with the debug parameter
+
+- **GIVEN** the page was opened with `?debug` in the URL
+- **WHEN** the player presses "明細" on the abilities page
+- **THEN** the stat detail page opens at its top with every row collapsed
+
+#### Scenario: No detail button in normal play
+
+- **WHEN** the abilities page is shown and the URL has no `debug` parameter
+- **THEN** no "明細" button is shown
 
 
 <!-- @trace
-source: combat-stat-weights
-updated: 2026-12-09
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatantStateTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/skills/SkillEffectFields.tsx
-  - admin/src/content/jobs/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/bag/testing.ts
-  - backend/EndlessBattle.Tests/Fixtures/seven-stat-baseline.json
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Support/TestSkills.cs
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleRatingsTests.cs
-  - admin/src/report/ReportPage.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
   - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleRatings.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminBalanceEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Support/WarriorHitWeights.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/CombatWeightsTests.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Characters/DerivedStats.cs
-  - backend/EndlessBattle.Tests/Domain/DerivedStatsTests.cs
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/game/jobBonus.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Content/JobBonus.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Tests/Support/SkillPreset.cs
-  - backend/content/skills.json
-  - admin/src/content/jobs/jobBonuses.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobCombatWeightsCheck.cs
-  - admin/src/api/report.ts
-  - admin/src/content/jobs/jobCombatWeights.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - backend/EndlessBattle.Domain/Battle/RatingPercents.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - admin/src/report/JobAbilitiesSection.tsx
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - frontend/src/game/statBreakdown.ts
-  - backend/EndlessBattle.Api/Endpoints/Admin/AdminEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/debugMode.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminBalanceEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleModifiers.cs
-  - backend/EndlessBattle.Application/Admin/ContentJobAbilitiesService.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/bagStats.test.ts
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/GameScreen.test.tsx
 -->
-
----
-
-#### Scenario: Opening the detail from 戰鬥數值
-
-- **GIVEN** the page was opened with `?debug` in the URL
-- **WHEN** the player presses the "明細" button of the 戰鬥數值 heading
-- **THEN** the stat detail page opens with its 戰鬥數值 section in view and every row collapsed
-
-#### Scenario: No detail buttons in normal play
-
-- **WHEN** the abilities page is shown and the URL has no `debug` parameter
-- **THEN** neither heading has a "明細" button
 
 ---
 ### Requirement: Sign out from the abilities page
 
-Pressing "登出" SHALL open a confirmation with `要登出 ＜username＞ 嗎？`, "取消" and "登出". "取消" or a press outside the confirmation SHALL close it. Confirming SHALL clear the stored access token without a server request and show the title screen.
+Pressing "登出" SHALL NOT open a popup: the player's character SHALL ask in a talk step with the line `今天就到這裡，／先去休息吧？` and the options `登出` (primary) and `取消`. The question SHALL NOT name the account. `取消` SHALL close the talk step and show the abilities page as it was. `登出` SHALL clear the stored access token without a server request and show the title screen.
 
 #### Scenario: Confirm sign out
 
-- **WHEN** the player presses "登出" and then confirms with "登出"
-- **THEN** the stored access token is removed and the title screen is shown
+- **WHEN** the player presses "登出" and then chooses `登出`
+- **THEN** the stored access token is removed, no request was sent, and the title screen is shown
 
 #### Scenario: Cancel sign out
 
-- **WHEN** the player presses "登出" and then "取消"
-- **THEN** the confirmation closes and the abilities page stays
+- **WHEN** the player presses "登出" and then `取消`
+- **THEN** the talk step closes and the abilities page stays
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
 
 ---
 ### Requirement: Skills page job switcher
 
-The skills page SHALL show one job at a time from the skill overview's `jobs`, starting with the current job each time the page opens. A switcher at the top SHALL show the shown job's name, `現職` when it is the current job, and `Class R・rank・已學 L / T 招` for the current job or `Class R・rank・已學 L 招` for another job (R is the Roman class number, rank is 見習, 正式, 精英, 大師 or 傳奇 for classes I to V, L the learned skills and T the job's skills). Pressing the switcher SHALL open the list of the overview's jobs as a layer floating over the skill list, which SHALL NOT move the skills below it; a dim cover SHALL lie behind the layer, and pressing the cover SHALL close the list without changing the job. The layer SHALL have a row of five class tabs I to V and, below it, the jobs of the chosen class in two columns in the overview's order, each with its name and `現職` or `已學 L 招`. A class without a job in the overview SHALL have its tab disabled. The list SHALL open on the class of the shown job. Neither the switcher nor the list SHALL show a job icon or any other image. Choosing a job SHALL close the list and show that job's skills. The skills page SHALL NOT show the words 熟練度 or 技能點.
+The skills page SHALL show one job at a time from the skill overview's `jobs`, starting with the current job each time the character screen opens. Below the tabs, fixed above the skill rows, a job row (see the `ui-kit` capability, "Job row") 64 high SHALL show the shown job: its scene, the bust of its portrait for the character's sex, its name, the tag `現職` when it is the current job, and `N階・已學 L / T 招` for the current job or `N階・已學 L 招` for another job (N is 一 to 五 for tiers 1 to 5, L the learned skills and T the job's skills).
 
-#### Scenario: Switcher of the current job
+When the overview holds a job besides the current one, pressing the job row SHALL open the job list in place of the panel's content, with the panel's top at 56: the current job's row fixed at the top, below it five tabs 一階 to 五階, and below them the rows of the chosen tier's jobs in the overview's order, the current job left out. A tier without a row SHALL have its tab disabled. The row of the job being shown SHALL be marked as selected. The list SHALL open on the tier of the shown job, or on the lowest tier that has a row when that tier has none. While the job list is open the back button SHALL read `技能`; pressing it SHALL close the list without changing the job. Pressing a row SHALL close the list and show that job's skills from the top. After the list closes, the panel SHALL be at the offset it had before the list opened.
 
-- **GIVEN** a 戰士 who has learned 3 of the 戰士's 4 skills
+When the overview holds only the current job, the job row SHALL NOT be pressable. The skills page SHALL NOT show the words 熟練度 or 技能點.
+
+#### Scenario: Job row of the current job
+
+- **GIVEN** a 劍士 (tier 2) who has learned 2 of the 劍士's 3 skills
 - **WHEN** the skills page opens
-- **THEN** the switcher shows 戰士, `現職` and `Class I・見習・已學 3 / 4 招`, and no 技能點
-
-#### Scenario: Choosing a previous job
-
-- **WHEN** the player opens the switcher and chooses 術士
-- **THEN** the page lists only the 術士 skills the character has learned
+- **THEN** the job row shows 劍士, `現職` and `二階・已學 2 / 3 招`, and no 技能點
 
 #### Scenario: Job list entries
 
-- **GIVEN** a 戰士 (class I) who learned 2 術士 skills as a 術士 (class I) and 1 劍士 skill as a 劍士 (class II), with 戰士 shown
-- **WHEN** the player opens the switcher
-- **THEN** the list is on tab I and shows 戰士 with `現職` and 術士 with `已學 2 招`, tab II is enabled, and tabs III to V are disabled
+- **GIVEN** a 劍士 (tier 2) who learned 2 戰士 skills and 1 術士 skill (both tier 1), with 劍士 shown
+- **WHEN** the player presses the job row
+- **THEN** the list shows 劍士 fixed at the top with `現職`, is on tab 一階 with 戰士 `一階・已學 2 招` and 術士 `一階・已學 1 招`, and tabs 二階 to 五階 are disabled
 
-#### Scenario: Changing the class tab
+#### Scenario: The list opens on the shown job's tier
 
-- **WHEN** the player presses tab II in that list
-- **THEN** the list shows 劍士 with `已學 1 招` and no class I job
+- **GIVEN** a 戰士 (tier 1) who learned skills as a 術士 (tier 1) and as a 劍士 (tier 2), with 劍士 shown
+- **WHEN** the player presses the job row
+- **THEN** the list is on tab 二階 and the 劍士 row is marked as selected
 
-#### Scenario: The list opens on the shown job's class
+#### Scenario: Choosing a previous job
 
-- **GIVEN** the same character with 劍士 shown
-- **WHEN** the player opens the switcher
-- **THEN** the list is on tab II
+- **WHEN** the player opens the job list and presses 術士
+- **THEN** the list closes and the page lists only the 術士 skills the character has learned, with the job row showing 術士
 
-#### Scenario: Pressing outside closes the list
+#### Scenario: Back from the job list
 
-- **WHEN** the player presses the dim cover
+- **WHEN** the job list is open and the player presses `技能`
 - **THEN** the list closes and the shown job is unchanged
 
-#### Scenario: The switcher and its list have no images
+#### Scenario: Only the current job
 
-- **GIVEN** a 戰士 who learned 2 術士 skills as a 術士
-- **WHEN** the player opens the switcher
-- **THEN** the switcher and the rows of 戰士 and 術士 contain no image, and each row reads the job name followed by `現職` or `已學 2 招`
+- **WHEN** the overview holds only the current job
+- **THEN** pressing the job row does nothing
 
 
 <!-- @trace
-source: character-journal-slide
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - admin/src/content/jobs/testData.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/game/statDetail.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/create/JobBook.css
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/character/JobList.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
   - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/game/journalSlide.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobPages.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/test/setup.ts
--->
-
----
-### Requirement: Skill cards
-
-Each skill of the shown job SHALL be a card with the skill icon (active or passive frame), the name, `Lv N/M` or `未習得` when not learned, one diamond per level up to the maximum with the learned ones lit, a tag reading `主動・攻擊` or `主動・輔助` for an active skill (from its `Role` row) and `被動` for a passive skill, and the description. When the description is empty, the card SHALL show `（說明待補）`. Pressing a card's header SHALL expand it and collapse the card expanded before. An expanded card SHALL show one skill information block (see "Skill information block"): for a learned skill below its maximum level, under the heading `Lv N → Lv N+1`, the next level compared with the current level; for a skill not learned, level 1 alone; at the maximum level, the current level alone. Its footer SHALL show:
-
-- At the maximum level: `已達最高等級` and a `精通` seal.
-- Otherwise: `升級需要 X 金錢` (or `學習需要` when not learned), with the amount in red when the money is not enough, and a red seal button labelled `升級` (or `學習` when not learned).
-- When `canLearn` is false: the seal is disabled and, on the next line, the unmet reasons joined by `・` — `前置技能：＜name＞ Lv N` and `金錢不足`, in that order.
-
-#### Scenario: Disabled reasons
-
-- **WHEN** an expanded card's prerequisite 防禦心得 Lv 3 is not met and its money is not enough
-- **THEN** the seal is disabled and the line shows `前置技能：防禦心得 Lv 3・金錢不足`
-
-#### Scenario: Cost line
-
-- **WHEN** a card's next level costs 27,000 money and the money is not enough
-- **THEN** the footer shows `升級需要 27,000 金錢` with `27,000 金錢` in red and no skill-point amount
-
-#### Scenario: Maximum level
-
-- **WHEN** a skill is at its maximum level
-- **THEN** its footer shows `已達最高等級` and the `精通` seal and no button
-
-#### Scenario: An expanded card compares with the next level
-
-- **WHEN** the player expands 重斬 at level 3 of 5
-- **THEN** the card is headed `Lv 3 → Lv 4` and its block reads `消耗 SP 10 → 11` and `造成 156% → 164% 物理傷害`
-
-#### Scenario: A skill not learned shows level 1
-
-- **WHEN** the player expands 鐵壁 that is not learned
-- **THEN** the block is level 1 alone, with no arrow and no `新` mark
-
-#### Scenario: The tag carries the role
-
-- **WHEN** the cards of 重斬 (active, `Role` `攻擊`), 爆氣 (active, `Role` `輔助`) and 鐵壁 (passive) are shown
-- **THEN** their tags read `主動・攻擊`, `主動・輔助` and `被動`
-
-
-<!-- @trace
-source: skill-info-unified
-updated: 2026-12-26
-code:
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
 ### Requirement: Learning from the skills page
 
-Pressing an enabled seal SHALL send `POST /api/skills/learn` with the skill id and no job id, whichever job is shown, with the shared waiting ink dots (see the `action-feedback` capability). On success the screen SHALL replace the skill overview and the character with the response, stay on the same job with the same card expanded, update the wallet, and show a success popup with one "確定" button that a press outside also closes:
+Choosing an enabled `升級` or `學習` on a skill card SHALL send `POST /api/skills/learn` with the skill id and no job id, whichever job is shown, with the shared waiting ink dots (see the `action-feedback` capability); while it is being sent no option and no back control SHALL react. On success the screen SHALL replace the skill overview and the character with the response, report the character to the game screen, update the wallet, stay on the same job, and keep the card open on the same skill in its new state with a success result as the first line — `學會了＜name＞` after learning from level 0 and `升到 Lv N` after an upgrade — and no success popup:
 
-- **升級成功**: the skill icon (with a `精通` seal when the new level is the maximum), the name, `Lv old → Lv new / M`, the diamonds, and the new level's skill information block compared with the previous level.
-- **習得成功** (from level 0): the skill icon, the name, `Lv 1 / M`, the diamonds and level 1's skill information block alone.
+| New state | Level heading and block | Line | Options |
+| --- | --- | --- | --- |
+| below the maximum, `canLearn` true | `Lv N → Lv N+1`, the next level compared with the new level | 手感更好了，／要繼續練嗎？ | `升級` with the next cost, `好了` |
+| below the maximum, prerequisite not met | the same | 我得先把＜name＞／練到 Lv N。 | `升級` disabled, `好了` |
+| below the maximum, prerequisite met, money not enough | the same | 錢不夠了，／我得再存一些。 | `升級` disabled, `好了` |
+| at the maximum | `Lv M`, the new level alone | 這一招，／我已經練到頂了。 | none |
 
-On failure the screen SHALL keep its state and show the shared failure popup with `連線失敗`, or the text of the first known reason: `金錢不足` for `NOT_ENOUGH_MONEY`, `前置技能：＜name＞ Lv N` for `PREREQUISITE`, `已達最高等級` for `MAX_LEVEL` and `不是這個職業的技能` for `WRONG_JOB`.
+`好了` SHALL close the card as `取消` does. On failure the card SHALL be replaced by a talk step without a card and without options, marked failed, whose first line is `連線失敗` when the request did not reach the server or carried no reason code the screen knows, or the text of the first known reason — `金錢不足` for `NOT_ENOUGH_MONEY`, `前置技能：＜name＞ Lv N` for `PREREQUISITE`, `已達最高等級` for `MAX_LEVEL` and `不是這個職業的技能` for `WRONG_JOB` — with the line `剛才沒能集中精神……／我等一下再試試。`; the screen SHALL NOT show the shared failure popup, and pressing the screen SHALL show the same skill's card again.
 
 #### Scenario: Upgrade with the current job
 
-- **WHEN** the player upgrades 爆氣 from Lv 6 with the current job and the request succeeds
-- **THEN** the card shows `Lv 7/10`, the wallet shows the remaining money, and the `升級成功` popup shows `Lv 6 → Lv 7 / 10`
+- **WHEN** the player upgrades 十字斬 from Lv 4 with enough money left for another level and the request succeeds
+- **THEN** the card stays open with the first line `升到 Lv 5`, the heading `Lv 5 → Lv 6`, the line `手感更好了，／要繼續練嗎？` and the options `升級` and `好了`, the wallet shows the remaining money, and no popup is shown
 
 #### Scenario: Upgrade with a previous job shown
 
 - **WHEN** the shown job is 術士 and the player upgrades 魔力增幅
-- **THEN** the request carries only the skill id, and the page stays on 術士 with the card expanded
+- **THEN** the request carries only the skill id, and after `好了` the page is still on 術士
 
 #### Scenario: Learning a new skill
 
-- **WHEN** the player learns 防禦心得 from level 0 and the request succeeds
-- **THEN** the `習得成功` popup shows `Lv 1 / 10`
+- **WHEN** the player learns 斬鐵 from level 0 and the request succeeds
+- **THEN** the first line reads `學會了斬鐵` and the card is headed `Lv 1 → Lv 2`
+
+#### Scenario: Not enough money for the next level
+
+- **WHEN** the player upgrades 十字斬 from Lv 4 and the money left is below the cost of level 6
+- **THEN** the first line reads `升到 Lv 5`, the character says `錢不夠了，／我得再存一些。`, `升級` is disabled and the other option reads `好了`
+
+#### Scenario: Reaching the maximum level
+
+- **WHEN** the player upgrades a skill from Lv 9 of 10 and the request succeeds
+- **THEN** the first line reads `升到 Lv 10`, the character says `這一招，／我已經練到頂了。`, there are no options, and pressing the screen closes the card
 
 #### Scenario: Server rejection
 
 - **WHEN** learning fails with `NOT_ENOUGH_MONEY`
-- **THEN** the failure popup shows `金錢不足` and the card is unchanged
+- **THEN** the failure `金錢不足` is spoken with `剛才沒能集中精神……／我等一下再試試。`, no popup is shown, and after pressing the screen the skill's card is shown again
 
-#### Scenario: The upgrade popup compares the two levels
+#### Scenario: The request does not reach the server
 
-- **WHEN** the player upgrades 鐵壁 from Lv 4 to Lv 5 and the request succeeds
-- **THEN** the `升級成功` popup's block reads `受到的物理傷害 -6% → -8%` and `HP 低於 30% 時 受到的物理傷害 -8%` with `新`
+- **WHEN** the player chooses `升級` and the request fails without reaching the server
+- **THEN** the failure `連線失敗` is spoken and announced as an alert
 
+#### Scenario: Second press while sending is ignored
 
-<!-- @trace
-source: skill-info-unified
-updated: 2026-12-26
-code:
-  - frontend/src/assets/content-manifest.json
--->
-
----
-### Requirement: Character screen layout follows the stage height
-
-With stage height H from 624 to 780, the screen SHALL use the card scale cs = 0.88 + (H − 624) / 156 × 0.12 and the desk edge dt = 16 + 329 × cs + 7. The registration card SHALL keep its top right corner at (right 8, top 16) and scale by cs. The portrait SHALL be 336 × cs tall with its top at dt + 6 − 336 × cs, and the centre of its feet SHALL be at x = 110.5 × cs − 10 after shifting the image by the per-portrait feet offset times the portrait height. At rest the journal tabs SHALL be at dt + 4 and the journal SHALL run from dt + 40 to the bottom of the stage, scrolling inside; the journal moves up from there as "The journal slides over the desk" describes. Text on the card SHALL stay at least 11 px at cs 0.88.
-
-#### Scenario: Layout at the extremes
-
-- **WHEN** the layout is computed for the shortest and the tallest stage
-- **THEN** it matches the table
-
-##### Example: layout values
-
-| Stage height | cs | dt | Portrait top | Feet centre x | Journal top |
-| --- | --- | --- | --- | --- | --- |
-| 624 | 0.88 | 312.52 | 22.84 | 87.24 | 352.52 |
-| 780 | 1 | 352 | 22 | 100.5 | 392 |
-
-#### Scenario: Feet offset
-
-- **WHEN** the 術士 male portrait (feet offset +0.035) is 336 px tall
-- **THEN** the image shifts left by 11.76 px so its feet stay at the feet centre
+- **WHEN** the player chooses `升級` twice before the answer arrives
+- **THEN** one request was sent
 
 
 <!-- @trace
-source: character-journal-slide
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - admin/src/content/jobs/testData.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/game/statDetail.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/create/JobBook.css
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/character/JobList.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
   - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/game/journalSlide.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobPages.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/test/setup.ts
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
@@ -891,26 +843,102 @@ tests:
 ---
 ### Requirement: Mastery skills on the skills page
 
-On the skills page a skill of the overview with `mastery` true SHALL be shown as the last card of its job, for the current job and for held jobs alike, with a gold ring on its icon and a "奧義" mark where other cards show the level. Expanded, it SHALL show the skill information block of its single level without a level heading and SHALL NOT show an upgrade row (no cost, no button, no mastered mark). A job row's learned count (`已學 N / M 招`) SHALL NOT count mastery skills.
+On the skills page a skill of the overview with `mastery` true SHALL be shown as the last row of its job, for the current job and for held jobs alike, in the mastery frame and with `奧義` where other rows show the level, and with no cost. Its card SHALL show the skill information block of its single level without a level heading and without options (see "Skill card"). A job row's learned count (`已學 L / T 招`) SHALL NOT count mastery skills.
 
-#### Scenario: Mastery card
+#### Scenario: Mastery row
 
 - **GIVEN** an overview whose 戰士 entry lists four skills and then a skill with `mastery` true
 - **WHEN** the player opens the 戰士 skills
-- **THEN** the mastery skill is the fifth card with the "奧義" mark and no level, expanding it shows its block and no upgrade row, and the job row's count is out of 4
+- **THEN** the mastery skill is the fifth row with `奧義` and no level, pressing it shows its block with the line `這是我練到最後，／才領悟的一招。` and no options, and the job row's count is out of 4
 
 
 <!-- @trace
-source: skill-info-unified
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
 ### Requirement: Skill icons sit in rounded square frames
 
-Every place that shows a skill icon SHALL show it filling a rounded square frame drawn by the page, not a round frame image: the skill cards and the learned-skill popup of the character screen, the skill rows and mastery card of the job pages, the skill rail and the skill slot sheet of the adventure screen, and the weapon skill in the bag's item detail. The frame colour SHALL tell the kind: one colour for active skills, one for passive skills and one, with a glow, for mastery skills of either slot type; the weapon skill in the bag SHALL use the active frame. The icon SHALL be the content image of the skill, cropped to cover the inside of the frame, and SHALL fall back to the skill placeholder when the image is missing or fails to load. While the adventure screen's skill overview is loading, a filled seal of the skill rail SHALL show the frame without an icon. A mastery skill that the character has not gained SHALL be shown on its job page dimmed, with a faint frame and no glow. The round frame images SHALL no longer be used or preloaded.
+Every place that shows a skill icon SHALL show it filling a rounded square frame drawn by the page, not a round frame image: the skill rows and the skill card of the character screen, the skill rows and mastery card of the job pages, the skill rail and the skill slot sheet of the adventure screen, and the weapon skill in the bag's item detail. The frame colour SHALL tell the kind: one colour for active skills, one for passive skills and one, with a glow, for mastery skills of either slot type; the weapon skill in the bag SHALL use the active frame. The icon SHALL be the content image of the skill, cropped to cover the inside of the frame, and SHALL fall back to the skill placeholder when the image is missing or fails to load. While the adventure screen's skill overview is loading, a filled seal of the skill rail SHALL show the frame without an icon. A mastery skill that the character has not gained SHALL be shown on its job page dimmed, with a faint frame and no glow. The round frame images SHALL no longer be used or preloaded.
 
 #### Scenario: Frames tell the kind
 
@@ -918,8 +946,8 @@ Every place that shows a skill icon SHALL show it filling a rounded square frame
 
 | Skill | Where | Frame |
 | --- | --- | --- |
-| 重斬 (active) | character screen skill card | active |
-| 鐵壁 (passive) | character screen skill card | passive |
+| 重斬 (active) | character screen skill row | active |
+| 鐵壁 (passive) | character screen skill row | passive |
 | 不屈 (passive, mastery) | adventure skill rail | mastery |
 | 魔力奔流 (active, mastery) | job page mastery card | mastery |
 | a weapon's skill | bag item detail | active |
@@ -929,103 +957,94 @@ Every place that shows a skill icon SHALL show it filling a rounded square frame
 - **WHEN** a skill whose id has no image in the content manifest is shown in any of these places
 - **THEN** the frame shows the skill placeholder
 
+
 <!-- @trace
-source: tier-one-job-skills
-updated: 2026-12-12
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/skills/skillLabels.ts
-  - backend/EndlessBattle.Application/Admin/Content/SkillPartsCheck.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillRecord.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - tools/assets/src/process.ts
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/assets/character/skill-disc-active.webp
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/game/skills.ts
-  - admin/src/content/skills/skillEffectRows.ts
-  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
-  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Application/Jobs/JobService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminSkillTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCasterTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - admin/src/content/skills/SkillConditionCostFields.tsx
-  - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - backend/content/job-skills.json
-  - docs/art/prompts/demo/SkillIcons.md
-  - frontend/src/api/adventureData.ts
-  - admin/src/content/skills/skillFormValues.ts
-  - frontend/src/assets/character/skill-disc-passive.webp
-  - frontend/src/ui/Mastery.css
-  - admin/src/content/skills/SkillConverter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/api/schema.ts
-  - backend/balance-baseline/report.json
-  - backend/EndlessBattle.Domain/Skills/SkillDefinition.cs
-  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/SkillPartsReader.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/adventure/AdventureStatus.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
   - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillEffectRecordConversion.cs
-  - backend/EndlessBattle.Domain/Skills/SkillStrike.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/character/JobPages.css
-  - admin/src/content/skills/SkillEffectFields.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
   - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleMonsterSkillTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/SkillStrikeCheck.cs
-  - backend/EndlessBattle.Tests/TestContent/skills.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - backend/content/skills.json
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/skills/SkillVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillPartRulesTests.cs
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
   - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
   - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/JobDetail.tsx
-  - admin/src/content/skills/SkillStrikeFields.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/game/battleLog.ts
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - admin/src/content/skills/SkillStrike.test.tsx
-  - admin/src/content/skills/SkillEffect.test.tsx
-  - frontend/src/game/stageModel.test.ts
-  - admin/src/content/skills/SkillConverter.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - admin/src/content/skills/SkillConditionCost.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - tools/assets/src/process.test.ts
-  - frontend/src/game/battleLog.test.ts
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - tools/content-sheet/src/cli.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
 ### Requirement: Skill information block
 
-The skills page, the job detail, the learning popups and the adventure screen SHALL show a level of a skill as one skill information block built from that level's detail rows (see "Skill level detail rows" in the `skill-learning` capability):
+The character screen's skill card, the job detail and the adventure screen SHALL show a level of a skill as one skill information block built from that level's detail rows (see "Skill level detail rows" in the `skill-learning` capability):
 
 - A first line of name and value pairs in this order, wrapping when it does not fit: one `發動` pair for the `Timing` row with its text; one pair for the `Trigger` row — `機率` with `N%` when the text is exactly `機率 N%`, nothing when the text is `常駐`, and `發動` with the whole text otherwise; `消耗` with the `Cost` row's text; `冷卻` with the `Cooldown` row's text. A level with none of these SHALL have no first line.
 - Below it one line per `Effect` row, in the rows' order, each with a diamond bullet.
@@ -1077,138 +1096,895 @@ When a block only marks what a level adds (the job detail), it SHALL show no ear
 - **WHEN** the block of 鐵壁 level 5 is shown marking what it adds over level 4
 - **THEN** it reads `受到的物理傷害 -8%` with no earlier number, and `HP 低於 30% 時 受到的物理傷害 -8%` with `新`
 
+
 <!-- @trace
-source: skill-info-unified
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
-### Requirement: The journal slides over the desk
+### Requirement: Character summary and portrait
 
-On the abilities page and the skills page the journal (its paper and its two tabs) SHALL have an offset from 0 (at rest, as the layout requirement places it) to dt − 8 (raised, its tabs in the row of the back button and its paper from 48 to the bottom of the stage). The desk, the portrait and the registration card SHALL NOT move; the raised journal covers them. Scrolling anywhere on the screen SHALL be shared between the offset and the journal's content: an upward scroll SHALL first raise the journal and only at the full offset scroll the content; a downward scroll SHALL first scroll the content back to its top and only then lower the journal. While the journal is fully raised the portrait and the registration card SHALL be faded out.
+The character screen SHALL fill the stage with the current job's background picture (the `job-backgrounds` content image) and show the current job's portrait for the character's sex on the right (the female portrait for sex 2, the male portrait otherwise). When the content manifest has no portrait for that job and sex, the portrait area SHALL show `立繪待補` instead, without any image.
 
-Changing the journal tab or the shown job SHALL keep the offset and put the content at its top. Expanding a skill card SHALL raise the journal just enough to bring the card's footer with its `升級` or `學習` button into view, and only when the full offset is not enough scroll the content, with the card's top no higher than the bottom of the job switcher. Opening the job list of the switcher SHALL raise the journal just enough to show the whole list; closing it SHALL leave the journal where it is.
+On the left it SHALL show the character summary: the character's name; the current job's name and a `Lv N` tag; the sex and birth names from the public settings joined by `・`; a "轉職" button; and four bars with their values:
 
-#### Scenario: An upward scroll raises the journal before the content
+- `熟練度 Lv N` for the current job's proficiency level with `inLevel / forNextLevel` on the right, taken from the current job's entry in `GET /api/jobs` (`proficiencyLevel`, `proficiencyInLevel`, `proficiencyForNextLevel`); the bar SHALL show only the progress inside the current level, filled to `proficiencyInLevel` ÷ `proficiencyForNextLevel` as a percent rounded down; at level 5 the level SHALL read `Lv Max`, the right side SHALL be empty, and the bar SHALL be full.
+- `HP current / maximum` and `SP current / maximum`.
+- `經驗 N%` (experience divided by the next level's experience, rounded down).
 
-- **WHEN** the scroll in the example is applied
-- **THEN** the offset and the content position are as the row says
+Numbers SHALL use thousands separators. A name longer than 7 characters SHALL be drawn in the smaller name size. The summary SHALL NOT show a job icon or an element. The "轉職" button SHALL open the temple's job list (see the `temple-jobs` capability, "Arriving from the character screen"); the character screen SHALL have no job detail or job change of its own.
 
-##### Example: sharing a scroll at stage height 624 (full offset 304.52)
+#### Scenario: Summary values
 
-| Offset before | Content before | Scroll | Offset after | Content after |
-| --- | --- | --- | --- | --- |
-| 0 | 0 | up 100 | 100 | 0 |
-| 250 | 0 | up 100 | 304.52 | 45.48 |
-| 304.52 | 45.48 | up 60 | 304.52 | 105.48 |
-| 304.52 | 105.48 | down 80 | 304.52 | 25.48 |
-| 304.52 | 25.48 | down 80 | 250 | 0 |
-| 0 | 0 | down 50 | 0 | 0 |
+- **GIVEN** a level 162 戰士 named 收尾者 with 12,450 戰士 proficiency points (level 2, 2,450 of 9,000 inside the level), 6,212 of 9,640 HP, 980 of 1,205 SP and 42,000 of 100,000 experience
+- **WHEN** the character screen has loaded
+- **THEN** the summary shows 收尾者, 戰士, `Lv 162`, `熟練度 Lv 2`, `2,450 / 9,000` with the bar filled to 27%, `HP 6,212 / 9,640`, `SP 980 / 1,205` and `經驗 42%`
 
-#### Scenario: The visible paper
+#### Scenario: Proficiency at level 5
 
-- **WHEN** the journal is at rest and when it is fully raised
-- **THEN** the paper shows about 272 px (rest) and 576 px (raised) of content at stage height 624, and about 388 px and 732 px at stage height 780
+- **WHEN** the current job's proficiency level is 5
+- **THEN** the summary shows `熟練度 Lv Max`, no numbers beside it, and a full bar
 
-#### Scenario: The desk does not move
+#### Scenario: Proficiency at level 0
 
-- **WHEN** the journal is fully raised
-- **THEN** the portrait and the registration card are at the positions of the layout requirement, faded out, and the back button and the two tabs are shown
+- **WHEN** the current job has 1,260 proficiency points
+- **THEN** the summary shows `熟練度 Lv 0`, `1,260 / 4,000` and the bar filled to 31%
 
-#### Scenario: Changing the tab keeps the height
+#### Scenario: Portrait by sex
 
-- **GIVEN** the journal is raised by 200 with the abilities scrolled
-- **WHEN** the player presses the skills tab
-- **THEN** the offset is still 200 and the skills start at their top
+- **WHEN** a female 術士 opens the character screen
+- **THEN** the portrait is the 術士 female portrait
 
-#### Scenario: Expanding a card brings its button into view
+#### Scenario: Job without a portrait
 
-- **GIVEN** the journal is at rest at stage height 624 and the footer of the card being expanded would end 120 px below the bottom of the stage
-- **WHEN** the player expands the card
-- **THEN** the offset becomes 120 and the content is not scrolled
+- **WHEN** a character whose job and sex have no portrait in the manifest opens the character screen
+- **THEN** the portrait area shows `立繪待補` and no image
+
+#### Scenario: No job icon and no element
+
+- **WHEN** the character screen has loaded
+- **THEN** the summary shows the job name as text, the sex and birth names, no job icon image and no 屬性 entry
+
+#### Scenario: The job change button leads to the temple
+
+- **WHEN** the player presses "轉職" in the summary
+- **THEN** the temple's job list is shown with the back button "角色", and pressing it shows the character screen again
+
 
 <!-- @trace
-source: character-journal-slide
-updated: 2026-12-26
+source: character-talk-screen
+updated: 2026-12-28
 code:
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - admin/src/content/jobs/testData.ts
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/game/statDetail.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/testing.ts
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - admin/src/api/schema.ts
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
   - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/create/JobBook.css
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/content/jobs.json
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - admin/src/content/jobs/JobVo.ts
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/character/JobDetail.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/character/JobList.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
   - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
 tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/report/ReportPage.test.tsx
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/game/journalSlide.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/jobPages.test.ts
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/test/setup.ts
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Character screen layout
+
+With stage height H from 624 to 780, the panel that holds the two tabs SHALL rest with its top at y0 = 268 + (H − 624) × 0.44 and run to 8 pixels above the bottom of the stage, 8 pixels from each side. The portrait SHALL be drawn on a 500 × 500 canvas whose top is at 40 + (H − 624) × 0.08 and placed so that the portrait's head centre is at x = 292. The summary SHALL be 188 wide at left 14, from y = 58 to y0 − 10, with its content centred vertically. The back button SHALL be at the top left.
+
+#### Scenario: Layout by stage height
+
+- **WHEN** the layout is computed for a stage height
+- **THEN** it matches the table
+
+##### Example: layout values
+
+| Stage height | Panel top (y0) | Portrait canvas top | Summary height |
+| --- | --- | --- | --- |
+| 624 | 268 | 40 | 200 |
+| 683 | 293.96 | 44.72 | 225.96 |
+| 780 | 336.64 | 52.48 | 268.64 |
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: The panel slides over the portrait
+
+On the abilities page and the skills page the panel SHALL have an offset from 0 (at rest, its top at y0) to y0 − 56 (raised, its top at 56). The background, the portrait and the summary SHALL NOT move; the raised panel covers them. Scrolling anywhere on the screen SHALL be shared between the offset and the panel's content: an upward scroll SHALL first raise the panel and only at the full offset scroll the content; a downward scroll SHALL first scroll the content back to its top and only then lower the panel. As the panel rises the summary SHALL fade out, and at the full offset the summary SHALL NOT be shown and the portrait SHALL be faded to 30% opacity.
+
+Changing the tab or the shown job SHALL keep the offset and put the content at its top.
+
+#### Scenario: Raising before scrolling
+
+- **WHEN** the panel is at rest and the player scrolls up by less than y0 − 56
+- **THEN** the panel's offset grows by that amount and its content stays at its top
+
+#### Scenario: Scrolling the content at the full offset
+
+- **WHEN** the panel is fully raised and the player scrolls up
+- **THEN** the offset stays and the content scrolls
+
+#### Scenario: Lowering after the content is back at its top
+
+- **WHEN** the panel is fully raised with its content scrolled and the player scrolls down past the content's top
+- **THEN** the content first returns to its top and the rest of the scroll lowers the panel
+
+#### Scenario: Changing the tab keeps the offset
+
+- **WHEN** the panel is fully raised on the abilities page with its content scrolled and the player presses the 技能 tab
+- **THEN** the panel stays fully raised and the skills page is shown from its top
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Skill rows
+
+Below the job row the skills page SHALL list the shown job's skills from the skill overview, one row each, in the overview's order. A row SHALL show the skill icon (see "Skill icons sit in rounded square frames"), the name, a tag reading `主動・攻擊` or `主動・輔助` for an active skill (from its `Role` row) and `被動` for a passive skill, at the right `Lv N / M` for a learned skill or `未習得` for one not learned, and the description; when the description is empty the row SHALL show `（說明待補）`. Below the description:
+
+- A skill whose prerequisite is not met SHALL show `需要` followed by a tag in the error colour reading the prerequisite skill's name and `Lv N`.
+- A skill below its maximum level SHALL show the money its next level costs with thousands separators, in the error colour when the character's money is less than the cost.
+- A skill at its maximum level SHALL show no cost.
+
+The rows SHALL NOT show level diamonds, a `精通` seal or the text `已達最高等級`, and SHALL NOT expand in place. Pressing a row SHALL open that skill's card (see "Skill card").
+
+#### Scenario: Rows of a job
+
+- **GIVEN** 186,500 money and a shown job whose skills are 十字斬 (active, `Role` `攻擊`, level 4 of 10, next level 180,000), 戰吼 (active, `Role` `輔助`, level 9 of 10, next level 1,800,000) and 斬鐵 (passive, not learned, level 1 costs 5,000, prerequisite 十字斬 Lv 5)
+- **WHEN** the skills page is shown
+- **THEN** the rows read as in the table
+
+##### Example: rows
+
+| Skill | Tag | Right side | Prerequisite line | Cost |
+| --- | --- | --- | --- | --- |
+| 十字斬 | 主動・攻擊 | Lv 4 / 10 | none | 180,000 |
+| 戰吼 | 主動・輔助 | Lv 9 / 10 | none | 1,800,000 in the error colour |
+| 斬鐵 | 被動 | 未習得 | 需要 十字斬 Lv 5 | 5,000 |
+
+#### Scenario: A skill at its maximum level
+
+- **WHEN** a skill is at level 10 of 10
+- **THEN** its row shows `Lv 10 / 10` and no cost
+
+#### Scenario: A skill without a description
+
+- **WHEN** a skill's description is empty
+- **THEN** its row shows `（說明待補）`
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Skill card
+
+Pressing a skill row SHALL open a talk step spoken by the player's character — the character's name on the name plate, the current job's portrait for the character's sex as the speaker — with a card and, where the table says so, options. The card SHALL show the skill icon, the name, the kind (`主動・攻擊`, `主動・輔助` or `被動`), a level heading and one skill information block (see "Skill information block"). The options that send a request SHALL be primary and SHALL carry the money the level costs with thousands separators.
+
+| Skill's state | Level heading | Block | Line | Options |
+| --- | --- | --- | --- | --- |
+| learned, below the maximum, `canLearn` true | `Lv N → Lv N+1` | the next level compared with the current level | 再多練練，／這招還能更強。 | `升級` with the cost, `取消` |
+| not learned, `canLearn` true | `Lv 1` | level 1 alone | 這一招，／我想學起來。 | `學習` with the cost, `取消` |
+| prerequisite not met | as the two rows above | as the two rows above | 我得先把＜name＞／練到 Lv N。 | the first option disabled, `取消` |
+| prerequisite met, money not enough | as the two rows above | as the two rows above | 錢不夠了，／我得再存一些。 | the first option disabled, `取消` |
+| at the maximum level | `Lv M` | the current level alone | 這一招，／我已經練到頂了。 | none |
+| mastery skill | none | its single level alone | 這是我練到最後，／才領悟的一招。 | none |
+
+When the prerequisite is not met the card SHALL end with `需要` and the prerequisite's name and `Lv N` in the error colour. `取消` SHALL close the card and show the skills page as it was. A card without options SHALL close when the player presses anywhere. While the card is shown the page behind SHALL be set back as "Talk steps set the page back" describes. The card SHALL be 236 wide and no taller than the stage height minus 312 pixels, scrolling inside itself when its content is taller.
+
+#### Scenario: A skill that can be upgraded
+
+- **WHEN** the player presses 十字斬 at level 4 of 10 with enough money for the 180,000 of level 5
+- **THEN** the card is headed `Lv 4 → Lv 5`, its block compares level 5 with level 4, the character says `再多練練，／這招還能更強。`, and the options are `升級` with `180,000` and `取消`
+
+#### Scenario: A skill not learned
+
+- **WHEN** the player presses 斬鐵 that is not learned, whose prerequisite is met, with enough money
+- **THEN** the card is headed `Lv 1`, its block is level 1 alone with no arrow and no `新` mark, and the options are `學習` with `5,000` and `取消`
+
+#### Scenario: Prerequisite not met
+
+- **WHEN** the player presses 斬鐵 whose prerequisite 十字斬 Lv 5 is not met
+- **THEN** the character says `我得先把十字斬／練到 Lv 5。`, the card ends with `需要 十字斬 Lv 5`, and `學習` is disabled
+
+#### Scenario: Money not enough
+
+- **WHEN** the player presses 十字斬 with 3,200 money and a next level that costs 180,000
+- **THEN** the character says `錢不夠了，／我得再存一些。` and `升級` is disabled
+
+#### Scenario: Prerequisite and money both missing
+
+- **WHEN** the player presses a skill whose prerequisite is not met and whose cost is above the character's money
+- **THEN** the character says the prerequisite line
+
+#### Scenario: Maximum level
+
+- **WHEN** the player presses a skill at level 10 of 10
+- **THEN** the card is headed `Lv 10`, shows the block of level 10 alone, the character says `這一招，／我已經練到頂了。`, there are no options, and pressing the screen closes the card
+
+#### Scenario: Cancel
+
+- **WHEN** the player presses `取消` on a card
+- **THEN** the card closes, no request was sent, and the skills page shows the same job at the same scroll position
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Talk steps set the page back
+
+While the character speaks on the character screen (a skill card, a learning result, the sign-out question or a load failure), the job background SHALL be blurred, darkened and slightly enlarged, the summary and the panel SHALL be blurred, and the portrait behind SHALL be hidden. The back button and, on the skills page, the wallet SHALL stay sharp. No talk step on this screen is exempt.
+
+#### Scenario: A skill card over the skills page
+
+- **WHEN** a skill card is open
+- **THEN** the portrait at the right is not shown, the panel is blurred, and the wallet is sharp
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Device back key on the character screen
+
+The character screen SHALL register its layers with the `device-back-key` capability so that the device's back key does what the visible way back does:
+
+| Shown | Back key |
+| --- | --- |
+| the abilities page or the skills page with nothing open | leaves to the town |
+| the job list of the skills page | returns to the skills page |
+| the stat detail page | returns to the abilities page |
+| the load failure popup of the stat detail page | the same as its `關閉` button |
+| a skill card with options | the same as its second option (`取消` or `好了`) |
+| a skill card without options, a failed learning | the same as pressing the screen |
+| the sign-out question | the same as `取消` |
+| a request being sent | nothing |
+| the load failure options | the same as `回城鎮` |
+
+#### Scenario: Back key on the job list
+
+- **WHEN** the job list is open and the player presses the device's back key
+- **THEN** the skills page is shown with the same job and the character screen is still open
+
+#### Scenario: Back key on a skill card
+
+- **WHEN** a skill card with `升級` and `取消` is open and the player presses the back key
+- **THEN** the card closes and no request was sent
+
+#### Scenario: Back key while sending
+
+- **WHEN** `升級` was chosen, the answer has not arrived and the player presses the back key
+- **THEN** nothing changes and one request was sent
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->

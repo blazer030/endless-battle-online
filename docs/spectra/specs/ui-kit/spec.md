@@ -2961,3 +2961,388 @@ tests:
   - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/ui/temple/Rebirth.test.tsx
 -->
+
+---
+### Requirement: Progress bar tone and height
+
+The progress bar SHALL take a tone — gold (the default), red or blue — that sets the colour of its filled part, and a height of 4 pixels (the default) or 5 pixels. A bar given neither SHALL look as before. The tone and the height SHALL NOT change what the bar exposes: a progress bar with its label and its value from 0 to 100.
+
+#### Scenario: A red bar keeps its value
+
+- **WHEN** a progress bar labelled `HP` is shown with the red tone at 0.644
+- **THEN** it is exposed as a progress bar named `HP` with the value 64
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Talk layer wide card
+
+The talk layer SHALL accept a wide card: 236 pixels wide instead of 208, with its options as wide as the card, no taller than the stage height minus 312 pixels and scrolling inside itself when its content is taller. A card not marked wide SHALL keep the width and the height limit of "Talk layer card".
+
+#### Scenario: Options follow the wide card
+
+- **WHEN** the talk layer is shown with a wide card and the options 升級 and 取消
+- **THEN** both options are shown and pressing 取消 calls its action
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Job row caption, chevron and inert state
+
+The job row SHALL accept a caption: one line of text shown in place of the proficiency line, with no progress bar. It SHALL accept a chevron drawn at its right end, and an inert state in which the row cannot be pressed, shows no chevron and no hover or press change, and is not exposed as a button while keeping its look otherwise. A row given none of these SHALL be as "Job row" describes.
+
+#### Scenario: A caption replaces the proficiency line
+
+- **WHEN** a job row named 劍士 with the tag `現職` is given the caption `二階・已學 2 / 3 招`
+- **THEN** it shows the caption, no `熟練度` text and no progress bar
+
+#### Scenario: An inert row
+
+- **WHEN** a job row is drawn inert and the player presses it
+- **THEN** its action is not called and it is not exposed as a button
+
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
+
+---
+### Requirement: Talk layer job portrait top edge
+
+The talk layer SHALL accept, for a portrait given as a job portrait, how far its top edge is above the stage bottom; without it the top edge SHALL be 420 pixels above the stage bottom, as before.
+
+#### Scenario: A job portrait placed higher
+
+- **WHEN** a talk layer is given a job portrait with the figure height 640 and the top edge 470 above the stage bottom
+- **THEN** the portrait's top edge is 470 pixels above the stage bottom
+
+#### Scenario: Default top edge
+
+- **WHEN** a talk layer is given a job portrait without a top edge
+- **THEN** its top edge is 420 pixels above the stage bottom
+
+<!-- @trace
+source: character-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/assets/character/room.webp
+  - frontend/src/game/characterSkills.ts
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/game/characterScreen.ts
+  - frontend/src/game/journalSlide.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/character/useJournalSlide.ts
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/kit/TopBar.tsx
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/ui/character/usePanelSlide.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - frontend/src/ui/character/SkillCard.css
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/game/characterStage.ts
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/kit/TalkLayer.stories.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/job-button.webp
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
+  - frontend/src/game/jobTiers.ts
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/town.ts
+  - frontend/src/ui/kit/ProgressBar.stories.tsx
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/kit/ChevronIcon.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - frontend/src/ui/character/JobListPanel.tsx
+  - frontend/src/assets/character/tab.webp
+  - frontend/src/game/characterTalk.ts
+tests:
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/ProgressBar.test.tsx
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/journalSlide.test.ts
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
