@@ -388,6 +388,20 @@ test("GameScreen_BackFromTheDeployedHallShowsHonourWithoutTheEntrance", async ()
   expect(api.getPets).not.toHaveBeenCalled()
 })
 
+// 規格 companions-screen：從勳章所開的名冊讀不到時，「關閉」也回勳章所
+test("GameScreen_ClosingTheFailedRosterReturnsToHonour", async () => {
+  const api = createSigningApi()
+  vi.mocked(api.getMercenaries).mockRejectedValue(new Error("offline"))
+  await openHonour(api)
+  await signAndDeploy()
+
+  click("關閉")
+  await revealed()
+
+  expect(shown("tab", "傭兵")).toHaveAttribute("aria-selected", "true")
+  expect(api.getPets).not.toHaveBeenCalled()
+})
+
 // 規格 companions-screen「Opened from the entrance」
 test("GameScreen_HallOpenedFromTheEntranceReturnsToTheEntrance", async () => {
   renderGame()
