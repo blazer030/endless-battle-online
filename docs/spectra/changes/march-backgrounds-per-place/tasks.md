@@ -1,6 +1,6 @@
 ## 1. 匯入工具
 
-- [ ] 1.1 `march-backgrounds` 分類原檔照傳（content-assets「March background images」；design「一個分類、鍵帶層名」「原檔照傳」）：`pnpm cli import march-backgrounds <鍵> <來源>` 把來源的位元組原樣上傳、清單的 `file` 與 `original` 指同一個檔；不是 WebP、高不是 821／822、寬不在 1024～2048、超過 204800 位元組都拒絕。完成時：「A layer is uploaded as it is」「Sources that are rejected」有測試並通過。
+- [ ] 1.1 `march-backgrounds` 分類原檔照傳（content-assets「March background images」；design「一個分類、鍵帶層名」「原檔照傳」）：`pnpm cli import march-backgrounds <鍵> <來源>` 把來源的位元組原樣上傳、清單的 `file` 與 `original` 指同一個檔；不是 WebP、高不在 821～823、寬不在 1024～2048、超過 204800 位元組都拒絕。完成時：「A layer is uploaded as it is」「Sources that are rejected」有測試並通過。
 - [ ] 1.2 [after: 1.1] 鍵的檢查與缺圖報告（同一條條文）：預期的鍵是 `world.json` 每個地點的三層；未知的鍵拒絕、`--dry-run` 只警告；`pnpm cli missing march-backgrounds` 列出缺的。完成時：「Unknown key」「Missing report」有測試並通過，`cd tools/assets && pnpm check` 通過。
 
 ## 2. 遊戲畫面

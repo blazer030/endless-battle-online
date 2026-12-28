@@ -4,7 +4,7 @@
 
 In addition to the categories of "Content image categories and output specifications", the import tool SHALL accept the category `march-backgrounds`, the three scrolling layers of a place's adventure stage. Its keys SHALL be `<place id>-far`, `<place id>-mid` and `<place id>-ground` for every place in `backend/content/world.json`.
 
-The tool SHALL NOT convert, resize or re-encode a `march-backgrounds` source: the uploaded image SHALL be the source file's bytes unchanged, named by its content hash as "Immutable content-hashed upload" says, and the manifest entry's `file` and `original` SHALL name that same object. The tool SHALL reject the source, upload nothing and leave the manifest unchanged, when the source is not a WebP image, when its height is not 821 or 822, when its width is less than 1024 or more than 2048, or when it is larger than 204800 bytes. A key that is not one of the expected keys SHALL be rejected, and with `--dry-run` SHALL only print a warning, as for the other categories.
+The tool SHALL NOT convert, resize or re-encode a `march-backgrounds` source: the uploaded image SHALL be the source file's bytes unchanged, named by its content hash as "Immutable content-hashed upload" says, and the manifest entry's `file` and `original` SHALL name that same object. The tool SHALL reject the source, upload nothing and leave the manifest unchanged, when the source is not a WebP image, when its height is less than 821 or more than 823, when its width is less than 1024 or more than 2048, or when it is larger than 204800 bytes. A key that is not one of the expected keys SHALL be rejected, and with `--dry-run` SHALL only print a warning, as for the other categories.
 
 The missing image report SHALL list `march-backgrounds` with its expected keys, three per place.
 
@@ -22,7 +22,7 @@ The game SHALL NOT have a placeholder image for this category: the adventure sta
 | Source | Reason |
 | --- | --- |
 | a 1900×822 PNG | not a WebP |
-| a 1900×800 WebP | height is not 821 or 822 |
+| a 1900×800 WebP | height is outside 821 to 823 |
 | a 900×822 WebP | narrower than 1024 |
 | a 1900×822 WebP of 250000 bytes | larger than 204800 bytes |
 
