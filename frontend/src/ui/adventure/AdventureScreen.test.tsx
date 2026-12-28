@@ -699,7 +699,7 @@ const moveAway = async () => {
   await advanceTime(0)
 }
 
-const restPlate = () => document.querySelector(".adventure-rest")?.textContent ?? null
+const restPlate = () => document.querySelector(".adventure-wait-plate")?.textContent ?? null
 // 舞台上沒有牌子（住宿牌）
 const expectNoPlate = () =>
   expect(document.querySelector(".adventure-stage [role=status]")).toBeNull()

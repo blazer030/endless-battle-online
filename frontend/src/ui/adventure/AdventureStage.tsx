@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { LevelUpText, potionTexts, StandOffText, StunnedText } from "../../game/adventureScreen"
 import type { StageTarget } from "../../game/battleEvents"
 import {
@@ -21,7 +21,7 @@ import {
   PetBarLossHoldMilliseconds,
   PetBarLossMilliseconds,
   PlateFadeMilliseconds,
-  RestCountdownTickMilliseconds,
+  WaitCountdownTickMilliseconds,
   StandOffStepMilliseconds,
   StrikeImpactDelayMilliseconds,
   ZzzCycleMilliseconds,
@@ -102,9 +102,64 @@ const latestHitOn = (marks: readonly StageMark[], target: StageTarget) =>
 
 type Location = { place: string; subPlace: string | null }
 
-// 住宿牌：倒下了／旅館休息，大數字倒數等待秒數
-// 補播時遭遇與下一次住宿可能在同一批，牌子沒收起；換了一次住宿就從頭倒數；最低停在 1，等下一場遭遇收起
+// 等待的牌子：圖示與標題、大數字從 wait.seconds 每秒減一，最低停在 1
+// 補播時同一種等待可能在同一批，牌子沒收起；換了一次等待就從頭倒數
 // shown 是 false 時先不出現，倒數照走
+const WaitPlate = ({
+  wait,
+  icon,
+  title,
+  titleClassName = "",
+  note = null,
+  shown,
+}: {
+  wait: { seconds: number }
+  icon: ReactNode
+  title: string
+  titleClassName?: string
+  note?: string | null
+  shown: boolean
+}) => {
+  const [secondsLeft, setSecondsLeft] = useState(wait.seconds)
+  const [countedWait, setCountedWait] = useState(wait)
+  if (countedWait !== wait) {
+    setCountedWait(wait)
+    setSecondsLeft(wait.seconds)
+  }
+  useEffect(() => {
+    const timer = setInterval(
+      () => setSecondsLeft((current) => Math.max(1, current - 1)),
+      WaitCountdownTickMilliseconds,
+    )
+    return () => clearInterval(timer)
+    // 換一張牌就重新計時，第一秒才會滿一秒
+  }, [wait])
+  return (
+    <div
+      className="adventure-wait-plate"
+      role="status"
+      style={{ visibility: shown ? undefined : "hidden" }}
+    >
+      <span className={`adventure-wait-plate__title ${titleClassName}`}>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
+          {icon}
+        </svg>
+        {title}
+      </span>
+      <span className="adventure-wait-plate__count">{secondsLeft}</span>
+      {note !== null && <small>{note}</small>}
+    </div>
+  )
+}
+
+const RestIcon = (
+  <>
+    <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
+    <path d="M15 4h3l-3 3h3" />
+  </>
+)
+
+// 住宿牌：倒下了／旅館休息
 const RestPlate = ({
   rest,
   location,
@@ -113,42 +168,15 @@ const RestPlate = ({
   rest: StageRest
   location: Location
   shown: boolean
-}) => {
-  const [secondsLeft, setSecondsLeft] = useState(rest.seconds)
-  const [countedRest, setCountedRest] = useState(rest)
-  if (countedRest !== rest) {
-    setCountedRest(rest)
-    setSecondsLeft(rest.seconds)
-  }
-  useEffect(() => {
-    const timer = setInterval(
-      () => setSecondsLeft((current) => Math.max(1, current - 1)),
-      RestCountdownTickMilliseconds,
-    )
-    return () => clearInterval(timer)
-    // 換一張牌就重新計時，第一秒才會滿一秒
-  }, [rest])
-  const { title, note } = restPlate(rest, location)
-  return (
-    <div
-      className="adventure-rest"
-      role="status"
-      style={{ visibility: shown ? undefined : "hidden" }}
-    >
-      <span
-        className={`adventure-rest__title${rest.defeated ? " adventure-rest__title--down" : ""}`}
-      >
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24">
-          <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
-          <path d="M15 4h3l-3 3h3" />
-        </svg>
-        {title}
-      </span>
-      <span className="adventure-rest__count">{secondsLeft}</span>
-      {note !== null && <small>{note}</small>}
-    </div>
-  )
-}
+}) => (
+  <WaitPlate
+    wait={rest}
+    icon={RestIcon}
+    {...restPlate(rest, location)}
+    titleClassName={rest.defeated ? "adventure-wait-plate__title--down" : ""}
+    shown={shown}
+  />
+)
 
 // 床的圖（原圖 390×255）縮到幾成、圖裡哪一點對在哪裡：橫的是床的中心，直的是床腳
 const BedWidth = 390 * 0.44

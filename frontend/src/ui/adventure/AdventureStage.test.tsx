@@ -522,9 +522,9 @@ describe("AdventureStage", () => {
     act(() => vi.advanceTimersByTime(1_600))
     act(() => play([{ ...rest }]))
     act(() => vi.advanceTimersByTime(500))
-    expect(document.querySelector(".adventure-rest")).toHaveTextContent("9")
+    expect(document.querySelector(".adventure-wait-plate")).toHaveTextContent("9")
     act(() => vi.advanceTimersByTime(500))
-    expect(document.querySelector(".adventure-rest")).toHaveTextContent("8")
+    expect(document.querySelector(".adventure-wait-plate")).toHaveTextContent("8")
   })
 
   // 規格 The next fight follows the countdown after a move：牌最低停在 1，下一場由請求帶來
@@ -545,7 +545,7 @@ describe("AdventureStage", () => {
 
     act(() => vi.advanceTimersByTime(5_000))
 
-    expect(document.querySelector(".adventure-rest")).toHaveTextContent("倒下了1")
+    expect(document.querySelector(".adventure-wait-plate")).toHaveTextContent("倒下了1")
   })
 
   // 規格 A defeated hero sees only the rest plate

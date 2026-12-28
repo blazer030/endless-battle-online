@@ -35,7 +35,7 @@
 .adventure-potion,
 .adventure-level-up,
 .adventure-drops,
-.adventure-rest,
+.adventure-wait-plate,
 .adventure-stand-off,
 .adventure-npc {
   z-index: 2;
@@ -795,7 +795,7 @@
 }
 
 /* 住宿牌：深色牌、月亮、大數字倒數 */
-.adventure-rest {
+.adventure-wait-plate {
   position: absolute;
   left: 206px;
   top: calc(var(--adventure-ground-line) - 132px);
@@ -815,7 +815,7 @@
   gap: 4px;
 }
 
-.adventure-rest__title {
+.adventure-wait-plate__title {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -826,7 +826,7 @@
   letter-spacing: 0.12em;
 }
 
-.adventure-rest__title svg {
+.adventure-wait-plate__title svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.8;
@@ -834,11 +834,11 @@
   stroke-linejoin: round;
 }
 
-.adventure-rest__title--down {
+.adventure-wait-plate__title--down {
   color: var(--adventure-rest-down);
 }
 
-.adventure-rest__count {
+.adventure-wait-plate__count {
   font-family: var(--font-number);
   font-size: 34px;
   font-weight: 700;
@@ -846,7 +846,7 @@
   color: var(--adventure-skill-plate-text);
 }
 
-.adventure-rest small {
+.adventure-wait-plate small {
   font-size: 11px;
   color: var(--adventure-rest-note);
 }
