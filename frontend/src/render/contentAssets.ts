@@ -15,7 +15,7 @@ import roomBadgesPlaceholder from "../assets/placeholders/room-badges.svg"
 import skillsPlaceholder from "../assets/placeholders/skills.svg"
 import type { SpriteSheet } from "../game/battleSprites"
 
-// 內容圖（道具、怪物、技能、職業立繪、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章、職業與怪物的多格戰鬥圖）放在 R2，清單由 tools/assets 的 import 指令維護
+// 內容圖（道具、怪物、技能、職業立繪、戰鬥背景、旅館房型徽章與背景、職業場景與背景與浮水印章、職業與怪物的多格戰鬥圖、行進背景）放在 R2，清單由 tools/assets 的 import 指令維護
 export const ContentCategories = [
   "portraits",
   "skills",
@@ -29,13 +29,18 @@ export const ContentCategories = [
   "job-seals",
   "job-battle-sprites",
   "monster-battle-sprites",
+  "march-backgrounds",
 ] as const
 
 export type ContentCategory = (typeof ContentCategories)[number]
 
-// 多格戰鬥圖有格子資料，從 battleSprite 取；其他類別是單張圖，從 contentAsset 取
+// 多格戰鬥圖有格子資料，從 battleSprite 取；行進背景三層一組、沒有佔位圖，從 marchLayers 取；
+// 其他類別是單張圖，從 contentAsset 取
 export type BattleSpriteCategory = "job-battle-sprites" | "monster-battle-sprites"
-export type ContentImageCategory = Exclude<ContentCategory, BattleSpriteCategory>
+export type ContentImageCategory = Exclude<
+  ContentCategory,
+  BattleSpriteCategory | "march-backgrounds"
+>
 
 export type ContentAsset = { url: string; placeholder: boolean }
 
@@ -57,13 +62,23 @@ export type ContentManifestFile = {
   >
 }
 
+// 清單裡那張圖的網址，沒有就是 null
+export const contentUrlIn = (
+  manifest: ContentManifest,
+  category: ContentCategory,
+  key: string,
+): string | null => {
+  const entry = manifest.assets[`${category}/${key}`]
+  return entry === undefined ? null : `${manifest.baseUrl}/${entry.file}`
+}
+
 export const createContentAssets =
   (manifest: ContentManifest, placeholders: Record<ContentImageCategory, string>) =>
   (category: ContentImageCategory, key: string): ContentAsset => {
-    const entry = manifest.assets[`${category}/${key}`]
-    return entry === undefined
+    const url = contentUrlIn(manifest, category, key)
+    return url === null
       ? { url: placeholders[category], placeholder: true }
-      : { url: `${manifest.baseUrl}/${entry.file}`, placeholder: false }
+      : { url, placeholder: false }
   }
 
 export type BattleSprite = SpriteSheet & { readonly url: string; readonly generic: boolean }
@@ -192,9 +207,9 @@ const placeholders: Record<ContentImageCategory, string> = {
 
 // JSON 匯入的型別分不出成對的數字，清單與下面兩張通用圖都要轉型；
 // 內容由 contentAssets.test.ts 用 validateManifest 的同一套規則檢查
-const manifest = manifestJson as unknown as ContentManifest
+export const contentManifest = manifestJson as unknown as ContentManifest
 
-export const contentAsset = createContentAssets(manifest, placeholders)
+export const contentAsset = createContentAssets(contentManifest, placeholders)
 
 const genericSprites: GenericSprites = {
   "job-battle-sprites": {
@@ -207,7 +222,7 @@ const genericSprites: GenericSprites = {
   },
 }
 
-export const battleSprite = createBattleSprites(manifest, genericSprites)
+export const battleSprite = createBattleSprites(contentManifest, genericSprites)
 
 // 戰鬥圖載入失敗時用的通用戰鬥圖
 export const genericBattleSprite = (category: BattleSpriteCategory): BattleSprite =>
@@ -232,6 +247,6 @@ export const hasContentArt = (category: ContentImageCategory, key: string): bool
 
 // 清單裡某類已有圖的鍵（預先載入畫面會用到的內容圖時用）
 export const contentArtKeys = (category: ContentImageCategory): string[] =>
-  Object.keys(manifest.assets)
+  Object.keys(contentManifest.assets)
     .filter((name) => name.startsWith(`${category}/`))
     .map((name) => name.slice(category.length + 1))

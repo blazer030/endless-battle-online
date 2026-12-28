@@ -1,23 +1,29 @@
-import centralPlainFar from "../assets/adventure/march-central-plain-far.webp"
-import centralPlainGround from "../assets/adventure/march-central-plain-ground.webp"
-import centralPlainMid from "../assets/adventure/march-central-plain-mid.webp"
 import genericFar from "../assets/adventure/march-generic-far.webp"
 import genericGround from "../assets/adventure/march-generic-ground.webp"
 import genericMid from "../assets/adventure/march-generic-mid.webp"
+import type { LayerName } from "../game/march"
+import { contentManifest, contentUrlIn, type ContentManifest } from "./contentAssets"
 
 // 行進背景的三層圖，由後到前
-export type MarchLayers = { readonly far: string; readonly mid: string; readonly ground: string }
+export type MarchLayers = Readonly<Record<LayerName, string>>
 
-const CentralPlainPlaceId = 1
-
-const centralPlain: MarchLayers = {
-  far: centralPlainFar,
-  mid: centralPlainMid,
-  ground: centralPlainGround,
+// 缺圖、載入中與載入失敗時用的，跟著程式一起在
+export const genericMarchLayers: MarchLayers = {
+  far: genericFar,
+  mid: genericMid,
+  ground: genericGround,
 }
 
-const generic: MarchLayers = { far: genericFar, mid: genericMid, ground: genericGround }
+// 地點用哪三層：三層是一起畫的，清單少任何一張就整組用通用的
+export const createMarchLayers =
+  (manifest: ContentManifest) =>
+  (placeId: number): MarchLayers => {
+    const urlOf = (layer: LayerName) =>
+      contentUrlIn(manifest, "march-backgrounds", `${placeId}-${layer}`)
+    const [far, mid, ground] = [urlOf("far"), urlOf("mid"), urlOf("ground")]
+    return far === null || mid === null || ground === null
+      ? genericMarchLayers
+      : { far, mid, ground }
+  }
 
-// 地點用哪三層：中央平原有自己的，其餘共用通用的
-export const marchLayers = (placeId: number): MarchLayers =>
-  placeId === CentralPlainPlaceId ? centralPlain : generic
+export const marchLayers = createMarchLayers(contentManifest)
