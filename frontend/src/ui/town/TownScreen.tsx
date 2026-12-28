@@ -21,7 +21,8 @@ import { townHeroLeft } from "../../render/portraitFigure"
 import { ContentImage } from "../ContentImage"
 import { PortraitFigure } from "../PortraitFigure"
 import { useStage } from "../stage/stageContext"
-import { TownBonuses, type TownBonusesApi } from "./TownBonuses"
+import { TownBonuses } from "./TownBonuses"
+import type { BonusesApi } from "./useBonuses"
 import { useTimeOfDay } from "../title/useTimeOfDay"
 import iconBag from "../../assets/town/icon-bag.webp"
 import iconCharacter from "../../assets/town/icon-character.webp"
@@ -29,7 +30,7 @@ import iconCompanions from "../../assets/town/icon-companions.webp"
 import purse from "../../assets/town/purse.webp"
 import "./TownScreen.css"
 
-export type TownApi = TownBonusesApi & Pick<ApiClient, "getMissions">
+export type TownApi = BonusesApi & Pick<ApiClient, "getMissions">
 
 type Props = {
   api: TownApi
