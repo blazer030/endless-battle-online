@@ -1,0 +1,8047 @@
+[
+ {
+  "monsterId": "monster-1001",
+  "name": "香茅史萊姆",
+  "place": "中央平原",
+  "species": "元素",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1002",
+  "name": "草帽菇",
+  "place": "中央平原",
+  "species": "植物",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1003",
+  "name": "綠風蜂",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1004",
+  "name": "草原飛兔",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1005",
+  "name": "草地哥布林",
+  "place": "中央平原",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1006",
+  "name": "泥蟾",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1007",
+  "name": "白沙蟹",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1008",
+  "name": "淺灣水妖",
+  "place": "中央平原",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1009",
+  "name": "洞穴棕熊",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "菁英",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1010",
+  "name": "眠洞幽影",
+  "place": "中央平原",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1011",
+  "name": "謎語貓",
+  "place": "中央平原",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "首領",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1012",
+  "name": "沼地毒蝠",
+  "place": "黑暗沼澤",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1013",
+  "name": "泥沼蛇女",
+  "place": "黑暗沼澤",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1014",
+  "name": "腐藤南瓜",
+  "place": "黑暗沼澤",
+  "species": "植物",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1015",
+  "name": "沼原餓狼",
+  "place": "黑暗沼澤",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1016",
+  "name": "腐葉甲蟲",
+  "place": "黑暗沼澤",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1017",
+  "name": "祭壇火靈",
+  "place": "黑暗沼澤",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1018",
+  "name": "祭火巫徒",
+  "place": "黑暗沼澤",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1019",
+  "name": "沼霧精",
+  "place": "黑暗沼澤",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1020",
+  "name": "墳場鏡妖",
+  "place": "黑暗沼澤",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1021",
+  "name": "鏽釜骷髏兵",
+  "place": "黑暗沼澤",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "菁英",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1022",
+  "name": "盜墓者",
+  "place": "黑暗沼澤",
+  "species": "人型",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "首領",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1023",
+  "name": "見習劍士",
+  "place": "王者之路",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1024",
+  "name": "石道衛兵",
+  "place": "王者之路",
+  "species": "人型",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1025",
+  "name": "幼火蜥",
+  "place": "王者之路",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1026",
+  "name": "棧橋遊魂",
+  "place": "王者之路",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1027",
+  "name": "落魄貴族亡靈",
+  "place": "王者之路",
+  "species": "不死",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1028",
+  "name": "塔底石像",
+  "place": "王者之路",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1029",
+  "name": "高塔刺客",
+  "place": "王者之路",
+  "species": "人型",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1030",
+  "name": "塔樓鬥士",
+  "place": "王者之路",
+  "species": "人型",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1031",
+  "name": "熔岩蟲",
+  "place": "王者之路",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1032",
+  "name": "灰翼墮者",
+  "place": "王者之路",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1033",
+  "name": "熔岩幼龍",
+  "place": "王者之路",
+  "species": "龍",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1034",
+  "name": "幻影兵",
+  "place": "水晶之間",
+  "species": "靈體",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1035",
+  "name": "晶霜石人",
+  "place": "水晶之間",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1036",
+  "name": "步道幽靈",
+  "place": "水晶之間",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1037",
+  "name": "鏡面妖",
+  "place": "水晶之間",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1038",
+  "name": "水池晶精",
+  "place": "水晶之間",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1039",
+  "name": "藍晶魔石",
+  "place": "水晶之間",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1040",
+  "name": "晶甲騎士",
+  "place": "水晶之間",
+  "species": "人型",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "菁英",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1041",
+  "name": "礦脈晶蟲",
+  "place": "水晶之間",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1042",
+  "name": "晶核人偶",
+  "place": "水晶之間",
+  "species": "構造",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1043",
+  "name": "水晶王",
+  "place": "水晶之間",
+  "species": "構造",
+  "attack": "魔法",
+  "role": "耐久",
+  "tier": "首領",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1044",
+  "name": "燈影蝙蝠",
+  "place": "試鍊洞窟",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1045",
+  "name": "提燈侏儒",
+  "place": "試鍊洞窟",
+  "species": "人型",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1046",
+  "name": "書頁怪",
+  "place": "試鍊洞窟",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1047",
+  "name": "晶礦石人",
+  "place": "試鍊洞窟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1048",
+  "name": "礦坑蜥蜴",
+  "place": "試鍊洞窟",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1049",
+  "name": "擬態寶箱",
+  "place": "試鍊洞窟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1050",
+  "name": "地道腐屍",
+  "place": "試鍊洞窟",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1051",
+  "name": "空洞魔女",
+  "place": "試鍊洞窟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1052",
+  "name": "試鍊石牛",
+  "place": "試鍊洞窟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "菁英",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1053",
+  "name": "喚獸師",
+  "place": "試鍊洞窟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1054",
+  "name": "迷途幼獸",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1055",
+  "name": "長腿走鳥",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1056",
+  "name": "苔背土獸",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1057",
+  "name": "焰鬃獸",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1058",
+  "name": "霜角鹿",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1059",
+  "name": "雷羽鳥",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1060",
+  "name": "草原白虎",
+  "place": "幻獸森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "菁英",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1061",
+  "name": "花冠精靈",
+  "place": "幻獸森林",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1062",
+  "name": "食夢獸",
+  "place": "幻獸森林",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1063",
+  "name": "月光獨角獸",
+  "place": "幻獸森林",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "首領",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1064",
+  "name": "雲端哨鳥",
+  "place": "天空之城",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1065",
+  "name": "城門衛士",
+  "place": "天空之城",
+  "species": "人型",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1066",
+  "name": "浮雲精",
+  "place": "天空之城",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1067",
+  "name": "巡城武者",
+  "place": "天空之城",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1068",
+  "name": "鐘樓石像",
+  "place": "天空之城",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1069",
+  "name": "見習天使",
+  "place": "天空之城",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1070",
+  "name": "持槍天使",
+  "place": "天空之城",
+  "species": "神魔",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1071",
+  "name": "聖堂怨靈",
+  "place": "天空之城",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1072",
+  "name": "殿堂審判者",
+  "place": "天空之城",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "菁英",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1073",
+  "name": "六翼使者",
+  "place": "天空之城",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1074",
+  "name": "沙灘毛蟹",
+  "place": "最果之島",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1075",
+  "name": "淺灘鱷",
+  "place": "最果之島",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1076",
+  "name": "椰影妖精",
+  "place": "最果之島",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1077",
+  "name": "巡林人馬",
+  "place": "最果之島",
+  "species": "人型",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1078",
+  "name": "人馬戰士",
+  "place": "最果之島",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1079",
+  "name": "火樹",
+  "place": "最果之島",
+  "species": "植物",
+  "attack": "魔法",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1080",
+  "name": "湖泊電鰻",
+  "place": "最果之島",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1081",
+  "name": "深水元素",
+  "place": "最果之島",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1082",
+  "name": "山峰長嘴鷹",
+  "place": "最果之島",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1083",
+  "name": "島龜王",
+  "place": "最果之島",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "首領",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1084",
+  "name": "霧隱靈狐",
+  "place": "迷霧森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1085",
+  "name": "風鈴花仙",
+  "place": "迷霧森林",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1086",
+  "name": "林梢風刃獵手",
+  "place": "迷霧森林",
+  "species": "人型",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1087",
+  "name": "古城守護像",
+  "place": "迷霧森林",
+  "species": "構造",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1088",
+  "name": "藤纏騎士",
+  "place": "迷霧森林",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1089",
+  "name": "噬魂妖花",
+  "place": "迷霧森林",
+  "species": "植物",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1090",
+  "name": "幻夢蝶后",
+  "place": "迷霧森林",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1091",
+  "name": "幻境吟遊者",
+  "place": "迷霧森林",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1092",
+  "name": "霧林鹿王",
+  "place": "迷霧森林",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "菁英",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1093",
+  "name": "霧織魔女",
+  "place": "迷霧森林",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "首領",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1094",
+  "name": "妖魔戰士",
+  "place": "無淵洞窟",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1095",
+  "name": "妖魔薩滿",
+  "place": "無淵洞窟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1096",
+  "name": "骸甲巨蟲",
+  "place": "無淵洞窟",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1097",
+  "name": "毒沼蟾王",
+  "place": "無淵洞窟",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1098",
+  "name": "瘴氣怨靈",
+  "place": "無淵洞窟",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1099",
+  "name": "熔岩巨像",
+  "place": "無淵洞窟",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1100",
+  "name": "深淵魔爪",
+  "place": "無淵洞窟",
+  "species": "神魔",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1101",
+  "name": "亡靈騎士長",
+  "place": "無淵洞窟",
+  "species": "不死",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1102",
+  "name": "獻祭大祭司",
+  "place": "無淵洞窟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1103",
+  "name": "無淵伯爵",
+  "place": "無淵洞窟",
+  "species": "不死",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "首領",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1104",
+  "name": "苔原霜狼",
+  "place": "冷峰寒地",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1105",
+  "name": "霜原蠻族戰士",
+  "place": "冷峰寒地",
+  "species": "人型",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1106",
+  "name": "凍土怨靈",
+  "place": "冷峰寒地",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1107",
+  "name": "冰甲巨熊",
+  "place": "冷峰寒地",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1108",
+  "name": "冰晶魔像",
+  "place": "冷峰寒地",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1109",
+  "name": "暴雪獅鷲",
+  "place": "冷峰寒地",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1110",
+  "name": "霜巨人",
+  "place": "冷峰寒地",
+  "species": "人型",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1111",
+  "name": "霜衣巫女",
+  "place": "冷峰寒地",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1112",
+  "name": "冰峰飛龍",
+  "place": "冷峰寒地",
+  "species": "龍",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1113",
+  "name": "冰峰雷獸",
+  "place": "冷峰寒地",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "首領",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1114",
+  "name": "隕星魔像",
+  "place": "星落河谷",
+  "species": "構造",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1115",
+  "name": "觀星賢者",
+  "place": "星落河谷",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1116",
+  "name": "隕火亞龍",
+  "place": "星落河谷",
+  "species": "龍",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1117",
+  "name": "銀鱗河妖",
+  "place": "星落河谷",
+  "species": "神魔",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1118",
+  "name": "銀砂蟹將",
+  "place": "星落河谷",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1119",
+  "name": "蘆澤水母后",
+  "place": "星落河谷",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1120",
+  "name": "吞河巨鯰",
+  "place": "星落河谷",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1121",
+  "name": "星輝水靈",
+  "place": "星落河谷",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1122",
+  "name": "星晶獸王",
+  "place": "星落河谷",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "菁英",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1123",
+  "name": "墜星河神",
+  "place": "星落河谷",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "首領",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1124",
+  "name": "沙海巨蠍",
+  "place": "灼熱荒漠",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1125",
+  "name": "蜃樓幻靈",
+  "place": "灼熱荒漠",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1126",
+  "name": "沙暴鷲王",
+  "place": "灼熱荒漠",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1127",
+  "name": "流沙巨像",
+  "place": "灼熱荒漠",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1128",
+  "name": "乾屍祭司",
+  "place": "灼熱荒漠",
+  "species": "不死",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1129",
+  "name": "沙盜頭目",
+  "place": "灼熱荒漠",
+  "species": "人型",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1130",
+  "name": "聖甲蟲將",
+  "place": "灼熱荒漠",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1131",
+  "name": "熔砂炎獅",
+  "place": "灼熱荒漠",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1132",
+  "name": "蜃樓燈神",
+  "place": "灼熱荒漠",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1133",
+  "name": "黃沙獅身獸",
+  "place": "灼熱荒漠",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "首領",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1134",
+  "name": "灰雨祭司",
+  "place": "古代遺跡",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1135",
+  "name": "暴走機兵",
+  "place": "古代遺跡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1136",
+  "name": "祭壇石像鬼",
+  "place": "古代遺跡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1137",
+  "name": "古道獵影者",
+  "place": "古代遺跡",
+  "species": "人型",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1138",
+  "name": "忿怒神像",
+  "place": "古代遺跡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1139",
+  "name": "遺跡黑衛",
+  "place": "古代遺跡",
+  "species": "人型",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1140",
+  "name": "地底泥魔",
+  "place": "古代遺跡",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1141",
+  "name": "熔核火蜥",
+  "place": "古代遺跡",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1142",
+  "name": "古代魔導球",
+  "place": "古代遺跡",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1143",
+  "name": "古代機神",
+  "place": "古代遺跡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "首領",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1144",
+  "name": "戰場食屍鬼",
+  "place": "久遠戰場",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1145",
+  "name": "亡國槍兵",
+  "place": "久遠戰場",
+  "species": "不死",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1146",
+  "name": "墮落戰天使",
+  "place": "久遠戰場",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1147",
+  "name": "鬼火戰車",
+  "place": "久遠戰場",
+  "species": "構造",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1148",
+  "name": "亡國遊俠",
+  "place": "久遠戰場",
+  "species": "不死",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1149",
+  "name": "攻城巨獸",
+  "place": "久遠戰場",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1150",
+  "name": "殘旗軍魂",
+  "place": "久遠戰場",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1151",
+  "name": "無首騎士",
+  "place": "久遠戰場",
+  "species": "不死",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "菁英",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1152",
+  "name": "血旗軍師",
+  "place": "久遠戰場",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1153",
+  "name": "千古戰龍",
+  "place": "久遠戰場",
+  "species": "龍",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1154",
+  "name": "礁岩巨龜",
+  "place": "失落古船",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1155",
+  "name": "人魚槍衛",
+  "place": "失落古船",
+  "species": "人型",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1156",
+  "name": "賽蓮歌姬",
+  "place": "失落古船",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1157",
+  "name": "溺亡水手",
+  "place": "失落古船",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1158",
+  "name": "沉錨潛者",
+  "place": "失落古船",
+  "species": "不死",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1159",
+  "name": "深海鮟鱇",
+  "place": "失落古船",
+  "species": "野獸",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1160",
+  "name": "珊瑚巨像",
+  "place": "失落古船",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "菁英",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1161",
+  "name": "幽船砲手",
+  "place": "失落古船",
+  "species": "靈體",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1162",
+  "name": "幽靈航海士",
+  "place": "失落古船",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1163",
+  "name": "幽靈海賊王",
+  "place": "失落古船",
+  "species": "靈體",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "首領",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1164",
+  "name": "瘟疫屍鬼",
+  "place": "血之魔域",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1165",
+  "name": "血魂巫妖",
+  "place": "血之魔域",
+  "species": "不死",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1166",
+  "name": "血月魔狼",
+  "place": "血之魔域",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1167",
+  "name": "血鎧武士",
+  "place": "血之魔域",
+  "species": "人型",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1168",
+  "name": "血怒狂戰士",
+  "place": "血之魔域",
+  "species": "人型",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1169",
+  "name": "牛頭魔將",
+  "place": "血之魔域",
+  "species": "神魔",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1170",
+  "name": "魔域主教",
+  "place": "血之魔域",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1171",
+  "name": "煉獄術士",
+  "place": "血之魔域",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1172",
+  "name": "煉獄炎魔",
+  "place": "血之魔域",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "菁英",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1173",
+  "name": "上古魔君",
+  "place": "血之魔域",
+  "species": "神魔",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1174",
+  "name": "無臉礦工",
+  "place": "廢棄洞窟",
+  "species": "不死",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1175",
+  "name": "礦車殘骸",
+  "place": "廢棄洞窟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "物理攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3416",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3417",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3418",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1176",
+  "name": "漏光提燈",
+  "place": "廢棄洞窟",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1177",
+  "name": "溢出的培養液",
+  "place": "廢棄洞窟",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "黃精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1913",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1914",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1915",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1916",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1917",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1918",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1178",
+  "name": "多足標本",
+  "place": "廢棄洞窟",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1179",
+  "name": "掙脫的拘束體",
+  "place": "廢棄洞窟",
+  "species": "異象",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1180",
+  "name": "實驗體七號",
+  "place": "廢棄洞窟",
+  "species": "異象",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1181",
+  "name": "縫線助手",
+  "place": "廢棄洞窟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1182",
+  "name": "縫合獸",
+  "place": "廢棄洞窟",
+  "species": "異象",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "菁英",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1183",
+  "name": "零號實驗體",
+  "place": "廢棄洞窟",
+  "species": "異象",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "首領",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1184",
+  "name": "巡邏哨兵",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1185",
+  "name": "探照眼",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1186",
+  "name": "城牆弩臺",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1187",
+  "name": "處刑機",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1188",
+  "name": "鎖鏈清掃者",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1189",
+  "name": "齒輪塔心",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "菁英",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1190",
+  "name": "焚化爐",
+  "place": "日沒碉堡",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1191",
+  "name": "反射裝甲",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1192",
+  "name": "司令迴路",
+  "place": "日沒碉堡",
+  "species": "構造",
+  "attack": "魔法",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1193",
+  "name": "末代守備官",
+  "place": "日沒碉堡",
+  "species": "人型",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "首領",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1194",
+  "name": "停步的衛兵",
+  "place": "靜止之城",
+  "species": "人型",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1195",
+  "name": "先到者",
+  "place": "靜止之城",
+  "species": "異象",
+  "attack": "物理",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "藍精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1883",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1884",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1885",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1886",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1887",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1888",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1196",
+  "name": "敲鐘人",
+  "place": "靜止之城",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "魔法攻擊魔石",
+  "drops": [
+   {
+    "itemId": "item-3421",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3422",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3423",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1197",
+  "name": "沉澱物",
+  "place": "靜止之城",
+  "species": "元素",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "紫精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1923",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1924",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1925",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1926",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1927",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1928",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1198",
+  "name": "無聲者",
+  "place": "靜止之城",
+  "species": "異象",
+  "attack": "物理",
+  "role": "精準",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1199",
+  "name": "昨日的殘影",
+  "place": "靜止之城",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "精神魔石",
+  "drops": [
+   {
+    "itemId": "item-3411",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3412",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3413",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1200",
+  "name": "未落的雨",
+  "place": "靜止之城",
+  "species": "元素",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1201",
+  "name": "蝕時蟲",
+  "place": "靜止之城",
+  "species": "野獸",
+  "attack": "物理",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "物理護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3426",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3427",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3428",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1202",
+  "name": "鐘擺行者",
+  "place": "靜止之城",
+  "species": "異象",
+  "attack": "魔法",
+  "role": "精準",
+  "tier": "菁英",
+  "stone": "敏捷魔石",
+  "drops": [
+   {
+    "itemId": "item-3406",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3407",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3408",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1203",
+  "name": "最後一刻",
+  "place": "靜止之城",
+  "species": "異象",
+  "attack": "物理",
+  "role": "強攻",
+  "tier": "首領",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1204",
+  "name": "黑曜碑",
+  "place": "黑曜神廟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "一般",
+  "stone": "綠精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1893",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1894",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1895",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1896",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1897",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1898",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1205",
+  "name": "無名神的手",
+  "place": "黑曜神廟",
+  "species": "異象",
+  "attack": "物理",
+  "role": "狂暴",
+  "tier": "一般",
+  "stone": "白精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1863",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1864",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1865",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1866",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1867",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1868",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1206",
+  "name": "低語",
+  "place": "黑曜神廟",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "一般",
+  "stone": "黑精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1873",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1874",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1875",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1876",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1877",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1878",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1207",
+  "name": "祈禱的殘響",
+  "place": "黑曜神廟",
+  "species": "靈體",
+  "attack": "魔法",
+  "role": "堅守",
+  "tier": "一般",
+  "stone": "魔法護甲魔石",
+  "drops": [
+   {
+    "itemId": "item-3431",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3432",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3433",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1208",
+  "name": "飢餓的祭壇",
+  "place": "黑曜神廟",
+  "species": "構造",
+  "attack": "物理",
+  "role": "肉盾",
+  "tier": "一般",
+  "stone": "力量魔石",
+  "drops": [
+   {
+    "itemId": "item-3396",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3397",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3398",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1209",
+  "name": "千眼",
+  "place": "黑曜神廟",
+  "species": "異象",
+  "attack": "魔法",
+  "role": "敏捷",
+  "tier": "一般",
+  "stone": "紅精鍊石",
+  "drops": [
+   {
+    "itemId": "item-1903",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 45
+   },
+   {
+    "itemId": "item-1904",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 46,
+    "maximumMonsterLevel": 58
+   },
+   {
+    "itemId": "item-1905",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 59,
+    "maximumMonsterLevel": 71
+   },
+   {
+    "itemId": "item-1906",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 72,
+    "maximumMonsterLevel": 84
+   },
+   {
+    "itemId": "item-1907",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 85,
+    "maximumMonsterLevel": 97
+   },
+   {
+    "itemId": "item-1908",
+    "dropRarity": 167,
+    "minimumMonsterLevel": 98
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1210",
+  "name": "黑曜使徒",
+  "place": "黑曜神廟",
+  "species": "人型",
+  "attack": "魔法",
+  "role": "強攻",
+  "tier": "菁英",
+  "stone": "智力魔石",
+  "drops": [
+   {
+    "itemId": "item-3401",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3402",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3403",
+    "dropRarity": 84,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ },
+ {
+  "monsterId": "monster-1211",
+  "name": "無名神的半身",
+  "place": "黑曜神廟",
+  "species": "異象",
+  "attack": "物理",
+  "role": "耐久",
+  "tier": "首領",
+  "stone": "生命魔石",
+  "drops": [
+   {
+    "itemId": "item-3436",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 31,
+    "maximumMonsterLevel": 55
+   },
+   {
+    "itemId": "item-3437",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 56,
+    "maximumMonsterLevel": 85
+   },
+   {
+    "itemId": "item-3438",
+    "dropRarity": 34,
+    "minimumMonsterLevel": 86
+   }
+  ]
+ }
+]
