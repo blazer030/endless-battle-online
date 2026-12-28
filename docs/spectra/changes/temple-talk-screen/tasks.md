@@ -23,8 +23,8 @@
 
 ## 4. 接線與清理
 
-- [ ] 4.1 [after: 3.4] 從角色頁來，並拿掉角色頁的轉職（temple-jobs「Arriving from the character screen」；character-screen「Registration card and portrait」與移除的四條）：角色頁的「轉職」開神殿的職業列表（沒有入口、返回寫「角色」、不提供轉生），回角色頁時顯示最新的角色；刪掉 `JobList.tsx`、`JobDetail.tsx`、`JobRowButton.tsx`、`JobChangedPopup.tsx` 與 `CharacterScreen` 裡對應的流程、測試與只給它們用的函式和樣式。完成時：`GameScreen.test.tsx` 覆蓋「Round trip」、`CharacterScreen.test.tsx` 覆蓋「The job change button leads to the temple」並通過；角色頁其他測試通過。
-- [ ] 4.2 [after: 3.6, 4.1] 返回鍵（rebirth-screen「Device back key in the temple」）：神殿的每一層照表登記返回鍵的動作。完成時：測試覆蓋表上八種情況（含「Back key on the job detail」「Back key while sending」）並通過。
+- [ ] 4.1 [after: 3.4] 從角色頁來，並拿掉角色頁的轉職（temple-jobs「Arriving from the character screen」；character-screen「Registration card and portrait」與移除的四條；action-feedback「Popup button colours」「Disabled controls look」「Popup papers」——轉職成功彈窗與職業詳情的紅色「轉職」不再存在）：角色頁的「轉職」開神殿的職業列表（沒有入口、返回寫「角色」、不提供轉生），回角色頁時顯示最新的角色；刪掉 `JobList.tsx`、`JobDetail.tsx`、`JobRowButton.tsx`、`JobChangedPopup.tsx` 與 `CharacterScreen` 裡對應的流程、測試與只給它們用的函式和樣式。完成時：`GameScreen.test.tsx` 覆蓋「Round trip」、`CharacterScreen.test.tsx` 覆蓋「The job change button leads to the temple」並通過；角色頁其他測試通過。
+- [ ] 4.2 [after: 3.6, 4.1] 返回鍵（rebirth-screen「Device back key in the temple」；device-back-key「The back key takes one step back on the topmost layer」的「One step per press」）：神殿的每一層照表登記返回鍵的動作。完成時：測試覆蓋表上八種情況（含「Back key on the job detail」「Back key while sending」）並通過。
 - [ ] 4.3 [after: 3.6] 刪掉舊神殿（design「舊素材只清神殿自己的」）：刪掉 `RebirthConfirmPopup.tsx`、`RebirthDonePopup.tsx`、舊的 `TempleScreen.css` 內容與只給舊畫面用的函式、`theme.css` 裡只給舊神殿用的變數；`assets/temple/` 的 `oath-paper`、`quill`、`stamp`、`interior` 先搜尋確認沒有別處引用再刪。完成時：搜尋這些檔名在 `frontend/src` 沒有結果，`pnpm check` 通過。
 
 ## 5. 驗證

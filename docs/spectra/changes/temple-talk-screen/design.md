@@ -77,7 +77,7 @@
 - **從角色頁進來**：直接開職業列表、返回寫「角色」、不提供轉生；轉職完成後回列表。
 - **讀取中**：面板先出現、內容空白，不放共用的讀取狀態。
 - **伺服器拒絕轉職**：第一行寫原因（沿用現行三種原因的文字），其他失敗寫「沒有轉職」。
-- **返回鍵**：寫成 `rebirth-screen` 的一條「Device back key in the temple」，不改 `device-back-key` 的條文。
+- **返回鍵**：寫成 `rebirth-screen` 的一條「Device back key in the temple」；`device-back-key` 只換掉用角色頁職業詳情當例子的那個 Scenario。
 - **神殿與角色頁拆成兩個變更**，神殿先；這次角色頁只改「轉職」的去處。
 
 ### 資料與台詞是 src/game 的純資料
@@ -94,7 +94,7 @@
 
 ## Implementation Contract
 
-- **行為**：照 `specs/temple-jobs/spec.md` 六條、`specs/rebirth-screen/spec.md`（新增五條、改寫五條、移除七條）、`specs/character-screen/spec.md`（改寫一條、移除四條）、`specs/action-feedback/spec.md` 改寫一條、`specs/ui-kit/spec.md` 三條。
+- **行為**：照 `specs/temple-jobs/spec.md` 六條、`specs/rebirth-screen/spec.md`（新增五條、改寫五條、移除七條）、`specs/character-screen/spec.md`（改寫一條、移除四條）、`specs/action-feedback/spec.md` 改寫四條、`specs/device-back-key/spec.md` 改寫一條（只換例子）、`specs/ui-kit/spec.md` 三條。
 - **介面**：`TempleScreen` 多一個「從角色頁來」的開啟方式（直接開職業列表、返回回角色頁）；`GameScreen` 負責角色頁→神殿→角色頁。用到的 API 方法：`getJobs`、`changeJob`、轉生預覽與轉生、`getInventory`（`TempleApi` 型別補上前兩個）。
 - **不變量**：神殿不送冒險請求；送出中擋掉其他點擊；轉職與轉生成功後的角色用回應的，並回報給開啟神殿的畫面；轉生結果的數字用回應的、不用預覽的；轉生回應的離線報告照現行規則留給冒險頁（不帶 `levelUp`）；失敗後畫面上的數字不動；React state 不持有權威狀態。
 - **失敗對應**：見 `temple-jobs`「Job change result」的表與 `rebirth-screen`「Temple load and send failures」。

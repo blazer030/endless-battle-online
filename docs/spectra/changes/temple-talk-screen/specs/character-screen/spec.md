@@ -30,11 +30,6 @@ The registration card SHALL show the character's name; the current job's name an
 - **WHEN** a 劍士 (`job-10`) opens the character screen and the manifest has no 劍士 portrait
 - **THEN** the portrait area shows `立繪待補` and no image
 
-#### Scenario: Job change button
-
-- **WHEN** the player presses "轉職" on the card
-- **THEN** the job list slides in over the character screen and the old tabbed screen is not opened
-
 #### Scenario: No element on the card
 
 - **WHEN** the character screen has loaded
