@@ -50,6 +50,7 @@ The job detail SHALL replace the list in the same panel with the back button "�
 5. `熟練度獎勵`: five cells for levels 1 to 5, each with `Lv N` and its `proficiencyLevelBonuses` written like job bonuses (持續傷害 for `DamageOverTime`; a percent with a decimal keeps it; critical damage values are followed by `%`); reached cells carry a gold frame.
 6. `奧義`, when the job has a `masterySkill`: always expanded, with the skill's icon, name, slot type, description and the skill information block of its single level; when not `mastered` the icon is grey, the status reads `未習得` and an error-framed tag reads `熟練度 Lv Max`. It SHALL NOT offer learning.
 7. `職業技能`: one row per skill with its icon, name, type label, `Lv N / M` (`未習得` when not learned) and description; pressing a row SHALL expand it and collapse any other. An expanded skill SHALL show `前置技能：<name> Lv N` when it has one, then a level slider (see the `ui-kit` capability, "Level slider") when the skill has more than one level, then the stat tags and the skill information block of the level the slider is on, marking only what that level adds over the level before it (see the `character-screen` capability, "Skill information block"). The slider SHALL start on the character's level in that skill (level 1 when not learned) each time the row is expanded, and its marked levels SHALL be every level divisible by 5.
+8. For a tier I job, `進階路線`: one job row for each job whose parent it is and for each job that names it in a proficiency requirement, each job once and in the order of the job list, each drawn as in the job list (status tag, requirement tags, dimmed when not eligible). For a higher tier job, `前一階職業`: one job row of height 64 without requirement tags for the parent job first and then for every other job named in the job's proficiency requirements, in the content's order, each job once, with the tag `目前` on the current job and `可轉職` on a job the character can change to. Pressing a row in either section SHALL show that job's detail in place of this one, scrolled to its top with no skill expanded; the back button SHALL still read "職業列表" and SHALL return to the list on the tier of the job being shown, not to the detail shown before.
 
 Skill icons SHALL be drawn in the rounded square frames of the `character-screen` capability's "Skill icons sit in rounded square frames", the mastery skill's with its glow. The detail SHALL NOT offer learning a skill.
 
@@ -82,6 +83,23 @@ A bar fixed at the bottom of the panel SHALL hold the "轉職" button at the rig
 
 - **WHEN** 鐵壁 is expanded and the player presses 連擊
 - **THEN** 連擊 is expanded on the character's level in it and 鐵壁 is collapsed
+
+#### Scenario: Routes of a tier I job
+
+- **GIVEN** 騎士 and 祈禱師 name 樂手 in a proficiency requirement, and 吟遊詩人 and 馴獸師 have 樂手 as parent
+- **WHEN** 樂手's detail is shown
+- **THEN** `進階路線` lists 騎士, 祈禱師, 吟遊詩人 and 馴獸師 in the order of the job list, each with its requirement tags, and there is no `前一階職業`
+
+#### Scenario: Previous tier jobs
+
+- **GIVEN** 騎士 has 戰士 as parent and also requires 樂手 Lv 3
+- **WHEN** 騎士's detail is shown
+- **THEN** `前一階職業` lists 戰士 and then 樂手, without requirement tags, and there is no `進階路線`
+
+#### Scenario: Following a route and going back
+
+- **WHEN** the player opens 騎士 from 二階, presses 樂手 under `前一階職業`, then presses "職業列表"
+- **THEN** 樂手's detail was shown from its top, and the job list is shown on 一階
 
 #### Scenario: Mastery skill not mastered
 

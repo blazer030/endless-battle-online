@@ -4,8 +4,8 @@
 
 ## Design Source
 
-- 來源：畫布「EBO 設計」（Y1nSuzweihhZm9NQEbZSts）頁面「試做」板子 `TempleTalk`，畫布版本 `1798412634-778f`；`RebirthFit` 與 `CharacterFit` 裡的職業列表、職業詳情是舊版，不要照它做。
-- 快取：`.spectra/design-cache/temple-talk-screen/TempleTalk.dc.html`（sha256 開頭 `872219b2`）與同資料夾的交接筆記 `design-temple-talk-handoff-2026-12-28.md`。
+- 來源：畫布「EBO 設計」（Y1nSuzweihhZm9NQEbZSts）頁面「試做」板子 `TempleTalk`，畫布版本 `1798453814-d86d`（補了進階路線與前一階職業；其餘同 `1798412634-778f`）；`RebirthFit` 與 `CharacterFit` 裡的職業列表、職業詳情是舊版，不要照它做。
+- 快取：`.spectra/design-cache/temple-talk-screen/TempleTalk.dc.html`（sha256 開頭見快取檔）與同資料夾的交接筆記 `design-temple-talk-handoff-2026-12-28.md`。
 - 截圖在共用筆記的 `temple-talk-shots/`（`1-entry-jobs.png`～`5-rebirth-result.png`），交接筆記第 1 節列了每張的內容。
 - 稿上職業與技能的資料是從內容算的；能力值、熟練度、失效的裝備是示範資料。
 
@@ -15,6 +15,7 @@
 | --- | --- |
 | 面板 | 左右 8、上 56、下 8；kit `Panel`（tall） |
 | 職業列 | 高 84、圓角 6、列距 8；左邊大頭區寬 88；場景不透明度 55%，滑過 75%、按下 85% |
+| 進階路線／前一階職業 | 在職業技能下面；進階路線的列高 84、有條件標籤；前一階職業的列高 64、沒有條件標籤；列距 8 |
 | 目前職業那列 | 外距 8／8／4，下緣一條 tertiary-300 細線 |
 | 大頭 | 立繪畫布 300×300、上緣 2，頭中心對大頭區的 x 44 |
 | 未達的大頭與場景 | `brightness(.45) saturate(.6)`；文字不變暗 |
@@ -60,6 +61,8 @@
 - 轉職完成時瑟蕾娜不出現、新職業全身站正中間，背景一律換成該職業的場景（「轉職後那個職業立繪會出來的效果因為會被擋住所以效果沒有很好」「有些背景不會變，有些會變」）。
 - 轉生加演出、腳站在法陣中心、3.4 秒（「在想要讓腳站的位子盡量在法陣中心，轉生的動畫可以拉長一點點」）。
 - 滑桿的大圓點標每 5 級（2026-12-28「其實我們現在就是設定每5級會有一個強化點，我覺得用5級好了」）。**Supersedes** `character-screen`「Job detail」裡「有新效果的等級才標大點」的規則。
+
+- 職業詳情保留「進階路線」與「前一階職業」（2026-12-28「保留好了，請 design 處理」；稿上原本漏掉）。位置、列高與返回走法是設計 session 定的，使用者還沒看過樣子。
 
 ### 設計 session 定、跟整頁一起定案的（照做）
 
