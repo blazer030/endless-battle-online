@@ -34,7 +34,7 @@ public sealed class BattleEventResponsesTests
             Damage: 110, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
 
         Assert.Equal(
-            """[{"kind":"Physical","damageType":"Physical","hit":true,"critical":false,"resisted":false,"damage":20},{"kind":"Magic","damageType":"Magic","hit":true,"critical":true,"resisted":false,"damage":90}]""",
+            """[{"kind":"Physical","damageType":"Physical","hit":true,"critical":false,"resisted":false,"damage":20,"trueDamage":0},{"kind":"Magic","damageType":"Magic","hit":true,"critical":true,"resisted":false,"damage":90,"trueDamage":0}]""",
             json.GetProperty("parts").GetRawText());
         Assert.Equal(110, json.GetProperty("damage").GetInt32());
         Assert.DoesNotContain(new[] { "kind", "hit", "critical" }, name => json.TryGetProperty(name, out _));
@@ -49,8 +49,30 @@ public sealed class BattleEventResponsesTests
             Damage: 300, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0));
 
         Assert.Equal(
-            """[{"kind":"Physical","damageType":"True","hit":true,"critical":false,"resisted":false,"damage":300}]""",
+            """[{"kind":"Physical","damageType":"True","hit":true,"critical":false,"resisted":false,"damage":300,"trueDamage":0}]""",
             json.GetProperty("parts").GetRawText());
+    }
+
+    // 規格 skill-strikes「The event keeps the type」：一份裡的真實傷害另外帶出；規格 skill-effects「The events name the action that took it」
+    [Fact]
+    public void AttackEvent_CarriesTheTrueShareAndTheNextHit()
+    {
+        var hit = new AttackEvent(0, CombatSide.Player, [new StrikePart(AttackKind.Physical, true, false, false, 130) { TrueDamage = 60 }], Damage: 130, ElementMultiplier: 1.0, TargetHealthPointsAfter: 0);
+
+        Assert.Equal(60, Serialize(hit).GetProperty("parts")[0].GetProperty("trueDamage").GetInt32());
+        Assert.False(Serialize(hit).GetProperty("nextHit").GetBoolean());
+        Assert.True(Serialize(hit with { NextHit = true }).GetProperty("nextHit").GetBoolean());
+    }
+
+    // 規格 battle-turn-flow「A reduction is reported when it happens」
+    [Fact]
+    public void SkillEvent_CarriesTheCooldownReductions()
+    {
+        var skill = new SkillEvent(0, CombatSide.Player, "intent", "劍意", SkillRole.Support, 1, 100, 0, Triggered: true);
+
+        Assert.Equal("[]", Serialize(skill).GetProperty("cooldownReductions").GetRawText());
+        Assert.Equal("""[{"slot":1,"skillId":"skill-7","rounds":1}]""",
+            Serialize(skill with { CooldownReductions = [new CooldownReduction(1, "skill-7", 1)] }).GetProperty("cooldownReductions").GetRawText());
     }
 
     // 規格 skill-effects「Taking a share of damage from SP」：攻擊事件帶改扣的 SP，沒有時 0

@@ -68,6 +68,9 @@ public sealed record AttackEvent(
     // 這次出手發動的攻擊技能，或延後、追加出這一下的技能；普通攻擊與暈眩時 null
     public string? SkillId { get; init; }
 
+    // 這次出手吃到下一擊（規格 skill-effects「Strengthening the next hit」）；同一次出手的每一下都標
+    public bool NextHit { get; init; }
+
     // 各份逐一比對，不比清單的參照
     public bool Equals(AttackEvent? other) =>
         other is not null
@@ -80,6 +83,7 @@ public sealed record AttackEvent(
         && TargetHealthPointsAfter == other.TargetHealthPointsAfter
         && TargetManaPointsLoss == other.TargetManaPointsLoss
         && SkillId == other.SkillId
+        && NextHit == other.NextHit
         && Stunned == other.Stunned;
 
     public override int GetHashCode() => HashCode.Combine(base.GetHashCode(), Attacker, Target, Parts.Count, Damage, TargetHealthPointsAfter, HashCode.Combine(Stunned, SkillId));
@@ -113,7 +117,14 @@ public sealed record SkillEvent(
     public int? Slot { get; init; }
 
     public int? CooldownRounds { get; init; }
+
+    // 主角的減冷卻效果這次減了哪些技能，照欄位順序；其他事件是空清單（規格 battle-turn-flow「Battle events report the player's skill cooldowns」）。
+    // 兩個事件比相等時比的是清單的參照：有減冷卻的事件要逐筆比清單
+    public IReadOnlyList<CooldownReduction> CooldownReductions { get; init; } = [];
 }
+
+// 一招被減掉的冷卻回合數（實際減掉的，至少 1）
+public sealed record CooldownReduction(int Slot, string SkillId, int Rounds);
 
 // 寵物這回合登場（登場的擲骰擲中）
 public sealed record PetEnterEvent(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEvent(AtSeconds);

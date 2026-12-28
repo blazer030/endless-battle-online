@@ -19,6 +19,9 @@ public sealed record SkillCast(
     // 對象是我方的淨化要解除幾個減益（同一級的加總、全部給同一個對象）；只有主角的才由戰鬥選對象，其他施放者解自己的
     public int AllyCleanses { get; init; }
 
+    // 減冷卻的效果這次減了哪些技能，照欄位順序；沒有時空的
+    public IReadOnlyList<CooldownReduction> CooldownReductions { get; init; } = [];
+
     // 這次發動擲中施放時放大的技能（欄位順序、每個技能一筆）；沒有時空的
     public IReadOnlyList<EquippedSkill> AmplifiedBy { get; init; } = [];
 
@@ -85,8 +88,9 @@ public sealed class SkillCaster
     // 隨機屬性效果擲到的屬性，留到那個效果下一次擲之前；以效果的參照為鍵（同一筆定義在不同技能裡也分開記）
     private readonly Dictionary<EquippedSkill, Dictionary<SkillEffect, int>> rolledElements = new(ByReference);
 
-    // 發動過、還沒丟出下一擊的「下一擊」效果
+    // 發動過、還沒用掉的「下一擊」效果；takenNextHits 是正在進行的這次出手吃到的那些
     private readonly Dictionary<EquippedSkill, IReadOnlyList<NextHitEffect>> nextHits = new(ByReference);
+    private readonly Dictionary<EquippedSkill, IReadOnlyList<NextHitEffect>> takenNextHits = new(ByReference);
 
     // 冷卻中的技能：值是還要經過幾個回合開頭才能再發動。每場戰鬥建立新的 SkillCaster，冷卻自然歸零
     private readonly Dictionary<EquippedSkill, int> cooldowns = new(ByReference);
@@ -928,17 +932,35 @@ public sealed class SkillCaster
     private int? RolledElement(EquippedSkill equipped, SkillEffect effect) =>
         rolledElements.TryGetValue(equipped, out var elements) && elements.TryGetValue(effect, out var element) ? element : null;
 
-    // 丟出下一擊：生效中的下一擊（各技能的傷害百分比相加）套在這一下，然後全部結束；沒有時 null
-    public NextHitBoost? UseNextHit()
+    // 出手丟出第一下：回傳生效中的下一擊（各技能的傷害百分比相加），整次出手都套用；沒有時 null。出手結束時要呼叫 EndNextHit
+    public NextHitBoost? TakeNextHit()
     {
         if (nextHits.Count == 0)
         {
             return null;
         }
 
+        foreach (var (equipped, effects) in nextHits)
+        {
+            takenNextHits[equipped] = effects;
+        }
+
         var boosts = nextHits.Values.SelectMany(effects => effects).ToList();
-        nextHits.Clear();
         return new NextHitBoost(boosts.Sum(effect => effect.DamagePercent ?? 0), boosts.Any(effect => effect.AlwaysCritical));
+    }
+
+    // 出手結束：用掉這次吃到的下一擊；出手中途才發動的留給下一次出手
+    public void EndNextHit()
+    {
+        foreach (var (equipped, effects) in takenNextHits)
+        {
+            if (ReferenceEquals(nextHits.GetValueOrDefault(equipped), effects))
+            {
+                nextHits.Remove(equipped);
+            }
+        }
+
+        takenNextHits.Clear();
     }
 
     public IReadOnlyList<SkillCast> CastBeforeAttack(
@@ -991,28 +1013,38 @@ public sealed class SkillCaster
                 continue;
             }
 
-            foreach (var reduction in reductions)
+            casts.Add(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0)
             {
-                ReduceCooldowns(reduction);
-            }
-
-            casts.Add(new SkillCast(equipped, healthPoints, manaPoints, Heal: 0));
+                CooldownReductions = ReduceCooldowns(reductions),
+            });
         }
 
         return casts;
     }
 
-    // 角色相同的主動技能剩餘冷卻各減 amount；減到 0 以下就是沒有冷卻
-    private void ReduceCooldowns(ReduceCooldownEffect reduction)
+    // 每一招冷卻中的主動技能，剩餘冷卻減掉角色相同的各效果的 amount 合計；減到 0 以下就是沒有冷卻。
+    // 回傳各技能實際減掉的回合數（照欄位順序）；剛發動的那一回合記的數字含發動回合、比冷卻多，最多算到那一級的冷卻
+    private List<CooldownReduction> ReduceCooldowns(IReadOnlyList<ReduceCooldownEffect> reductions)
     {
-        foreach (var skill in cooldowns.Keys.Where(skill => skill.Skill.Type == SkillType.Active && skill.Skill.Role == reduction.Role).ToList())
+        List<CooldownReduction> reduced = [];
+        foreach (var skill in cooldowns.Keys.Where(skill => skill.Skill.Type == SkillType.Active).OrderBy(skill => skill.Slot).ToList())
         {
-            cooldowns[skill] -= reduction.Amount;
+            var amount = reductions.Where(reduction => reduction.Role == skill.Skill.Role).Sum(reduction => reduction.Amount);
+            if (amount == 0)
+            {
+                continue;
+            }
+
+            var remaining = Math.Min(cooldowns[skill], skill.Skill.LevelAt(skill.Level).Cooldown);
+            reduced.Add(new CooldownReduction(skill.Slot, skill.Skill.Id, Math.Min(remaining, amount)));
+            cooldowns[skill] -= amount;
             if (cooldowns[skill] <= 0)
             {
                 cooldowns.Remove(skill);
             }
         }
+
+        return reduced;
     }
 
     // 攻擊技能出手的一下打中（規格 skill-effects「Lasting effects can be extended by attack skill hits」）：持續中、帶延長的效果各加回合，

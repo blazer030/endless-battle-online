@@ -123,4 +123,53 @@ public class SkillCooldownEventTests
         Assert.Contains(others, cast => cast is { Caster: CombatSide.Player, Triggered: true });
         Assert.All(others, cast => Assert.Equal((null, null), (cast.Slot, cast.CooldownRounds)));
     }
+
+    // 規格「A reduction is reported when it happens」：第 1 回合發動欄位 1 的攻擊技能（冷卻 3）與欄位 2 的輔助技能，欄位 3 的攻擊技能打不出來（機率 0）；
+    // 第 2 回合普通攻擊打中 → 欄位 1 從 3 減 1，下一回合倒數後剩 1
+    [Fact]
+    public void A_reduction_is_reported_when_it_happens()
+    {
+        var never = new EquippedSkill(new SkillDefinition("ready", "ready", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, 5, [new SkillCondition(SkillConditionKind.Chance, 0)], [], []) { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null)] }])
+            { Role = SkillRole.Attack }, 1, 3);
+        var outcome = Run(Meteor(1, cooldown: 3, percent: 50), Support("roar", 2, cooldown: 9, Boost()), never, Intent(1));
+
+        var triggered = Assert.Single(Round(outcome, 2).OfType<SkillEvent>(), skill => skill.SkillId == "intent");
+        Assert.True(triggered.Triggered);
+        Assert.Equal([new CooldownReduction(1, "meteor", 1)], triggered.CooldownReductions);
+        Assert.Equal(1, CooldownsIn(outcome, 3).Single(cooldown => cooldown.Slot == 1).RemainingRounds);
+    }
+
+    // 減的量多於剩下的冷卻：只回報實際減掉的；多招照欄位順序，同一招的兩個減冷卻效果合成一筆
+    [Fact]
+    public void A_reduction_reports_only_what_it_took_off()
+    {
+        var caster = new SkillCaster(Fighter(), [Meteor(3, cooldown: 2, percent: 50), Meteor(1, cooldown: 9, percent: 50), Intent(1, 4)]);
+        caster.CastAttack(100, 100, new ScriptedRandom(0.0));
+        caster.CastAttack(100, 100, new ScriptedRandom(0.0));
+
+        var cast = Assert.Single(caster.NormalAttackLanded(100, 100));
+
+        Assert.Equal([(1, 5), (3, 2)], cast.CooldownReductions.Select(reduction => (reduction.Slot, reduction.Rounds)));
+    }
+
+    // 規格「Other skill events report none」：主角發動、持續傷害結算、怪物發動與怪物自己的減冷卻都是空清單
+    [Fact]
+    public void Other_skill_events_report_none()
+    {
+        var poison = Support("poison", 1, cooldown: 9, new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3));
+
+        var outcome = WogBattle.Run(Fighter(), Fighter(), [poison], null, new ScriptedRandom(0.5), null, monsterSkills: [Meteor(1, cooldown: 3, percent: 50), Intent(1)]);
+
+        var events = outcome.Events.OfType<SkillEvent>().ToList();
+        Assert.Contains(events, skill => skill is { SkillId: "poison", Lasting: false });
+        Assert.Contains(events, skill => skill is { SkillId: "poison", Lasting: true });
+        Assert.Contains(events, skill => skill is { Caster: CombatSide.Monster, SkillId: "meteor" });
+        Assert.Contains(events, skill => skill is { Caster: CombatSide.Monster, SkillId: "intent" });
+        Assert.All(events, skill => Assert.Empty(skill.CooldownReductions));
+    }
+
+    // 普通攻擊打中時減攻擊技能冷卻的常駐技能，每個數字一個效果
+    private static EquippedSkill Intent(params int[] amounts) =>
+        AlwaysOn("intent", 5, SkillTiming.BeforeAttack, [.. amounts.Select(amount => new ReduceCooldownEffect(SkillRole.Attack, amount) { Trigger = SkillEffectTrigger.NormalAttackHit })]);
 }

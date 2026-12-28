@@ -93,6 +93,7 @@ public class TrueDamageShareTests
 
         var rest = beforeArmor - trueShare;
         Assert.Equal(rest == 0 ? trueShare : trueShare + CombatFormulas.Mitigate(rest, 1000, 0), part.Damage);
+        Assert.Equal(trueShare, part.TrueDamage);
         // 其餘是 0 時不擲魔法抵抗；其餘大於 0 時耗用的亂數和沒有調整時一樣
         Assert.Equal(rest == 0 && magic ? withoutShare.Consumed - 1 : withoutShare.Consumed, random.Consumed);
         Assert.False(part.Resisted);
@@ -119,14 +120,44 @@ public class TrueDamageShareTests
         Assert.Equal(withoutShare.Consumed, random.Consumed);
     }
 
-    // 怪物打角色：護甲把 140 減成 70，事件裡一份物理、數字是合計 130
+    // 怪物打角色：護甲把 140 減成 70，事件裡一份物理、數字是合計 130，其中 60 是真實傷害
     [Fact]
     public void The_event_keeps_the_type()
     {
         var outcome = WogBattle.Run(Player(physicalArmor: HalvingArmorFor140), Monster(at: 200), [], null, new ScriptedRandom(0.5), null, monsterSkills: [MonsterAttack(30)]);
 
         var part = Assert.Single(MonsterHit(outcome).Parts);
-        Assert.Equal((DamageType.Physical, 130), (part.DamageType, part.Damage));
+        Assert.Equal((DamageType.Physical, 130, 60), (part.DamageType, part.Damage, part.TrueDamage));
+    }
+
+    // 規格「Parts without a true share」：普通攻擊、沒有調整的出手、帶調整但落空的出手，以及類型就是真實的出手，都是 0
+    [Fact]
+    public void Parts_without_a_true_share()
+    {
+        var attacker = Fighter(physical: new DamageRange(100, 100));
+        var plain = new SkillStrike(StrikeSource.PhysicalDamage, 100, Hits: 1, DamageType.Physical, JudgedAs: null);
+        StrikeResult[] results =
+        [
+            RoundResolver.Strike(attacker, Fighter(), [AttackKind.Physical], Landing()),
+            RoundResolver.SkillHit(attacker, Fighter(), plain, Landing()),
+            RoundResolver.SkillHit(attacker, Fighter(), Physical(30), new ScriptedRandom(0.99)),
+            RoundResolver.SkillHit(attacker, Fighter(), plain with { DamageType = DamageType.True }, Landing()),
+        ];
+
+        Assert.Equal([(true, 0), (true, 0), (false, 0), (true, 0)], results.Select(result => (result.Parts.Single().Hit, result.Parts.Single().TrueDamage)));
+    }
+
+    // 規格「A damage cap takes the rest first」：130（真實 60），上限 5% 或 8% 留下 50、80 → 先扣過護甲的 70，不夠才扣真實的
+    [Theory]
+    [InlineData(5, 50, 50)]
+    [InlineData(8, 80, 60)]
+    public void A_damage_cap_takes_the_rest_first(double capPercent, int damage, int trueDamage)
+    {
+        var outcome = WogBattle.Run(Player(physicalArmor: HalvingArmorFor140), Monster(at: 200), [AlwaysOn(new DamageCapEffect(capPercent))], null, new ScriptedRandom(0.5), null,
+            monsterSkills: [MonsterAttack(30)]);
+
+        var part = Assert.Single(MonsterHit(outcome).Parts);
+        Assert.Equal((damage, trueDamage), (part.Damage, part.TrueDamage));
     }
 
     [Fact]

@@ -2623,6 +2623,7 @@ export interface components {
             targetManaPointsLoss: number;
             stunned: boolean;
             skillId: null | string;
+            nextHit: boolean;
             /** Format: double */
             atSeconds: number;
         };
@@ -2840,6 +2841,7 @@ export interface components {
             slot: null | number;
             /** Format: int32 */
             cooldownRounds: null | number;
+            cooldownReductions: components["schemas"]["CooldownReductionResponse"][];
             /** Format: double */
             atSeconds: number;
         };
@@ -2932,6 +2934,13 @@ export interface components {
         };
         /** @enum {unknown} */
         ConsumableKind: "None" | "Supply" | "StatPotion" | "BagExpansion" | "StoneBox" | "RefineBox" | "PetEgg" | "ExperienceCapsule" | "Elixir";
+        CooldownReductionResponse: {
+            /** Format: int32 */
+            slot: number;
+            skillId: string;
+            /** Format: int32 */
+            rounds: number;
+        };
         CreateCharacterRequest: {
             name: null | string;
             /** Format: int32 */
@@ -4533,6 +4542,8 @@ export interface components {
             resisted: boolean;
             /** Format: int32 */
             damage: number;
+            /** Format: int32 */
+            trueDamage: number;
         };
         SubPlaceResponse: {
             /** Format: int32 */

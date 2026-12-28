@@ -53,13 +53,14 @@ public abstract record BattleEventResponse(double AtSeconds)
             attack.AtSeconds,
             attack.Attacker,
             attack.Target,
-            attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.DamageType, part.Hit, part.Critical, part.Resisted, part.Damage)).ToList(),
+            attack.Parts.Select(part => new StrikePartResponse(part.Kind, part.DamageType, part.Hit, part.Critical, part.Resisted, part.Damage, part.TrueDamage)).ToList(),
             attack.Damage,
             attack.ElementMultiplier,
             attack.TargetHealthPointsAfter,
             attack.TargetManaPointsLoss,
             attack.Stunned,
-            attack.SkillId),
+            attack.SkillId,
+            attack.NextHit),
         SkillEvent skill => new SkillEventResponse(
             skill.AtSeconds,
             skill.Caster,
@@ -85,7 +86,8 @@ public abstract record BattleEventResponse(double AtSeconds)
             skill.Critical,
             skill.Layers,
             skill.Slot,
-            skill.CooldownRounds),
+            skill.CooldownRounds,
+            skill.CooldownReductions.Select(reduction => new CooldownReductionResponse(reduction.Slot, reduction.SkillId, reduction.Rounds)).ToList()),
         PetEnterEvent enter => new PetEnterEventResponse(enter.AtSeconds, enter.PetName, enter.HealthPoints, enter.MaxHealthPoints),
         PetIdleEvent idle => new PetIdleEventResponse(idle.AtSeconds, idle.PetName, idle.Stunned),
         PetDefeatEvent defeat => new PetDefeatEventResponse(defeat.AtSeconds, defeat.PetName),
@@ -170,11 +172,13 @@ public sealed record AttackEventResponse(
     int TargetManaPointsLoss,
     bool Stunned,
     // 打出這一下的技能；普通攻擊與暈眩時 null
-    string? SkillId) : BattleEventResponse(AtSeconds);
+    string? SkillId,
+    // 這次出手吃到下一擊
+    bool NextHit) : BattleEventResponse(AtSeconds);
 
 // 一份的結果：Damage 是扣過護甲、魔法抵抗與減傷後的傷害，沒中時為 0；Resisted 表示魔法抵抗生效
-// Kind 是判定面（命中與暴擊照哪一面），DamageType 是造成的類型（過哪一種防禦）
-public sealed record StrikePartResponse(AttackKind Kind, DamageType DamageType, bool Hit, bool Critical, bool Resisted, int Damage);
+// Kind 是判定面（命中與暴擊照哪一面），DamageType 是造成的類型（過哪一種防禦）；TrueDamage 是 Damage 裡不過護甲的真實傷害，沒有時 0
+public sealed record StrikePartResponse(AttackKind Kind, DamageType DamageType, bool Hit, bool Critical, bool Resisted, int Damage, int TrueDamage);
 
 // Heal、ManaPointsGain 是實際回復量；Damage 是對對手造成的傷害，OpponentHealthPointsAfter 沒有傷害時為 null；Lasting 表示持續傷害的結算；
 // TrueDamage 表示 Damage 是真實傷害（持續傷害、削減目前 HP），不看護甲與減傷；
@@ -210,7 +214,12 @@ public sealed record SkillEventResponse(
     int? Layers,
     // 主角新發動的技能所在的欄位與那一級的冷卻（沒有冷卻是 0）；其他事件 null
     int? Slot,
-    int? CooldownRounds) : BattleEventResponse(AtSeconds);
+    int? CooldownRounds,
+    // 主角的減冷卻效果這次減了哪些技能，照欄位順序；其他事件是空清單
+    IReadOnlyList<CooldownReductionResponse> CooldownReductions) : BattleEventResponse(AtSeconds);
+
+// Rounds 是實際減掉的回合數
+public sealed record CooldownReductionResponse(int Slot, string SkillId, int Rounds);
 
 // 寵物登場（登場的擲骰擲中）
 public sealed record PetEnterEventResponse(double AtSeconds, string PetName, int HealthPoints, int MaxHealthPoints) : BattleEventResponse(AtSeconds);

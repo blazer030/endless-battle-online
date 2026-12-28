@@ -80,7 +80,7 @@ public class ElementalSwordsmanPartsBesideOthersTests
         Assert.Equal([1.2, 0.8], PlayerHits(Round(outcome, 3)).Select(attack => attack.ElementMultiplier));
     }
 
-    // 下一擊生效中，攻擊技能一筆 2 下、視為普通攻擊；普通攻擊命中後追加 20%：第一下 130、追加 20、第二下 100、追加 20
+    // 下一擊生效中，攻擊技能一筆 2 下、視為普通攻擊；普通攻擊命中後追加 20%：兩下都 130、各追加 20
     [Fact]
     public void A_flagged_entry_and_its_follow_ups()
     {
@@ -90,7 +90,7 @@ public class ElementalSwordsmanPartsBesideOthersTests
 
         var outcome = WogBattle.Run(Fighter(), Fighter(physical: 0), skills, new ScriptedRandom(0.5));
 
-        Assert.Equal([130, 20, 100, 20], PlayerHits(Round(outcome, 1)).Select(attack => attack.Damage));
+        Assert.Equal([130, 20, 130, 20], PlayerHits(Round(outcome, 1)).Select(attack => attack.Damage));
     }
 
     // 例表：常駐累加 +5%（最多 10 層、落空歸零）。前兩回合打中疊到 2 層（100、105）；SP 100 時每回合排在後面的技能耗 30 SP，

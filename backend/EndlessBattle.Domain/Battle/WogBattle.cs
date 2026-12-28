@@ -597,7 +597,8 @@ public static class WogBattle
             var attackSeconds = Act();
             var (landed, landedDamage, landedCritical) = (0, 0L, false);
             var lastHitSeconds = attackSeconds;
-            var firstThrown = true;
+            var thrown = false;
+            NextHitBoost? nextHit = null;
             for (var hit = 0; hit < hits; hit++)
             {
                 if (strikeHits.Count > 0 && !progress.Throws(strikeHits[hit]))
@@ -605,9 +606,12 @@ public static class WogBattle
                     continue;
                 }
 
-                // 這次出手丟出的第一下吃生效中的下一擊並用掉它
-                var nextHit = firstThrown ? attacker.Caster.UseNextHit() : null;
-                firstThrown = false;
+                // 生效中的下一擊從丟出第一下起套在這次出手的每一下
+                if (!thrown)
+                {
+                    nextHit = attacker.Caster.TakeNextHit();
+                    thrown = true;
+                }
 
                 UpdateHealthPoints();
                 var hitSeconds = attackSeconds + hit * BattleTiming.ActionSeconds / hits;
@@ -627,7 +631,7 @@ public static class WogBattle
                     : RoundResolver.Strike(attacking.AttackingAs(attacker.State), defending.DefendingAs(defender.State),
                         hitKinds.Where(kind => hit < attacking.HitsOf(kind)).ToList(), random, attacking, defending,
                         anyBonusKinds: hitKinds, nextHit: nextHit);
-                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds, attacker.Caster.AttackSkillId);
+                (result, var reflectedDown) = SettleHit(attacker, defender, result, defending, hitSeconds, attacker.Caster.AttackSkillId, nextHit: nextHit is not null);
                 if (reflectedDown)
                 {
                     break;
@@ -665,7 +669,11 @@ public static class WogBattle
                 {
                     foreach (var cast in attacker.Caster.NormalAttackLanded(attacker.HealthPoints, attacker.ManaPoints))
                     {
-                        Record(SkillEventOf(cast, attacker.Side, defender, hitSeconds) with { Triggered = true });
+                        Record(SkillEventOf(cast, attacker.Side, defender, hitSeconds) with
+                        {
+                            Triggered = true,
+                            CooldownReductions = attacker == playerFighter ? cast.CooldownReductions : [],
+                        });
                     }
                 }
 
@@ -689,6 +697,8 @@ public static class WogBattle
                 RecordTriggered(attacker, waited, lastHitSeconds);
             }
 
+            attacker.Caster.EndNextHit();
+
             // 主角的攻擊技能有寵物補一下：發動時就在場、現在還在場的寵物補一下，主角還站著才補
             if (petAtActivation && strikeHits.Count > 0 && attacker.Caster.AttackPetAssist is { } assist && PetOnField() && playerFighter.HealthPoints > 0)
             {
@@ -710,9 +720,11 @@ public static class WogBattle
                 Modifiers = assist.AlwaysHit == true ? [new StrikeModifier(StrikeModifierKind.AlwaysHit, null, null, null)] : [],
             };
             var (attacking, defending) = (ModifiersOf(pet, monsterFighter), ModifiersOf(monsterFighter, pet));
+            var nextHit = pet.Caster.TakeNextHit();
             var result = RoundResolver.SkillHit(attacking.AttackingAs(pet.Now), defending.DefendingAs(monsterFighter.Now), strike, random, attacking, defending, 0,
-                normalAttackKinds: NormalAttackKinds(pet), nextHit: pet.Caster.UseNextHit());
-            SettleHit(pet, monsterFighter, result, defending, Act(), playerFighter.Caster.AttackSkillId, executes: false);
+                normalAttackKinds: NormalAttackKinds(pet), nextHit: nextHit);
+            SettleHit(pet, monsterFighter, result, defending, Act(), playerFighter.Caster.AttackSkillId, executes: false, nextHit: nextHit is not null);
+            pet.Caster.EndNextHit();
         }
 
         // 這一回合要落下的延遲出手（規格 skill-strikes「A level's strikes can be delayed」）：主角的、寵物的、怪物的，各自照發動的先後。
@@ -927,13 +939,13 @@ public static class WogBattle
         // 一下的結算，行動、延遲出手與追加出手共用：改扣 SP、扣 HP、記攻擊事件、處決、反射、低血回復，
         // 攻擊方沒被反射打倒、守方還站著時再看迴避後生效的效果。回傳扣掉改扣 SP 那一份之後的結果，與攻擊方是否被反射打倒
         // skillId：打出這一下的技能，普通攻擊是 null。executes：攻擊方的斬殺照常試（寵物補的一下不試）
-        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, string? skillId, bool executes = true)
+        (StrikeResult Result, bool ReflectedDown) SettleHit(Fighter attacker, Fighter defender, StrikeResult result, BattleModifiers defending, double atSeconds, string? skillId, bool executes = true, bool nextHit = false)
         {
             var skillPointsLoss = TakeSkillPoints(defender, result.Damage, defending);
             result = result.Lowered(skillPointsLoss);
             Damage(defender, result.Damage);
             Record(new AttackEvent(atSeconds, attacker.Side, result.Parts, result.Damage, result.ElementMultiplier, defender.HealthPoints)
-                { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss, SkillId = skillId });
+                { Target = defender.Side, TargetManaPointsLoss = skillPointsLoss, SkillId = skillId, NextHit = nextHit });
             if (executes)
             {
                 Execute(attacker, defender, result, atSeconds);

@@ -2333,6 +2333,7 @@
           "targetManaPointsLoss",
           "stunned",
           "skillId",
+          "nextHit",
           "atSeconds"
         ],
         "properties": {
@@ -2378,6 +2379,9 @@
               "null",
               "string"
             ]
+          },
+          "nextHit": {
+            "type": "boolean"
           },
           "atSeconds": {
             "type": "number",
@@ -2945,6 +2949,7 @@
           "layers",
           "slot",
           "cooldownRounds",
+          "cooldownReductions",
           "atSeconds"
         ],
         "properties": {
@@ -3065,6 +3070,12 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "cooldownReductions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CooldownReductionResponse"
+            }
           },
           "atSeconds": {
             "type": "number",
@@ -3397,6 +3408,27 @@
           "ExperienceCapsule",
           "Elixir"
         ]
+      },
+      "CooldownReductionResponse": {
+        "required": [
+          "slot",
+          "skillId",
+          "rounds"
+        ],
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "skillId": {
+            "type": "string"
+          },
+          "rounds": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
       },
       "CreateCharacterRequest": {
         "required": [
@@ -9384,7 +9416,8 @@
           "hit",
           "critical",
           "resisted",
-          "damage"
+          "damage",
+          "trueDamage"
         ],
         "type": "object",
         "properties": {
@@ -9404,6 +9437,10 @@
             "type": "boolean"
           },
           "damage": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "trueDamage": {
             "type": "integer",
             "format": "int32"
           }

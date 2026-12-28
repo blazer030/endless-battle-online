@@ -4,17 +4,20 @@ using EndlessBattle.Domain.Skills;
 
 namespace EndlessBattle.Domain.Battle;
 
-// 一次出手裡的一份：Kind 是判定面；沒命中時 Damage 是 0；Resisted 表示被魔法抵抗減半（只有魔法類型）
-// 出手一方的「下一擊」套在這一下上：傷害 ×（1＋DamagePercent÷100）、AlwaysCritical 時每一份打中就暴擊（規格 skill-effects「Strengthening the next hit」）
+// 出手一方的「下一擊」套在這次出手的每一下上：傷害 ×（1＋DamagePercent÷100）、AlwaysCritical 時每一份打中就暴擊（規格 skill-effects「Strengthening the next hit」）
 public sealed record NextHitBoost(double DamagePercent, bool AlwaysCritical)
 {
     public double Factor => 1 + DamagePercent / 100;
 }
 
+// 一次出手裡的一份：Kind 是判定面；沒命中時 Damage 是 0；Resisted 表示被魔法抵抗減半（只有魔法類型）
 public sealed record StrikePart(AttackKind Kind, bool Hit, bool Critical, bool Resisted, int Damage)
 {
     // 造成的類型；普通攻擊等於判定面，技能的一擊是出手設定的類型
     public DamageType DamageType { get; init; } = DamageTypeOf(Kind);
+
+    // Damage 裡不過護甲的部分（規格 skill-strikes「Part of a hit can be true damage」）；沒切分的一份是 0，類型就是 True 的也是 0
+    public int TrueDamage { get; init; }
 
     // 普通攻擊的每一份，造成的類型就是判定面
     public static DamageType DamageTypeOf(AttackKind kind) => kind == AttackKind.Physical ? DamageType.Physical : DamageType.Magic;
@@ -28,7 +31,7 @@ public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double Elemen
     // 各份護甲前的傷害（含屬性與追加傷害），順序同 Parts；沒中的一份是 0。給反射用（規格 skill-effects「Reflecting damage back」）
     public IReadOnlyList<int> BeforeArmor { get; init; } = [];
 
-    // 從各份的傷害扣掉 amount：先扣魔法類型的那一份，再扣其他的，每一份最低 0；護甲前的傷害不變
+    // 從各份的傷害扣掉 amount：先扣魔法類型的那一份，再扣其他的，每一份最低 0；一份裡先扣過護甲的部分，剩 0 才扣真實傷害。護甲前的傷害不變
     public StrikeResult Lowered(int amount)
     {
         if (amount <= 0)
@@ -45,7 +48,8 @@ public sealed record StrikeResult(IReadOnlyList<StrikePart> Parts, double Elemen
             }
 
             var cut = Math.Min(amount, parts[index].Damage);
-            parts[index] = parts[index] with { Damage = parts[index].Damage - cut };
+            var left = parts[index].Damage - cut;
+            parts[index] = parts[index] with { Damage = left, TrueDamage = Math.Min(parts[index].TrueDamage, left) };
             amount -= cut;
         }
 
@@ -392,7 +396,7 @@ public static class RoundResolver
         var rest = beforeArmor - trueShare;
         if (trueShare > 0 && rest <= 0)
         {
-            return (new StrikePart(judged, Hit: true, critical, Resisted: false, trueShare) { DamageType = damageType }, beforeArmor);
+            return (new StrikePart(judged, Hit: true, critical, Resisted: false, trueShare) { DamageType = damageType, TrueDamage = trueShare }, beforeArmor);
         }
 
         var defense = DefenseKindOf(damageType);
@@ -405,7 +409,7 @@ public static class RoundResolver
             damage = CombatFormulas.ResistMagic(damage);
         }
 
-        return (new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage) + trueShare) { DamageType = damageType }, beforeArmor);
+        return (new StrikePart(judged, Hit: true, critical, resisted, defenderSkills.DamageTaken(defense, damage) + trueShare) { DamageType = damageType, TrueDamage = trueShare }, beforeArmor);
     }
 
     private static int DerivedStatsRound(double value) => Characters.DerivedStats.RoundLikePhp(value);

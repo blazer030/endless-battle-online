@@ -127,13 +127,13 @@ public class NextHitTests
     }
 
     [Fact]
-    public void Only_the_first_hit_of_an_attack_skill_takes_it() =>
-        Assert.Equal([(1, 130), (1, 100), (1, 100), (2, 100)],
+    public void Every_hit_of_an_attack_skill_takes_it() =>
+        Assert.Equal([(1, 130), (1, 130), (1, 130), (2, 100)],
             PlayerHits(WogBattle.Run(Fighter(100), Harmless, [Initiative, Boosting(Thirty), AttackOf(hits: 3)], new ScriptedRandom(0.5))).Take(4));
 
     [Fact]
-    public void Only_the_first_hit_of_a_normal_attack_with_several_hits_takes_it() =>
-        Assert.Equal([(1, 130), (1, 100), (2, 100), (2, 100)],
+    public void Every_hit_of_a_normal_attack_with_several_hits_takes_it() =>
+        Assert.Equal([(1, 130), (1, 130), (2, 100), (2, 100)],
             PlayerHits(WogBattle.Run(Fighter(100), Harmless, [Initiative, Boosting(Thirty), AlwaysOn("double", 4, new MultiHitEffect(SkillAttackKind.Physical, 2, 0))],
                 new ScriptedRandom(0.5))).Take(4));
 
@@ -279,6 +279,39 @@ public class NextHitTests
 
         var part = outcome.Events.OfType<AttackEvent>().First(attack => attack.Attacker == CombatSide.Player).Parts.Single();
         Assert.Equal((true, 195), (part.Critical, part.Damage));
+    }
+
+    // 規格「Every hit of a skill is a critical」：5 下的攻擊技能每一下都暴擊，下一回合的普通攻擊不暴擊
+    [Fact]
+    public void Every_hit_of_a_skill_is_a_critical()
+    {
+        var outcome = WogBattle.Run(Fighter(100), Harmless, [Initiative, Boosting(new NextHitEffect(null, AlwaysCritical: true)), AttackOf(hits: 5)], new ScriptedRandom(0.5));
+
+        var criticals = outcome.Events.OfType<AttackEvent>().Where(attack => attack.Attacker == CombatSide.Player).Take(6).Select(attack => attack.Critical);
+        Assert.Equal([true, true, true, true, true, false], criticals);
+    }
+
+    // 下一擊在出手中途（第一下打中後）才發動：這次出手剩下的不吃，留給下一次出手
+    [Fact]
+    public void An_effect_started_during_the_action_waits_for_the_next_one()
+    {
+        var afterHit = new EquippedSkill(new SkillDefinition("focus", "focus", SkillType.Active, SkillTiming.AfterHit, "",
+            [new SkillLevel(1, 0, 40, ChanceAlways, [], [Thirty])]) { Role = SkillRole.Support }, 1, 1);
+
+        var outcome = WogBattle.Run(Fighter(100), Harmless, [Initiative, afterHit, AttackOf(hits: 3)], new ScriptedRandom(0.5));
+
+        Assert.Equal([(1, 100), (1, 100), (1, 100), (2, 130), (3, 100)], PlayerHits(outcome).Take(5));
+    }
+
+    // 規格「The events name the action that took it」：3 下的攻擊技能都標下一擊，之後的普通攻擊、追加出手與怪物的都不標
+    [Fact]
+    public void The_events_name_the_action_that_took_it()
+    {
+        var outcome = WogBattle.Run(Fighter(100), Harmless, [Initiative, Boosting(Thirty), AttackOf(hits: 3), Echo()], new ScriptedRandom(0.5));
+
+        var attacks = outcome.Events.OfType<AttackEvent>().ToList();
+        Assert.Equal([true, true, true, false, false], attacks.Where(attack => attack.Attacker == CombatSide.Player).Take(5).Select(attack => attack.NextHit));
+        Assert.All(attacks.Where(attack => attack.Attacker == CombatSide.Monster), attack => Assert.False(attack.NextHit));
     }
 
     // 必定暴擊的一下打兩面：物理 100 × 1.3 × 150% = 195、魔法 80 × 1.3 × 200% = 208
