@@ -8,8 +8,15 @@ Whenever everything received has been played, the wait that closes it has run ou
 
 #### Scenario: The plate counts down after a monster is defeated
 
-- **WHEN** an interval event with a wait of 5 seconds is played after a monster is defeated
-- **THEN** no plate is shown for the first 1300 milliseconds after the defeat event, the plate then appears showing 「下一場」 and 4, shows 3 at 2000 milliseconds, and is gone when the next encounter is played
+##### Example: a defeat event with `loser` `Monster` at time 0 and an interval of 5 seconds
+
+| The interval is played at (ms) | The plate appears at (ms) | It reads at first | It reads 4 from (ms) | It reads 3 from (ms) |
+| --- | --- | --- | --- | --- |
+| 0 | 1300 | 4 | 1300 | 2000 |
+| 500 (after the last action of the fight has been shown, as in a real fight) | 1300 | 5 | 1500 | 2500 |
+
+- **WHEN** the events are played at those times
+- **THEN** no plate is shown before 1300 milliseconds, the plate then reads 「下一場」 with the numbers of the table, and it is gone when the next encounter is played
 
 #### Scenario: The next encounter is late
 

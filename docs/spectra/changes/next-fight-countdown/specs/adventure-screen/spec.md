@@ -221,13 +221,13 @@ The march SHALL NOT end when an interval's seconds run out: the hero keeps march
 
 #### Scenario: The next encounter arrives late
 
-- **WHEN** a defeat event with `loser` `Monster` is played at time 0, an interval of 5 seconds follows, and the next encounter is not played until 9000 milliseconds
+- **WHEN** a defeat event with `loser` `Monster` is played at time 0, an interval of 5 seconds is played at the same time 0, and the next encounter is not played until 9000 milliseconds
 - **THEN** the speed is 64 at 6000 and at 8900 milliseconds, falls from 9000 milliseconds and is 0 at 9500 milliseconds, and the 「下一場」 plate is shown from 1300 milliseconds until the encounter is played at 9000 milliseconds, reading 4 at first and 1 from 4000 milliseconds on
 
 #### Scenario: A stage with nothing played yet
 
 - **WHEN** the adventure screen is entered, or the player moves to another place, and no event has been played and no rest is shown
-- **THEN** the speed is 64, the hero shows its walking frame, and no monster, name plate or 「下一場」 plate is shown
+- **THEN** the speed is 64, the hero shows its walking frame, and no monster, name plate is shown, and no 「下一場」 plate unless seconds left of a wait were reported (see the `battle-pacing` capability, "A move keeps the wait in view")
 
 #### Scenario: A rest cancels the start
 
