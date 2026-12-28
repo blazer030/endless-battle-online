@@ -199,6 +199,7 @@ The character screen SHALL register its layers with the `device-back-key` capabi
 | the abilities page or the skills page with nothing open | leaves to the town |
 | the job list of the skills page | returns to the skills page |
 | the stat detail page | returns to the abilities page |
+| the load failure popup of the stat detail page | the same as its `關閉` button |
 | a skill card with options | the same as its second option (`取消` or `好了`) |
 | a skill card without options, a failed learning | the same as pressing the screen |
 | the sign-out question | the same as `取消` |
@@ -227,7 +228,7 @@ The character screen SHALL register its layers with the `device-back-key` capabi
 
 Each time the character screen opens, it SHALL request `GET /api/characters/me`, `GET /api/accounts/me`, `GET /api/characters/me/buffs`, `GET /api/inn`, `GET /api/skills`, `GET /api/public/settings` and `GET /api/jobs`. While any of them is loading, the summary SHALL show `—` in place of every name and number with empty bars, the portrait SHALL not be shown, "轉職" SHALL NOT be pressable, the abilities page SHALL show `—` for every value with no bonus rows and no account name, the skills page SHALL show no job row and no skill rows, and the wallet SHALL show `—`. The two tabs SHALL stay usable while loading.
 
-When any of them fails, the character screen SHALL NOT show the shared load failure popup: the player's character SHALL say it in a talk step with the failure result `讀取失敗`, the line `奇怪，我一時想不起來……` and the options `再試一次` (primary) and `回城鎮`, while what lies behind keeps its loading look. The speaker SHALL be drawn from the character the game already holds. `再試一次` SHALL close the talk step and request all seven again; when that load fails the talk step SHALL be shown again. `回城鎮` SHALL leave for the town the same way the back button does.
+When any of them fails, the character screen SHALL NOT show the shared load failure popup: the player's character SHALL say it in a talk step with the failure result `讀取失敗`, the line `奇怪，我一時想不起來……` and the options `再試一次` (primary) and `回城鎮`, while what lies behind keeps its loading look. The speaker SHALL be drawn from the character the game already holds. `再試一次` SHALL close the talk step and request all seven again; when that load fails the talk step SHALL be shown again. `回城鎮` SHALL leave for the town the same way the back button does. The stat detail page is not part of this: when its breakdown fails to load it SHALL keep showing the shared load failure popup with `再試一次` and `關閉` (see the `action-feedback` capability, "Shared load failure popup").
 
 #### Scenario: Loading
 
