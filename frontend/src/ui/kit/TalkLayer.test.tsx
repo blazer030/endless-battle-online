@@ -177,3 +177,48 @@ test("TalkLayer_WhoseOptionsAllDoSomething_BlocksTheDeviceBack", () => {
   expect(pressBack()).toBe("blocked")
   expect(leave).not.toHaveBeenCalled()
 })
+
+// 規格 ui-kit「Options follow the wide card」；寬度與高度上限在真的瀏覽器確認
+test("TalkLayer_WithAWideCard_ShowsBothOptions", async () => {
+  const cancel = vi.fn()
+  render(
+    <TalkLayer
+      open
+      name="收尾者"
+      line="再多練練，"
+      card={<p>Lv 4 → Lv 5</p>}
+      wideCard
+      options={[
+        { label: "升級", onSelect: vi.fn() },
+        { label: "取消", onSelect: cancel },
+      ]}
+    >
+      <p>面板</p>
+    </TalkLayer>,
+  )
+
+  expect(screen.getByTestId("talk-card")).toHaveAttribute("data-wide")
+  expect(screen.getByRole("button", { name: "升級" })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole("button", { name: "取消" }))
+  expect(cancel).toHaveBeenCalledTimes(1)
+})
+
+// 規格 ui-kit「Talk layer job portrait top edge」
+test.each([
+  ["給了上緣", 470, "calc(100% - 470px)"],
+  ["沒給上緣", undefined, "calc(100% - 420px)"],
+])("TalkLayer_JobPortrait_%s_PlacesItsTopEdge", (_, aboveBottom, top) => {
+  const { container } = render(
+    <TalkLayer
+      open
+      portrait={{ portraitKey: "job-6-male", height: 640, left: -62, aboveBottom }}
+      name="收尾者"
+      line="再多練練，"
+      onAdvance={vi.fn()}
+    >
+      <p>面板</p>
+    </TalkLayer>,
+  )
+
+  expect(container.querySelector(".kit-portrait")).toHaveStyle({ top })
+})

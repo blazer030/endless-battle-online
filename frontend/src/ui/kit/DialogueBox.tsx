@@ -31,6 +31,8 @@ type Speech = {
   line: string
   // 對話框上方的資料卡；選項跟它同寬，放在它與對話框之間
   card?: ReactNode
+  // 內容多的資料卡：寬 236，可以高一點
+  wideCard?: boolean
 }
 
 // 做完一件事的結果。serial 是第幾次的結果：換了才算新的一次，連續失敗每次都晃
@@ -105,6 +107,7 @@ export const DialogueBox = ({
   result,
   subject,
   card,
+  wideCard = false,
   options,
   onAdvance,
   cardKey,
@@ -117,9 +120,10 @@ export const DialogueBox = ({
 }) => {
   const shake = useShake(result)
   const hasCard = card !== undefined
+  const cardColumn = `bottom-[158px] gap-[10px] ${wideCard ? "w-[236px]" : "w-[208px]"}`
   const optionsPlace = spreadOptions
     ? "bottom-[164px] left-[16px] grid auto-cols-fr grid-flow-col gap-[12px]"
-    : `top-0 flex flex-col justify-end ${hasCard ? "bottom-[158px] w-[208px] gap-[10px]" : "bottom-[164px] w-[150px] gap-[12px]"}`
+    : `top-0 flex flex-col justify-end ${hasCard ? cardColumn : "bottom-[164px] w-[150px] gap-[12px]"}`
   return (
     <div
       className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
@@ -137,12 +141,13 @@ export const DialogueBox = ({
       <div
         className={`absolute right-[16px] ${optionsPlace} ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px] ${options || hasCard ? "" : "invisible"}`}
       >
-        {/* 最高到舞台高 − 334：這一欄的高是舞台高 − 158 */}
+        {/* 最高到舞台高 − 334，寬的到 − 312：這一欄的高是舞台高 − 158 */}
         {hasCard && (
           <div
             key={cardKey}
-            className={`max-h-[calc(100%-176px)] [scrollbar-width:none] overflow-y-auto rounded-[10px] bg-black/86 px-[12px] py-[10px] ${sans} text-secondary-50`}
+            className={`${wideCard ? "max-h-[calc(100%-154px)]" : "max-h-[calc(100%-176px)]"} [scrollbar-width:none] overflow-y-auto rounded-[10px] bg-black/86 px-[12px] py-[10px] ${sans} text-secondary-50`}
             data-testid="talk-card"
+            data-wide={wideCard ? "" : undefined}
           >
             {card}
           </div>

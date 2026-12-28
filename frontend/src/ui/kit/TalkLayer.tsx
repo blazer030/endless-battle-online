@@ -15,7 +15,7 @@ type Portrait =
   // height 是圖高、aboveBottom 是上緣離舞台底多遠
   | { source: string; left: number; height?: number; aboveBottom?: number }
   // 職業立繪：height 是人物從頭頂到腳底的高，缺圖時是佔位圖
-  | { portraitKey: string; height: number; left: number }
+  | { portraitKey: string; height: number; left: number; aboveBottom?: number }
 
 type Props = DialogueBoxProps & {
   open: boolean
@@ -44,9 +44,9 @@ const placeOf = (left: number, aboveBottom: number, hidden: boolean): CSSPropert
 })
 
 const SpeakerPortrait = ({ portrait, hidden }: { portrait: Portrait; hidden: boolean }) => {
+  const { left, aboveBottom = DefaultAboveBottom } = portrait
   if ("source" in portrait) {
-    const { source, left, height = DefaultPictureHeight } = portrait
-    const { aboveBottom = DefaultAboveBottom } = portrait
+    const { source, height = DefaultPictureHeight } = portrait
     return (
       <img
         className={`${portraitLook} max-w-none`}
@@ -57,7 +57,7 @@ const SpeakerPortrait = ({ portrait, hidden }: { portrait: Portrait; hidden: boo
     )
   }
   return (
-    <div className={portraitLook} style={placeOf(portrait.left, DefaultAboveBottom, hidden)}>
+    <div className={portraitLook} style={placeOf(left, aboveBottom, hidden)}>
       <PortraitFigure portraitKey={portrait.portraitKey} height={portrait.height} alt="" />
     </div>
   )

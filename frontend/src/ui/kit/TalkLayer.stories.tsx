@@ -102,6 +102,26 @@ export const WithCard = story("有資料卡的確認", (close) => ({
   ],
 }))
 
+export const WithWideCard = story("寬的資料卡（內容多）", (close) => ({
+  name: "收尾者",
+  line: "再多練練，\n這招還能更強。",
+  wideCard: true,
+  card: (
+    <>
+      <b>Lv 4 → Lv 5</b>
+      {Array.from({ length: 24 }, (_, index) => (
+        <p key={index} className="m-0 text-[13px]">
+          傷害 {120 + index * 5}% → {125 + index * 5}%
+        </p>
+      ))}
+    </>
+  ),
+  options: [
+    { label: "升級", kind: "primary", amount: 40000, onSelect: close },
+    { label: "取消", isWayBack: true, onSelect: close },
+  ],
+}))
+
 export const JobPortrait: StoryObj = {
   name: "職業立繪",
   render: () => (
