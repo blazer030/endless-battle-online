@@ -73,7 +73,7 @@ const SkillRow = ({ row, onSelect }: { row: CharacterSkillRow; onSelect: () => v
         data-short={row.cost.short ? "" : undefined}
       >
         <img className="size-[16px] object-contain" src={purse} alt="" />
-        {formatNumber(row.cost.amount)}
+        {`${formatNumber(row.cost.amount)} `}
         <span className="sr-only">{row.cost.short ? "金錢（不足）" : "金錢"}</span>
       </span>
     )}

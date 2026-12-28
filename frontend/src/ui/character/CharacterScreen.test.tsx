@@ -470,6 +470,22 @@ test("StatDetail_EntryOnlyOnTheAbilitiesPage", async () => {
   expect(allShown("button", { name: "明細" })).toEqual([])
 })
 
+test("StatDetail_CannotOpenWhileLoading", async () => {
+  await renderCharacter({ api: createCharacterApi({ getJobs: vi.fn(never) }), debug: true })
+
+  expect(shown("button", "明細")).toBeDisabled()
+})
+
+test("Summary_ExperienceBarMatchesItsText", async () => {
+  const character = { ...warrior, experience: 42_900, nextLevelExperience: 100_000 }
+  await renderCharacter({
+    api: createCharacterApi({ getMyCharacter: vi.fn().mockResolvedValue(character) }),
+  })
+
+  expect(within(summary()).getByText("42%")).toBeInTheDocument()
+  expect(shown("progressbar", "經驗")).toHaveAttribute("aria-valuenow", "42")
+})
+
 // 規格「Opening the detail with the debug parameter」
 test("StatDetail_OpensAtTheTopWithEveryRowCollapsed", async () => {
   const { api } = await renderCharacter({ debug: true })

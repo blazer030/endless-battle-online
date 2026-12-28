@@ -1,4 +1,5 @@
 // 角色頁技能分頁的職業列、職業清單與技能列（規格 character-screen）
+import type { CharacterVo } from "./character"
 import { tierName, tierTabs, type TierTab } from "./jobTiers"
 import { skillTypeLabel } from "./skillInformation"
 import type { LearnableSkill, SkillJob, SkillType } from "./skillOverview"
@@ -122,6 +123,12 @@ export const withMoney = (skill: LearnableSkill, money: number): LearnableSkill 
   if (next === null || money >= next.money) return skill
   return { ...skill, next: { ...next, canLearn: false, enoughMoney: false } }
 }
+
+// 學成之後角色重讀不到時，用這次的花費算出剩下的錢
+export const afterPaying = (character: CharacterVo, { next }: LearnableSkill): CharacterVo => ({
+  ...character,
+  money: Math.max(0, character.money - (next?.money ?? 0)),
+})
 
 export const characterSkillRows = (skills: readonly LearnableSkill[]): CharacterSkillRow[] =>
   skills.map((skill) => ({

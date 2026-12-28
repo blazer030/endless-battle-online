@@ -5,6 +5,7 @@ import type { BuffVo } from "../../game/buffs"
 import type { CharacterVo } from "../../game/character"
 import { characterSummary, loadingSummary } from "../../game/characterScreen"
 import {
+  afterPaying,
   characterJobList,
   characterJobRow,
   characterSkillRows,
@@ -110,6 +111,13 @@ const loadAll = async (api: CharacterScreenApi): Promise<CharacterData> => {
 const findSkill = (skills: SkillOverviewVo, skillId: string) =>
   skills.jobs.flatMap((job) => job.skills).find(({ id }) => id === skillId)
 
+// 開著的技能卡跟著目前的資料：重讀回來時錢和等級都要換成新的
+const speechNow = (speech: Speech, data: CharacterData | null): Speech => {
+  if (speech.kind !== "skill" || data === null) return speech
+  const skill = findSkill(data.skills, speech.skill.id) ?? speech.skill
+  return { ...speech, skill: withMoney(skill, data.character.money) }
+}
+
 // 角色頁：職業背景前的主角與左邊資料，下面的面板（能力／技能）可以往上滑；技能卡、登出與失敗都由主角自己說
 export const CharacterScreen = ({
   api,
@@ -156,11 +164,8 @@ export const CharacterScreen = ({
 
   const openSkill = (skillId: string) => {
     const skill = data === null ? undefined : findSkill(data.skills, skillId)
-    if (data === null || skill === undefined) {
-      closeTalk()
-      return
-    }
-    say({ kind: "skill", skill: withMoney(skill, data.character.money) })
+    if (skill === undefined) closeTalk()
+    else say({ kind: "skill", skill })
   }
 
   // 回應只有技能，錢要重讀角色、技能等級要重讀職業清單；讀不到的留著舊的
@@ -173,7 +178,11 @@ export const CharacterScreen = ({
         api.getMyCharacter().catch(() => null),
         api.getJobs().catch(() => null),
       ])
-      return { skills, character: character ?? data.character, jobs: jobs ?? data.jobs }
+      return {
+        skills,
+        character: character ?? afterPaying(data.character, skill),
+        jobs: jobs ?? data.jobs,
+      }
     })
     if (!outcome.ok) {
       const reasons = outcome.error instanceof ApiError ? outcome.error.reasons : null
@@ -184,16 +193,15 @@ export const CharacterScreen = ({
       }
       return
     }
-    const { skills, character } = outcome.value
     show({ ...data, ...outcome.value })
-    const after = findSkill(skills, skill.id)
+    const after = findSkill(outcome.value.skills, skill.id)
     if (after === undefined) {
       closeTalk()
       return
     }
     say({
       kind: "skill",
-      skill: withMoney(after, character.money),
+      skill: after,
       gain: skill.level === 0 ? "learned" : "upgraded",
     })
   }
@@ -216,14 +224,16 @@ export const CharacterScreen = ({
   )
   const list = characterJobList(skillJobs, shownJob?.jobId ?? "", jobList.tier)
 
-  // 換分頁、換職業：面板高度不變，內容從頂端開始
+  // 換分頁、換職業、關掉職業清單：面板高度不變，內容從頂端開始
   const openPage = (id: Page) => {
     toTop()
     setPage(id)
   }
-  const closeJobList = () => setJobList((opened) => ({ ...opened, open: false }))
-  const chooseJob = (jobId: string) => {
+  const closeJobList = () => {
     toTop()
+    setJobList((opened) => ({ ...opened, open: false }))
+  }
+  const chooseJob = (jobId: string) => {
     setChosenJobId(jobId)
     closeJobList()
   }
@@ -258,7 +268,7 @@ export const CharacterScreen = ({
       </div>
       <CharacterTalkLayer
         open={isTalking}
-        speech={speech}
+        speech={speechNow(speech, data)}
         serial={serial}
         name={character.name}
         portraitKey={portrait}
@@ -296,6 +306,7 @@ export const CharacterScreen = ({
                   <span className="absolute inset-y-0 right-[6px] flex items-center">
                     <PanelButton
                       kind="plain"
+                      disabled={data === null}
                       onClick={() =>
                         setStatDetail(({ opening }) => ({ open: true, opening: opening + 1 }))
                       }

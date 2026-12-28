@@ -1,5 +1,12 @@
 import { expect, test } from "vitest"
-import { characterJobList, characterJobRow, characterSkillRows, withMoney } from "./characterSkills"
+import { makeCharacter } from "../test/fixtures"
+import {
+  afterPaying,
+  characterJobList,
+  characterJobRow,
+  characterSkillRows,
+  withMoney,
+} from "./characterSkills"
 import type { LearnableSkill, SkillDetailRow, SkillJob } from "./skillOverview"
 
 const role = (text: string): SkillDetailRow[] => [{ kind: "Role", text }]
@@ -198,4 +205,15 @@ test("withMoney_LessThanTheCost_CannotLearn", () => {
   expect(withMoney(skill(), 3_200).next).toMatchObject({ canLearn: false, enoughMoney: false })
   expect(withMoney(skill(), 180_000)).toEqual(skill())
   expect(withMoney(mastery, 0)).toBe(mastery)
+})
+
+test("afterPaying_TakesTheCostOffTheMoney", () => {
+  const character = makeCharacter({ money: 186_500 })
+
+  expect(afterPaying(character, skill())).toEqual({ ...character, money: 6_500 })
+})
+
+// 錢在別處花掉、手上的比花費少時不寫負的
+test("afterPaying_NeverGoesBelowZero", () => {
+  expect(afterPaying(makeCharacter({ money: 10 }), skill()).money).toBe(0)
 })

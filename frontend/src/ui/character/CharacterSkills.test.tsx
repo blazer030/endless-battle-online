@@ -3,10 +3,11 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import manifestJson from "../../assets/content-manifest.json"
 import skillPlaceholder from "../../assets/placeholders/skills.svg"
+import type { CharacterVo } from "../../game/character"
 import type { LearnableSkill, SkillDetailRow, SkillJob } from "../../game/skillOverview"
 import { makeCharacter } from "../../test/fixtures"
 import { pressBack } from "../../test/deviceBack"
-import { allShown, click, pressBackground, shown } from "../../test/talkScreen"
+import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
 import {
   isTalking,
   jobRow,
@@ -134,14 +135,21 @@ const rowTexts = () =>
 
 // ── 技能列 ──
 
+test("Rows_ReadThePrerequisiteAndTheCost", async () => {
+  await openWith([ironCut(false), warCry])
+
+  expect(skillRow("斬鐵")).toHaveAccessibleDescription(/未習得.*需要.*十字斬.*Lv 5.*5,000 金錢$/)
+  expect(skillRow("戰吼")).toHaveAccessibleDescription(/1,800,000 金錢（不足）$/)
+})
+
 // 規格「Rows of a job」「A skill without a description」
 test("Rows_ShowTypeLevelPrerequisiteAndCost", async () => {
   await openWith([cross(4), warCry, ironCut(false)])
 
   const [first, second, third] = rowTexts()
-  expect(first).toMatch(/^十字斬主動・攻擊Lv 4 \/ 10.*180,000金錢$/)
-  expect(second).toMatch(/^戰吼主動・輔助Lv 9 \/ 10.*1,800,000金錢（不足）$/)
-  expect(third).toBe("斬鐵被動未習得（說明待補）需要十字斬Lv 5（未達到）5,000金錢")
+  expect(first).toMatch(/^十字斬主動・攻擊Lv 4 \/ 10.*180,000 金錢$/)
+  expect(second).toMatch(/^戰吼主動・輔助Lv 9 \/ 10.*1,800,000 金錢（不足）$/)
+  expect(third).toBe("斬鐵被動未習得（說明待補）需要十字斬Lv 5（未達到）5,000 金錢")
 })
 
 // 規格「A skill at its maximum level」「Mastery row」
@@ -250,9 +258,12 @@ test.each([
   ["裝置返回鍵", () => Promise.resolve(void pressBack())],
 ])("JobList_Back（%s）", async (_, back) => {
   const { onBack } = await openSkills(apiWith(threeJobs()))
+  scrollTo(250)
   await press(jobRow("劍士"))
 
   await back()
+
+  expect(scroller().scrollTop).toBe(212)
 
   expect(allShown("region", { name: "職業清單" })).toEqual([])
   expect(jobRow("劍士")).toBeInTheDocument()
@@ -477,8 +488,8 @@ test("Learn_WithAPreviousJobShown", async () => {
   expect(jobRow("術士")).toBeInTheDocument()
 })
 
-// 學成之後角色重讀不到：留著舊的錢，卡片照樣換成新狀態
-test("Learn_CharacterReloadFails_KeepsTheOldMoney", async () => {
+// 學成之後角色重讀不到：錢照這次的花費扣掉，卡片照樣換成新狀態
+test("Learn_CharacterReloadFails_TakesTheCostOffTheWallet", async () => {
   const api = {
     ...apiWith([swordsman([cross(4)])]),
     learnSkill: vi.fn().mockResolvedValue(overviewWith([swordsman([cross(5)])])),
@@ -489,8 +500,8 @@ test("Learn_CharacterReloadFails_KeepsTheOldMoney", async () => {
 
   await click(/^升級/)
 
-  expect(spoken()).toContain("升到 Lv 5")
-  expect(wallet()).toBe("186,500")
+  expect(spoken()).toBe("升到 Lv 5錢不夠了，\n我得再存一些。")
+  expect(wallet()).toBe("6,500")
 })
 
 const failLearning = async (error: Error) => {
@@ -517,6 +528,23 @@ test("Learn_NotEnoughMoney_ReloadsAndReturnsToTheCard", async () => {
   await pressBackground()
 
   expect(cardHeading()).toBe("Lv 4→Lv 5")
+  expect(spoken()).toBe("錢不夠了，\n我得再存一些。")
+})
+
+// 重讀還沒回來就回到卡片：讀回來時卡片跟著錢包換成錢不夠
+test("Learn_NotEnoughMoney_TheOpenCardFollowsTheReloadedMoney", async () => {
+  const api = await failLearning(new ApiError(400, ["NOT_ENOUGH_MONEY"]))
+  let resolve: (character: CharacterVo) => void = () => {}
+  vi.mocked(api.getMyCharacter).mockReturnValue(new Promise((done) => (resolve = done)))
+  await click(/^升級/)
+  await pressBackground()
+  expect(shown("button", /^升級/)).toBeEnabled()
+
+  resolve(makeCharacter({ ...warrior, jobId: "job-10", jobName: "劍士", money: 20 }))
+  await wait()
+
+  expect(wallet()).toBe("20")
+  expect(shown("button", /^升級/)).toBeDisabled()
   expect(spoken()).toBe("錢不夠了，\n我得再存一些。")
 })
 
