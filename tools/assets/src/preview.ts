@@ -55,6 +55,12 @@ export const renderPreview = (category: ImageCategory, webp: Buffer): Promise<Bu
   return renderOverlay(webp, width, height, guides(category, width, height))
 }
 
+// 行進背景：紅線是站立線
+const StandingLineY = 742
+
+export const renderMarchPreview = (webp: Buffer, width: number, height: number): Promise<Buffer> =>
+  renderOverlay(webp, width, height, line(0, StandingLineY, width, StandingLineY, "#d33"))
+
 // 戰鬥圖：藍線是格界、紅線是每一列的腳底線
 export const renderSpritePreview = (webp: Buffer, sprite: SpriteData): Promise<Buffer> => {
   const { cellWidth, cellHeight, columns, frames, anchorY } = sprite

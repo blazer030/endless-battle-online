@@ -3,10 +3,12 @@ import { dirname, extname, join, resolve } from "node:path"
 import { loadCredentials, type Credentials } from "./credentials.ts"
 import { convertDesignAsset, DesignQuality } from "./design.ts"
 import { formatJson } from "./json.ts"
+import { checkMarchBackground } from "./marchBackground.ts"
 import { expectedKeys, missingReport } from "./missing.ts"
-import { renderPreview, renderSpritePreview } from "./preview.ts"
+import { renderMarchPreview, renderPreview, renderSpritePreview } from "./preview.ts"
 import {
   AssetError,
+  MarchBackgroundCategory,
   SpriteCategories,
   Specs,
   encodeWebp,
@@ -108,7 +110,8 @@ const ImportUsage =
 
 type Converted = {
   webp: Buffer
-  quality: number
+  // 沒有的是原檔照傳
+  quality?: number
   width: number
   height: number
   notes: string[]
@@ -181,6 +184,23 @@ const convertImage = async (
   }
 }
 
+const convertMarchBackground = async (
+  sourcePath: string,
+  environment: CliEnvironment,
+): Promise<Converted> => {
+  const { bytes } = await readSource(environment, sourcePath)
+  const { width, height } = await checkMarchBackground(bytes)
+  return {
+    webp: bytes,
+    width,
+    height,
+    notes: [],
+    preview: await renderMarchPreview(bytes, width, height),
+    source: bytes,
+    sourceExtension: "webp",
+  }
+}
+
 const runImport = async (
   args: readonly string[],
   output: Output,
@@ -215,9 +235,11 @@ const runImport = async (
 
   const converted = isSpriteCategory(category)
     ? await convertSprite(category, sourcePath, options, environment)
-    : await convertImage(category, sourcePath, headY, environment)
+    : category === MarchBackgroundCategory
+      ? await convertMarchBackground(sourcePath, environment)
+      : await convertImage(category, sourcePath, headY, environment)
   output.log(
-    `輸出 ${converted.width}×${converted.height}、品質 ${converted.quality}、${converted.webp.length.toLocaleString()} bytes`,
+    `輸出 ${converted.width}×${converted.height}、${converted.quality === undefined ? "原檔照傳" : `品質 ${converted.quality}`}、${converted.webp.length.toLocaleString()} bytes`,
   )
   for (const note of converted.notes) output.log(note)
 

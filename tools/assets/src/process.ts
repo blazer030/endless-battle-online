@@ -23,7 +23,14 @@ export const SpriteCategories = ["job-battle-sprites", "monster-battle-sprites"]
 
 export type SpriteCategory = (typeof SpriteCategories)[number]
 
-export const Categories = [...ImageCategories, ...SpriteCategories] as const
+// 行進背景：來源已經調好，原檔照傳，見 marchBackground.ts
+export const MarchBackgroundCategory = "march-backgrounds"
+
+export const Categories = [
+  ...ImageCategories,
+  ...SpriteCategories,
+  MarchBackgroundCategory,
+] as const
 
 export type Category = (typeof Categories)[number]
 

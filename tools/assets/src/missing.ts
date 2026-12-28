@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises"
 import { join } from "node:path"
 import { readManifest } from "./manifest.ts"
+import { MarchLayerNames } from "./marchBackground.ts"
 import { AssetError, Categories, type Category } from "./process.ts"
 
 type Identified = { id: string | number; parentId?: string | null }
@@ -32,12 +33,13 @@ export const expectedKeys = async (
   const rooms = await readList(contentDirectory, "inn.json", "rooms")
   const jobsBySex = jobs.flatMap((id) => [`${id}-male`, `${id}-female`])
   const monsters = await readList(contentDirectory, "monsters.json", "monsters")
+  const places = await readList(contentDirectory, "world.json", "places")
   return {
     portraits: jobsBySex,
     skills: await readList(contentDirectory, "skills.json", "skills"),
     items: await readList(contentDirectory, "items.json", "items"),
     monsters,
-    battlefields: await readList(contentDirectory, "world.json", "places"),
+    battlefields: places,
     "room-badges": rooms,
     "room-backgrounds": rooms,
     "job-scenes": jobs,
@@ -48,6 +50,7 @@ export const expectedKeys = async (
       .map((entry) => String(entry.id)),
     "job-battle-sprites": jobsBySex,
     "monster-battle-sprites": monsters,
+    "march-backgrounds": places.flatMap((id) => MarchLayerNames.map((layer) => `${id}-${layer}`)),
   }
 }
 

@@ -176,13 +176,13 @@ describe("import", () => {
       expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
     })
 
-    it("類別不認得時列出可用的十二類", async () => {
+    it("類別不認得時列出可用的十三類", async () => {
       const { output, lines } = capture()
 
       await runCli(["import", "weapons", "sword-1", "monster.png"], output, environment)
 
       expect(lines.join("\n")).toContain(
-        "（可用：portraits、skills、items、monsters、battlefields、room-badges、room-backgrounds、job-scenes、job-backgrounds、job-seals、job-battle-sprites、monster-battle-sprites）",
+        "（可用：portraits、skills、items、monsters、battlefields、room-badges、room-backgrounds、job-scenes、job-backgrounds、job-seals、job-battle-sprites、monster-battle-sprites、march-backgrounds）",
       )
     })
 
