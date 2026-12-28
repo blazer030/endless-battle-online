@@ -154,75 +154,92 @@ An entrance menu (the option list a facility shows on arrival, as at the forge, 
 
 #### Scenario: One step per press
 
-- **WHEN** the character screen shows a job's detail opened from the job list and the player presses the back key twice
-- **THEN** the first press shows the job list and the second closes the job list
+- **WHEN** the temple shows a job's detail opened from the job list and the player presses the back key twice
+- **THEN** the first press shows the job list and the second shows the temple's entry menu
 
 
 <!-- @trace
-source: device-back-key
+source: temple-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
-  - frontend/src/game/backSteps.ts
-  - frontend/src/ui/stage/BackLayer.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - docs/art/prompts/demo/MarchPlaces.md
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnkeeperTalk.tsx
-  - frontend/src/ui/feedback/ActionWait.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/stage/PutAway.tsx
-  - frontend/src/ui/stage/backStep.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/ui/title/TitleScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - frontend/src/ui/feedback/Popup.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/feedback/LoadFailurePopup.tsx
-  - frontend/src/ui/App.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/kit/BackButton.tsx
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - frontend/src/ui/create/CreateScreen.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/ui/adventure/AdventureSheet.tsx
-  - frontend/src/ui/stage/useDeviceBack.ts
-  - frontend/src/ui/town/TownBonuses.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
+  - docs/art/README.md
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
   - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
 tests:
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/ui/create/CreateScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/ui/title/TitleScreen.test.tsx
-  - frontend/src/ui/stage/PutAway.test.tsx
-  - frontend/src/ui/companions/BackButton.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/test/deviceBack.ts
-  - frontend/src/game/backSteps.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/ui/stage/useDeviceBack.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
   - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
 -->
 
 ---

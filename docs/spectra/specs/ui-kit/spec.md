@@ -2667,3 +2667,297 @@ tests:
   - frontend/src/ui/honour/ExchangeList.test.tsx
   - frontend/src/ui/kit/StatLines.test.tsx
 -->
+
+---
+### Requirement: Job row
+
+The kit SHALL have a job row: a pressable row with the job's scene image as its background at 55% opacity (75% while hovered, 85% while pressed), a bust of a job portrait in an 88-wide area at the left with the head centre at x 44 of that area, the job name, optional status tags after the name, a proficiency line (`熟練度 Lv N` and a progress bar; `Lv Max` and a full bar at level 5), and optional requirement tags below. It SHALL take a height (84 by default; the character screen will use 64), a dimmed state that darkens the bust and the scene (`brightness(.45) saturate(.6)`) and leaves every text as it is, and a selected state drawn as a 1.5 gold frame. When no portrait is given it SHALL show `立繪待補` alone in the bust area, without any image in its place. The row's accessible name SHALL be the job name followed by its tags.
+
+#### Scenario: A dimmed row keeps its text
+
+- **WHEN** a job row is drawn dimmed with the name 騎士 and the requirement tags `戰士 Lv 3` (met) and `樂手 Lv 3` (unmet)
+- **THEN** the bust and the scene are darkened, the name and both tags keep their colours, and the row can be pressed
+
+#### Scenario: A row without a portrait
+
+- **WHEN** a job row is given no portrait
+- **THEN** it shows `立繪待補` and no image in the bust area
+
+
+<!-- @trace
+source: temple-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
+  - docs/art/README.md
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
+tests:
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
+-->
+
+---
+### Requirement: Level slider
+
+The kit SHALL have a level slider for a level from 1 to M without plus and minus buttons: a 6-high track, a 22 handle, a 44-high pressable area, one dot per level, and a larger dot at each level given as marked. It SHALL be moved by dragging, by pressing a position on it and by the arrow keys, and SHALL report the level it is on. It SHALL be exposed to assistive technology as a slider with its minimum, maximum and current level.
+
+#### Scenario: Marked levels
+
+- **WHEN** a level slider from 1 to 10 is given the marked levels 5 and 10
+- **THEN** the dots at 5 and 10 are larger than the others
+
+#### Scenario: Moving with the keyboard
+
+- **WHEN** the slider is on level 4 and the right arrow key is pressed
+- **THEN** it reports level 5
+
+
+<!-- @trace
+source: temple-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
+  - docs/art/README.md
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
+tests:
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
+-->
+
+---
+### Requirement: Success status tag and plain panel reason
+
+`StatusTag` SHALL have a success tone (green, `success-700`) besides its existing tones. The panel's action bar SHALL be able to show its reason text in the plain text colour as well as in the error colour; the default SHALL stay the error colour.
+
+#### Scenario: Plain reason
+
+- **WHEN** a panel's action bar is given the reason `目前的職業` in the plain tone
+- **THEN** the reason is shown in the plain text colour and the button is disabled as before
+
+<!-- @trace
+source: temple-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
+  - docs/art/README.md
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
+tests:
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
+-->

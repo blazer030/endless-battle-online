@@ -494,7 +494,7 @@ On the new-design screens, a popup button that changes the game state (for examp
 
 #### Scenario: Popups with one button use a light 確定
 
-- **WHEN** the failure popup, the skill learned popup or the job changed popup opens
+- **WHEN** the failure popup or the skill learned popup opens
 - **THEN** its "確定" has the light look and no red background
 
 #### Scenario: The red button is on the right
@@ -504,125 +504,93 @@ On the new-design screens, a popup button that changes the game state (for examp
 
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: temple-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
   - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
+  - frontend/src/ui/character/JobList.tsx
   - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
 -->
 
 ---
 ### Requirement: Disabled controls look
 
-On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, red buttons such as "轉職", the red companions buttons, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn, shop and bag screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
+On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, the red companions buttons, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn, shop, bag and temple screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
 
 #### Scenario: Disabled levels
 
@@ -634,141 +602,92 @@ On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its
 | Control | Opacity | Greyscale |
 | --- | --- | --- |
 | stable fruit | 0.45 | 0.85 |
-| job detail "轉職" | 0.45 | 0.85 |
 | companions red button | 0.45 | 0.85 |
 | a light popup button | 0.45 | none |
 
 
 <!-- @trace
-source: bag-talk-screen
+source: temple-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - frontend/src/ui/kit/Button.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/ui/bag/GainedShowcase.tsx
-  - frontend/src/ui/bag/LevelUpCard.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
-  - frontend/src/game/bagStats.ts
-  - frontend/src/ui/bag/BatchSaleBar.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - docs/art/prompts/demo/PetEggs.md
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/game/bagCard.ts
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/ui/kit/RoundButton.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
-  - frontend/src/ui/bag/ExpansionCard.css
-  - frontend/src/ui/kit/StatTag.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/bag/CardSection.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/ui/bag/BagPage.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/ui/kit/RoundButton.stories.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/ui/bag/BagItemPicture.tsx
-  - frontend/src/ui/bag/ExpansionCard.tsx
-  - frontend/src/ui/bag/CategoryTabs.tsx
-  - frontend/src/ui/bag/BagDialog.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/ui/bag/EquipmentStats.tsx
-  - frontend/src/ui/bag/bagScreenTesting.tsx
-  - frontend/src/ui/theme.css
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/bag/BatchCell.tsx
-  - frontend/src/ui/bag/ItemCard.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
   - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/bagPlaces.ts
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/game/bagTalk.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/game/bag.ts
-  - frontend/src/ui/bag/ChestResultPopup.tsx
-  - frontend/src/ui/bag/GainedShowcase.css
-  - frontend/src/ui/bag/BagGrid.tsx
-  - frontend/src/ui/bag/BatchSaleCard.tsx
-  - frontend/src/ui/bag/BatchSaleDialog.tsx
-  - frontend/src/ui/bag/characterReads.ts
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/ui/bag/CardRow.tsx
-  - frontend/src/ui/bag/SaleCard.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
 tests:
-  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/ui/bag/characterReads.test.ts
-  - frontend/src/ui/bag/BagBatchSale.test.tsx
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/game/bagTalk.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/bag/BagUse.test.tsx
-  - frontend/src/ui/bag/useScrollHints.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/game/bagPlaces.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/kit/Button.test.tsx
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/ui/bag/PickListPanel.test.tsx
-  - frontend/src/test/talkScreen.tsx
-  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/test/apiDto.ts
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/bagCard.test.ts
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
 -->
 
 ---
@@ -885,7 +804,7 @@ On the new-design screens every popup and system note SHALL be drawn on one of t
 
 | Paper | Used for |
 | ----- | -------- |
-| Certificate paper (single line frame with gold corner flourishes) | Popups that report a success or a gain: 升級成功 and 習得成功, 轉職成功 and the 離開期間 summary. |
+| Certificate paper (single line frame with gold corner flourishes) | Popups that report a success or a gain: 升級成功, 習得成功 and the 離開期間 summary. |
 | Formal paper (double line frame, no flourishes) | Every other popup: action failures, the shared load failure popup, confirmations such as 登出, the title screen's load failure note, and the character creation answer box. |
 
 A popup that reports a failure SHALL NOT use the certificate paper. A new popup SHALL use the certificate paper only when it reports a success or a gain, and the formal paper otherwise. The formal paper SHALL be the default of the shared popup.
@@ -896,7 +815,7 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 #### Scenario: A success popup
 
-- **WHEN** a job change succeeds and the 轉職成功 popup is shown
+- **WHEN** a skill is learned and the 習得成功 popup is shown
 - **THEN** the popup is on the certificate paper
 
 #### Scenario: A confirmation
@@ -916,244 +835,194 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 
 <!-- @trace
-source: honour-talk-screen
+source: temple-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/ui/items/RequirementLines.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/honour/RepeatCard.css
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - frontend/src/assets/honour/felt.webp
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - docs/art/README.md
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/honour/MedalCosts.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/honour/ExchangePanel.tsx
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/assets/honour/hall.webp
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/honour/RepeatCard.tsx
-  - frontend/src/ui/honour/MedalFilter.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/items/requirementTagsOf.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/game/honourTalk.ts
-  - frontend/src/ui/honour/ExchangeCard.tsx
-  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
+  - docs/art/README.md
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
 tests:
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/game/honourTalk.test.ts
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/honour/Exchanging.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/honour/ExchangeList.test.tsx
-  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
 -->
 
 ---
 ### Requirement: Confirmation before equipment becomes inactive
 
-Unequipping an item, equipping an item and changing job SHALL first ask the player when the action would make equipment newly inactive. An equipped item is newly inactive when it is active before the action, would be inactive after it, and would still be equipped after it; the item being unequipped or replaced is never in the list. The list SHALL be computed in `src/game` with the rules of the `job-bonuses` capability, from the inventory's equipment and the job bonuses that apply after the action (the target job's `bonuses` for a job change). When the list is empty the action SHALL be carried out directly, without asking.
+An equipped item is newly inactive when it is active before an action, would be inactive after it, and would still be equipped after it; the item being unequipped or replaced is never in the list. The list SHALL be computed in `src/game` with the rules of the `job-bonuses` capability, from the inventory's equipment and the job bonuses that apply after the action (the target job's `bonuses` for a job change), and SHALL be ordered 武器, 頭部, 身體, 手部, 腳部, 飾品.
 
-Equipping and unequipping happen on the bag screen, where the question is asked by the player's character in the talk layer and not by a popup (see the `bag-screen` capability, "Question before equipment becomes inactive"). A job change SHALL ask with the shared confirmation popup.
-
-The popup SHALL use formal paper A with the red seal "！", a question of two centred lines, the list, and two buttons. The list SHALL have one row per newly inactive item in the order 武器, 頭部, 身體, 手部, 腳部, 飾品, each with the item's picture covered by the inactive red, its name with ` +N` when refined, and its slot name. The left button SHALL be "取消" in the light colour and the right button SHALL carry the action's name in red.
-
-| Action | First line | Second line | Right button |
-| --- | --- | --- | --- |
-| job change | 轉職後以下裝備會失效 | 還要轉職成<job name>嗎？ | 轉職 |
-
-Pressing "取消" or outside the popup SHALL close it and do nothing else, leaving the screen as it was. Pressing the right button SHALL close the popup and carry out the action exactly as when no confirmation is needed; no further popup or notice about inactive equipment SHALL follow the action. Equipment that becomes active again SHALL NOT be announced.
-
-#### Scenario: A job change asks first
-
-- **GIVEN** a character with own strength 28 wearing an active ring that requires strength 30 and active gloves with strength 3
-- **WHEN** the player presses "轉職" for a job named 術士 whose bonuses are strength −10%
-- **THEN** no request is sent, and the popup reads "轉職後以下裝備會失效", "還要轉職成術士嗎？", lists the ring with 飾品, and offers "取消" and "轉職"
-
-#### Scenario: Cancel does nothing
-
-- **GIVEN** the popup opened by pressing "轉職"
-- **WHEN** the player presses "取消"
-- **THEN** the popup closes, no request is sent, and the job's page is still shown
-
-#### Scenario: Confirm carries out the action once
-
-- **GIVEN** the popup opened by pressing "轉職"
-- **WHEN** the player presses the popup's "轉職" and the request succeeds
-- **THEN** the job is changed with one request and no other popup about inactive equipment appears
-
-#### Scenario: No newly inactive equipment, no question
-
-- **GIVEN** a character whose equipment all stays active as the target job
-- **WHEN** the player presses "轉職"
-- **THEN** the request is sent without the confirmation popup
+Unequipping an item and equipping an item SHALL first ask the player when the list is not empty, and SHALL be carried out directly, without asking, when it is empty; the question is asked by the player's character in the talk layer (see the `bag-screen` capability, "Question before equipment becomes inactive"). A job change and a rebirth are confirmed every time, by the priestess in the talk layer, and their confirmations show the list when it is not empty (see the `temple-jobs` capability, "Job change is confirmed every time", and the `rebirth-screen` capability, "Rebirth is confirmed before it is sent"). No action SHALL ask with a popup on formal paper. No further notice about inactive equipment SHALL follow the action, and equipment that becomes active again SHALL NOT be announced.
 
 #### Scenario: Already inactive equipment is not listed
 
 - **GIVEN** boots that are already inactive and a target job that changes no other item
-- **WHEN** the player presses "轉職"
-- **THEN** the request is sent without the confirmation popup
+- **WHEN** the list for a change to that job is computed
+- **THEN** the list is empty
 
 ##### Example: a chain is listed in slot order
 
 - **GIVEN** a character with own strength 28 and agility 48 as a job with no bonuses, wearing gloves (strength 3, no requirement), a ring (agility 5, requires strength 30) and boots (requires agility 50)
+- **WHEN** the list for a change to a job whose bonuses are strength −10% is computed
+- **THEN** the list is the boots (腳部) and then the ring (飾品)
+
+#### Scenario: A job change shows the list in its confirmation
+
+- **GIVEN** a character with own strength 28 wearing an active ring that requires strength 30 and active gloves with strength 3
 - **WHEN** the player presses "轉職" for a job named 術士 whose bonuses are strength −10%
-- **THEN** the popup's second line is "還要轉職成術士嗎？" and the list is the boots (腳部) and then the ring (飾品)
+- **THEN** no request is sent and the temple's confirmation lists the ring with 飾品
 
 <!-- @trace
-source: bag-talk-screen
+source: temple-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - frontend/src/ui/kit/Button.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/ui/bag/GainedShowcase.tsx
-  - frontend/src/ui/bag/LevelUpCard.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
-  - frontend/src/game/bagStats.ts
-  - frontend/src/ui/bag/BatchSaleBar.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - docs/art/prompts/demo/PetEggs.md
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/game/bagCard.ts
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/ui/kit/RoundButton.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
-  - frontend/src/ui/bag/ExpansionCard.css
-  - frontend/src/ui/kit/StatTag.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/bag/CardSection.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/ui/bag/BagPage.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/ui/kit/RoundButton.stories.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/ui/bag/BagItemPicture.tsx
-  - frontend/src/ui/bag/ExpansionCard.tsx
-  - frontend/src/ui/bag/CategoryTabs.tsx
-  - frontend/src/ui/bag/BagDialog.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/ui/bag/EquipmentStats.tsx
-  - frontend/src/ui/bag/bagScreenTesting.tsx
-  - frontend/src/ui/theme.css
+  - frontend/src/assets/temple/hall.webp
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/temple/PriestessTalk.tsx
+  - frontend/src/ui/temple/TempleScreen.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
+  - frontend/src/render/portraitPoints.ts
   - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/bag/BatchCell.tsx
-  - frontend/src/ui/bag/ItemCard.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
+  - frontend/src/game/jobPages.ts
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/ui/character/JobList.tsx
   - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/bagPlaces.ts
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/game/bagTalk.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/game/bag.ts
-  - frontend/src/ui/bag/ChestResultPopup.tsx
-  - frontend/src/ui/bag/GainedShowcase.css
-  - frontend/src/ui/bag/BagGrid.tsx
-  - frontend/src/ui/bag/BatchSaleCard.tsx
-  - frontend/src/ui/bag/BatchSaleDialog.tsx
-  - frontend/src/ui/bag/characterReads.ts
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/ui/bag/CardRow.tsx
-  - frontend/src/ui/bag/SaleCard.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/skills/SkillLevelSlider.css
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/kit/Slider.tsx
+  - frontend/src/ui/kit/LevelSlider.stories.tsx
+  - frontend/src/ui/character/JobRowButton.tsx
+  - frontend/src/ui/temple/JobRows.tsx
+  - frontend/src/ui/feedback/InactiveConfirmPopup.css
+  - frontend/src/ui/ContentImage.tsx
+  - frontend/src/ui/kit/LevelSlider.tsx
+  - frontend/src/ui/skills/SkillLevelSlider.tsx
+  - frontend/src/assets/temple/oath-paper.webp
+  - frontend/src/ui/character/JobPages.css
+  - frontend/src/game/inactiveConfirm.ts
+  - frontend/src/game/templeJobs.ts
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - frontend/src/ui/kit/sliderKeys.ts
+  - frontend/src/ui/temple/RebirthCeremony.tsx
+  - frontend/src/ui/kit/JobRow.stories.tsx
+  - frontend/src/game/skillInformation.ts
+  - frontend/src/ui/character/JobChangedPopup.tsx
+  - frontend/src/ui/character/testing.ts
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/BagScreen.css
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/render/portraitFigure.ts
+  - frontend/src/game/templeTalk.ts
+  - frontend/src/assets/temple/quill.webp
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/assets/temple/interior.webp
+  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
+  - frontend/src/ui/temple/RebirthDonePopup.tsx
+  - frontend/src/ui/temple/RebirthPanel.tsx
+  - frontend/src/assets/temple/stamp.webp
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - frontend/src/ui/temple/ConfirmationCard.tsx
+  - frontend/src/ui/temple/TempleScreen.css
+  - frontend/src/ui/town/TownScreen.tsx
+  - frontend/src/ui/kit/JobRow.tsx
+  - frontend/src/ui/temple/JobChangedScene.tsx
+  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/game/town.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/character/StatDetailPage.css
+  - frontend/src/game/rebirth.ts
 tests:
-  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/ui/bag/characterReads.test.ts
-  - frontend/src/ui/bag/BagBatchSale.test.tsx
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/game/bagTalk.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/bag/BagUse.test.tsx
-  - frontend/src/ui/bag/useScrollHints.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/game/bagPlaces.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/kit/Button.test.tsx
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/ui/bag/PickListPanel.test.tsx
-  - frontend/src/test/talkScreen.tsx
-  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/test/apiDto.ts
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/ui/bag/BagExpansion.test.tsx
+  - frontend/src/ui/kit/Panel.test.tsx
+  - frontend/src/ui/town/TownScreen.test.tsx
+  - frontend/src/ui/kit/JobRow.test.tsx
+  - frontend/src/ui/temple/TempleScreen.test.tsx
+  - frontend/src/game/skillInformation.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/ui/feedback/useLoad.test.tsx
   - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/bagCard.test.ts
+  - frontend/src/game/templeTalk.test.ts
+  - frontend/src/game/jobPages.test.ts
+  - frontend/src/ui/temple/ChangingJob.test.tsx
+  - frontend/src/game/templeJobs.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/rebirth.test.ts
+  - frontend/src/ui/kit/LevelSlider.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/temple/Rebirth.test.tsx
 -->
