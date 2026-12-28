@@ -153,6 +153,61 @@ public class SkillCooldownEventTests
         Assert.Equal([(1, 5), (3, 2)], cast.CooldownReductions.Select(reduction => (reduction.Slot, reduction.Rounds)));
     }
 
+    // 剛發動的那一回合連續觸發：回報的總和等於印章上的冷卻（3），減完之後的觸發不再回報
+    [Fact]
+    public void Repeated_reductions_report_no_more_than_the_cooldown()
+    {
+        var flurry = Flurry(1, cooldown: 3, hits: 5);
+
+        var outcome = Run(flurry, Intent(1));
+
+        var triggered = Round(outcome, 1).OfType<SkillEvent>().Where(skill => skill.SkillId == "intent").ToList();
+        Assert.Equal([1, 1, 1, 0, 0], triggered.Select(skill => skill.CooldownReductions.Sum(reduction => reduction.Rounds)));
+        Assert.Empty(CooldownsIn(outcome, 2));
+    }
+
+    // 同上，只看施放者：冷卻 1 的一招剛發動，第一次減掉 1，第二次沒有東西可減
+    [Fact]
+    public void A_cooldown_already_taken_off_is_not_reported_again()
+    {
+        var caster = new SkillCaster(Fighter(), [Meteor(1, cooldown: 1, percent: 50), Intent(1)]);
+        caster.CastAttack(100, 100, new ScriptedRandom(0.0));
+
+        Assert.Equal([1], Reported(caster));
+        Assert.Empty(Reported(caster));
+    }
+
+    // 規格「slots 1 to 5」：武器給的技能照樣減冷卻，但不回報
+    [Fact]
+    public void A_weapon_skills_reduction_is_not_reported()
+    {
+        var outcome = Run(Flurry(SkillLoadout.WeaponSlot, cooldown: 3, hits: 1), Intent(1));
+
+        Assert.All(outcome.Events.OfType<SkillEvent>(), skill => Assert.Empty(skill.CooldownReductions));
+        // 冷卻 3、當回合與之後的普通攻擊各減 1：第 3 回合又發動，不必等到第 5 回合
+        Assert.Contains(Round(outcome, 3).OfType<SkillEvent>(), skill => skill is { SkillId: "flurry", Triggered: false });
+    }
+
+    [Fact]
+    public void A_weapon_skills_cooldown_still_goes_down()
+    {
+        var caster = new SkillCaster(Fighter(), [Flurry(SkillLoadout.WeaponSlot, cooldown: 3, hits: 1), Intent(2)]);
+        caster.CastAttack(100, 100, new ScriptedRandom(0.0));
+
+        Assert.Empty(Reported(caster));
+        Assert.Equal(2, Assert.Single(caster.CooldownsAfter(0)).RemainingRounds);
+    }
+
+    private static List<int> Reported(SkillCaster caster) =>
+        [.. Assert.Single(caster.NormalAttackLanded(100, 100)).CooldownReductions.Select(reduction => reduction.Rounds)];
+
+    // 每一下都算普通攻擊的攻擊技能
+    private static EquippedSkill Flurry(int slot, int cooldown, int hits) =>
+        new(new SkillDefinition("flurry", "flurry", SkillType.Active, SkillTiming.BeforeAttack, "",
+            [new SkillLevel(1, 0, cooldown, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [])
+                { Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, hits, DamageType.Physical, JudgedAs: null) { CountsAsNormalAttack = true }] }])
+            { Role = SkillRole.Attack }, 1, slot);
+
     // 規格「Other skill events report none」：主角發動、持續傷害結算、怪物發動與怪物自己的減冷卻都是空清單
     [Fact]
     public void Other_skill_events_report_none()

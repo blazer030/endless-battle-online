@@ -99,6 +99,9 @@ public sealed partial class SkillCaster
     // 冷卻中的技能：值是還要經過幾個回合開頭才能再發動。每場戰鬥建立新的 SkillCaster，冷卻自然歸零
     private readonly Dictionary<EquippedSkill, int> cooldowns = new(ByReference);
 
+    // 各技能最近一次進入冷卻是哪一回合
+    private readonly Dictionary<EquippedSkill, int> cooldownStarted = new(ByReference);
+
     // 持續中的技能已經過幾個回合開頭（發動回合為 0）；每個效果在 age < max(1, rounds) 時生效
     private readonly Dictionary<EquippedSkill, int> ages = new(ByReference);
 
@@ -1037,7 +1040,8 @@ public sealed partial class SkillCaster
     }
 
     // 每一招冷卻中的主動技能，剩餘冷卻減掉角色相同的各效果的 amount 合計；減到 0 以下就是沒有冷卻。
-    // 回傳各技能實際減掉的回合數（照欄位順序）；剛發動的那一回合記的數字含發動回合、比冷卻多，最多算到那一級的冷卻
+    // 回傳第 1～5 欄各技能實際減掉的回合數（照欄位順序）：剛發動的那一回合 cooldowns 多記發動回合，那一回合本來就不能再發動，不算減掉的；
+    // 武器給的技能照樣減，但不回報（規格 battle-turn-flow「Battle events report the player's skill cooldowns」）
     private List<CooldownReduction> ReduceCooldowns(IReadOnlyList<ReduceCooldownEffect> reductions)
     {
         List<CooldownReduction> reduced = [];
@@ -1049,8 +1053,12 @@ public sealed partial class SkillCaster
                 continue;
             }
 
-            var remaining = Math.Min(cooldowns[skill], skill.Skill.LevelAt(skill.Level).Cooldown);
-            reduced.Add(new CooldownReduction(skill.Slot, skill.Skill.Id, Math.Min(remaining, amount)));
+            var remaining = cooldowns[skill] - Math.Max(0, cooldownStarted[skill] + 1 - round);
+            if (remaining > 0 && skill.Slot != SkillLoadout.WeaponSlot)
+            {
+                reduced.Add(new CooldownReduction(skill.Slot, skill.Skill.Id, Math.Min(remaining, amount)));
+            }
+
             cooldowns[skill] -= amount;
             if (cooldowns[skill] <= 0)
             {
@@ -1655,6 +1663,7 @@ public sealed partial class SkillCaster
         if (level.Cooldown > 0)
         {
             cooldowns[equipped] = level.Cooldown + 1 + LandingOffset;
+            cooldownStarted[equipped] = CurrentRound;
         }
     }
 
