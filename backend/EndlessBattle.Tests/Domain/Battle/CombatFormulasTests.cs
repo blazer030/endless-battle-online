@@ -86,18 +86,19 @@ public class CombatFormulasTests
     }
 
     [Theory]
-    [InlineData(AttackKind.Physical, 0, 315)]
-    [InlineData(AttackKind.Physical, 50, 420)]
-    [InlineData(AttackKind.Magic, 0, 273)]
-    [InlineData(AttackKind.Magic, 50, 378)]
-    public void CriticalPart_TakesTheMaximumTimesCriticalDamage(AttackKind kind, int bonus, int expected)
+    [InlineData(AttackKind.Physical, 210, 0, 315)]
+    [InlineData(AttackKind.Physical, 158, 0, 237)]
+    [InlineData(AttackKind.Physical, 180, 50, 360)]
+    [InlineData(AttackKind.Magic, 210, 0, 273)]
+    [InlineData(AttackKind.Magic, 158, 50, 284)]
+    public void CriticalPart_IsRolledAndMultiplied(AttackKind kind, int rolled, int bonus, int expected)
     {
-        var random = new ScriptedRandom(0);
+        var random = new ScriptedRandom(0, (rolled - 158 + 0.5) / 53);
 
         var damage = CombatFormulas.RollPart(new DamageRange(158, 210), critical: true, (kind == AttackKind.Physical ? CombatFormulas.PhysicalCriticalDamage : CombatFormulas.MagicCriticalDamage) + bonus, random);
 
         Assert.Equal(expected, damage);
-        Assert.Equal(0, random.Consumed);
+        Assert.Equal(1, random.Consumed);
     }
 
     [Theory]
@@ -245,10 +246,10 @@ public class CombatFormulasTests
         Assert.Equal(100, CombatFormulas.ResistMagic(200));
     }
 
-    // 規格 combat-stat-weights Scenario「Critical damage does not go below 100」：暴擊傷害被扣到 100 以下時取 100，上限 200 的暴擊就是 200
+    // 規格 combat-stat-weights Scenario「Critical damage does not go below 100」：暴擊傷害被扣到 100 以下時取 100，擲出 200 的暴擊就是 200
     [Fact]
     public void RollPart_CriticalDamageDoesNotGoBelowOneHundred() =>
-        Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.5)));
+        Assert.Equal(200, CombatFormulas.RollPart(new DamageRange(150, 200), critical: true, CombatFormulas.PhysicalCriticalDamage - 60, new ScriptedRandom(0.99)));
 
     // 規格 Scenario「Two zeros do not divide by zero」：雙方都是 0 時當成雙方都是 1；暴擊率例外，暴擊值 0 是 0%
     [Fact]

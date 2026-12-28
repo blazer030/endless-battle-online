@@ -110,11 +110,11 @@ public class CountsAsNormalAttackTests
     }
 
     // 規格「The follow-up hits do not count for a wait on criticals either」：第一筆 2 下帶標記都暴擊（50 × 150% = 75）、
-    // 第二筆等前面全部暴擊；兩下之間的追擊命中但沒暴擊 → 第二筆照打。暴擊的一下擲命中、暴擊，不擲傷害
+    // 第二筆等前面全部暴擊；兩下之間的追擊命中但沒暴擊 → 第二筆照打。暴擊的一下擲命中、暴擊、傷害
     [Fact]
     public void The_follow_up_hits_do_not_count_for_a_wait_on_criticals_either()
     {
-        double[] critical = [0.0, 0.0];
+        double[] critical = [0.0, 0.0, 0.0];
         var random = new ScriptedRandom(0.99, [0.0, 0.0, .. critical, .. Plain, .. critical, .. Plain, .. Plain]);
         var waiting = Physical(150, 1, countsAsNormalAttack: false) with { When = StrikeWhen.AllPreviousStrikesCritical };
 

@@ -17,7 +17,7 @@ namespace EndlessBattle.Tests.Domain.Adventure;
 
 // 除非另外指定，擲骰一律 0.0：rand 取下限、NextInt 取 0、遇敵擲骰 rand(0,100) = 0 → 只有 Meet 0 的怪物入選。
 // 預設角色（TestCharacters.Default）：Lv1、Base (12,12,12,10,12,10,10)、Hp 60／350、Sp 25／91。
-// 測試用戰士的物理倍率 4：(12×1.2＋12×0.4)×4 = 76.8 → 物理 58～77。
+// 測試用戰士的物理倍率 4、穩定度 100：(12×1.2＋12×0.4)×4 = 76.8 → 物理每次 77。
 // 對上 dummy（agi 12、df 1、無屬性）：agi 相同 → 50% 先攻，擲 0 玩家先攻；命中擲 0 必中；暴擊擲 0 < 5 → 77×1.5 = 115.5 → 116；
 // 護甲 1 減傷 1/117 → 115 ≥ 100，第 1 回合在 1 秒擊倒，怪物不出手；
 // 一場打完於 1.5 秒，隔 5 秒 → 每場 6.5 秒。
@@ -27,7 +27,7 @@ public class AdventureSimulatorTests
 
     private static readonly JobDefinition Warrior = new(
         "warrior", "戰士", Tier: 1, ParentId: null, StatRequirements: [], BaseStat.Strength,
-        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalWeights = new StatWeights(4.8, 0, 1.6, 0) });
+        new JobGrowth(new(2, 3), new(0, 1), new(1, 2), new(0, 1), new(40, 60), new(2, 4)), Starting: null, TestJobs.WarriorDamage with { PhysicalWeights = new StatWeights(4.8, 0, 1.6, 0), Stability = 100 });
 
     private static MonsterDefinition Monster(
         string id, int hp = 100, int at = 10, int df = 1, int meet = 0) =>
@@ -47,8 +47,8 @@ public class AdventureSimulatorTests
     // 力量、敏捷 0：物理 0～0，減傷後至少 1 → 每下剛好 1 點
     private static Character Feeble(Character character) => character with { Base = character.Base with { Strength = 0, Agility = 0 } };
 
-    // 跟 rock 耗到超限的角色：每下 1 點，HP 260 撐得住 rock 40 回合（暴擊 60 被物理護甲 1000 減到上限九成 → 每下 6），剩 20
-    private static Character Holdout() => Feeble(Hero()) with { HealthPoints = 260 };
+    // 跟 rock 耗到超限的角色：每下 1 點，HP 180 撐得住 rock 40 回合（下限 28 暴擊 42，被物理護甲 1000 減到上限九成 → 每下 4），剩 20
+    private static Character Holdout() => Feeble(Hero()) with { HealthPoints = 180 };
 
     // 防禦只來自裝備：耐打的角色穿物理護甲 1000 的裝備，怪物每下只打 1 點
     private static readonly EquipmentBonus Fortress = new(StatBonus.Zero with { Defense = 1000 });
@@ -262,20 +262,20 @@ public class AdventureSimulatorTests
         Assert.Equal((Rests: 1, RestCost: 0L, RestPenalties: 1), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
-    // Lv 50 免費住宿：基礎 HP 上限 100、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute 被一擊打倒（同 Adventure_CountsLossWithoutReward，打完於 2 秒），
+    // Lv 50 免費住宿：基礎 HP 上限 100、開場死亡 → 0 秒住宿 20 秒；20 秒對 brute（下限 84 暴擊 126）被一擊打倒，打完於 2 秒，
     // 打完立刻在 22 秒再住宿；28 秒內共兩次
     [Fact]
     public void Run_FreeRests_CountWithoutCost()
     {
         var hero = Hero() with { Level = 50, BaseMaxHealthPoints = 100, HealthPoints = 0 };
 
-        var run = Run(hero, seconds: 28, monsters: Monster("brute", hp: 60, at: 80, df: 1000));
+        var run = Run(hero, seconds: 28, monsters: Monster("brute", hp: 60, at: 120, df: 1000));
 
         Assert.Equal([0, 22], run.Events.OfType<RestEvent>().Select(rest => Math.Round(rest.AtSeconds, 6)));
         Assert.Equal((Rests: 2, RestCost: 0L, RestPenalties: 0), (run.Summary.Rests, run.Summary.RestCost, run.Summary.RestPenalties));
     }
 
-    // brute（hp 60、at 80、df 1000）：玩家暴擊 116 被物理護甲 1000 減到上限九成 → 12，打不死；怪物暴擊 80×1.5 = 120 ≥ 60（穿物理護甲 10 的護甲仍有 111），
+    // brute（hp 60、at 80、df 1000）：玩家暴擊 116 被物理護甲 1000 減到上限九成 → 12，打不死；怪物下限 56、暴擊 84 ≥ 60（穿物理護甲 10 的護甲仍有 75），
     // 玩家先出手（1.0），怪物在 1.5 秒打倒玩家，打完於 2.0。敗場沒有獎勵；住宿跟這場同一次結算，HP 回滿 350
     [Fact]
     public void Adventure_CountsLossWithoutReward()
@@ -290,8 +290,8 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // wall（hp 60）第 1 回合只挨 12；怪物暴擊 15 對物理護甲 10 → 9：HP 70 → 61，第 2 回合開頭仍低於 50%，擲 0 逃跑成功；
-    // 61 不低於住宿門檻 52.5，逃跑後不住宿。
+    // wall（hp 60）第 1 回合只挨 12；怪物下限 7、暴擊 11 對物理護甲 10 → 6：HP 70 → 64，第 2 回合開頭仍低於 50%，擲 0 逃跑成功；
+    // 64 不低於住宿門檻 52.5，逃跑後不住宿。
     // 逃跑算敗場、沒有任何報酬，但不是死亡（HP 不歸零）；第 1 回合兩下 1.0、1.5，第 2 回合 2.0 逃跑、打完於 2.5，再加場間 5 秒
     [Fact]
     public void Adventure_EscapeCountsAsLossWithoutRewards()
@@ -359,7 +359,7 @@ public class AdventureSimulatorTests
         Assert.NotEqual(RewardFormulas.TimeoutExperience(100, 60, timeout.DamageDealt), expected);
     }
 
-    // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 260、物理護甲 1000 → 每下挨 6）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
+    // rock（hp 60、at 40、df 1000）對 Holdout（每下 1 點、HP 180、物理護甲 1000 → 每下挨 4）：40 回合後超限（1 + 80 × 0.5 = 41 秒），rock 剩 20、角色剩 20。
     // 累計傷害 40 → 傷害值 round(40 / 1.5) = 27；部分經驗 round(100 × 0.36 × (27/60)²) = round(7.29) = 7。沒有金錢與熟練度、不算敗場
     [Fact]
     public void Adventure_TimeoutGivesPartialExpOnly()
@@ -1694,7 +1694,7 @@ public class AdventureSimulatorTests
         Assert.Equal(22.0, run.ConsumedSeconds, 9);
     }
 
-    // 穿護甲、基礎 HP 上限 100（門檻 15）、HP 20 開打不住宿；biter（hp 200）挨一下 115 沒死，暴擊 17 被物理護甲 10 減到 11 回敬讓 HP 掉到 9，第 2 回合被打倒。
+    // 穿護甲、基礎 HP 上限 100（門檻 15）、HP 20 開打不住宿；biter（hp 200）挨一下 115 沒死，下限 8、暴擊 12 被物理護甲 10 減到 7，回敬讓 HP 掉到 13，第 2 回合被打倒。
     // 打贏後要住宿：住宿從戰鬥結束那一刻開始、等 10 秒，下一個遭遇在結束後 10 秒
     [Fact]
     public void Rest_after_a_won_fight_replaces_the_interval()

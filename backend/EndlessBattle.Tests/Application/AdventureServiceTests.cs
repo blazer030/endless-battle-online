@@ -559,7 +559,7 @@ public class AdventureServiceTests
         Assert.Equal(new SavedWait("interval", 5, null, null, null), stored!.SavedWait);
     }
 
-    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 260、穿物理護甲 1000 的鎧甲（每下挨 6）：
+    // 雪精改成 rock（hp 60、at 40、df 1000，同 AdventureSimulatorTests 的超限場）、角色力量與敏捷 0（每下 1 點）、HP 180、穿物理護甲 1000 的鎧甲（每下挨 4）：
     // 一場 41 秒超限、HP 剩 20 → 住宿 10 秒。
     // 離線 31 秒：0 秒開打的那場打到 41 秒，存下的是之後的那段住宿
     [Fact]
@@ -571,7 +571,7 @@ public class AdventureServiceTests
             (sprite["healthPoints"], sprite["manaPoints"], sprite["physicalDamage"], sprite["magicDamage"], sprite["physicalArmor"]) = (60, 5, 40, 0, 1000);
             (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
-        var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 260 });
+        var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 180 });
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(31));
 
@@ -721,11 +721,11 @@ public class AdventureServiceTests
     }
 
     // 欄位不限職業：thief 的欄 4 留著戰士的被動（常駐、沒有施放事件）、欄 1 仍可施放 burst（15 秒開 3 場，0、7、14 秒：25 → 20 → 15 → 10）。
-    // 盜賊物理是敏捷×1.0＋力量×0.6：力量 20 → 上限 24，暴擊 36 一擊倒雪精
+    // 盜賊物理是敏捷×1.0＋力量×0.6：力量 42 → 上限 37、下限 24，暴擊 36 一擊倒雪精
     [Fact]
     public async Task Advance_KeepsSkillsOfOtherJobs()
     {
-        var character = await AddCharacterAsync(character => character with { JobId = "thief", Base = character.Base with { Strength = 20 } });
+        var character = await AddCharacterAsync(character => character with { JobId = "thief", Base = character.Base with { Strength = 42 } });
         await EquipAsync(
             character,
             [new LearnedSkill("burst", 1), new LearnedSkill("iron-skin", 1)],

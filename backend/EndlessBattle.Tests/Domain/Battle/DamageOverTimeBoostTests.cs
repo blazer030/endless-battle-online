@@ -226,12 +226,12 @@ public class DamageOverTimeBoostTests
     {
         var (outcome, random) = BoostBaseline.Run();
 
-        Assert.Equal(("hex:24,hex:24,hex:48,hex:48,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72", 129), (BoostBaseline.Dump(outcome), random.Consumed));
+        Assert.Equal(("hex:24,hex:24,hex:48,hex:48,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72,curse:64,hex:72,curse:64,hex:72,hex:72,curse:64,hex:72", 171), (BoostBaseline.Dump(outcome), random.Consumed));
     }
 }
 
 // 沒有強化的戰鬥：暴擊值不是 0、有不疊層與疊層的持續傷害（期望值取自這一項之前的程式；疊層的一跳不乘抵抗率之後，hex 從 17／34／50 變成 24／48／72；
-// 不疊層的也只在施加時擲一次之後，curse 從 45 變成 64，第一次施加沒擲中）
+// 不疊層的也只在施加時擲一次之後，curse 從 45 變成 64，第一次施加沒擲中；暴擊也擲傷害骰之後，用掉的亂數從 129 變成 171）
 internal static class BoostBaseline
 {
     private static BattleRatings Ratings(int hit, int critical) => new(Hit: hit, Evasion: 10, PhysicalCritical: critical, MagicCritical: critical,

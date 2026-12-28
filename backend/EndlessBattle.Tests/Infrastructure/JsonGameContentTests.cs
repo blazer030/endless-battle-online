@@ -270,7 +270,7 @@ public class JsonGameContentTests
     {
         var content = JsonGameContent.Load(TestContentDirectory);
 
-        Assert.Equal(new JobDamage(new(1.2, 0, 0.4, 0), new(0, 0, 0, 0), 75) { NormalAttack = NormalAttack.Physical }, content.GetJob("warrior").Damage);
+        Assert.Equal(new JobDamage(new(1.2, 0, 0.4, 0), new(0, 0, 0, 0), 100) { NormalAttack = NormalAttack.Physical }, content.GetJob("warrior").Damage);
         Assert.Equal(new JobDamage(new(0, 0, 0, 0), new(0, 1.3, 0, 0.3), 70) { NormalAttack = NormalAttack.Magic }, content.GetJob("sorcerer").Damage);
         Assert.Equal(new JobDamage(new(0.4, 0.4, 0, 0), new(0.4, 0.4, 0, 0), 65) { NormalAttack = NormalAttack.Both }, content.GetJob("spellblade").Damage);
     }

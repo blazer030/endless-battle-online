@@ -347,7 +347,7 @@ public class SkillEffectTests
     [Fact]
     public void PhysicalCriticalDamage_RaisesCriticalDamage()
     {
-        // 物理暴擊傷害 150% 加 25 個百分點 → 175%：上限 210 暴擊時 210×1.75＝368（不擲傷害）
+        // 物理暴擊傷害 150% 加 25 個百分點 → 175%：暴擊擲到上限 210 時 210×1.75＝368
         var modifiers = AlwaysOn(Player(), Change(SkillStat.PhysicalCriticalDamage, amount: 25)).Current;
         var attacker = Player() with { PhysicalDamage = new DamageRange(158, 210) };
         var defender = Monster() with { PhysicalArmor = 0 };

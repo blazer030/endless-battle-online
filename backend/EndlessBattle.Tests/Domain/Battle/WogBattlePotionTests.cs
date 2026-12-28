@@ -138,7 +138,7 @@ public class WogBattlePotionTests
 
     // 預設門檻（HP 15／SP 100）的多回合戰鬥：寫死喝藥時刻、回復量、擲骰次數與事件數。
     // 全部擲 0.0：怪物敏捷 10 對玩家力量 10，暴擊率 20%，每下暴擊 36×1.5 = 54。HP 60 → 6，第 2 回合開頭喝（56）→ 2，第 3 回合開頭再喝（52，SP 補滿）→ 倒下。
-    // 每回合擲 5 次（先攻、雙方各命中與暴擊；暴擊不擲傷害）。時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
+    // 每回合擲 7 次（先攻、雙方各命中、暴擊與傷害）。時間：第 1 回合雙方出手兩個動作 → 第 2 回合 2.0 喝；再加喝藥與兩下 → 第 3 回合 3.5 喝
     [Fact]
     public void Potion_DefaultSettingsDrinkTwiceBeforeFalling()
     {
@@ -149,7 +149,7 @@ public class WogBattlePotionTests
         Assert.Equal(
             new (double, int, int, int)[] { (2.0, 50, 25, 19), (3.5, 50, 8, 18) },
             outcome.Events.OfType<PotionEvent>().Select(potion => (potion.AtSeconds, potion.HealthPoints, potion.ManaPoints, potion.Remaining)));
-        Assert.Equal((3, 12, 15, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
+        Assert.Equal((3, 12, 21, 18), (outcome.Rounds, outcome.Events.Count, random.Consumed, outcome.Supply!.Quantity));
     }
 
     // 力量 20 等於玩家的敏捷：玩家的物理暴擊率 20%（力量 0 時物理暴擊抵抗 0，會每下都暴擊）

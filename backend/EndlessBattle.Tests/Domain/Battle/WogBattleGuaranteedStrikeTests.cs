@@ -6,7 +6,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Battle;
 
 // 規格 skill-effects「Guaranteeing the hits of the next action」與「An effect can start when the caster evades」。
-// 擲 0.99：先攻是怪物、物理都落空、不暴擊；擲 0.0：先攻是玩家。必定命中、必定暴擊的一下不擲命中、暴擊與傷害
+// 擲 0.99：先攻是怪物、物理都落空、不暴擊；擲 0.0：先攻是玩家。必定命中、必定暴擊的一下不擲命中與暴擊、只擲傷害
 public class WogBattleGuaranteedStrikeTests
 {
     private static CombatantState Player() =>
@@ -29,7 +29,7 @@ public class WogBattleGuaranteedStrikeTests
     [Fact]
     public void The_next_action_cannot_miss_and_is_critical()
     {
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], new ScriptedRandom(0.99, 0.99, 0.99, 0.0));
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed())], new ScriptedRandom(0.99, 0.99, 0.99, 0.99, 0.0));
 
         var attacks = AttacksBy(outcome, CombatSide.Player).Take(2).Select(attack => attack.Parts.Single()).ToList();
         Assert.Equal([(true, true), (false, false)], attacks.Select(part => (part.Hit, part.Critical)));
@@ -55,7 +55,7 @@ public class WogBattleGuaranteedStrikeTests
                 Strikes = [new SkillStrike(StrikeSource.PhysicalDamage, 100, 2, DamageType.Physical, JudgedAs: null)],
             }]) { Role = SkillRole.Attack }, 1, 2);
 
-        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed()), twice], new ScriptedRandom(0.99, 0.99, 0.99, 0.99, 0.0));
+        var outcome = WogBattle.Run(Player(), Monster(), [AlwaysOn(Guaranteed()), twice], new ScriptedRandom(0.99, 0.99, 0.99, 0.99, 0.99, 0.99, 0.0));
 
         var parts = AttacksBy(outcome, CombatSide.Player).Take(3).Select(attack => attack.Parts.Single()).ToList();
         Assert.Equal([(true, true), (true, true), (false, false)], parts.Select(part => (part.Hit, part.Critical)));

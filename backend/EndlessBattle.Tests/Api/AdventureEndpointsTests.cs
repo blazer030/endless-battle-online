@@ -432,7 +432,8 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         var pets = await client.GetFromJsonAsync<JsonElement>("/api/pets", CancellationToken);
         Assert.Empty(pets.GetProperty("pets").EnumerateArray());
 
-        factory.Clock.Advance(TimeSpan.FromSeconds(10));
+        // 離線最後一場最長打 41 秒、之後住宿最長 20 秒，等過這段才會再開一場
+        factory.Clock.Advance(TimeSpan.FromSeconds(70));
         var watched = await AdvanceAsync(client);
         Assert.NotEmpty(watched.GetProperty("events").EnumerateArray());
         Assert.DoesNotContain(watched.GetProperty("events").EnumerateArray(), battleEvent => battleEvent.GetProperty("type").GetString() == "capture");

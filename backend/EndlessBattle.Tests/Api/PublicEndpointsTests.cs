@@ -263,7 +263,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             {
               "physicalWeights": { "strength": 1.2, "intelligence": 0, "agility": 0.4, "spirit": 0 },
               "magicWeights": { "strength": 0, "intelligence": 0.6, "agility": 0, "spirit": 0 },
-              "stability": 75,
+              "stability": 100,
               "normalAttack": "Physical"
             }
             """,

@@ -62,15 +62,11 @@ public static class CombatFormulas
         Part(effectiveStats, job.PhysicalWeights, physicalAttack, job.Stability),
         Part(effectiveStats, job.MagicWeights, magicAttack, job.Stability));
 
-    // 暴擊不擲骰，取上限×暴擊傷害（百分比：攻方的暴擊傷害加上技能加的百分點，最低 100）
+    // 在上下限之間擲一次；暴擊再乘暴擊傷害（百分比：攻方的暴擊傷害加上技能加的百分點，最低 100）
     public static int RollPart(DamageRange range, bool critical, double criticalDamage, IRandomSource random)
     {
-        if (!critical)
-        {
-            return PhpRandom.Between(random, range.Minimum, range.Maximum);
-        }
-
-        return Round(range.Maximum * Math.Max(MinimumCriticalDamage, criticalDamage) / 100.0);
+        var rolled = PhpRandom.Between(random, range.Minimum, range.Maximum);
+        return critical ? Round(rolled * Math.Max(MinimumCriticalDamage, criticalDamage) / 100.0) : rolled;
     }
 
     // 戰鬥值乘技能的百分比（同一個戰鬥值的百分比已相加），四捨五入

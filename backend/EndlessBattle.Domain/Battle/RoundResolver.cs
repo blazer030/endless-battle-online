@@ -84,7 +84,7 @@ public static class RoundResolver
 
     // attacker／defender 已套用技能修正與屬性轉換；modifiers 是雙方這一回合的技能修正（命中、暴擊、追加傷害、減傷）。
     // anyBonusKinds：不分種類的追加傷害要分給哪幾份；玩家傳職業的全部份數（連打時沒出手的那一份不給），省略時用這一下出手的份數。
-    // 每一份依序：物理擲命中（魔法必中）→ 中了擲暴擊 → 擲傷害（暴擊不擲）→ 乘屬性 → 加追加傷害 → 護甲減傷 → 魔法判魔法抵抗 → 減傷技能
+    // 每一份依序：物理擲命中（魔法必中）→ 中了擲暴擊 → 擲傷害（暴擊再乘暴擊傷害）→ 乘屬性 → 加追加傷害 → 護甲減傷 → 魔法判魔法抵抗 → 減傷技能
     public static StrikeResult Strike(
         CombatantState attacker,
         CombatantState defender,

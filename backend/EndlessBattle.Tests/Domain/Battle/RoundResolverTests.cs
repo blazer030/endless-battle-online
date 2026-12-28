@@ -263,7 +263,7 @@ public class RoundResolverTests
     }
 
     // 規格 skill-strikes「Always hit and always critical draw no roll」：命中率只有 10% 的對手，必定命中＋必定暴擊 → 中、暴擊，
-    // 不擲命中、不擲暴擊；暴擊不擲傷害、物理類型不擲魔法抵抗，所以一個亂數都不用（備用值 0.99 若被拿去擲命中會落空）
+    // 不擲命中、不擲暴擊，物理類型不擲魔法抵抗，只擲傷害（備用值 0.99 若被拿去擲命中會落空）
     [Fact]
     public void Always_hit_and_always_critical_draw_no_roll()
     {
@@ -275,7 +275,7 @@ public class RoundResolverTests
 
         var part = Assert.Single(result.Parts);
         Assert.Equal((true, true, 150), (part.Hit, part.Critical, part.Damage));
-        Assert.Equal(0, random.Consumed);
+        Assert.Equal(1, random.Consumed);
     }
 
     // 規格 skill-strikes「Always critical on a hit that misses」：命中擲 0.99 落空 → 0，不暴擊
@@ -336,12 +336,13 @@ public class RoundResolverTests
         Assert.NotEqual(CombatFormulas.Mitigate(100, 40, 0), result.Damage);
     }
 
-    // 規格 skill-strikes Example「戰士」：物理傷害 158～210 的 150% → 237～315；暴擊不擲傷害，315×物理暴擊傷害 150% → 473。
+    // 規格 skill-strikes Example「戰士」：物理傷害 158～210 的 150% → 237～315；暴擊擲同一個範圍再乘物理暴擊傷害 150%：237 → 356、315 → 473。
     // 對手護甲 0；擲骰：命中、暴擊、傷害
     [Theory]
     [InlineData(0.99, 0.0, 237)]
     [InlineData(0.99, 0.9999, 315)]
-    [InlineData(0.0, 0.5, 473)]
+    [InlineData(0.0, 0.0, 356)]
+    [InlineData(0.0, 0.9999, 473)]
     public void Strike_of_physical_damage_at_150_percent_rolls_237_to_315(double criticalRoll, double damageRoll, int expected)
     {
         var warrior = Fighter(physical: new DamageRange(158, 210), magic: new DamageRange(53, 70));
@@ -434,7 +435,7 @@ public class RoundResolverTests
 
         var part = Assert.Single(result.Parts);
         Assert.Equal((AttackKind.Magic, true, true, 130), (part.Kind, part.Hit, part.Critical, part.Damage));
-        Assert.Equal(1, random.Consumed);
+        Assert.Equal(2, random.Consumed);
     }
 
     // 規格 skill-strikes「A stat source follows judgedAs」：敏捷照物理判定 → 擲命中，暴擊照物理暴擊值（擲 0.2 不暴擊）

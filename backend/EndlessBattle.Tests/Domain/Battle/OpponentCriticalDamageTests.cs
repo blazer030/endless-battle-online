@@ -5,7 +5,7 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Battle;
 
 // 規格 skill-effects「Lowering the opponent's critical damage」與盾擊、凜然用到的現有零件（design「盾擊：用現有零件」「凜然：用現有零件」）。
-// ScriptedRandom(0)：物理命中、暴擊都擲中；暴擊不擲傷害
+// ScriptedRandom(0)：物理命中、暴擊都擲中，傷害擲下限
 public class OpponentCriticalDamageTests
 {
     private static CombatantState Side(DamageRange? physical = null, DamageRange? magic = null) =>
@@ -17,7 +17,7 @@ public class OpponentCriticalDamageTests
 
     private static StatChangeEffect OpponentPoints(SkillStat stat, double amount) => new(SkillTarget.Opponent, stat, Percent: null, amount, Scaling: null, Rounds: 0);
 
-    // 規格「A critical hit is weaker」：物理暴擊傷害 150 的攻擊方，守方常駐對手物理暴擊傷害 −15 → 上限 200 的一份暴擊時護甲前 270
+    // 規格「A critical hit is weaker」：物理暴擊傷害 150 的攻擊方，守方常駐對手物理暴擊傷害 −15 → 200 的一份暴擊時護甲前 270
     [Fact]
     public void A_critical_hit_is_weaker()
     {
@@ -31,7 +31,7 @@ public class OpponentCriticalDamageTests
         Assert.Equal(270, result.BeforeArmor[0]);
     }
 
-    // 規格「Not below a plain maximum」：魔法暴擊傷害 110 再減 15 → 以 100 算，上限 200 的一份暴擊時護甲前 200
+    // 規格「Not below a plain maximum」：魔法暴擊傷害 110 再減 15 → 以 100 算，200 的一份暴擊時護甲前 200
     [Fact]
     public void Not_below_a_plain_maximum()
     {

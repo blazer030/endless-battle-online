@@ -9,7 +9,7 @@ namespace EndlessBattle.Tests.Domain.Battle;
 
 // ScriptedRandom 的擲骰換算同 WogBattleTests：rand(1,100) = ⌊v×100⌋ + 1；機率判定是 v×100 < 機率。
 // 每回合玩家側的擲骰順序：生效中技能失效 → 欄位 1→5 的攻擊前技能（持續中或 SP 不足不擲）→ 先攻 → 攻擊。
-// 一份物理擲命中 → 擲暴擊 → 擲傷害（暴擊不擲）；一份魔法擲暴擊 → 擲傷害 → 擲魔法抵抗。怪物物理上限 ≥ 魔法上限時不擲攻擊方式。
+// 一份物理擲命中 → 擲暴擊 → 擲傷害；一份魔法擲暴擊 → 擲傷害 → 擲魔法抵抗。怪物物理上限 ≥ 魔法上限時不擲攻擊方式。
 // 基準：雙方敏捷 20、精神 10 → 先攻率 50、命中 70（擲 0.99 落空）、暴擊率 20、魔法抵抗 20；護甲 0，傷害不減。
 // 玩家只有物理那一份：100
 public class WogBattleSkillTests
@@ -90,7 +90,7 @@ public class WogBattleSkillTests
     }
 
     // 規格 skill-strikes「The physical part can miss while the magic part lands」：物理命中擲 0.99 落空（70%），魔法那份照中、
-    // 自己擲暴擊（0.5 不暴擊 60；0.0 暴擊 60 × 130% = 78，暴擊不擲傷害），這一下算打中：第 1 回合裡任一下命中後回復最大 HP 1%（10）
+    // 自己擲暴擊（0.5 不暴擊 60；0.0 暴擊 60 × 130% = 78），這一下算打中：第 1 回合裡任一下命中後回復最大 HP 1%（10）
     [Theory]
     [InlineData(false, 60)]
     [InlineData(true, 78)]
@@ -1362,7 +1362,7 @@ public class WogBattleSkillTests
         Assert.True(withoutSkill.Events.OfType<AttackEvent>().First().Hit);
     }
 
-    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 critical-curve-and-both-strikes 暴擊率與命中率都改成兩段直線後跑出來的。
+    // 固定種子的整場戰鬥：兩個多載（不帶技能、帶空的技能清單）必須完全相同；數值是 next-hit-whole-action 暴擊也擲傷害骰之後跑出來的。
     // 戰鬥值直接給定（當時的預設權重：敏捷與精神），預設權重之後再改也不影響這份基準
     [Fact]
     public void Battle_WithoutSkills_IsUnchanged()
@@ -1382,9 +1382,9 @@ public class WogBattleSkillTests
         Assert.Equal(legacy.Events, withEmptySkills.Events);
         var attacks = legacy.Events.OfType<AttackEvent>().ToList();
         Assert.Equal(
-            (118, (CombatSide?)CombatSide.Monster, 39, 1219, 0, 281, 50),
+            (121, (CombatSide?)CombatSide.Monster, 40, 1323, 0, 177, 50),
             (legacy.Events.Count, legacy.Winner, legacy.Rounds, legacy.DamageDealtToMonster, legacy.Player.HealthPoints, legacy.Monster.HealthPoints, legacy.Player.ManaPoints));
-        Assert.Equal((78, 25, 2, 69), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
+        Assert.Equal((80, 28, 5, 68), (attacks.Count, attacks.Count(attack => attack.Critical), attacks.Count(attack => !attack.Hit), attacks.Count(attack => attack.Parts.Any(part => part.Kind == AttackKind.Magic))));
         Assert.Equal(new DefeatEvent(attacks[^1].AtSeconds, CombatSide.Player), legacy.Events[^1]);
     }
 

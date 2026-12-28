@@ -5,10 +5,10 @@ using EndlessBattle.Tests.Support;
 namespace EndlessBattle.Tests.Domain.Battle;
 
 // 規格 skill-strikes「A strike entry can wait for the earlier entries」的 AllPreviousStrikesCritical。
-// 擲骰同 WogBattleSkillTests：先攻 → 發動 → 每下物理命中（0.0 中、0.99 落空）→ 暴擊（暴擊率 20%：0.0 暴擊、0.5 沒暴擊）→ 傷害（暴擊不擲）
+// 擲骰同 WogBattleSkillTests：先攻 → 發動 → 每下物理命中（0.0 中、0.99 落空）→ 暴擊（暴擊率 20%：0.0 暴擊、0.5 沒暴擊）→ 傷害
 public class StrikeWhenCriticalTests
 {
-    private static readonly double[] Critical = [0.0, 0.0];
+    private static readonly double[] Critical = [0.0, 0.0, 0.0];
     private static readonly double[] Plain = [0.0, 0.5, 0.0];
     private static readonly double[] Miss = [0.99];
 
@@ -100,13 +100,13 @@ public class StrikeWhenCriticalTests
     }
 
     // 規格「A two-sided hit counts with one critical part」：兩面的一下物理那份沒暴擊、魔法那份暴擊 → 第二筆照打。
-    // 擲骰：先攻 → 發動 → 物理命中 0.0、暴擊 0.5、傷害 0.0 → 魔法暴擊 0.0（暴擊不擲傷害）、魔法抵抗 0.99 → 第二筆
+    // 擲骰：先攻 → 發動 → 物理命中 0.0、暴擊 0.5、傷害 0.0 → 魔法暴擊 0.0、傷害 0.0、魔法抵抗 0.99 → 第二筆
     [Fact]
     public void Two_sided_hit_counts_with_one_critical_part()
     {
         var twoSided = new SkillStrike(StrikeSource.BothDamage, Percent: null, Hits: 1, DamageType: null, JudgedAs: null) { PhysicalPercent = 90, MagicPercent = 120 };
         var caster = Player() with { MagicDamage = Damage.Fixed(50), NormalAttack = EndlessBattle.Domain.Content.NormalAttack.Physical, Intelligence = 10 };
-        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.99, .. Plain]);
+        var random = new ScriptedRandom(0.99, [0.0, 0.0, 0.0, 0.5, 0.0, 0.0, 0.0, 0.99, .. Plain]);
 
         var outcome = WogBattle.Run(caster, Monster(), [StrikesSkill([twoSided, WaitingForCriticals(75)])], random);
 
