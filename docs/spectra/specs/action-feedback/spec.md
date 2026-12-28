@@ -774,15 +774,14 @@ tests:
 ---
 ### Requirement: Shared load failure popup
 
-When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the inn and the bag, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen"). The bag screen SHALL NOT show it; its load failure is spoken by the player's character (see the `bag-screen` capability, "Loading the bag screen").
+When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the inn, the bag and the honour screen, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen"). The bag screen SHALL NOT show it; its load failure is spoken by the player's character (see the `bag-screen` capability, "Loading the bag screen"). The honour screen SHALL NOT show it; its load failure is spoken by Lise (see the `honour-screen` capability, "Loading the honour screen").
 
 | Screen | Failed load | Left button | Left button leads to |
 | --- | --- | --- | --- |
 | companions | pets or mercenaries at the entrance | 回城鎮 | town |
 | companions | pets on the stable page | 關閉 | the entrance |
-| companions | mercenaries on the hall page | 關閉 | the entrance |
+| companions | mercenaries on the hall page | 關閉 | the entrance; the honour screen when the hall was opened by the honour screen's `去派遣` |
 | companions | place list of the deploy sheet | 關閉 | the hall page with the deploy sheet closed |
-| honour | the honour listing | 回城鎮 | town |
 | missions | the mission board | 回城鎮 | town |
 | character | any of the opening requests | 回城鎮 | town |
 | shop | character or inventory | 回城鎮 | town |
@@ -790,8 +789,8 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 #### Scenario: Retry succeeds
 
-- **WHEN** the honour listing request fails, the player presses `再試一次` and the second load succeeds
-- **THEN** the popup closes, the honour hall shows its loading look until the answer arrives, and then the listing is shown
+- **WHEN** the mission board request fails, the player presses `再試一次` and the second load succeeds
+- **THEN** the popup closes and the mission board is shown once the answer arrives
 
 #### Scenario: Retry fails again
 
@@ -800,7 +799,7 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 #### Scenario: Leaving for the town
 
-- **WHEN** the honour listing fails to load and the player presses `回城鎮`
+- **WHEN** the mission board fails to load and the player presses `回城鎮`
 - **THEN** the town is shown
 
 #### Scenario: Closing a failed part
@@ -808,10 +807,10 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 - **WHEN** the pets fail to load on the companions' stable page and the player presses `關閉`
 - **THEN** the popup closes and the companions entrance is shown
 
-#### Scenario: The speech bubble is hidden under the popup
+#### Scenario: The honour screen does not use the popup
 
-- **WHEN** the honour listing fails to load
-- **THEN** the load failure popup is shown and Lise's speech bubble is not shown
+- **WHEN** the honour data fails to load
+- **THEN** no load failure popup is shown and Lise speaks the load failure
 
 #### Scenario: Pressing outside does nothing
 
@@ -820,135 +819,63 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 
 <!-- @trace
-source: bag-talk-screen
+source: honour-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - frontend/src/ui/kit/Button.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/ui/bag/GainedShowcase.tsx
-  - frontend/src/ui/bag/LevelUpCard.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/bag/InactiveEquipmentCard.tsx
-  - frontend/src/game/bagStats.ts
-  - frontend/src/ui/bag/BatchSaleBar.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - docs/art/prompts/demo/PetEggs.md
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/game/bagCard.ts
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/ui/kit/RoundButton.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
-  - frontend/src/ui/bag/ExpansionCard.css
-  - frontend/src/ui/kit/StatTag.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/bag/CardSection.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/ui/bag/BagPage.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/ui/kit/RoundButton.stories.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/bag/Difference.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/ui/bag/BagItemPicture.tsx
-  - frontend/src/ui/bag/ExpansionCard.tsx
-  - frontend/src/ui/bag/CategoryTabs.tsx
-  - frontend/src/ui/bag/BagDialog.tsx
-  - frontend/src/assets/shop/item-frame.webp
-  - frontend/src/ui/bag/EquipmentStats.tsx
-  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
   - frontend/src/ui/theme.css
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/bag/BatchCell.tsx
-  - frontend/src/ui/bag/ItemCard.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - docs/art/README.md
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/bagPlaces.ts
-  - frontend/src/ui/bag/BagCell.tsx
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/game/bagTalk.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/game/bag.ts
-  - frontend/src/ui/bag/ChestResultPopup.tsx
-  - frontend/src/ui/bag/GainedShowcase.css
-  - frontend/src/ui/bag/BagGrid.tsx
-  - frontend/src/ui/bag/BatchSaleCard.tsx
-  - frontend/src/ui/bag/BatchSaleDialog.tsx
-  - frontend/src/ui/bag/characterReads.ts
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/ui/bag/CardRow.tsx
-  - frontend/src/ui/bag/SaleCard.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/ui/kit/classes.ts
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/BagScreen.css
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
 tests:
-  - frontend/src/ui/bag/BagInactiveMarks.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/ui/bag/characterReads.test.ts
-  - frontend/src/ui/bag/BagBatchSale.test.tsx
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/game/bagTalk.test.ts
   - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/bag/BagUse.test.tsx
-  - frontend/src/ui/bag/useScrollHints.test.tsx
-  - frontend/src/game/buffs.test.ts
-  - frontend/src/game/bagPlaces.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/kit/Button.test.tsx
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/ui/bag/PickListPanel.test.tsx
-  - frontend/src/test/talkScreen.tsx
-  - frontend/src/ui/bag/BagInactiveConfirm.test.tsx
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/game/bagText.test.ts
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/test/apiDto.ts
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/ui/bag/BagExpansion.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/bagCard.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
 -->
 
 ---
@@ -963,7 +890,7 @@ On the new-design screens every popup and system note SHALL be drawn on one of t
 
 A popup that reports a failure SHALL NOT use the certificate paper. A new popup SHALL use the certificate paper only when it reports a success or a gain, and the formal paper otherwise. The formal paper SHALL be the default of the shared popup.
 
-Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip), the honour hall's exchange slip, the pet detail, and the mercenary roster note and contract.
+Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip), the pet detail, and the mercenary roster note and contract.
 
 Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice frame over a sheet colour that fills the whole box, so that no seam shows between the slices at any stage scale, including a stage scaled up to 1.1 times. The corner flourishes of the certificate paper SHALL NOT be covered by the popup's title, seal or buttons.
 
@@ -989,46 +916,63 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 
 <!-- @trace
-source: inn-talk-screen
+source: honour-talk-screen
 updated: 2026-12-28
 code:
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/kit/PanelButton.stories.tsx
-  - frontend/src/ui/kit/Panel.stories.tsx
-  - frontend/src/game/innTalk.ts
-  - frontend/src/ui/inn/RoomsPanel.tsx
-  - frontend/src/assets/inn/lobby.webp
-  - frontend/src/ui/kit/PanelButton.tsx
-  - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/game/inn.ts
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/innThresholds.ts
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/inn/InnAutoRest.tsx
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
   - frontend/src/ui/theme.css
-  - frontend/src/ui/kit/Slider.tsx
-  - frontend/src/ui/inn/innScreenTesting.tsx
-  - frontend/src/ui/inn/RestPanel.tsx
-  - frontend/src/ui/inn/InnkeeperTalk.tsx
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
 tests:
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/inn/InnAutoRest.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/kit/Panel.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/ui/kit/PanelButton.test.tsx
-  - frontend/src/ui/inn/RestPanel.test.tsx
-  - frontend/src/game/innTalk.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/inn.test.ts
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/innThresholds.test.ts
-  - frontend/src/ui/inn/RoomsPanel.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
 -->
 
 ---

@@ -2511,3 +2511,159 @@ tests:
   - frontend/src/ui/shop/ShopGoods.test.tsx
   - frontend/src/game/bagCard.test.ts
 -->
+
+---
+### Requirement: List row cost
+
+The list row SHALL accept a cost in place of the text or the price at its right side: one to five entries, each a small picture, a quantity with thousands separators and a name for assistive technology. The row's accessible name SHALL include each entry as the quantity followed by the entry's name. An entry the caller marks as short SHALL be drawn in the error colour and exposed as short; the row SHALL stay pressable. When the caller asks for it, the cost SHALL be laid out on its own line under the name instead of at the right side. A row given the text, the price or nothing SHALL look as before.
+
+#### Scenario: A cost of two medals
+
+- **WHEN** a row named `C級傭兵` is given the cost 13 大陸勳章 and 13 王國勳章 and an action
+- **THEN** it shows both pictures with `13` and is a button whose name holds `C級傭兵`, `13 大陸勳章` and `13 王國勳章`
+
+#### Scenario: An entry the character cannot pay
+
+- **WHEN** a row is given a cost with one entry marked short and an action
+- **THEN** that entry is exposed as short and pressing the row calls the action
+
+#### Scenario: Five entries on their own line
+
+- **WHEN** a row is given a cost of five entries laid out under the name
+- **THEN** the five entries are shown on a line below the name
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Talk layer portrait size
+
+The talk layer SHALL accept, for a portrait given as a picture, a height and how far its top edge is above the stage bottom; without them the portrait SHALL be 560 pixels tall with its top edge 420 pixels above the stage bottom, as before.
+
+#### Scenario: Default size
+
+- **WHEN** a talk layer is given a picture portrait without a size
+- **THEN** the portrait is 560 pixels tall and its top edge is 420 pixels above the stage bottom
+
+#### Scenario: A taller portrait
+
+- **WHEN** a talk layer is given a picture portrait with the height 720 and the top edge 560 above the stage bottom
+- **THEN** the portrait is 720 pixels tall and its top edge is 560 pixels above the stage bottom
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->

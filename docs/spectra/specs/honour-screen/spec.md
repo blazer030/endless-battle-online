@@ -8,774 +8,95 @@ The honour screen is the redesigned honour hall, opened from the town's guild sq
 
 ### Requirement: Enter and leave the honour screen
 
-Clicking "勳章所" at the town's guild square segment SHALL open the honour counter with a circular reveal of 0.55 seconds centred on that sign. The counter's back button "公會前" SHALL close it toward the same point and show the town at the guild square segment with the latest character. The rack's back button "櫃檯" SHALL raise the rack and bring Lise back to the counter. The honour screen SHALL make no adventure requests.
+Clicking "勳章所" at the town's guild square segment SHALL open the honour screen with a circular reveal of 0.55 seconds centred on that sign. The back control SHALL read `公會前`; pressing it, during the greeting included, SHALL close the screen toward the same point and show the town at the guild square segment with the latest character. The honour screen SHALL make no adventure requests.
 
-#### Scenario: Back from the rack and the counter
+With stage height H and kp = H / 756, the reveal centre SHALL be (390 − 292kp, 277kp + 19), rounded to whole pixels.
 
-- **WHEN** the player opens "勳章所", clicks a medal, presses "櫃檯", then presses "公會前"
-- **THEN** the counter is shown after "櫃檯" and the town is shown at the guild square segment after "公會前"
+#### Scenario: Back from the list
+
+- **WHEN** the player opens "勳章所", dismisses the greeting and presses `公會前`
+- **THEN** the town is shown at the guild square segment
+
+#### Scenario: Back during the greeting
+
+- **WHEN** the greeting is shown and the player presses `公會前`
+- **THEN** the town is shown at the guild square segment
 
 #### Scenario: No adventure requests
 
-- **WHEN** the player stays on the honour screen
-- **THEN** no `POST /api/adventure/advance` request is sent
+- **WHEN** the honour screen is open
+- **THEN** no adventure request is sent
 
 
 <!-- @trace
-source: honour-screen
-updated: 2026-11-14
+source: honour-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
   - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
   - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
   - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
-tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Honour layout follows the stage height
-
-With stage height H and kp = H / 756, the reveal centre SHALL be (390 − 292kp, 277kp + 19); the medal case SHALL be 330 + (H − 624) × 0.282 wide, 0.47 of its width tall, centred, and 20 + (H − 624) × 0.051 above the stage bottom; the rack SHALL start 50 from the top and its height SHALL be the case's top edge minus 112. Values SHALL be rounded to whole pixels. The rack list and the parchment's upper part SHALL scroll inside their areas, and the page SHALL NOT scroll.
-
-#### Scenario: Layout at the two ends
-
-- **WHEN** the stage height is 624 or 780
-- **THEN** the layout follows the table below
-
-##### Example: layout by height
-
-| H | Reveal centre | Case | Case bottom gap | Case top | Rack height |
-| --- | --- | --- | --- | --- | --- |
-| 624 | (149, 248) | 330 × 155 | 20 | 449 | 337 |
-| 683 | (126, 269) | 347 × 163 | 23 | 497 | 385 |
-| 720 | (112, 283) | 357 × 168 | 25 | 527 | 415 |
-| 780 | (89, 305) | 374 × 176 | 28 | 576 | 464 |
-
-
-<!-- @trace
-source: town-new-panorama
-updated: 2026-12-10
-code:
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/ui/temple/TempleScreen.tsx
-  - frontend/src/game/missions.ts
-  - docs/art/prompts/demo/AssetsJArt.md
-  - frontend/src/assets/town/panorama-dusk.webp
-  - frontend/src/game/town.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/db/dml/V000000034__fill_character_rebirth_growth.sql
-  - frontend/src/assets/companions/barton.webp
-  - frontend/src/assets/temple/interior.webp
-  - frontend/src/assets/temple/quill.webp
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/town/panorama-dawn.webp
-  - frontend/src/game/honour.ts
-  - frontend/src/assets/shop/keeper-5.webp
-  - frontend/src/assets/shop/keeper-1.webp
-  - frontend/src/assets/title/clerk.webp
-  - backend/EndlessBattle.Api/Program.cs
-  - frontend/src/assets/shop/keeper-4.webp
-  - frontend/src/game/stageLayout.ts
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - backend/EndlessBattle.Domain/Progression/LevelUp.cs
-  - frontend/src/ui/temple/RebirthDonePopup.tsx
-  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/game/equipmentActivity.ts
-  - docs/art/prompts/demo/AssetsJBg.md
-  - frontend/src/game/inn.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/assets/forge/smith.webp
-  - frontend/src/assets/town/panorama-day.webp
-  - frontend/src/game/shop.ts
-  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
-  - frontend/src/api/rebirthData.ts
-  - frontend/src/ui/town/TownScreen.tsx
-  - frontend/src/assets/shop/keeper-3.webp
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - frontend/src/assets/shop/keeper-7.webp
-  - docs/art/README.md
-  - frontend/src/assets/inn/innkeeper.webp
-  - frontend/src/assets/temple/priest.webp
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - frontend/src/game/companions.ts
-  - frontend/src/api/client.ts
-  - frontend/src/game/forgeScreen.ts
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - frontend/src/ui/honour/HonourScreen.css
-  - backend/db/ddl/V000000033__add_character_rebirth_growth.sql
-  - backend/EndlessBattle.Tests/Domain/Progression/LevelUpTests.cs
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
-  - frontend/src/assets/temple/stamp.webp
-  - backend/EndlessBattle.Tests/Domain/Progression/RebirthRulesTests.cs
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/town/TownScreen.css
-  - frontend/src/assets/shop/keeper-2.webp
-  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
-  - frontend/src/ui/temple/TempleScreen.css
-  - backend/EndlessBattle.Domain/Progression/Rebirth.cs
-  - frontend/src/assets/temple/oath-paper.webp
-  - frontend/src/assets/town/panorama-night.webp
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/game/rebirth.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/companions/mira.webp
-  - backend/EndlessBattle.Domain/Characters/RoundGrowth.cs
-  - backend/EndlessBattle.Domain/Progression/RebirthRules.cs
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
-  - frontend/src/assets/shop/keeper-6.webp
-tests:
-  - frontend/src/game/missions.test.ts
-  - frontend/src/game/rebirth.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/temple/TempleScreen.test.tsx
-  - frontend/src/game/inn.test.ts
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/rebirthData.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shop.test.ts
-  - frontend/src/game/town.test.ts
--->
-
----
-### Requirement: Honour counter
-
-The counter SHALL show Lise with a speech bubble and the medal case with the five medals in content order, each with its owned count. Clicking a medal SHALL send Lise away and lower the rack for that medal. When a contract exists, a note `僱用中` with the contract name SHALL be pinned above the case. Lise's line SHALL follow the clerk lines table in "Lise speaks feedback and errors".
-
-#### Scenario: Counter with medals and a contract
-
-- **WHEN** the player with 14 continent, 6 kingdom, 3 rainforest, 0 royal city and 2 silver medals and a contract named 葛雷 opens the honour screen
-- **THEN** the case shows 14, 6, 3, 0, 2, the note reads `僱用中 葛雷`, and Lise says `歡迎來到勳章所！今天想兌換些什麼呢？`
-
-#### Scenario: Counter without medals
-
-- **WHEN** the player owns no medals
-- **THEN** Lise says `啊，您還沒有勳章呢……有了再來找我喔！` and the medals can still be clicked
-
-
-<!-- @trace
-source: honour-screen
-updated: 2026-11-14
-code:
   - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
+  - frontend/src/ui/kit/TalkLayer.tsx
   - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
-  - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
   - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
-tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Display rack
-
-The rack SHALL show a brass plate with the medal's name and a tag for every exchange whose cost includes that medal, so an exchange paid with several medals appears on each of their racks. Tags SHALL be grouped under section plates in the order 傭兵, 武器, 頭部, 身體, 手部, 腳部, 飾品, 鑰匙, 道具, 魔石, 精鍊石, 材料, 勳章, with empty sections hidden, and within a section sorted by the quantity of this medal needed, ascending, then by content order. A tag SHALL show the reward's picture, its name in at most two lines, `×N` when the quantity is above one, and the cost with each medal's picture and quantity, a short quantity in red. A tag whose exchange is not affordable, or a mercenary tag while a contract exists, SHALL be dimmed but still open its sheet.
-
-#### Scenario: Rainforest rack
-
-- **WHEN** the player clicks the rainforest medal
-- **THEN** the rack shows 武器 9, 頭部 15, 鑰匙 2, 道具 1 and 材料 1 tags, and the weapons start with 白陽短劍 (8), 偏斜針 (9), 流影套索 (10)
-
-##### Example: silver rack order
-
-| Position | Tag | Silver needed |
-| --- | --- | --- |
-| 1 | 90000HP回復劑 ×10 | 1 |
-| 2 | 大魔石寶箱 | 1 |
-| 3 | 魔法捕捉器 ×5 | 2 |
-| 4 | 1500SP藥水 ×10 | 2 |
-| 12 | 劣質打孔石 ×3 (材料) | 1 |
-
-
-<!-- @trace
-source: honour-screen
-updated: 2026-11-14
-code:
-  - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
   - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
   - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
-  - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
   - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
-tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/test/fixtures.ts
--->
-
----
-### Requirement: Exchange sheet
-
-Clicking a tag SHALL open a parchment sheet with the reward's picture with `×N`, its name, `<category>・綁定` or the category alone, the effect for consumables (none for keys), the stat bonus, the equipment requirements coloured green when met and red when not (colour only, the exchange is not blocked), `孔 n・精鍊上限 +n` for equipment, and for a mercenary the fights, money, drop and experience percents and death cost. The bottom of the sheet SHALL stay fixed and show, for each medal in the cost, `持有 N／需要 M` with a short N in red, and the red seal `兌換`. The seal SHALL be disabled with `勳章不足` beside it when the exchange is not affordable, and with `僱用中：<name>` for a mercenary while a contract exists. Closing the sheet or clicking another tag SHALL replace or close it.
-
-#### Scenario: Equipment with an unmet requirement
-
-- **WHEN** the player with base strength 300 opens 刺心者 on the continent rack
-- **THEN** the sheet shows `武器・綁定`, the requirement `力量 435` in red, `孔 2・精鍊上限 +4`, and `持有 14／需要 9`
-
-#### Scenario: Effects of consumables and keys
-
-- **WHEN** the player opens 90000HP回復劑 or 靜止鑰匙
-- **THEN** the effect reads a HP recovery of 90,000 for the potion, and the key's sheet shows `鑰匙・綁定` with no effect line
-
-##### Example: effect text
-
-| Item kind | Effect |
-| --- | --- |
-| Supply with supply HP 90000 | 補給欄自動使用：HP 回復 90,000 |
-| Key | (no effect line) |
-| Elixir attack ×1.05 for 7200 seconds | 物理傷害 ×1.05，2 小時 |
-| Stone box with amount 1 | 打開隨機獲得魔石 ×1 |
-| Refine box with amount 1 | 打開隨機獲得精鍊石 ×1 |
-
-#### Scenario: No capture item or pet egg on the racks
-
-- **WHEN** the player opens every rack of the honour hall with the official content
-- **THEN** no tag offers 魔法捕捉器 or 寵物蛋
-
-
-<!-- @trace
-source: region-liberation
-updated: 2026-12-23
-code:
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Missions/ActiveMission.cs
-  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenaryRulesTests.cs
-  - backend/EndlessBattle.Application/World/IAreaPassRepository.cs
-  - admin/src/content/world/PlaceListPage.tsx
-  - frontend/src/api/worldData.ts
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaStarsRepository.cs
-  - frontend/src/api/adventureData.ts
-  - frontend/src/ui/adventure/AdventureMap.css
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RemovedPlaceAndItemFieldsTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStar.cs
-  - backend/EndlessBattle.Domain/World/AreaStars.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationStarsTests.cs
-  - admin/src/content/shared/DropList.tsx
-  - backend/EndlessBattle.Api/Endpoints/RebirthEndpoints.cs
-  - admin/src/content/world/AreaStarFields.tsx
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
-  - admin/src/report/compare.ts
-  - backend/EndlessBattle.Domain/World/PlaceConditions.cs
-  - backend/EndlessBattle.Infrastructure/Content/ItemCodec.cs
-  - admin/src/content/world/testData.ts
-  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/AreaKeysTests.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterCodecTests.cs
-  - backend/EndlessBattle.Domain/World/EncounterStarRules.cs
-  - backend/EndlessBattle.Application/Admin/Content/ItemRecord.cs
-  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsContentTests.cs
-  - backend/EndlessBattle.Tests/Application/MercenaryDeployAnywhereTests.cs
-  - admin/src/content/monsters/testData.ts
-  - admin/src/content/monsters/MonsterConverter.ts
-  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
-  - backend/EndlessBattle.Tests/Infrastructure/EncounterStarsContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaStar.cs
-  - admin/src/content/shared/drops.ts
-  - frontend/src/game/offlineSummary.ts
-  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
-  - frontend/src/assets/adventure/star-lock.webp
-  - admin/src/content/world/WorldVo.ts
-  - backend/EndlessBattle.Tests/Api/LiberationProgressTests.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - frontend/src/assets/adventure/star-off.webp
-  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
-  - backend/EndlessBattle.Domain/World/AreaStarRules.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/game/bagText.ts
-  - backend/EndlessBattle.Domain/World/Recommendation.cs
-  - backend/EndlessBattle.Tests/TestContent/world.json
-  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/World/AreaStarsTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryAreaPassRepository.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceRecommendationTests.cs
-  - CLAUDE.md
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaPassRepository.cs
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationDefinitionTests.cs
-  - backend/EndlessBattle.Domain/World/EncounterRow.cs
-  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
-  - docs/art/prompts/demo/MonsterCentral.md
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/AdventureStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterMinimumLevelTests.cs
   - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Api/WorldLiberationTests.cs
-  - frontend/src/game/world.ts
-  - frontend/src/ui/adventure/AreaStarCapsule.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminItemTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaStarsRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/db/ddl/V000000042__drop_character_area_passes.sql
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Domain/World/StarExperienceTests.cs
-  - frontend/src/game/battleLog.ts
-  - backend/EndlessBattle.Domain/World/LiberationMission.cs
-  - frontend/src/ui/adventure/AreaStarCapsule.css
-  - backend/EndlessBattle.Tests/Domain/World/LiberationPlaceTests.cs
-  - frontend/src/assets/adventure/star-on.webp
-  - frontend/src/ui/adventure/AdventureStage.tsx
-  - backend/EndlessBattle.Domain/Progression/RewardFormulas.cs
-  - backend/EndlessBattle.Application/World/IAreaStarsRepository.cs
-  - backend/EndlessBattle.Tests/Application/MercenaryServiceTests.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaPassRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropRollerTests.cs
-  - backend/EndlessBattle.Tests/Domain/Missions/KillCounterTests.cs
-  - admin/src/content/encounters/EncounterConverter.ts
-  - backend/EndlessBattle.Tests/Infrastructure/WorldCodecTests.cs
-  - backend/content/world.json
-  - frontend/src/api/companionData.ts
-  - backend/EndlessBattle.Tests/Api/ChangeAreaStarsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropLevelBoundsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
   - frontend/src/game/honour.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - admin/src/content/encounters/EncounterVo.ts
-  - backend/EndlessBattle.Domain/Mercenaries/MercenaryRules.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
-  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
-  - admin/src/content/items/ItemFormModal.tsx
-  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
-  - frontend/src/ui/adventure/testing.ts
-  - admin/src/content/items/itemFormValues.ts
-  - admin/src/content/items/ItemConverter.ts
-  - backend/EndlessBattle.Domain/World/PlaceMove.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
-  - backend/EndlessBattle.Tests/Domain/World/PlaceMoveTests.cs
-  - frontend/src/assets/adventure/star-next.webp
-  - frontend/src/ui/adventure/renderAdventure.tsx
-  - backend/EndlessBattle.Application/World/CurrentAreaStarsReader.cs
-  - backend/EndlessBattle.Domain/Items/ItemDefinition.cs
-  - admin/src/content/world/WorldConverter.ts
-  - frontend/src/game/companions.ts
-  - backend/EndlessBattle.Infrastructure/Content/DropFileEntry.cs
-  - backend/EndlessBattle.Tests/Api/AreaStarsResponseTests.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReport.cs
-  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
-  - frontend/src/ui/adventure/AdventureScreen.css
-  - backend/EndlessBattle.Infrastructure/Persistence/AreaStarsRepository.cs
-  - docs/art/prompts/demo/MonsterRest.md
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Domain/World/PlaceMonsters.cs
-  - admin/src/content/encounters/EncounterListPage.tsx
-  - admin/src/content/monsters/MonsterVo.ts
-  - tools/content-sheet/src/tables.ts
-  - frontend/src/ui/honour/testing.ts
-  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
-  - backend/EndlessBattle.Domain/World/MonsterPool.cs
-  - backend/EndlessBattle.Tests/Domain/World/LiberationTrackingTests.cs
-  - admin/src/content/monsters/monsterFormValues.ts
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Domain/World/AreaKeys.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Tests/Infrastructure/LiberationTargetsContentTests.cs
-  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAreaPass.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - docs/art/prompts/demo/AssetsJ.md
-  - backend/EndlessBattle.Tests/Api/WorldStarsTests.cs
-  - backend/EndlessBattle.Domain/World/LiberationPlace.cs
-  - frontend/src/game/battleEvents.ts
-  - admin/src/content/world/AreaListPage.tsx
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - admin/src/content/encounters/testData.ts
-  - backend/EndlessBattle.Tests/Api/Admin/AdminEncounterTests.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/db/ddl/V000000043__add_character_area_stars.sql
-  - backend/EndlessBattle.Tests/Api/Admin/LiberationRecordTests.cs
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/useAdventureLoop.ts
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Domain/World/PlaceDefinition.cs
-  - frontend/src/ui/adventure/LiberationSlip.css
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/StarWorld.cs
-tests:
-  - admin/src/content/monsters/MonsterFormModal.test.tsx
-  - frontend/src/api/worldData.test.ts
-  - admin/src/content/world/WorldPages.test.tsx
-  - frontend/src/game/world.test.ts
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/game/keptOfflineReport.test.ts
-  - frontend/src/game/companions.test.ts
-  - frontend/src/game/offlineSummary.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/bagText.test.ts
-  - admin/src/content/items/ItemEquipmentConsumable.test.tsx
-  - frontend/src/ui/adventure/AreaStars.test.tsx
-  - frontend/src/api/rebirthData.test.ts
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureStage.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - admin/src/report/compare.test.ts
-  - admin/src/content/encounters/EncounterPages.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/adventure/LocationStars.test.tsx
--->
-
----
-### Requirement: Exchanging from the sheet
-
-Pressing an enabled seal SHALL send the exchange with the shared waiting ink dots (see the `action-feedback` capability): the stage blocks every click at once, so the close button, the tags and the medal case do not respond, and the ink dots appear when the answer takes longer than 0.45 seconds. The seal SHALL keep its look while waiting and SHALL NOT look pressed or blink. After the waiting layer is removed: on success the sheet SHALL stay open on the same exchange and the whole screen SHALL use the returned listing, so owned counts, dimming and the seal's state are recalculated, and the character SHALL be reloaded; on failure the screen SHALL reload the honour listing and keep the sheet open.
-
-#### Scenario: Exchanging twice in a row
-
-- **WHEN** the player with 2 silver medals exchanges 90000HP回復劑 ×10 and the sheet stays open
-- **THEN** the sheet shows `持有 1／需要 1`, the seal is still enabled, and a second exchange leaves `持有 0／需要 1` with the seal disabled
-
-#### Scenario: Slow exchange shows the waiting ink dots
-
-- **WHEN** the player presses `兌換` and the exchange has not answered after 0.45 seconds
-- **THEN** the waiting ink dots named `等待中` are shown, the seal is not drawn pressed, and Lise's line appears only after the answer arrives and the ink dots are removed
-
-
-<!-- @trace
-source: screen-consistency
-updated: 2026-12-04
-code:
-  - frontend/src/ui/companions/useKeeperPage.ts
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/companions/PenButton.tsx
-  - frontend/src/ui/companions/StablePage.tsx
-  - frontend/src/ui/character/JobPages.css
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
   - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/companions/CompanionsScreen.css
-  - frontend/src/ui/feedback/Popup.css
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/feedback/LoadingStatus.tsx
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/inn/InnScreen.css
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/ui/feedback/LoadingStatus.css
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/feedback/reloadCharacter.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
   - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
   - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnScreen.tsx
-  - frontend/src/game/companions.ts
-  - frontend/src/ui/feedback/HiddenAlert.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/game/inn.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/game/errorText.ts
-  - frontend/src/ui/feedback/useActionFeedback.ts
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
 tests:
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
   - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/companions/KeeperSay.test.tsx
-  - frontend/src/game/companions.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/inn/InnScreen.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/RenameField.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/inventory.test.ts
--->
-
----
-### Requirement: Lise speaks feedback and errors
-
-Feedback and errors SHALL be spoken by Lise and SHALL NOT appear as system messages or toasts. At the counter she SHALL speak in the bubble; while the rack is down she SHALL speak inside the sheet above the seal row with her round portrait and one line, the frame reddish for failures. A line inside the sheet SHALL clear on the next action (another tag, closing the sheet, another exchange). Returning to the counter after at least one exchange SHALL make her say the thanks line; returning without one SHALL make her say the browsing line.
-
-#### Scenario: Bag full names the category
-
-- **WHEN** an exchange of 破山斧 is refused with `BAG_FULL`
-- **THEN** Lise says `哎呀，武器的格子已經滿了……` in the sheet with the failure colour
-
-##### Example: clerk lines
-
-| Event | Failure | Lise says |
-| --- | --- | --- |
-| counter with any medal | no | 歡迎來到勳章所！今天想兌換些什麼呢？ |
-| counter with no medals | no | 啊，您還沒有勳章呢……有了再來找我喔！ |
-| back to the counter without exchanging | no | 慢慢挑沒關係，陳列板不會跑掉的～ |
-| back to the counter after exchanging | no | 兌換好了！祝您冒險一路順風。 |
-| loading | no | 歡迎來到勳章所！我翻一下您的帳冊喔…… |
-| item exchanged | no | 換好了！已經幫您放進背包囉。 |
-| mercenary exchanged | no | C級傭兵的契約簽好囉，祝您順利！ |
-| `BAG_FULL` for 90000HP回復劑 | yes | 哎呀，道具的格子已經滿了…… |
-| `MERCENARY_HIRED` | yes | 您已經有一位傭兵了，一次只能一位喔。 |
-| `MEDALS_MISSING` | yes | 勳章好像還差一點呢…… |
-| any other reason or a network failure | yes | 咦，剛剛沒送出去……再試一次吧？ |
-
-
-<!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
--->
-
----
-### Requirement: Honour loading and load failure
-
-While the honour listing is loading, Lise SHALL say the loading line, the medal counts SHALL keep their place without numbers, and the medals SHALL NOT respond. When loading fails, the screen SHALL show the load failure popup with `回城鎮` (see the `action-feedback` capability, "Shared load failure popup"); while it is shown Lise's speech bubble SHALL be hidden, and pressing `再試一次` SHALL load the listing again, with Lise saying the loading line until the load answers.
-
-#### Scenario: Retry after a load failure
-
-- **WHEN** the honour listing fails to load and the player presses `再試一次` after the server recovers
-- **THEN** the popup is gone, the medal counts appear and Lise greets the player
-
-
-<!-- @trace
-source: load-failure-popup
-updated: 2026-12-05
-code:
-  - docs/art/prompts/demo/AssetsJArt.md
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - docs/art/prompts/demo/AssetsJ.md
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
 -->
 
 ---
 ### Requirement: Reward pictures
 
-A tag and a sheet SHALL show the item's content image `items/<item id>`; when the item has no content image or it fails to load, they SHALL show the line placeholder for the item's category (one of the twelve item categories). A mercenary reward SHALL show the plumed helmet picture. Medals SHALL use their item content images.
+A row and a card SHALL show the item's content image `items/<item id>`; when the item has no content image or it fails to load, they SHALL show the line placeholder for the item's category (one of the twelve item categories). A mercenary reward SHALL show the first character of its name (its grade letter) in the picture frame. Medals SHALL use their item content images.
 
 #### Scenario: Item without a content image
 
-- **WHEN** the rack shows 巨石槌, which has no content image
-- **THEN** its tag shows the weapon placeholder rather than the generic item placeholder
+- **WHEN** the list shows 巨石槌, which has no content image
+- **THEN** its row shows the weapon placeholder rather than the generic item placeholder
 
 ##### Example: pictures by reward
 
@@ -784,237 +105,816 @@ A tag and a sheet SHALL show the item's content image `items/<item id>`; when th
 | 巨石槌 (Weapon) | no | weapon placeholder |
 | 靜止鑰匙 (Key) | no | key placeholder |
 | 劣質打孔石 (Material) | no | material placeholder |
-| C級傭兵 | — | plumed helmet |
+| C級傭兵 | — | the letter `C` |
 | 大陸勳章 in the cost | `items/item-1304` | the medal image |
 
+
 <!-- @trace
-source: honour-screen
-updated: 2026-11-14
+source: honour-talk-screen
+updated: 2026-12-28
 code:
-  - frontend/src/assets/honour/felt.webp
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/assets/placeholders/items/head.svg
-  - frontend/src/assets/placeholders/items/medal.svg
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Api/Endpoints/HonourEndpoints.cs
-  - frontend/src/assets/placeholders/items/weapon.svg
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/assets/honour/rack-frame.webp
-  - docs/art/README.md
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/assets/placeholders/items/hand.svg
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
   - frontend/src/ui/honour/HonourScreen.css
-  - docs/art/prompts/demo/generations.jsonl
-  - frontend/src/ui/honour/RewardPicture.tsx
-  - backend/EndlessBattle.Application/Honour/HonourService.cs
-  - frontend/src/assets/placeholders/items/key.svg
-  - docs/art/prompts/demo/AssetsJ.md
-  - frontend/src/api/companionData.ts
-  - frontend/src/assets/placeholders/items/foot.svg
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/assets/placeholders/items/consumable.svg
-  - frontend/src/ui/honour/HonourRack.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/ui/companions/KeeperSay.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - docs/art/prompts/demo/AssetsJSpare.md
-  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
   - frontend/src/ui/theme.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/assets/placeholders/items/stone.svg
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/placeholders/items/refine-stone.svg
-  - frontend/src/assets/placeholders/items/accessory.svg
-  - backend/EndlessBattle.Tests/Api/HonourResponseTests.cs
-  - docs/art/prompts/demo/AssetsJItem.md
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
   - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/assets/placeholders/items/body.svg
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/placeholders/items/material.svg
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
 tests:
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/api/companionData.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
+  - frontend/src/ui/kit/TalkLayer.test.tsx
   - frontend/src/game/honour.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
 -->
 
 ---
 ### Requirement: Arriving from the forge
 
-When the forge opens the honour screen for an exchange, the honour screen SHALL show the display rack with that exchange's sheet open once the honour data has loaded, without requiring the counter first. While the honour screen was opened this way its back button SHALL read `鐵舖` whether or not a sheet is open and pressing it SHALL return to the forge with the latest character; the counter SHALL NOT be reachable. Exchanging SHALL work as from the town. When the honour data fails to load, the shared load failure popup's leave button SHALL return to the forge.
+When the forge opens the honour screen for an exchange, the honour screen SHALL skip the greeting and, once the honour data and the inventory have loaded, show the exchange panel on that exchange's tab with that exchange's confirmation open. While the honour screen was opened this way its back control SHALL read `鐵舖` and pressing it SHALL return to the forge with the latest character. After the confirmation is closed the player SHALL be able to browse and exchange as from the town.
 
 #### Scenario: Opened on the exchange
 
 - **WHEN** the forge opens the honour screen for `honour-3`
-- **THEN** the rack is shown with `honour-3`'s sheet open and the back button reads `鐵舖`
+- **THEN** no greeting is spoken, the confirmation of `honour-3` is shown and the back control reads `鐵舖`
 
 #### Scenario: Back returns to the forge
 
-- **WHEN** the player closes the sheet and presses `鐵舖`
-- **THEN** the forge is shown, not the counter
+- **WHEN** the player chooses `取消` and presses `鐵舖`
+- **THEN** the forge is shown
+
+#### Scenario: Load failure from the forge
+
+- **WHEN** the forge opens the honour screen and the honour data fails to load
+- **THEN** Lise speaks the load failure with the options `再試一次` and `回鐵舖`
+
 
 <!-- @trace
-source: forge-material-sources
-updated: 2026-12-26
+source: honour-talk-screen
+updated: 2026-12-28
 code:
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminJobTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - backend/balance-baseline/report.json
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Application/Admin/Content/JobDamageCheck.cs
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/character/JobDetail.tsx
-  - backend/EndlessBattle.Application/Admin/Content/JobRecord.cs
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobDamageDominantAttackKindTests.cs
-  - admin/src/content/jobs/JobFormModal.tsx
-  - backend/EndlessBattle.Domain/Content/JobDefinition.cs
-  - admin/src/content/jobs/testData.ts
-  - frontend/src/api/schema.ts
-  - frontend/src/game/itemSources.ts
-  - backend/EndlessBattle.Tests/Application/JobAbilitiesServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - frontend/src/ui/character/JobPages.css
-  - backend/EndlessBattle.Tests/Infrastructure/JobCodecTests.cs
-  - backend/content/jobs.json
-  - frontend/src/game/statDetail.ts
-  - backend/EndlessBattle.Tests/Domain/Characters/StatBreakdownTests.cs
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - frontend/src/game/jobTexts.ts
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/ui/forge/testing.ts
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/character/JobList.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Domain/Jobs/ReachedLevelBonusesTests.cs
-  - frontend/src/api/client.ts
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - frontend/src/api/characterData.ts
-  - admin/src/content/jobs/JobVo.ts
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/journalSlide.ts
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/game/forgeResults.ts
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - frontend/src/ui/character/useJournalSlide.ts
-  - backend/EndlessBattle.Domain/Characters/StatBreakdown.cs
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/ui/GameScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/CombatantState.cs
-  - frontend/src/game/bagText.ts
-  - admin/src/api/schema.ts
-  - frontend/src/ui/adventure/renderAdventure.tsx
-  - backend/EndlessBattle.Domain/Content/CombatWeights.cs
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Support/TestJobs.cs
-  - frontend/src/game/forgeCards.ts
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/api/inventoryData.ts
-  - backend/EndlessBattle.Domain/Characters/CombatBridge.cs
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/game/statBreakdown.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/game/honour.ts
-  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Api/Endpoints/WorldEndpoints.cs
-  - backend/EndlessBattle.Infrastructure/Content/JobCodec.cs
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/create/JobBook.css
-  - backend/EndlessBattle.Application/Missions/CompletedMissions.cs
-  - frontend/src/game/jobPages.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
   - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - backend/EndlessBattle.Tests/Domain/Jobs/JobChangeTests.cs
-  - frontend/src/game/forge.ts
-  - frontend/src/api/adventureData.ts
-  - backend/content/monsters.json
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - admin/src/report/jobAbilities.ts
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - admin/src/content/jobs/JobConverter.ts
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
 tests:
-  - frontend/src/test/setup.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/jobTexts.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - admin/src/content/jobs/JobListPage.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - admin/src/report/ReportPage.test.tsx
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/ui/shop/ShopMenu.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/game/statDetail.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/forgeResults.test.ts
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Clerk greeting and layers
+
+The honour screen SHALL show the back control at the top left and SHALL NOT show the character's money. Its background SHALL be the guild hall picture. Opening it from the town SHALL first show the greeting: Lise's portrait and the dialogue box named `莉瑟` with the greeting line, with no options, no result line, nothing dimmed behind and no exchange panel. Pressing the dialogue box or the background SHALL put Lise and the dialogue box away and show the exchange panel; before the honour data has arrived the press SHALL do nothing. The greeting SHALL be spoken every time the screen is opened from the town.
+
+The greeting line SHALL be `歡迎來到勳章所！／今天想兌換些什麼呢？` (`／` marks a line break); once the honour data has arrived and the character owns none of the five medals it SHALL be `啊，您還沒有勳章呢……／有了再來找我喔！`.
+
+While a confirmation, a result or a load failure is spoken, the back control SHALL NOT be pressable. The page SHALL NOT scroll at stage heights from 624 to 780; the exchange list and a confirmation card too tall for the stage SHALL scroll inside their own areas.
+
+#### Scenario: Greeting before the list
+
+- **WHEN** the player opens the honour screen from the town
+- **THEN** the dialogue box names `莉瑟` and says `歡迎來到勳章所！／今天想兌換些什麼呢？` with no options, and no exchange is listed
+
+#### Scenario: Dismissing the greeting
+
+- **WHEN** the greeting is shown, the honour data has arrived and the player presses the background
+- **THEN** the dialogue box is put away and the exchange panel is shown
+
+#### Scenario: Pressing before the data arrives
+
+- **WHEN** the greeting is shown, the honour data has not arrived and the player presses the dialogue box
+- **THEN** the greeting stays and no exchange panel is shown
+
+#### Scenario: No medals at all
+
+- **WHEN** the honour data arrives with every medal owned 0 times while the greeting is shown
+- **THEN** the dialogue box says `啊，您還沒有勳章呢……／有了再來找我喔！`
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Exchange panel
+
+The exchange panel SHALL show, from the top, the medal filter (see "Medal filter"), the tabs and the list of exchanges of the chosen tab. The tabs SHALL be `武器`, `頭部`, `身體`, `手部`, `腳部`, `道具`, `傭兵`, in this order: an item reward of the weapon, head, body, hand or foot category SHALL be on that category's tab, a mercenary reward on `傭兵`, and every other item reward on `道具`. The panel SHALL open on the first tab that has an exchange. A tab without any exchange under the current filter SHALL be disabled.
+
+Within a tab the exchanges SHALL be sorted by the total number of medals in the cost, ascending, then by content order.
+
+A row SHALL show the reward's picture, its name with ` ×N` after it when the quantity is above one, the cost at the right as each medal's picture and the quantity needed — a quantity the character does not own drawn in the error colour — and, for an item reward, the stat tags and the requirement tags the bag and the shop show for that item. A negative stat SHALL be written with a minus sign in the error colour and SHALL NOT be written with a plus sign. A requirement that is not met SHALL be drawn in the error colour and SHALL turn the picture frame red; the row SHALL stay pressable. A row whose exchange is not affordable, and a mercenary row while a contract exists, SHALL NOT be dimmed and SHALL stay pressable.
+
+Pressing a row SHALL open the confirmation for that exchange (see "Exchange confirmation") and SHALL send no request. Returning to the panel from a confirmation or a result SHALL keep the tab, the filter and the scroll position.
+
+#### Scenario: Tabs by reward
+
+- **WHEN** the honour data holds a weapon, a key, a material, a consumable and a mercenary exchange
+- **THEN** the weapon is listed under `武器`, the key, the material and the consumable under `道具`, and the mercenary under `傭兵`
+
+#### Scenario: Sorted by medals needed
+
+- **WHEN** a tab holds an exchange costing 7 medals, one costing 1 medal and one costing 13 and 13 medals
+- **THEN** they are listed in the order 1, 7, 26
+
+#### Scenario: Short of medals
+
+- **WHEN** an exchange needs 7 雨林勳章 and the character owns 3
+- **THEN** its row shows `7` in the error colour, is not dimmed and opens the confirmation when pressed
+
+#### Scenario: Several of one reward
+
+- **WHEN** an exchange gives 10 of `90000HP回復劑`
+- **THEN** its row is named `90000HP回復劑 ×10`
+
+#### Scenario: Negative armour
+
+- **WHEN** an exchange gives a foot item with physical armour −250
+- **THEN** its row shows the physical armour as `-250` in the error colour and no `+-250`
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Medal filter
+
+The medal filter SHALL show the five medals in content order, each with its picture, its name without `勳章` and the owned count, and a sixth cell `全部`. A medal owned 0 times SHALL be drawn faded and SHALL stay pressable.
+
+Pressing a medal SHALL select it, and pressing a selected medal SHALL unselect it; several medals SHALL be selectable at once. With medals selected the list SHALL hold only the exchanges whose cost includes at least one selected medal. `全部` SHALL be shown selected when no medal is selected, and pressing it SHALL unselect every medal. Selecting the fifth medal SHALL unselect every medal, which is the same as `全部`.
+
+When the filter leaves the current tab without any exchange, the panel SHALL move to the first tab that has one. Changing the filter or the tab SHALL scroll the list to its top.
+
+#### Scenario: One medal
+
+- **WHEN** the player selects 王城勳章
+- **THEN** only the exchanges whose cost includes 王城勳章 are listed, and the tabs without such an exchange are disabled
+
+#### Scenario: Any of several
+
+- **WHEN** the player selects 大陸勳章 and 王國勳章
+- **THEN** an exchange costing only 王國勳章 and an exchange costing both are listed, and an exchange costing only 雨林勳章 is not
+
+#### Scenario: All five is everything
+
+- **WHEN** four medals are selected and the player selects the fifth
+- **THEN** no medal is selected, `全部` is shown selected and every exchange is listed
+
+#### Scenario: The current tab becomes empty
+
+- **WHEN** the `傭兵` tab is shown and the player selects 白銀勳章, which no mercenary costs
+- **THEN** the panel moves to the first tab that has an exchange costing 白銀勳章
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Exchange confirmation
+
+The confirmation SHALL be a talk step in front of the dimmed panel: Lise, the dialogue box, and above the options a card for the exchange. The card SHALL hold, from the top, leaving out a block that has nothing to show:
+
+1. the reward's picture, its name with ` ×N` when the quantity is above one, and the category label — `<category>・綁定` for a bound item, `傭兵` for a mercenary;
+2. one line per medal in the cost with the medal's picture and name and `owned / needed`, in the success colour when enough is owned and in the error colour when not;
+3. for equipment, the stat comparison lines against the equipped item of the same slot, computed as the shop does; a stat the equipped item has and the reward lacks SHALL be listed with the value `0` and the difference;
+4. the equipment requirements, one line each with the stat and the minimum, a requirement that is not met in the error colour;
+5. for equipment `孔` and `精鍊上限`; for a consumable the effect tags the bag shows; for a mercenary `戰鬥` (`N 場`), `金錢`, `寶物`, `經驗` (percents) and `戰敗` (`-N 場`).
+
+| Situation | Result line | Lise's line | Options |
+| --- | --- | --- | --- |
+| Affordable item | none | `要換這個嗎？／我馬上幫您準備。` | `兌換`, `取消` |
+| Affordable mercenary, no contract | none | `要簽下這位<name>嗎？／我馬上準備契約。` | `兌換`, `取消` |
+| Mercenary while a contract exists | warning `已經有傭兵了` | `<contract name>的契約還在喔，／一次只能一位。` | none |
+| Not affordable | warning `勳章不夠` | `好像還差一點呢……／收集到再來找我喔。` | none |
+
+The contract row SHALL take precedence over the not affordable row. With options, pressing the background SHALL do nothing and `取消` SHALL return to the panel. Without options, pressing the dialogue box or the background SHALL return to the panel.
+
+#### Scenario: Confirming an affordable item
+
+- **WHEN** the player presses the row of an exchange the character can afford
+- **THEN** Lise says `要換這個嗎？／我馬上幫您準備。`, the card shows the reward and each medal as owned / needed, the options are `兌換` and `取消`, and no request is sent
+
+#### Scenario: Not enough medals
+
+- **WHEN** the player presses the row of an exchange needing 1 王城勳章 with 0 owned
+- **THEN** the card shows `0 / 1` in the error colour, the dialogue box shows the warning `勳章不夠` and `好像還差一點呢……／收集到再來找我喔。` with no options, and pressing the background returns to the panel
+
+#### Scenario: Already hired comes first
+
+- **WHEN** the character has a contract named `老陳` and too few medals, and presses a mercenary row
+- **THEN** the dialogue box shows the warning `已經有傭兵了` and `老陳的契約還在喔，／一次只能一位。` with no options
+
+#### Scenario: Compared with the equipped item
+
+- **WHEN** the character wears a head item with physical armour 21 and intelligence 5, and opens the confirmation of a head item with physical armour 240 and no intelligence
+- **THEN** the card lists 物理護甲 `+240` `▲219` and 智力 `0` `▼5`
+
+#### Scenario: Cancel
+
+- **WHEN** the player chooses `取消`
+- **THEN** the panel is shown on the same tab at the same scroll position and no request was sent
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Exchange results
+
+Choosing `兌換` SHALL call `POST /api/honour/exchange` with the exchange id, using the shared action waiting (see the `action-feedback` capability, "Waiting ink dots while an action is sent"); the options SHALL keep their look while waiting. The outcome SHALL be a talk step with a result line above Lise's line. No popup and no timed notice SHALL be shown.
+
+| Outcome | Result line | Lise's line | Card | Options |
+| --- | --- | --- | --- | --- |
+| Equipment exchanged | success `換到 <name>` | `換好了！／已經幫您放進背包囉。` | none | none |
+| Other item exchanged, first time | success `換到 <name>`, with ` ×N` when the quantity is above one | `換好了！／已經幫您放進背包囉。` | repeat card | `再換一次`, `好了` |
+| The same item exchanged again | the same | `又換好一份囉！／這次總共換了 <times> 份。` | repeat card | `再換一次`, `好了` |
+| Mercenary signed | success `簽下<name>` | `契約簽好囉！／要現在就派去冒險嗎？` | none | `去派遣`, `繼續兌換` |
+| Refused with `MERCENARY_HIRED` first | warning `已經有傭兵了` | `<contract name>的契約還在喔，／一次只能一位。` | none | none |
+| Refused with `MEDALS_MISSING` first | warning `勳章不夠` | `好像還差一點呢……／收集到再來找我喔。` | none | none |
+| Refused with `BAG_FULL` first | failure `<category>的格子滿了` | `哎呀，背包放不下了……／先整理一下再來吧。` | none | none |
+| Any other failure, `HONOUR_UNKNOWN` and a request that did not reach the server included | failure `沒有換成` | `咦，剛剛沒送出去……／再試一次吧？` | none | none |
+
+A refusal SHALL be read from the first reason the server gives. An outcome without options SHALL close on pressing the dialogue box or the background and show the panel on the same tab at the same scroll position, after a failure as well as after a success.
+
+The repeat card SHALL show the reward's picture and name, `換到 ×<total>` where the total is the quantity times the number of exchanges made since the confirmation was opened, and each medal of the cost as owned / needed after the exchange. `再換一次` SHALL send the same exchange again and SHALL be disabled when the exchange is no longer affordable; `好了` SHALL return to the panel and end the count. While a repeated exchange is waiting, the previous outcome SHALL stay shown.
+
+`去派遣` SHALL open the companions screen at the mercenary hall with the contract open (see the `companions-screen` capability, "Opening on the mercenary contract"); `繼續兌換` SHALL return to the panel.
+
+After a success the whole screen SHALL use the returned honour data, so owned counts and affordability are recalculated, and SHALL request the character and the inventory again and report the character to the game screen. After a failure the screen SHALL request the honour data again.
+
+#### Scenario: Exchanging equipment
+
+- **WHEN** the player exchanges for `巨石槌` successfully
+- **THEN** the dialogue box shows the success `換到 巨石槌` and `換好了！／已經幫您放進背包囉。` with no options, and pressing the background shows the panel on the same tab
+
+#### Scenario: Exchanging a consumable three times
+
+- **WHEN** the player exchanges for `90000HP回復劑 ×10`, then chooses `再換一次` twice, each time successfully
+- **THEN** the result line reads `換到 90000HP回復劑 ×10`, Lise says `又換好一份囉！／這次總共換了 3 份。` and the card reads `換到 ×30`
+
+#### Scenario: No medals left for another
+
+- **WHEN** a consumable costing 1 白銀勳章 is exchanged with exactly 1 owned
+- **THEN** the card shows `0 / 1` and `再換一次` is disabled
+
+#### Scenario: Signing a mercenary
+
+- **WHEN** the player exchanges for `C級傭兵` successfully
+- **THEN** the dialogue box shows the success `簽下C級傭兵` and `契約簽好囉！／要現在就派去冒險嗎？` with the options `去派遣` and `繼續兌換`
+
+#### Scenario: Category full returns to the list
+
+- **WHEN** an exchange for a weapon is refused with `BAG_FULL`
+- **THEN** the dialogue box shows the failure `武器的格子滿了` and `哎呀，背包放不下了……／先整理一下再來吧。`, the honour data is requested again, and after pressing the dialogue box the panel is shown without the confirmation
+
+#### Scenario: Medals spent elsewhere
+
+- **WHEN** the screen shows an exchange as affordable and the server refuses it with `MEDALS_MISSING`
+- **THEN** the dialogue box shows the warning `勳章不夠`, and after the honour data is reloaded the row's quantity is drawn in the error colour
+
+#### Scenario: Connection failure
+
+- **WHEN** an exchange fails with a network error
+- **THEN** the dialogue box shows the failure `沒有換成` and `咦，剛剛沒送出去……／再試一次吧？`, and no popup is shown
+
+#### Scenario: Slow exchange shows the waiting ink dots
+
+- **WHEN** the player chooses `兌換` and the exchange has not answered after 0.45 seconds
+- **THEN** the waiting ink dots named `等待中` are shown, and the result is shown only after the answer arrives and the ink dots are removed
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Loading the honour screen
+
+Opening the honour screen SHALL request the honour data (`GET /api/honour`) and the inventory (`GET /api/inventory`) once. When either fails, Lise SHALL speak the load failure as a talk step: the failure `讀取失敗`, the line `咦，帳冊翻不到了……／我再找找看喔。` and the options `再試一次` and `回公會前`; the shared load failure popup SHALL NOT be shown. `再試一次` SHALL send the failed requests again; `回公會前` SHALL leave the screen as the back control does. When the screen was opened from the forge the second option SHALL read `回鐵舖` and return to the forge.
+
+#### Scenario: The listing fails to load
+
+- **WHEN** the honour data request fails
+- **THEN** the dialogue box shows the failure `讀取失敗` and `咦，帳冊翻不到了……／我再找找看喔。` with the options `再試一次` and `回公會前`, and no popup is shown
+
+#### Scenario: Retry succeeds
+
+- **WHEN** the load failure is spoken, the player chooses `再試一次` and the requests succeed
+- **THEN** the exchange panel is shown
+
+#### Scenario: Leaving after a failure
+
+- **WHEN** the load failure is spoken and the player chooses `回公會前`
+- **THEN** the town is shown at the guild square segment
+
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
+-->
+
+---
+### Requirement: Coming back from the mercenary hall
+
+When the player returns from the mercenary hall that `去派遣` opened, the honour screen SHALL skip the greeting and, once the honour data and the inventory have loaded, show the exchange panel on the `傭兵` tab with no medal filter. Its back control SHALL read `公會前` and pressing it SHALL show the town at the guild square segment with the latest character, also when the honour screen had originally been opened from the forge. The screens SHALL change without the circular reveal.
+
+#### Scenario: Back to the mercenary tab
+
+- **WHEN** the player signs `C級傭兵`, chooses `去派遣` and presses `勳章所` in the hall
+- **THEN** no greeting is spoken and the exchange panel is shown on the `傭兵` tab
+
+#### Scenario: Leaving afterwards
+
+- **WHEN** the player has come back from the hall and presses `公會前`
+- **THEN** the town is shown at the guild square segment
+
+#### Scenario: Originally from the forge
+
+- **WHEN** the forge opened the honour screen, the player signed a mercenary, chose `去派遣` and came back from the hall
+- **THEN** the back control reads `公會前`, not `鐵舖`
+
+<!-- @trace
+source: honour-talk-screen
+updated: 2026-12-28
+code:
+  - frontend/src/game/shopGoods.ts
+  - frontend/src/ui/items/RequirementLines.tsx
+  - frontend/src/ui/honour/HonourScreen.css
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/honour/RepeatCard.css
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/honour/mercenary-helmet.webp
+  - frontend/src/assets/honour/felt.webp
+  - frontend/src/ui/kit/TalkLayer.tsx
+  - frontend/src/ui/honour/HonourSheet.tsx
+  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/assets/honour/tag.webp
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
+  - frontend/src/ui/kit/ListRow.stories.tsx
+  - frontend/src/ui/shop/GoodsPanel.tsx
+  - frontend/src/game/honour.ts
+  - frontend/src/assets/honour/rack-frame.webp
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/honour/ExchangePanel.tsx
+  - frontend/src/assets/honour/medal-case.webp
+  - frontend/src/ui/kit/CardHeading.tsx
+  - frontend/src/assets/honour/hall.webp
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/honour/RepeatCard.tsx
+  - frontend/src/ui/honour/MedalFilter.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/honour/testing.ts
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/game/bagText.ts
+  - frontend/src/ui/items/requirementTagsOf.tsx
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/game/honourTalk.ts
+  - frontend/src/ui/honour/ExchangeCard.tsx
+  - frontend/src/ui/kit/StatLines.tsx
+tests:
+  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/game/honour.test.ts
+  - frontend/src/game/honourTalk.test.ts
+  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/ForgeSourceVisits.test.tsx
+  - frontend/src/ui/honour/Exchanging.test.tsx
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/ui/honour/ExchangeList.test.tsx
+  - frontend/src/ui/kit/StatLines.test.tsx
 -->
