@@ -1,10 +1,10 @@
 namespace EndlessBattle.Domain.Battle;
 
-// 一方身上的一筆狀態。From 是哪一方的技能；HolderApplication 是記在被上的一方身上的（暈眩與沉默）那一份的 Application
-internal sealed record StatusInForce(BattleStatusKind Kind, CombatSide From, SkillInForce InForce, bool UntilNextHit = false, long HolderApplication = 0)
+// 一方身上的一筆狀態。From 是哪一方的技能；AfterEvasion 是迴避後的必定命中，跟同一招的其他效果分開列；HolderApplication 是記在被上的一方身上的（暈眩與沉默）那一份的 Application
+internal sealed record StatusInForce(BattleStatusKind Kind, CombatSide From, SkillInForce InForce, bool UntilNextHit = false, bool AfterEvasion = false, long HolderApplication = 0)
 {
     public bool SameAs(StatusInForce other) =>
-        Kind == other.Kind && From == other.From && UntilNextHit == other.UntilNextHit && ReferenceEquals(InForce.Skill, other.InForce.Skill);
+        Kind == other.Kind && From == other.From && UntilNextHit == other.UntilNextHit && AfterEvasion == other.AfterEvasion && ReferenceEquals(InForce.Skill, other.InForce.Skill);
 
     public bool RenewedSince(StatusInForce before) => InForce.Application > before.InForce.Application || HolderApplication > before.HolderApplication;
 }

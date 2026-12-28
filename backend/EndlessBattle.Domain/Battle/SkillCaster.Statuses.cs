@@ -11,7 +11,7 @@ public sealed partial class SkillCaster
     // 常駐技能：整場都在，列那一級的全部效果
     public IReadOnlyList<SkillInForce> PermanentSkills() => [.. skills.Where(equipped => equipped.Skill.IsAlwaysOn).Select(Permanent)];
 
-    // 自己有期限的效果：有條件的技能發動後持續的，以及命中後、出手打完後或迴避後開始的；對象是寵物的不算
+    // 自己有期限的效果：有條件的技能發動後持續的，以及命中後、出手打完後或迴避後開始的；對象是寵物的不算，迴避後的必定命中見 GuaranteesInForce
     public IReadOnlyList<SkillInForce> LastingOnCaster()
     {
         List<SkillInForce> lasting = [];
@@ -20,16 +20,9 @@ public sealed partial class SkillCaster
             List<EffectInForce> effects =
             [
                 .. EffectsInForce(equipped, facing: null).Where(entry => !(entry.FromLevel && equipped.Skill.IsAlwaysOn)
-                    && SkillPartRules.PresenceOf(entry.Effect) == EffectPresence.Caster && !IsOver(equipped, entry.Effect)),
+                    && SkillPartRules.PresenceOf(entry.Effect) == EffectPresence.Caster && !IsEvasionGuarantee(entry.Effect) && !IsOver(equipped, entry.Effect)),
             ];
             Add(lasting, equipped, effects);
-        }
-
-        foreach (var (equipped, application) in guaranteedBy)
-        {
-            // 到自己下一次出手結束：這一回合已經出手就是到下一回合
-            var remaining = actedRound == CurrentRound ? 2 : 1;
-            Add(lasting, equipped, [.. equipped.Skill.LevelAt(equipped.Level).Effects.OfType<GuaranteedStrikeEffect>().Select(effect => new EffectInForce(effect, remaining, false, application))]);
         }
 
         return lasting;
@@ -42,6 +35,13 @@ public sealed partial class SkillCaster
             _ => false,
         };
     }
+
+    // 迴避後給的必定命中與必定暴擊，期限跟同一招的其他效果不同，所以自己一筆：到自己下一次出手結束，這一回合已經出手就是到下一回合
+    public IReadOnlyList<SkillInForce> GuaranteesInForce() =>
+        [.. guaranteedBy.Select(entry => new SkillInForce(entry.Skill, actedRound == CurrentRound ? 2 : 1, Stacks: null,
+            [.. entry.Skill.Skill.LevelAt(entry.Skill.Level).Effects.Where(IsEvasionGuarantee)], entry.Application))];
+
+    private static bool IsEvasionGuarantee(SkillEffect effect) => effect is GuaranteedStrikeEffect { Trigger: SkillEffectTrigger.Evaded };
 
     // 給夥伴的能力增減（對象是我方）：常駐技能與有期限的分開
     public IReadOnlyList<(SkillInForce Skill, bool Permanent)> OnCompanion()

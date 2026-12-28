@@ -55,7 +55,7 @@ public static class WogBattle
         // 寵物倒下過幾次（回場後再倒下也算）
         var petFalls = 0;
         // 每個事件之後雙方的樣子，沒要求時不記
-        var recorder = recordsSnapshots ? new SnapshotRecorder(SideOf) : null;
+        var recorder = recordsSnapshots ? new SnapshotRecorder(SideNow) : null;
         // 對手落在這一方的技能發動機率增減，擲 Chance 條件時當下取（規格 skill-effects「Changing the activation chance of skills」）
         playerFighter.Caster.OpponentSkillActivationChance = () => monsterFighter.Caster.Against(CombatSide.Player).EnemySkillActivationChance;
         if (petFighter is not null)
@@ -330,6 +330,10 @@ public static class WogBattle
             recorder?.Record();
         }
 
+        // 雙方（含在場的寵物）只在 HP 低時生效的效果，照這一刻的 HP 判斷；戰鬥自己要到下一次結算才重新判斷
+        (SideSnapshot Side, IReadOnlyList<StatusInForce> Statuses) SideNow(CombatSide side) =>
+            OnField().Aggregate(() => SideOf(side), (read, fighter) => () => fighter.Caster.AtHealthPoints(fighter.HealthPoints, read))();
+
         // 主角或怪物這一刻的樣子，給快照用：只讀，不擲骰、不改變雙方
         (SideSnapshot Side, IReadOnlyList<StatusInForce> Statuses) SideOf(CombatSide side)
         {
@@ -377,6 +381,7 @@ public static class WogBattle
             [
                 .. debuffs,
                 .. fighter.Caster.LastingOnCaster().Select(skill => new StatusInForce(BattleStatusKind.Buff, fighter.Side, skill)),
+                .. fighter.Caster.GuaranteesInForce().Select(skill => new StatusInForce(BattleStatusKind.Buff, fighter.Side, skill, AfterEvasion: true)),
                 .. fighter.Caster.NextHitsInForce().Select(skill => new StatusInForce(BattleStatusKind.Buff, fighter.Side, skill, UntilNextHit: true)),
                 .. fighter.Caster.PermanentSkills().Select(skill => new StatusInForce(BattleStatusKind.Permanent, fighter.Side, skill)),
                 .. CompanionOf(fighter)?.Caster.OnCompanion()

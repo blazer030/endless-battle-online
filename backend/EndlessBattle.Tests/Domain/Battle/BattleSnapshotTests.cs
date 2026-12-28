@@ -275,6 +275,52 @@ public class BattleSnapshotTests
         Assert.Equal(3, StatusOf(after, "shell")!.Effects.Count);
     }
 
+    // 迴避後的必定命中自己一筆，照自己的期限（到下一次出手結束），不掛在同一招較長的迴避增益上；只有迴避的那個事件算剛上的
+    [Fact]
+    public void A_guaranteed_strike_after_an_evasion_is_listed_once()
+    {
+        var dodge = Change(SkillTarget.Caster, SkillStat.EvasionRating, 20, rounds: 3);
+        var guaranteed = new GuaranteedStrikeEffect(AlwaysHit: true, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded };
+
+        var outcome = Fight(Fighter(evasion: 1_000), Fighter(hit: 0), [Initiative, Support("smoke", 1, dodge, guaranteed)]);
+
+        var evaded = IndexOf(outcome, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster });
+        Assert.Equal<(SkillEffect, int?, bool)>([(dodge, 3, false), (guaranteed, 2, true)], Smoke(evaded));
+        Assert.Equal<(SkillEffect, int?, bool)>([(dodge, 2, false), (guaranteed, 1, false)], Smoke(RoundIndex(outcome, 2)));
+        Assert.Equal<(SkillEffect, int?, bool)>([(dodge, 2, false)], Smoke(IndexOf(outcome, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Player } attack && attack.AtSeconds > outcome.Events[evaded].AtSeconds)));
+
+        List<(SkillEffect, int?, bool)> Smoke(int index) =>
+            [.. After(outcome, index).Player.Statuses.Where(status => status.Skill.Skill.Id == "smoke").Select(status => (Assert.Single(status.Effects), status.RemainingRounds, status.Added))];
+    }
+
+    // 只看施放者：同上
+    [Fact]
+    public void The_lasting_effects_do_not_hold_the_guaranteed_strike()
+    {
+        var dodge = Change(SkillTarget.Caster, SkillStat.EvasionRating, 20, rounds: 3);
+        var caster = new SkillCaster(Fighter(), [Support("smoke", 1, dodge, new GuaranteedStrikeEffect(AlwaysHit: true, AlwaysCritical: true) { Trigger = SkillEffectTrigger.Evaded })]);
+        caster.CastBeforeAttack(100, 100, new ScriptedRandom(0.0));
+
+        Assert.True(caster.Evaded());
+
+        Assert.Equal([dodge], Assert.Single(caster.LastingOnCaster()).Effects);
+    }
+
+    // 只在 HP 低時生效的效果照這個事件之後的 HP：打到 50 的那一下就看得到，不等下一次結算
+    [Fact]
+    public void An_effect_of_low_health_points_shows_with_the_event_that_lowers_them()
+    {
+        var shell = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalArmor, null, 100, null, 3) { WhileHitPointsBelow = 50 };
+
+        var outcome = Fight(Fighter(hp: 150), Fighter(), [Initiative, Support("shell", 1, shell)]);
+
+        var hit = IndexOf(outcome, battleEvent => battleEvent is AttackEvent { Attacker: CombatSide.Monster });
+        var (before, after) = (After(outcome, hit - 1).Player, After(outcome, hit).Player);
+        Assert.Equal((150, 0, null), (before.HealthPoints, before.Ratings.PhysicalArmor, StatusOf(before, "shell")));
+        Assert.Equal((50, 100), (after.HealthPoints, after.Ratings.PhysicalArmor));
+        Assert.Equal([shell], StatusOf(after, "shell")!.Effects);
+    }
+
     // 開不開快照，事件、結果與用掉的亂數都一樣
     [Fact]
     public void Recording_changes_neither_the_events_nor_the_result_nor_the_rolls()
@@ -285,6 +331,7 @@ public class BattleSnapshotTests
                 new AttackElementEffect(new RandomElement(ExcludeDisadvantaged: false), 0), new DefenseElementEffect(new RandomElement(ExcludeDisadvantaged: true), 0),
                 new ArmorIgnoreEffect(3) { Stacking = new EffectStacking(EffectStackingTrigger.AttackHit, 5) }),
             Support("draw", 1, cooldown: 2, new NextHitEffect(30, AlwaysCritical: true), new RestoreOverTimeEffect(SkillResource.HitPoints, null, 3) { PercentOfMaximum = 2 }),
+            AlwaysOn("resolve", 5, Change(SkillTarget.Caster, SkillStat.PhysicalDamage, 40, rounds: 0) with { WhileHitPointsBelow = 60 }),
             Attack("venom", 2, hits: 3, cooldown: 2, effects: [Change(SkillTarget.Opponent, SkillStat.PhysicalDamage, -10, rounds: 2)],
                 onHit: [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 1)], Rounds: 3) { Layers = new DamageOverTimeLayers(1, 5) }]),
         ];

@@ -519,6 +519,23 @@ public sealed partial class SkillCaster
         return Current != before;
     }
 
+    // 照 current 這個 HP 判斷「只在 HP 低時生效」的效果來讀，讀完還原：給快照看事件之後的樣子，不影響戰鬥
+    public T AtHealthPoints<T>(int current, Func<T> read)
+    {
+        if (!hasHealthPointThresholds || current == healthPoints)
+        {
+            return read();
+        }
+
+        var known = healthPoints;
+        healthPoints = current;
+        Recompute();
+        var result = read();
+        healthPoints = known;
+        Recompute();
+        return result;
+    }
+
     // 目前這一回合；延遲出手落下時回合開頭還沒倒數，算落下的那一回合
     private int CurrentRound => round + LandingOffset;
 
