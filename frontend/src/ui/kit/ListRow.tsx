@@ -14,11 +14,13 @@ type CostEntry = { picture: ReactNode; quantity: number; name: string; short?: b
 type Props = {
   // 圖示框裡的東西，可以在道具圖上再疊別的（例如裝備的孔）
   picture: ReactNode
+  // 圖自己有框（技能圖示）時給 false
+  framed?: boolean
   name: string
   // 名稱旁邊的狀態標籤
   status?: ReactNode
   // 右側的字
-  side?: string
+  side?: ReactNode
   sideTone?: Tone
   // 右側改放價格；short 是金錢不夠，列照樣能按
   price?: { amount: number; short?: boolean }
@@ -78,6 +80,7 @@ const Cost = ({ id, entries, underName = false }: { id: string } & NonNullable<P
 
 export const ListRow = ({
   picture,
+  framed = true,
   name,
   status,
   side,
@@ -97,7 +100,7 @@ export const ListRow = ({
   const content = (
     <>
       <span className={dimmed}>
-        <PictureFrame unmet={unmet}>{picture}</PictureFrame>
+        {framed ? <PictureFrame unmet={unmet}>{picture}</PictureFrame> : picture}
       </span>
       <span className={`flex min-w-0 flex-1 flex-col ${dimmed}`}>
         <span className="flex gap-[8px]">
