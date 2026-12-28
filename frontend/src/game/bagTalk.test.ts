@@ -33,12 +33,6 @@ const smallSupply = (overrides: Partial<InventoryItem> = {}) =>
     quantity: 30,
     ...overrides,
   })
-// 道具欄 15 格放滿別的東西
-const fillers = (count: number) =>
-  Array.from({ length: count }, (_, index) =>
-    makeItem({ inventoryId: 100 + index, category: "Consumable", consumable: "StoneBox" }),
-  )
-
 const options = (talk: ReturnType<typeof itemCardTalk>) =>
   talk.options.map(({ label, kind, disabled, sharesRow }) =>
     [label, kind, disabled ? "停用" : null, sharesRow ? "並排" : null].filter(Boolean).join(" "),
@@ -60,7 +54,7 @@ describe("itemCardTalk", () => {
       "條件還不夠，\n我現在用不了。",
       ["裝備 primary 停用", ...sellAndCancel],
     ],
-    ["補給品", smallSupply(), "我要帶這個上路嗎？", ["放進補給欄 primary", ...sellAndCancel]],
+    ["補給品", smallSupply(), "路上要喝的，\n我先收著。", sellAndCancel],
     [
       "能直接用的消耗品",
       makeItem({ category: "Consumable", consumable: "Elixir" }),
@@ -96,7 +90,7 @@ describe("itemCardTalk", () => {
   const worn = (active: boolean, items: InventoryItem[] = []) =>
     itemCardTalk(sword, "Weapon", "pickList", {
       inventory: makeInventory(items, {
-        equipment: [{ slot: "Weapon", quantity: 1, item: sword, active }],
+        equipment: [{ slot: "Weapon", item: sword, active }],
       }),
       character: wearer,
     })
@@ -128,24 +122,6 @@ describe("itemCardTalk", () => {
       expect(talk).toMatchObject(noRoom)
       expect(options(talk)).toEqual(["卸下 danger 停用", ...cancel])
     }
-  })
-
-  const wornSupply = (quantity: number, bag: InventoryItem[]) => {
-    const item = smallSupply({ inventoryId: 9, quantity })
-    return itemCardTalk(item, "Supply", "pickList", {
-      inventory: makeInventory(bag, {
-        equipment: [{ slot: "Supply", quantity, item, active: true }],
-      }),
-      character: wearer,
-    })
-  }
-
-  // 規格「A worn item that does not fit back」「Supply unequip fills a matching stack」
-  test("補給欄放得進同一種的那一疊就能卸下", () => {
-    expect(wornSupply(24, fillers(15))).toMatchObject(noRoom)
-
-    const fits = wornSupply(30, [...fillers(14), smallSupply({ quantity: 51 })])
-    expect(options(fits)).toEqual(["卸下 danger", ...cancel])
   })
 
   // 規格「The equip action follows the adjusted stat」：46 ×1.1 ＝ 50.6 → 51
@@ -210,11 +186,6 @@ describe("actionResultTalk", () => {
   test.each([
     [{ kind: "equip", item: sword }, "已裝備 鐵劍", "嗯，我準備好了。"],
     [{ kind: "unequip", item: sword }, "已卸下 鐵劍", "我先收進背包。"],
-    [
-      { kind: "supply", item: smallSupply(), quantity: 30 },
-      "小補給藥劑 ×30 放進補給欄",
-      "這樣我就能安心上路了。",
-    ],
     [
       { kind: "sell", item: smallSupply(), quantity: 3, money: 30 },
       "賣出 小補給藥劑 ×3",

@@ -67,7 +67,7 @@ describe("makeCount", () => {
   it("身上裝著的不算材料", () => {
     const worn = makeItem({ inventoryId: 60, itemId: "ore", category: "Weapon" })
     const inventory = makeInventory([ore(2)], {
-      equipment: [{ slot: "Weapon", quantity: 1, item: worn, active: true }],
+      equipment: [{ slot: "Weapon", item: worn, active: true }],
     })
 
     expect(makeCount(recipe("a", "Weapon"), inventory, 5000)).toBe(0)

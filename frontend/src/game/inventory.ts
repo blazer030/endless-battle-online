@@ -39,15 +39,7 @@ export const consumableKinds = [
 ] as const
 export type ConsumableKind = (typeof consumableKinds)[number]
 
-export const equipmentSlotIds = [
-  "Weapon",
-  "Head",
-  "Body",
-  "Hand",
-  "Foot",
-  "Accessory",
-  "Supply",
-] as const
+export const equipmentSlotIds = ["Weapon", "Head", "Body", "Hand", "Foot", "Accessory"] as const
 export type EquipmentSlot = (typeof equipmentSlotIds)[number]
 
 export type StatBonus = {
@@ -183,10 +175,9 @@ export type BagCategory = {
   readonly items: readonly InventoryItem[]
 }
 
-// active：需求不足的裝備留在身上但失效（伺服器判斷）；補給欄一律 true
+// active：需求不足的裝備留在身上但失效（伺服器判斷）
 export type EquippedItem = {
   readonly slot: EquipmentSlot
-  readonly quantity: number
   readonly item: InventoryItem
   readonly active: boolean
 }
@@ -337,7 +328,7 @@ const equipmentCategories: ReadonlySet<ItemCategory> = new Set([
 
 export const isEquipment = (category: ItemCategory) => equipmentCategories.has(category)
 
-// 補給欄只放補給品
+// 冒險中自動喝的藥水
 export const isSupply = (item: InventoryItem) => item.consumable === "Supply"
 
 const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
@@ -349,7 +340,7 @@ const usableKinds: ReadonlySet<InventoryItem["consumable"]> = new Set([
   "Elixir",
 ])
 
-// 能從背包直接使用的消耗品；補給品要放到補給欄，擴充券在分類最後的「＋」格用
+// 能從背包直接使用的消耗品；補給品在冒險中自動喝，擴充券在分類最後的「＋」格用
 export const isUsable = (item: InventoryItem) => usableKinds.has(item.consumable)
 
 export const bagSlotsOf = (
@@ -459,10 +450,6 @@ export const meetsRequirements = (
 
 export const sellPrice = (price: number, quantity: number) =>
   Math.floor(price * SellRate * quantity)
-
-// 補給欄預設放整疊，上限 99（背包頁與裝備頁共用）
-export const supplyEquipQuantity = (item: Pick<InventoryItem, "quantity">) =>
-  Math.min(MaxStackQuantity, item.quantity)
 
 export const clampQuantity = (value: number, max: number) =>
   Number.isFinite(value) ? Math.min(Math.max(1, Math.trunc(value)), Math.max(1, max)) : 1

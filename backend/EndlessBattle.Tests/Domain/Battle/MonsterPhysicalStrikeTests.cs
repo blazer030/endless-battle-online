@@ -36,7 +36,7 @@ public class MonsterPhysicalStrikeTests
 
     // 第 1 回合的事件；怪物敏捷高，先出手
     private static List<BattleEvent> FirstRound(string strike, CombatantState hero, CombatantState wolf, double roll = 0.5) =>
-        [.. WogBattle.Run(hero, wolf, [], supply: null, new ScriptedRandom(roll), pet: null, monsterSkills: WolfSkills(strike)).Events
+        [.. WogBattle.Run(hero, wolf, [], potions: null, new ScriptedRandom(roll), pet: null, monsterSkills: WolfSkills(strike)).Events
             .SkipWhile(battleEvent => battleEvent is not RoundEvent).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
 
     private static AttackEvent[] Attacks(IEnumerable<BattleEvent> events, CombatSide side) => [.. events.OfType<AttackEvent>().Where(attack => attack.Attacker == side)];
@@ -69,7 +69,7 @@ public class MonsterPhysicalStrikeTests
     [Fact]
     public void Physical_strike_stuns()
     {
-        var events = WogBattle.Run(Hero(), Wolf(Damage.Fixed(100), null), [], supply: null, new ScriptedRandom(0.5), pet: null, monsterSkills: WolfSkills(Stun)).Events;
+        var events = WogBattle.Run(Hero(), Wolf(Damage.Fixed(100), null), [], potions: null, new ScriptedRandom(0.5), pet: null, monsterSkills: WolfSkills(Stun)).Events;
 
         var hero = Attacks(events, CombatSide.Player);
         Assert.Equal([true, false], hero.Take(2).Select(attack => attack.Stunned));

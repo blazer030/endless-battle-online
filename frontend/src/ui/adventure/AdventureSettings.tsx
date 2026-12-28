@@ -93,7 +93,7 @@ export const AdventureSettings = ({
   const feedback = useActionFeedback()
 
   const close = async () => {
-    const changed = (Object.keys(saved) as ThresholdKey[]).some(
+    const changed = (Object.keys(saved) as (keyof Settings)[]).some(
       (key) => settings[key] !== saved[key],
     )
     if (!changed) {

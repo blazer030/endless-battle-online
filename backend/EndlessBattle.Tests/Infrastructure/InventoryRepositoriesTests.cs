@@ -43,10 +43,10 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
         return await new EquipmentRepository(context, TestGameContent.Instance).GetAsync(characterId, CancellationToken);
     }
 
-    private async Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId, int? supplyQuantity = null)
+    private async Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId)
     {
         await using var context = database.CreateDbContext();
-        await new EquipmentRepository(context, TestGameContent.Instance).SetSlotAsync(characterId, slot, inventoryId, supplyQuantity, CancellationToken);
+        await new EquipmentRepository(context, TestGameContent.Instance).SetSlotAsync(characterId, slot, inventoryId, CancellationToken);
     }
 
     private async Task<string?> ReadRawColumnAsync(string column, long id)
@@ -236,28 +236,24 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
     {
         var characterId = await CreateCharacterAsync();
         var weaponId = await AddInventoryAsync(characterId, Plain("test-sword"));
-        var supplyId = await AddInventoryAsync(characterId, Plain("test-supply", 8));
+        var helmId = await AddInventoryAsync(characterId, Plain("test-helm"));
 
         await SetSlotAsync(characterId, EquipmentSlot.Weapon, weaponId);
-        await SetSlotAsync(characterId, EquipmentSlot.Supply, supplyId, 3);
+        await SetSlotAsync(characterId, EquipmentSlot.Head, helmId);
 
         var loadout = await GetLoadoutAsync(characterId);
         Assert.Equal("test-sword", loadout.Equipped[EquipmentSlot.Weapon].ItemId);
-        Assert.Equal(supplyId, loadout.Equipped[EquipmentSlot.Supply].Id);
-        Assert.Equal(3, loadout.SupplyQuantity);
+        Assert.Equal(helmId, loadout.Equipped[EquipmentSlot.Head].Id);
 
         await SetSlotAsync(characterId, EquipmentSlot.Weapon, null);
-        await SetSlotAsync(characterId, EquipmentSlot.Supply, supplyId, 5);
 
         loadout = await GetLoadoutAsync(characterId);
         Assert.False(loadout.Equipped.ContainsKey(EquipmentSlot.Weapon));
-        Assert.Equal(5, loadout.SupplyQuantity);
 
-        await SetSlotAsync(characterId, EquipmentSlot.Supply, null);
+        await SetSlotAsync(characterId, EquipmentSlot.Head, null);
 
         loadout = await GetLoadoutAsync(characterId);
         Assert.Empty(loadout.Equipped);
-        Assert.Equal(0, loadout.SupplyQuantity);
     }
 
     [Fact]

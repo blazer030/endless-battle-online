@@ -194,7 +194,7 @@ public class EconomyServiceTests
     {
         var character = await AddCharacterAsync();
         var sword = await GiveAsync(character, "test-sword");
-        await inventoryService.EquipAsync(AccountId, sword, null, CancellationToken);
+        await inventoryService.EquipAsync(AccountId, sword, CancellationToken);
 
         Assert.Equal(["EQUIPPED"], await ReasonsAsync(() => shop.SellAsync(AccountId, sword, 1, CancellationToken)));
         Assert.Single(await inventory.ListAsync(character.Id, CancellationToken));

@@ -42,7 +42,6 @@ const staff = makeItem({
   bonus: bonusOf({ magicAttack: 30 }),
 })
 const wornSteel = { ...steelSword, refineLevel: 2, bonus: bonusOf({ attack: 28 }) }
-const potions = { ...smallSupply, inventoryId: 30, quantity: 24 }
 const boots = makeItem({
   inventoryId: 31,
   itemId: "boots",
@@ -52,10 +51,7 @@ const boots = makeItem({
 })
 const wearing = (overrides: Parameters<typeof bagWith>[1] = {}, items = [ironSword, staff]) =>
   bagWith(items, {
-    equipment: [
-      { slot: "Weapon", quantity: 1, item: wornSteel, active: true },
-      { slot: "Supply", quantity: 24, item: potions, active: true },
-    ],
+    equipment: [{ slot: "Weapon", item: wornSteel, active: true }],
     ...overrides,
   })
 
@@ -131,17 +127,16 @@ test("能力區算進熟練度等級的加成", async () => {
   expect(statValues("力量")).toBe("79")
 })
 
-test("七列依部位順序：有裝備的、空的、補給", async () => {
-  await renderBag({ inventory: wearing() })
+test("六列依部位順序：有裝備的、空的，沒有補給", async () => {
+  await renderBag({ inventory: wearing({}, [{ ...smallSupply, quantity: 24 }]) })
   await openEquipment()
 
   const rows = within(equipmentPage()).getAllByRole("button")
-  expect(rows).toHaveLength(7)
+  expect(rows).toHaveLength(6)
   expect(row("武器")).toHaveAccessibleName("武器 鋼劍 +2")
   expect(tagsIn(row("武器"))).toEqual(["物理攻擊 +28"])
   expect(row("頭部")).toHaveAccessibleName("頭部 沒有頭部裝備")
-  expect(row("補給")).toHaveAccessibleName("補給 小補給藥劑 ×24")
-  expect(tagsIn(row("補給"))).toEqual(["HP +50", "SP +25"])
+  expect(equipmentPage()).not.toHaveTextContent("補給")
 })
 
 test("按空的部位開那個部位的清單", async () => {
@@ -159,7 +154,7 @@ test("按空的部位開那個部位的清單", async () => {
 // 規格「Inactive equipment is marked in the bag」
 test("失效的靴子：標「失效」、標籤劃掉", async () => {
   await renderBag({
-    inventory: wearing({ equipment: [{ slot: "Foot", quantity: 1, item: boots, active: false }] }),
+    inventory: wearing({ equipment: [{ slot: "Foot", item: boots, active: false }] }),
   })
   await openEquipment()
 
@@ -225,20 +220,6 @@ test("沒有限其他職業的道具就不讀職業", async () => {
 
   expect(shown("button", "木杖")).toHaveTextContent(`需要職業${fighter.jobName}智力10`)
   expect(api.getJobs).not.toHaveBeenCalled()
-})
-
-test("補給的清單只有補給品", async () => {
-  const others = [
-    makeItem({ inventoryId: 40, name: "力量秘藥", category: "Consumable", consumable: "Elixir" }),
-    makeItem({ inventoryId: 41, name: "魔石寶箱", category: "Consumable", consumable: "StoneBox" }),
-  ]
-  await renderBag({ inventory: wearing({}, [{ ...smallSupply, quantity: 37 }, ...others]) })
-  await openEquipment()
-  fireEvent.click(row("補給"))
-
-  expect(listed()).toEqual(["小補給藥劑"])
-  expect(shown("list", "可以換上的補給")).toHaveTextContent("×37")
-  expect(allShown("button", { name: "小補給藥劑" })[0]).toHaveTextContent("×24")
 })
 
 // 規格「Entrance and places」

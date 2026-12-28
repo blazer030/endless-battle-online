@@ -235,7 +235,7 @@ public class MissionServiceTests
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-ore", 2), CancellationToken);
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-ore", 3), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, equipped, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, equipped, CancellationToken);
 
         var board = await service.GetBoardAsync(AccountId, CancellationToken);
 
@@ -563,7 +563,7 @@ public class MissionServiceTests
         character = await characters.AddAsync(
             character with { Base = character.Base with { Strength = 29 }, Level = 4, Experience = 900, HealthPoints = 12, ManaPoints = 0 }, CancellationToken);
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
         await SeedAsync(character, Active("test-hunt", progress: 3));
 
         await service.CompleteAsync(AccountId, "test-hunt", CancellationToken);
@@ -581,7 +581,7 @@ public class MissionServiceTests
             character with { Base = character.Base with { Strength = 19 }, Level = 4, Experience = 900, HealthPoints = 12, ManaPoints = 0 }, CancellationToken);
         await proficiencies.AddAsync(character.Id, "warrior", 3600, CancellationToken);
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
         await SeedAsync(character, Active("test-hunt", progress: 3));
 
         await service.CompleteAsync(AccountId, "test-hunt", CancellationToken);

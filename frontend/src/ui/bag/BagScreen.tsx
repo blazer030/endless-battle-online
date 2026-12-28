@@ -13,7 +13,6 @@ import {
   type SortPreferences,
   type SortStorage,
 } from "../../game/bag"
-import { slotCategory } from "../../game/bagCard"
 import { hasUnnamedJob } from "../../game/bagText"
 import { bagBackLabel, placeBehind, type BagPlace } from "../../game/bagPlaces"
 import {
@@ -39,7 +38,6 @@ import {
   bagSlotsOf,
   isStaleSale,
   sellPrice,
-  supplyEquipQuantity,
   type EquipmentSlot,
   type InventoryItem,
   type InventoryVo,
@@ -267,14 +265,6 @@ export const BagScreen = ({
     if (location === "bag") return Promise.resolve()
     return sendFromCard(card, { kind: "unequip", item }, () => api.unequip(location))
   }
-  const fillSupply = (card: ItemCardStep) => {
-    const { item } = card
-    const quantity = supplyEquipQuantity(item)
-    return sendFromCard(card, { kind: "supply", item, quantity }, () =>
-      api.equip(item.inventoryId, quantity),
-    )
-  }
-
   const consume = async (item: InventoryItem, retry: BagStep | null) => {
     const result = await sendOrExplain(async () => {
       const used = await api.useItem(item.inventoryId)
@@ -395,8 +385,6 @@ export const BagScreen = ({
       case "equip":
       case "unequip":
         return void askFirst(action, card)
-      case "supply":
-        return void fillSupply(card)
       case "use":
         return void consume(card.item, card)
       case "sell":
@@ -504,8 +492,8 @@ export const BagScreen = ({
             open={place.kind === "pickList"}
             {...pickList}
             data={data}
-            sort={sortFor(preferences, slotCategory(pickList.slot))}
-            onSort={(key) => chooseSort(slotCategory(pickList.slot), key)}
+            sort={sortFor(preferences, pickList.slot)}
+            onSort={(key) => chooseSort(pickList.slot, key)}
             onOpenItem={(item, location) =>
               setStep({ kind: "card", item, location, origin: "pickList" })
             }

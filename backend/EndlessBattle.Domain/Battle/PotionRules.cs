@@ -1,28 +1,32 @@
+using EndlessBattle.Domain.Items;
+
 namespace EndlessBattle.Domain.Battle;
 
-// 補給欄的補給品；Quantity 是剩餘數量。HealthPointsPercent／ManaPointsPercent 是玩家設定的門檻（-1 略過該條件），預設同計畫 9
-public sealed record SupplyState(string ItemId, string Name, int HealthPoints, int ManaPoints, int Quantity)
+// 選好的一種藥水。Percent 是喝它的門檻（0 不用），Quantity 是背包裡剩下的數量
+public sealed record ChosenPotion(string ItemId, string Name, int HealthPoints, int ManaPoints, int Percent, int Quantity);
+
+// 角色選的 HP 藥水與 SP 藥水，沒選是 null；兩邊可以是同一種道具，數量共用
+public sealed record ChosenPotions(ChosenPotion? Health, ChosenPotion? Mana)
 {
-    public int HealthPointsPercent { get; init; } = 15;
-    public int ManaPointsPercent { get; init; } = 100;
+    public static ChosenPotions None { get; } = new(null, null);
+
+    // 喝掉一瓶之後：選了同一種道具的兩邊一起少一瓶
+    public ChosenPotions Drink(string itemId) => new(After(Health, itemId), After(Mana, itemId));
+
+    private static ChosenPotion? After(ChosenPotion? potion, string itemId) =>
+        potion?.ItemId == itemId ? potion with { Quantity = potion.Quantity - 1 } : potion;
 }
 
-// 研究 §5.1；門檻用整數比較：healthPoints × 100 < 門檻 × maxHealthPoints
+// 規格 auto-potions；門檻用整數比較：healthPoints × 100 < 門檻 × maxHealthPoints
 public static class PotionRules
 {
+    // HP 藥水、SP 藥水各自的上限
     public const int MaxUsesPerFight = 9;
 
-    public static bool ShouldUse(CombatantState player, SupplyState? supply, int usedThisFight) =>
-        supply is { Quantity: > 0 }
-        && usedThisFight < MaxUsesPerFight
-        && Below(player.HealthPoints, player.MaxHealthPoints, supply.HealthPointsPercent)
-        && Below(player.ManaPoints, player.MaxManaPoints, supply.ManaPointsPercent)
-        && Recovers(player, supply);
+    public static bool IsHealthPotion(ItemDefinition item) => item is { Consumable: ConsumableKind.Supply, SupplyHealthPoints: > 0 };
 
-    // 門檻可以都填 -1 略過；補不到任何東西時不喝，免得滿血滿魔也把補給喝光
-    private static bool Recovers(CombatantState player, SupplyState supply) =>
-        (supply.HealthPoints > 0 && player.HealthPoints < player.MaxHealthPoints) || (supply.ManaPoints > 0 && player.ManaPoints < player.MaxManaPoints);
+    public static bool IsManaPotion(ItemDefinition item) => item is { Consumable: ConsumableKind.Supply, SupplyManaPoints: > 0 };
 
-    private static bool Below(int value, int maximum, int percent) =>
-        percent < 0 || (long)value * 100 < (long)percent * maximum;
+    public static bool ShouldDrink(ChosenPotion? potion, int value, int maximum, int usedThisFight) =>
+        potion is { Percent: > 0, Quantity: > 0 } && usedThisFight < MaxUsesPerFight && (long)value * 100 < (long)potion.Percent * maximum;
 }

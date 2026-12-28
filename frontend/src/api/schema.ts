@@ -2599,6 +2599,8 @@ export interface components {
             restManaPointsPercent: null | number;
             /** Format: int32 */
             escapeHealthPointsPercent: null | number;
+            healthPotionItemId?: null | string;
+            manaPotionItemId?: null | string;
         };
         AdventureSettingsResponse: {
             /** Format: int32 */
@@ -2611,6 +2613,8 @@ export interface components {
             restManaPointsPercent: number;
             /** Format: int32 */
             escapeHealthPointsPercent: number;
+            healthPotionItemId: null | string;
+            manaPotionItemId: null | string;
         };
         AreaStarResponse: {
             /** Format: int32 */
@@ -3129,19 +3133,15 @@ export interface components {
             spirit: number;
         };
         /** @enum {unknown} */
-        EquipmentSlot: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory" | "Supply";
+        EquipmentSlot: "Weapon" | "Head" | "Body" | "Hand" | "Foot" | "Accessory";
         EquippedItemResponse: {
             slot: components["schemas"]["EquipmentSlot"];
-            /** Format: int32 */
-            quantity: number;
             item: components["schemas"]["InventoryItemResponse"];
             active: boolean;
         };
         EquipRequest: {
             /** Format: int64 */
             inventoryId: null | number;
-            /** Format: int32 */
-            quantity: null | number;
         };
         ExpandBagRequest: {
             /** Format: int64 */

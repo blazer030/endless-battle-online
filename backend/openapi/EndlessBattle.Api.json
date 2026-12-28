@@ -2133,6 +2133,18 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "healthPotionItemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manaPotionItemId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2142,7 +2154,9 @@
           "potionManaPointsPercent",
           "restHealthPointsPercent",
           "restManaPointsPercent",
-          "escapeHealthPointsPercent"
+          "escapeHealthPointsPercent",
+          "healthPotionItemId",
+          "manaPotionItemId"
         ],
         "type": "object",
         "properties": {
@@ -2165,6 +2179,18 @@
           "escapeHealthPointsPercent": {
             "type": "integer",
             "format": "int32"
+          },
+          "healthPotionItemId": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manaPotionItemId": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3969,14 +3995,12 @@
           "Body",
           "Hand",
           "Foot",
-          "Accessory",
-          "Supply"
+          "Accessory"
         ]
       },
       "EquippedItemResponse": {
         "required": [
           "slot",
-          "quantity",
           "item",
           "active"
         ],
@@ -3984,10 +4008,6 @@
         "properties": {
           "slot": {
             "$ref": "#/components/schemas/EquipmentSlot"
-          },
-          "quantity": {
-            "type": "integer",
-            "format": "int32"
           },
           "item": {
             "$ref": "#/components/schemas/InventoryItemResponse"
@@ -3999,8 +4019,7 @@
       },
       "EquipRequest": {
         "required": [
-          "inventoryId",
-          "quantity"
+          "inventoryId"
         ],
         "type": "object",
         "properties": {
@@ -4010,13 +4029,6 @@
               "integer"
             ],
             "format": "int64"
-          },
-          "quantity": {
-            "type": [
-              "null",
-              "integer"
-            ],
-            "format": "int32"
           }
         }
       },

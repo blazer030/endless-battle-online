@@ -19,7 +19,7 @@ public sealed record AdventureFight(CombatantState Player, CombatantState Monste
         IReadOnlyList<JobBonus> levelBonuses,
         EquipmentBonus equipment,
         IReadOnlyList<EquippedSkill> skills,
-        SupplyState? supply,
+        ChosenPotions? potions,
         CarriedPet? carriedPet,
         IReadOnlyList<CharacterBuff> buffs,
         IReadOnlyList<CharacterBuff> lodgings,
@@ -37,7 +37,7 @@ public sealed record AdventureFight(CombatantState Player, CombatantState Monste
 
         var opponent = CombatantState.From(monster, level);
         var pet = carriedPet?.ToBattlePet(player);
-        var outcome = WogBattle.Run(player, opponent, skills, supply, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, monster.Skills,
+        var outcome = WogBattle.Run(player, opponent, skills, potions, random, pet, character.Settings.EscapeHealthPointsPercent, character.Money, monster.Skills,
             recordsSnapshots: simulated);
         return new AdventureFight(player, opponent, pet, outcome);
     }

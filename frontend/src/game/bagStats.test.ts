@@ -66,7 +66,7 @@ const supply = makeItem({
   quantity: 20,
 })
 
-// 後端 bonus：裝備本體＋精鍊＋魔石合計，補給欄不計
+// 後端 bonus：裝備本體＋精鍊＋魔石合計
 const wornBonus = bonusOf({
   attack: 10,
   defense: 6,
@@ -78,9 +78,8 @@ const inventory = makeInventory([], {
   bonus: wornBonus,
   jobDamage: warriorDamage,
   equipment: [
-    { slot: "Weapon", quantity: 1, item: wornSword, active: true },
-    { slot: "Head", quantity: 1, item: wornHelm, active: true },
-    { slot: "Supply", quantity: 20, item: supply, active: true },
+    { slot: "Weapon", item: wornSword, active: true },
+    { slot: "Head", item: wornHelm, active: true },
   ],
 })
 
@@ -120,7 +119,7 @@ describe("statsWith", () => {
     const plainWorn = makeItem({ inventoryId: 1, bonus: bonusOf({ attack: 8 }) })
     const plainInventory = makeInventory([], {
       bonus: bonusOf({ attack: 8 }),
-      equipment: [{ slot: "Weapon", quantity: 1, item: plainWorn, active: true }],
+      equipment: [{ slot: "Weapon", item: plainWorn, active: true }],
       jobDamage: warriorDamage,
       combatWeights: warriorWeights,
     })
@@ -305,8 +304,8 @@ describe("statsWith", () => {
       bonus: bonusOf({ agility: 5, defense: 20 }),
       jobDamage: warriorDamage,
       equipment: [
-        { slot: "Accessory", quantity: 1, item: ring, active: true },
-        { slot: "Foot", quantity: 1, item: boots, active: true },
+        { slot: "Accessory", item: ring, active: true },
+        { slot: "Foot", item: boots, active: true },
       ],
     })
 
@@ -451,8 +450,7 @@ describe("statsWith", () => {
     expect([stats.agility, stats.spirit, stats.hit, stats.physicalArmor]).toEqual([0, 0, 0, -7])
   })
 
-  test("補給與非裝備不預覽", () => {
-    expect(statsWith(base, inventory, { unequip: supply })).toEqual(serverStats)
+  test("非裝備不預覽", () => {
     expect(statsWith(base, inventory, { equip: supply })).toEqual(serverStats)
   })
 })

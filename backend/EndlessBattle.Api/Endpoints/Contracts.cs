@@ -115,21 +115,25 @@ public sealed record CharacterResponse(
     IReadOnlyList<JobProficiencyResponse> JobProficiency,
     AdventureSettingsResponse Settings);
 
-// 冒險設定：補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
+// 冒險設定：用藥 0 表示不用；住宿 -1 表示略過該條件；逃跑 0 表示不逃。兩個藥水沒選是 null
 public sealed record AdventureSettingsResponse(
     int PotionHealthPointsPercent,
     int PotionManaPointsPercent,
     int RestHealthPointsPercent,
     int RestManaPointsPercent,
-    int EscapeHealthPointsPercent);
+    int EscapeHealthPointsPercent,
+    string? HealthPotionItemId,
+    string? ManaPotionItemId);
 
-// 範圍由 Domain 驗證；數值欄位缺漏時回 400
+// 範圍由 Domain 驗證；數值欄位缺漏時回 400，藥水沒帶就是沒選
 public sealed record AdventureSettingsRequest(
     int? PotionHealthPointsPercent,
     int? PotionManaPointsPercent,
     int? RestHealthPointsPercent,
     int? RestManaPointsPercent,
-    int? EscapeHealthPointsPercent);
+    int? EscapeHealthPointsPercent,
+    string? HealthPotionItemId = null,
+    string? ManaPotionItemId = null);
 
 // 道具與魔石的加成；八個戰鬥值排在最後
 public sealed record StatBonusResponse(
@@ -515,7 +519,7 @@ public sealed record SelectStarsRequest(int? Stars);
 public sealed record MoveResponse(
     CharacterResponse Character, double WaitSecondsLeft, BattleEventResponse? WaitEvent, CurrentAreaStarsResponse AreaStars, AdventureOfflineResponse Offline);
 
-// 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位，補給欄的 Quantity 是補給數量。
+// 背包只含沒有裝備上的道具；每個分類都會列出（含空分類）。Equipment 只列有裝備的欄位。
 // CombatWeights 是目前職業的戰鬥能力權重（背包照同一套算法預覽）、JobBonuses 是目前職業的補正、ProficiencyLevelBonuses 是所有職業已達到的熟練度獎勵，
 // 給背包預覽換裝後的值與需求；Bonus 只算有效的裝備
 public sealed record InventoryResponse(
@@ -569,7 +573,7 @@ public sealed record CombatWeightsResponse(
 public sealed record BagCategoryResponse(ItemCategory Category, int Capacity, IReadOnlyList<InventoryItemResponse> Items);
 
 // Active 為 false：需求不足，留在身上但不算任何加成
-public sealed record EquippedItemResponse(EquipmentSlot Slot, int Quantity, InventoryItemResponse Item, bool Active);
+public sealed record EquippedItemResponse(EquipmentSlot Slot, InventoryItemResponse Item, bool Active);
 
 public sealed record InventoryItemResponse(
     long InventoryId,
@@ -649,8 +653,7 @@ public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum)
 // Kind 是魔石種類（九個能力名之一），沒有種類的魔石為 null；Rolled 是這顆現在加多少，固定魔石照內容
 public sealed record SocketResponse(int Hole, string StoneId, string StoneName, string? Kind, StatBonusResponse Rolled);
 
-// Quantity 只用於補給品，省略時整格裝上
-public sealed record EquipRequest(long? InventoryId, int? Quantity);
+public sealed record EquipRequest(long? InventoryId);
 
 public sealed record UnequipRequest(EquipmentSlot? Slot);
 
@@ -824,7 +827,7 @@ public sealed record MissionPetResponse(string MonsterId, string Name, bool Carr
 
 public sealed record MissionKillResponse(string MonsterId, string MonsterName, int PlaceId, string PlaceName, int Count, int Progress);
 
-// Owned 是背包中的持有數（不含已裝備與補給欄）
+// Owned 是背包中的持有數（不含已裝備的）
 public sealed record MissionDeliverResponse(string ItemId, string Name, int Quantity, int Owned, ItemCategory Category);
 
 // JobName、SexName、BirthName 是條件的顯示名稱，沒有限制為 null

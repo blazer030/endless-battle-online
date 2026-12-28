@@ -28,7 +28,7 @@ public class BattleTimingTests
         double[] round = [0.0, 0.0, 0.0, 0.99, 0.99, 0.99];
         var pet = new BattlePet("小雪", monster, [], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(player, monster, [Focus()], supply: null, new ScriptedRandom(0.99, [.. round, .. round]), pet: pet);
+        var outcome = WogBattle.Run(player, monster, [Focus()], potions: null, new ScriptedRandom(0.99, [.. round, .. round]), pet: pet);
 
         Assert.Equal(
         [

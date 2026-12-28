@@ -59,7 +59,7 @@ test("AdventureSettings_ShowsFiveThresholdsAndNoAttackMethod", async () => {
 
   expect(sheet.queryByRole("group", { name: "攻擊方式" })).toBeNull()
   expect(valueOf(sheet, "自動用藥", "HP")).toHaveTextContent("15%")
-  expect(valueOf(sheet, "自動用藥", "SP")).toHaveTextContent("未滿")
+  expect(valueOf(sheet, "自動用藥", "SP")).toHaveTextContent("20%")
   expect(valueOf(sheet, "自動住宿", "HP")).toHaveTextContent("15%")
   expect(valueOf(sheet, "自動住宿", "SP")).toHaveTextContent("15%")
   expect(valueOf(sheet, "逃跑", "HP")).toHaveTextContent("不逃跑")
@@ -328,8 +328,7 @@ it.each<[string, StepKey, string, "HP" | "SP", number, "+" | "−", number, stri
   ["自動用藥 HP 33 +", "potionHealthPointsPercent", "自動用藥", "HP", 33, "+", 35, "35%"],
   ["自動用藥 HP 33 −", "potionHealthPointsPercent", "自動用藥", "HP", 33, "−", 30, "30%"],
   ["自動用藥 HP 5 −", "potionHealthPointsPercent", "自動用藥", "HP", 5, "−", 0, "不用藥"],
-  ["自動用藥 HP 0 −", "potionHealthPointsPercent", "自動用藥", "HP", 0, "−", -1, "略過"],
-  ["自動用藥 HP −1 +", "potionHealthPointsPercent", "自動用藥", "HP", -1, "+", 0, "不用藥"],
+  ["自動住宿 SP −1 +", "restManaPointsPercent", "自動住宿", "SP", -1, "+", 0, "0%"],
   ["自動用藥 SP 95 +", "potionManaPointsPercent", "自動用藥", "SP", 95, "+", 100, "未滿"],
   ["自動住宿 HP 0 −", "restHealthPointsPercent", "自動住宿", "HP", 0, "−", -1, "略過"],
   ["自動住宿 HP 95 +", "restHealthPointsPercent", "自動住宿", "HP", 95, "+", 100, "100%"],
@@ -352,6 +351,22 @@ it.each<[string, StepKey, string, "HP" | "SP", number, "+" | "−", number, stri
     ...character.settings,
     [key]: after,
   })
+})
+
+// 選好的藥水不在這個面板上改，存門檻時不能把它們洗掉
+test("AdventureSettings_KeepsTheChosenPotions", async () => {
+  const { updateSettings } = renderSheet({
+    healthPotionItemId: "item-226",
+    manaPotionItemId: "item-2237",
+  })
+
+  press("自動住宿", "HP", "+")
+  pressClose()
+  await passTime()
+
+  expect(updateSettings).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ healthPotionItemId: "item-226", manaPotionItemId: "item-2237" }),
+  )
 })
 
 test("AdventureSettings_LimitsDisableTheButtons", async () => {

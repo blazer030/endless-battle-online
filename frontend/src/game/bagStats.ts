@@ -102,16 +102,13 @@ const previewBonus = (
       ? isEquipment(preview.equip.category)
         ? equipmentWith(inventory.equipment, preview.equip)
         : null
-      : inventory.equipment.some(
-            (entry) =>
-              entry.slot !== "Supply" && entry.item.inventoryId === preview.unequip.inventoryId,
-          )
+      : inventory.equipment.some((entry) => entry.item.inventoryId === preview.unequip.inventoryId)
         ? equipmentWithout(inventory.equipment, preview.unequip)
         : null
   return changed === null ? inventory.bonus : activeEquipmentBonus(base, changed, inventory)
 }
 
-// preview 為 null 時是目前值；補給欄與非裝備不預覽
+// preview 為 null 時是目前值；非裝備不預覽
 export const statsWith = (
   base: StatsBase,
   inventory: Pick<InventoryVo, "bonus" | "equipment"> & StatsRules,

@@ -1455,7 +1455,7 @@ public class WogBattleSkillTests
             [new SkillLevel(1, 0, 0, [], [],
                 [new DamageReductionEffect(SkillAttackKind.Physical, 8, 0), new DamageReductionEffect(SkillAttackKind.Physical, 8, 0) { WhileHitPointsBelow = 30 }])]), 1, 1);
 
-        var outcome = WogBattle.Run(Player(hp: 320), Monster(at: 76), [ironWall], supply: null, new ScriptedRandom(0.5), pet: null,
+        var outcome = WogBattle.Run(Player(hp: 320), Monster(at: 76), [ironWall], potions: null, new ScriptedRandom(0.5), pet: null,
             monsterSkills: [Sure("double", SkillRole.Attack, 1, DoubleHit, cooldown: 4)]);
 
         Assert.Equal([(70, 250), (64, 186)], AttacksBy(outcome, CombatSide.Monster).Take(2).Select(attack => (attack.Damage, attack.TargetHealthPointsAfter)));

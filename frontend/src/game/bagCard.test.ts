@@ -44,7 +44,7 @@ describe("statsAfter：換上之後", () => {
     const sword = makeItem({ inventoryId: 2, bonus: bonusOf({ attack: 12, strength: 2 }) })
     const inventory = makeInventory([sword], {
       bonus: worn.bonus,
-      equipment: [{ slot: "Weapon", quantity: 1, item: worn, active: true }],
+      equipment: [{ slot: "Weapon", item: worn, active: true }],
       jobDamage: {
         physicalWeights: { strength: 1.2, intelligence: 0, agility: 0.4, spirit: 0 },
         magicWeights: { strength: 0, intelligence: 0, agility: 0, spirit: 0 },
@@ -119,7 +119,6 @@ describe("statsAfter：換上之後", () => {
     expect(statsAfter(base, inventory, axe, "bag")).toEqual([])
     expect(statsAfter(base, inventory, plain, "bag")).toEqual([])
     expect(statsAfter(base, inventory, potion, "bag")).toEqual([])
-    expect(statsAfter(base, inventory, potion, "Supply")).toEqual([])
   })
 })
 
@@ -135,8 +134,8 @@ test("statsAfter：拿下戒指時，跟著失效的靴子也算進去", () => {
   const inventory = makeInventory([], {
     bonus: bonusOf({ agility: 5, defense: 20 }),
     equipment: [
-      { slot: "Accessory", quantity: 1, item: ring, active: true },
-      { slot: "Foot", quantity: 1, item: boots, active: true },
+      { slot: "Accessory", item: ring, active: true },
+      { slot: "Foot", item: boots, active: true },
     ],
   })
 
@@ -166,17 +165,13 @@ const supply = (overrides: Partial<InventoryItem> = {}) =>
     ...overrides,
   })
 
-// 規格「Equipment page」的 Seven rows、「Inactive boots on the equipment page」
+// 規格「Equipment page」的 Six rows、「Inactive boots on the equipment page」
 describe("equipmentRows", () => {
   const sword = makeItem({ name: "鋼劍", refineLevel: 2, bonus: bonusOf({ attack: 28 }) })
-  const potions = supply({ quantity: 24 })
 
-  test("七列依部位順序，補給寫數量", () => {
+  test("六列依部位順序，沒有補給", () => {
     const inventory = makeInventory([], {
-      equipment: [
-        { slot: "Supply", quantity: 24, item: potions, active: true },
-        { slot: "Weapon", quantity: 1, item: sword, active: true },
-      ],
+      equipment: [{ slot: "Weapon", item: sword, active: true }],
     })
 
     expect(
@@ -194,12 +189,7 @@ describe("equipmentRows", () => {
       ["Hand", "手部", "沒有手部裝備", [], false],
       ["Foot", "腳部", "沒有腳部裝備", [], false],
       ["Accessory", "飾品", "沒有飾品裝備", [], false],
-      ["Supply", "補給", "小補給藥劑 ×24", ["HP +50", "SP +25"], true],
     ])
-  })
-
-  test("補給欄空著寫沒有補給", () => {
-    expect(equipmentRows(makeInventory()).at(-1)?.title).toBe("沒有補給")
   })
 })
 
@@ -235,17 +225,11 @@ describe("fitTags：一行放不下的收成「另 N 項」", () => {
   })
 })
 
-// 規格「Equipment pick list」的 The supply pick list、「Sorting」
-test("pickListItems：補給只列補給品，照該分類的排序", () => {
-  const large = supply({ inventoryId: 51, itemId: "large", quantity: 3, contentOrder: 9 })
-  const small = supply({ quantity: 37, contentOrder: 1 })
-  const others = (["Elixir", "StoneBox"] as const).map((consumable, index) =>
-    makeItem({ inventoryId: 60 + index, category: "Consumable", consumable }),
-  )
+// 規格「Equipment pick list」「Sorting」
+test("pickListItems：那個部位的道具，照該分類的排序", () => {
   const swords = [1, 2].map((inventoryId) => makeItem({ inventoryId, contentOrder: -inventoryId }))
-  const inventory = makeInventory([large, ...others, small, ...swords])
+  const inventory = makeInventory([supply(), ...swords])
 
-  expect(pickListItems(inventory, "Supply", defaultSort)).toEqual([small, large])
   expect(
     pickListItems(inventory, "Weapon", { key: "acquired", descending: false }).map(
       ({ inventoryId }) => inventoryId,

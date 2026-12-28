@@ -119,7 +119,7 @@ public class SkillActivationChanceTests
             [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [Change(-50, SkillTarget.Opponent, rounds: 3)])]) { Role = SkillRole.Support }, 1, 1);
         var monsterSkill = new EquippedSkill(Rolled(10).Skill.WithActivationRate(100), 1, 1);
 
-        var outcome = WogBattle.Run(Fighter(), Fighter() with { Agility = 1 }, [mark, AlwaysOn("initiative", 8, new ActsFirstEffect())], supply: null,
+        var outcome = WogBattle.Run(Fighter(), Fighter() with { Agility = 1 }, [mark, AlwaysOn("initiative", 8, new ActsFirstEffect())], potions: null,
             new ScriptedRandom(Roll(roll)), pet: null, monsterSkills: [monsterSkill]);
 
         var firstRound = outcome.Events.TakeWhile(battleEvent => battleEvent is not RoundEvent { Round: 2 }).OfType<SkillEvent>().ToList();

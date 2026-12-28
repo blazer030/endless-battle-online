@@ -24,7 +24,6 @@ const staff = makeItem({
 })
 const wear = (item: InventoryItem, active = true): EquippedItem => ({
   slot: item.category as EquippedItem["slot"],
-  quantity: 1,
   item,
   active,
 })

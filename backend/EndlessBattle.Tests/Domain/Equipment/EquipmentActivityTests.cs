@@ -32,7 +32,7 @@ public class EquipmentActivityTests
 
     private static Loadout Wearing(params (EquipmentSlot Slot, string ItemId)[] items) =>
         new(items.Select((item, index) => (item.Slot, Entry: TestItems.Entry(index + 1, item.ItemId)))
-            .ToDictionary(pair => pair.Slot, pair => pair.Entry), SupplyQuantity: 0);
+            .ToDictionary(pair => pair.Slot, pair => pair.Entry));
 
     private static readonly Loadout GlovesRingBoots =
         Wearing((EquipmentSlot.Hand, "gloves"), (EquipmentSlot.Accessory, "ring"), (EquipmentSlot.Foot, "boots"));

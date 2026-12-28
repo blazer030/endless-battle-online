@@ -131,7 +131,8 @@ public sealed class AdventureService(
             .. LiberationTracker.Track(content.AllAreas, stars),
         ];
         var ownedPets = await pets.ListAsync(character.Id, cancellationToken);
-        var supply = SupplySlot.StateOf(equipped, character.Settings, content);
+        var bag = BagReader.BagOf(await inventory.ListAsync(character.Id, cancellationToken), equipped);
+        var potions = BagPotions.Of(character.Settings, bag, content);
         var carriedPet = ownedPets.FirstOrDefault(pet => pet.Carried);
         // 戰鬥用的寵物由物種、等級、親密度現算；物種已從內容移除時當作沒帶寵物
         var species = carriedPet is null ? null : content.AllMonsters.FirstOrDefault(monster => monster.Id == carriedPet.MonsterId);
@@ -173,7 +174,7 @@ public sealed class AdventureService(
             proficiencyAfterMercenary,
             masterySkillName,
             bonusAt(afterMercenary, proficiencyAfterMercenary),
-            supply,
+            potions,
             mercenaryRun?.Missions ?? tracked,
             new AdventureCompanions(carried, ownedPets.Count),
             characterBuffs,
@@ -213,8 +214,14 @@ public sealed class AdventureService(
             // 任務進度同樣在角色寫入成功後；推進期間被放棄（刪除）的任務因角色版本已變而 409，不會寫回
             await StoreMissionProgressAsync(updated.Id, tracked, run.Missions, stars, cancellationToken);
 
+            // 喝掉的先從背包扣，空出來的格子這次的掉落就能用；這次掉的藥水下次結算才喝得到
+            var taken = BagPotions.Taken(bag, potions, run.Potions);
+            if (taken.Count > 0)
+            {
+                await inventory.SetQuantitiesAsync(updated.Id, taken, cancellationToken);
+            }
+
             var drops = await StoreDropsAsync(updated, run, mercenaryDrops, cancellationToken);
-            await StoreSupplyAsync(updated.Id, equipped, run.SupplyRemaining, cancellationToken);
 
             if (hungryPet is not null && !ReferenceEquals(hungryPet, carriedPet))
             {
@@ -308,26 +315,6 @@ public sealed class AdventureService(
         var place = content.GetPlace(placeId);
         var area = content.GetArea(place.AreaId);
         return PlaceConditions.Of(area, place, AreaStars.Of(area, stars).Selected);
-    }
-
-    // 補給欄在掉落之後寫回；用完就清空補給欄並刪掉那一列（先清欄位，否則外鍵擋刪除）
-    private async Task StoreSupplyAsync(long characterId, Loadout equipped, int? remaining, CancellationToken cancellationToken)
-    {
-        if (remaining is not { } quantity || quantity == equipped.SupplyQuantity)
-        {
-            return;
-        }
-
-        var entry = equipped.Equipped[EquipmentSlot.Supply];
-        if (quantity > 0)
-        {
-            await equipment.SetSlotAsync(characterId, EquipmentSlot.Supply, entry.Id, quantity, cancellationToken);
-            await inventory.UpdateQuantityAsync(characterId, entry.Id, quantity, cancellationToken);
-            return;
-        }
-
-        await equipment.SetSlotAsync(characterId, EquipmentSlot.Supply, null, null, cancellationToken);
-        await inventory.RemoveAsync(characterId, entry.Id, cancellationToken);
     }
 
     // 掉落在角色與熟練度之後才寫入背包，傭兵的在前、冒險的在後；事件裡的 Discarded 以背包實際放不放得下為準。

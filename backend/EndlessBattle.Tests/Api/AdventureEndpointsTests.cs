@@ -1102,7 +1102,7 @@ public class AdventureEndpointsTests(MySqlDatabaseFixture database)
         {
             var blade = await scope.ServiceProvider.GetRequiredService<IInventoryRepository>()
                 .AddAsync(character.Id, TestItems.Entry(0, "test-burst-blade"), CancellationToken);
-            await scope.ServiceProvider.GetRequiredService<IEquipmentRepository>().SetSlotAsync(character.Id, EquipmentSlot.Weapon, blade, null, CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IEquipmentRepository>().SetSlotAsync(character.Id, EquipmentSlot.Weapon, blade, CancellationToken);
         }
 
         await UpdateCharacterAsync(factory, client, stored => stored with

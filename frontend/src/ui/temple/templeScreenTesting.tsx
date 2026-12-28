@@ -106,7 +106,6 @@ export const ring = (overrides: { strength?: number; active?: boolean } = {}) =>
     equipment: [
       {
         slot: "Accessory",
-        quantity: 1,
         item: makeItem({
           inventoryId: 21,
           name: "力士指環",

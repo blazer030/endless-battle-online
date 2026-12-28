@@ -388,10 +388,12 @@ test("updateSettings_PutsTheCommand", async () => {
   const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
   const command = {
     potionHealthPointsPercent: 30,
-    potionManaPointsPercent: -1,
+    potionManaPointsPercent: 25,
     restHealthPointsPercent: 20,
     restManaPointsPercent: -1,
     escapeHealthPointsPercent: 10,
+    healthPotionItemId: "item-226",
+    manaPotionItemId: null,
   }
 
   await client.updateSettings(command)
@@ -412,8 +414,7 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
 
   await client.getInventory()
   await client.equip(7)
-  await client.equip(8, 20)
-  await client.unequip("Supply")
+  await client.unequip("Head")
   await client.useItem(9)
   await client.buy("wooden-sword", 1)
   await client.sell(7, 2)
@@ -431,8 +432,7 @@ test("itemAndEconomyCalls_UseTheirEndpoints", async () => {
   expect(calls).toEqual([
     ["GET", "/api/inventory", undefined],
     ["POST", "/api/inventory/equip", { inventoryId: 7 }],
-    ["POST", "/api/inventory/equip", { inventoryId: 8, quantity: 20 }],
-    ["POST", "/api/inventory/unequip", { slot: "Supply" }],
+    ["POST", "/api/inventory/unequip", { slot: "Head" }],
     ["POST", "/api/inventory/use", { inventoryId: 9 }],
     ["POST", "/api/shop/buy", { itemId: "wooden-sword", quantity: 1 }],
     ["POST", "/api/shop/sell", { inventoryId: 7, quantity: 2 }],

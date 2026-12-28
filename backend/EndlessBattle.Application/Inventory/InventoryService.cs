@@ -45,19 +45,13 @@ public sealed class InventoryService(
         return await ViewAsync(character, cancellationToken);
     }
 
-    public Task<InventoryView> EquipAsync(long accountId, long inventoryId, int? supplyQuantity, CancellationToken cancellationToken) =>
+    public Task<InventoryView> EquipAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
             var character = await FindCharacterAsync(accountId, cancellationToken);
             var state = await LoadAsync(character.Id, cancellationToken);
             var entry = FindInBag(state, inventoryId);
             var item = content.GetItem(entry.ItemId);
-            if (item.Consumable == ConsumableKind.Supply)
-            {
-                await EquipSupplyAsync(character, state, entry, item, supplyQuantity ?? entry.Quantity, cancellationToken);
-                return await ViewAsync(character, cancellationToken);
-            }
-
             var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
             var reasons = EquipmentRules.CanEquip(character, content.GetJob(character.JobId), levelBonuses, state.Loadout, entry, content.FindItem);
             if (reasons.Count > 0)
@@ -68,7 +62,7 @@ public sealed class InventoryService(
             // 原本的裝備隨欄位改指向新裝備而回到背包；新裝備同時離開背包，該分類格數不變
             var slot = EquipmentRules.SlotOf(item.Category);
             await LockAsync(CapHealthPoints(character, levelBonuses, state.Loadout.With(slot, entry)), cancellationToken);
-            await equipment.SetSlotAsync(character.Id, slot, entry.Id, null, cancellationToken);
+            await equipment.SetSlotAsync(character.Id, slot, entry.Id, cancellationToken);
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
 
@@ -80,22 +74,15 @@ public sealed class InventoryService(
             var equipped = state.Loadout.Equipped.GetValueOrDefault(slot)
                 ?? throw new InputValidationException("這一欄沒有裝備", [ErrorCodes.SlotEmpty]);
 
-            if (slot == EquipmentSlot.Supply)
+            // 裝備的列本來就在背包表裡，只要確認放得下，清空欄位即可；放不下就整筆拒絕，不丟棄
+            if (Unequipping.TryReturn(state.Bag, content.GetItem(equipped.ItemId), 1, character.BagExpansions, content.GetItem) is null)
             {
-                var returned = TryReturn(state.Bag, equipped, state.Loadout.SupplyQuantity, character.BagExpansions);
-                await LockAsync(character, cancellationToken);
-                await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
-                await ApplyReturnAsync(character.Id, equipped, returned, cancellationToken);
-            }
-            else
-            {
-                // 裝備的列本來就在背包表裡，只要確認放得下，清空欄位即可
-                TryReturn(state.Bag, equipped, 1, character.BagExpansions);
-                var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
-                await LockAsync(CapHealthPoints(character, levelBonuses, state.Loadout.Without(slot)), cancellationToken);
-                await equipment.SetSlotAsync(character.Id, slot, null, null, cancellationToken);
+                throw BagFull();
             }
 
+            var levelBonuses = await proficiency.LoadLevelBonusesAsync(character.Id, content, cancellationToken);
+            await LockAsync(CapHealthPoints(character, levelBonuses, state.Loadout.Without(slot)), cancellationToken);
+            await equipment.SetSlotAsync(character.Id, slot, null, cancellationToken);
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
 
@@ -239,61 +226,6 @@ public sealed class InventoryService(
             return await ViewAsync(updated, cancellationToken);
         }, cancellationToken);
 
-    // 從背包那一格分出 quantity 個放到補給欄（整格裝上時直接引用該列）；原本的補給品先算好能放回背包才動手
-    private async Task EquipSupplyAsync(
-        Character character, InventoryState state, InventoryEntry entry, ItemDefinition item, int quantity, CancellationToken cancellationToken)
-    {
-        if (quantity < 1 || quantity > InventoryRules.StackLimit || quantity > entry.Quantity)
-        {
-            throw new InputValidationException($"補給數量必須是 1～{InventoryRules.StackLimit}，且不超過持有數量", [ErrorCodes.InvalidQuantity]);
-        }
-
-        var left = entry with { Quantity = entry.Quantity - quantity };
-        var bagAfterSplit = InventoryRules.AfterConsuming(state.Bag, entry, quantity);
-        var previous = state.Loadout.Equipped.GetValueOrDefault(EquipmentSlot.Supply);
-        (InventoryEntry Entry, AddResult Result)? returning = previous is null
-            ? null
-            : (previous, TryReturn(bagAfterSplit, previous, state.Loadout.SupplyQuantity, character.BagExpansions));
-        await LockAsync(character, cancellationToken);
-        if (returning is not null)
-        {
-            await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, null, null, cancellationToken);
-        }
-
-        var supplyId = entry.Id;
-        if (left.Quantity > 0)
-        {
-            await inventory.UpdateQuantityAsync(character.Id, entry.Id, left.Quantity, cancellationToken);
-            supplyId = await inventory.AddAsync(character.Id, entry with { Id = 0, Quantity = quantity }, cancellationToken);
-        }
-
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supplyId, quantity, cancellationToken);
-        if (returning is { } back)
-        {
-            await ApplyReturnAsync(character.Id, back.Entry, back.Result, cancellationToken);
-        }
-    }
-
-    // 卸下的道具要放回背包：同分類放不下就整筆拒絕（400 BAG_FULL），不丟棄
-    private AddResult TryReturn(IReadOnlyList<InventoryEntry> bag, InventoryEntry equipped, int quantity, BagExpansions bagExpansions) =>
-        Unequipping.TryReturn(bag, content.GetItem(equipped.ItemId), quantity, bagExpansions, content.GetItem) ?? throw BagFull();
-
-    // 欄位必須先清空：裝備欄引用背包列，刪除仍被引用的列會撞外鍵
-    private async Task ApplyReturnAsync(long characterId, InventoryEntry equipped, AddResult result, CancellationToken cancellationToken)
-    {
-        foreach (var updated in result.UpdatedEntries)
-        {
-            await inventory.UpdateQuantityAsync(characterId, updated.Id, updated.Quantity, cancellationToken);
-        }
-
-        foreach (var created in result.NewEntries)
-        {
-            await inventory.AddAsync(characterId, created, cancellationToken);
-        }
-
-        await inventory.RemoveAsync(characterId, equipped.Id, cancellationToken);
-    }
-
     private Character CapHealthPoints(Character character, IReadOnlyList<JobBonus> levelBonuses, Loadout after) =>
         HealthPointsCap.After(character, levelBonuses, after, content);
 
@@ -344,7 +276,6 @@ public sealed class InventoryService(
             .Select(pair => new EquippedItem(
                 pair.Key,
                 InventoryItem.From(pair.Value, content, contentOrder),
-                pair.Key == EquipmentSlot.Supply ? state.Loadout.SupplyQuantity : 1,
                 !inactive.Contains(pair.Key)))
             .ToList();
         return new InventoryView(bag, equipped, EquipmentBonusCalculator.Sum(character, job, levelBonuses, state.Loadout, content.FindItem), job.Damage, job.CombatWeights, job.Bonuses, levelBonuses);

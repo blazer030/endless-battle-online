@@ -58,10 +58,12 @@ const characterDto: CharacterDto = {
   jobProficiency: [{ jobId: "job-6", proficiency: 40 }],
   settings: {
     potionHealthPointsPercent: 30,
-    potionManaPointsPercent: -1,
+    potionManaPointsPercent: 25,
     restHealthPointsPercent: 20,
     restManaPointsPercent: -1,
     escapeHealthPointsPercent: 10,
+    healthPotionItemId: "item-226",
+    manaPotionItemId: null,
   },
 }
 

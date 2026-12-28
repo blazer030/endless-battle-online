@@ -17,6 +17,23 @@ public static class InventoryRules
             .Where(entry => entry.Quantity > 0)
             .ToList();
 
+    public static int QuantityOf(IReadOnlyList<InventoryEntry> bag, string itemId) =>
+        bag.Where(entry => entry.ItemId == itemId).Sum(entry => entry.Quantity);
+
+    // 從編號最小的那一格開始拿 quantity 個；只回有變的格子，拿光的數量是 0
+    public static IReadOnlyList<InventoryEntry> Take(IReadOnlyList<InventoryEntry> bag, string itemId, int quantity)
+    {
+        var changed = new List<InventoryEntry>();
+        foreach (var entry in bag.Where(entry => entry.ItemId == itemId).OrderBy(entry => entry.Id).TakeWhile(_ => quantity > 0))
+        {
+            var taken = Math.Min(quantity, entry.Quantity);
+            changed.Add(entry with { Quantity = entry.Quantity - taken });
+            quantity -= taken;
+        }
+
+        return changed;
+    }
+
     // 背包中屬於 category 的道具：TryAdd 的格數只算同分類
     public static IReadOnlyList<InventoryEntry> InCategory(
         IReadOnlyList<InventoryEntry> bag, ItemCategory category, Func<string, ItemDefinition> items) =>

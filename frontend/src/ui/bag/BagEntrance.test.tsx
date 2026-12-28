@@ -73,7 +73,7 @@ test("讀取中入口可用，裝備頁是佔位列與「—」", async () => {
 
   expect(statValues("力量")).toBe("—")
   expect(statValues("傷害")).toEqual(["—", "—"])
-  expect(screen.getAllByTestId("placeholder-row")).toHaveLength(7)
+  expect(screen.getAllByTestId("placeholder-row")).toHaveLength(6)
   expect(screen.queryByText("沒有頭部裝備")).toBeNull()
 })
 

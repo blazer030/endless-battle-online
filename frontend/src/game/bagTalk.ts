@@ -12,6 +12,7 @@ import {
   failureText,
   firstKnownReason,
   isStaleSale,
+  isSupply,
   meetsRequirements,
   sellPrice,
   type EquipmentSlot,
@@ -52,7 +53,6 @@ type Wardrobe = Pick<InventoryVo, "bag" | "equipment"> & BonusSources
 const mainLabels: Record<MainAction["kind"], string> = {
   equip: "裝備",
   unequip: "卸下",
-  supply: "放進補給欄",
   use: "使用",
 }
 
@@ -71,12 +71,11 @@ const bagItemLine = (item: InventoryItem, main: MainAction | null) => {
   switch (main?.kind) {
     case "equip":
       return main.disabled ? "條件還不夠，\n我現在用不了。" : "我要換上這件嗎？"
-    case "supply":
-      return "我要帶這個上路嗎？"
     case "use":
       return "我要現在用掉嗎？"
     default:
       if (item.category === "Medal") return "拿去勳章所，\n我能換些好東西。"
+      if (isSupply(item)) return "路上要喝的，\n我先收著。"
       return item.consumable === "BagExpansion"
         ? "格子不夠的時候，\n我會需要它。"
         : "先留著吧，\n我之後用得到。"
@@ -144,7 +143,6 @@ export const loadFailureTalk: Talk<"retry" | "leave"> = {
 // 做成了的動作；擴充、開箱、升級另外說
 export type ActionOutcome =
   | { readonly kind: "equip" | "unequip"; readonly item: InventoryItem }
-  | { readonly kind: "supply"; readonly item: InventoryItem; readonly quantity: number }
   | {
       readonly kind: "sell"
       readonly item: InventoryItem
@@ -188,11 +186,6 @@ export const actionResultTalk = (outcome: ActionOutcome): BagTalk => {
       return success(`已裝備 ${outcome.item.name}`, ReadyLine)
     case "unequip":
       return success(`已卸下 ${outcome.item.name}`, "我先收進背包。")
-    case "supply":
-      return success(
-        `${outcome.item.name} ×${outcome.quantity} 放進補給欄`,
-        "這樣我就能安心上路了。",
-      )
     case "sell":
       return success(
         `賣出 ${outcome.item.name}${outcome.quantity > 1 ? ` ×${outcome.quantity}` : ""}`,

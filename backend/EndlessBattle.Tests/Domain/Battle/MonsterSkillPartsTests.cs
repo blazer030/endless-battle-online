@@ -39,7 +39,7 @@ public class MonsterSkillPartsTests
     private static List<List<BattleEvent>> Rounds(CombatantState hero, CombatantState wolf, IReadOnlyList<EquippedSkill> wolfSkills, params EquippedSkill[] heroSkills)
     {
         var rounds = new List<List<BattleEvent>>();
-        foreach (var battleEvent in WogBattle.Run(hero, wolf, heroSkills, supply: null, new ScriptedRandom(0.5), pet: null, monsterSkills: wolfSkills).Events)
+        foreach (var battleEvent in WogBattle.Run(hero, wolf, heroSkills, potions: null, new ScriptedRandom(0.5), pet: null, monsterSkills: wolfSkills).Events)
         {
             if (battleEvent is RoundEvent)
             {

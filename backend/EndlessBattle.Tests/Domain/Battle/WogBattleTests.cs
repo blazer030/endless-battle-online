@@ -174,7 +174,7 @@ public class WogBattleTests
     private static ScriptedRandom EscapeRoll(double roll) => new(0.0, [.. Enumerable.Repeat(0.0, 7), roll]);
 
     private static BattleOutcome RunFleeing(IRandomSource random, int escapeHealthPointsPercent) =>
-        WogBattle.Run(Fleeing(), SparringMonster(1000), [], supply: null, random, pet: null, escapeHealthPointsPercent);
+        WogBattle.Run(Fleeing(), SparringMonster(1000), [], potions: null, random, pet: null, escapeHealthPointsPercent);
 
     // 0.095 → 9.5 < 50 成功：這場在第 2 回合開頭結束，之後沒有任何出手
     [Fact]
@@ -225,7 +225,7 @@ public class WogBattleTests
         var random = new ScriptedRandom(0.0, [.. Enumerable.Repeat(0.0, 8), 0.525]);
 
         var outcome = WogBattle.Run(
-            Fleeing(), SparringMonster(1000), [new EquippedSkill(smokeScreen, 1, 1)], supply: null, random, pet: null, escapeHealthPointsPercent: 30);
+            Fleeing(), SparringMonster(1000), [new EquippedSkill(smokeScreen, 1, 1)], potions: null, random, pet: null, escapeHealthPointsPercent: 30);
 
         Assert.Equal(new EscapeEvent(escapeAt), outcome.Events.OfType<EscapeEvent>().Single());
     }
@@ -254,7 +254,7 @@ public class WogBattleTests
         var random = new ScriptedRandom(0.0);
 
         var outcome = WogBattle.Run(
-            Fleeing() with { HealthPoints = 100 }, SparringMonster(1000), [], supply: null, random, pet: null, escapeHealthPointsPercent: 30);
+            Fleeing() with { HealthPoints = 100 }, SparringMonster(1000), [], potions: null, random, pet: null, escapeHealthPointsPercent: 30);
 
         Assert.Empty(outcome.Events.OfType<EscapeEvent>());
         Assert.False(outcome.Escaped);
@@ -392,9 +392,9 @@ public class WogBattleTests
     [Fact]
     public void Escape_takes_half_a_second()
     {
-        var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 5) { HealthPointsPercent = 30, ManaPointsPercent = -1 };
+        var potions = TestPotions.Health(1, quantity: 5, percent: 30);
 
-        var outcome = WogBattle.Run(Fleeing(), SparringMonster(1000), [], supply, EscapeRoll(0.095), pet: null, escapeHealthPointsPercent: 30);
+        var outcome = WogBattle.Run(Fleeing(), SparringMonster(1000), [], potions, EscapeRoll(0.095), pet: null, escapeHealthPointsPercent: 30);
 
         Assert.Equal(
             [(typeof(RoundEvent), 2.5), (typeof(PotionEvent), 2.5), (typeof(EscapeEvent), 3.0)],
@@ -454,7 +454,7 @@ public class WogBattleTests
         };
         var poison = new EquippedSkill(new SkillDefinition("poison", "施毒", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 0, [new SkillCondition(SkillConditionKind.Chance, 30)], [], [new DamageOverTimeEffect([new SkillScaling(SkillScalingBasis.Strength, 0.1)], Rounds: 3)])]), 1, 1);
-        var supply = new SupplyState("tonic", "補給", HealthPoints: 200, ManaPoints: 20, Quantity: 3);
+        var potions = TestPotions.Health(200, quantity: 3, manaPoints: 20);
         var pet = new BattlePet("小雪",
             new CombatantState(300, 300, 0, MaxManaPoints: 0, PhysicalDamage: Damage.Fixed(30), MagicDamage: Damage.Fixed(20), PhysicalArmor: 20, MagicArmor: 20, Agility: 15, Spirit: 10, Element: 0, Strength: 30, Intelligence: 20)
             {
@@ -462,7 +462,7 @@ public class WogBattleTests
             },
             [], EntryPercent: 35);
 
-        var outcome = WogBattle.Run(player, monster, skills, supply, new SeededRandom(42), monsterSkills: [poison], pet: pet);
+        var outcome = WogBattle.Run(player, monster, skills, potions, new SeededRandom(42), monsterSkills: [poison], pet: pet);
 
         Assert.Equal((CombatSide.Player, 9), (outcome.Winner, outcome.Rounds));
         Assert.Equal(

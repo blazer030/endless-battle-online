@@ -156,7 +156,7 @@ public class DamageOverTimeBoostTests
         var silence = new EquippedSkill(new SkillDefinition("hush", "hush", SkillType.Active, SkillTiming.BeforeAttack, "",
             [new SkillLevel(1, 0, 40, [new SkillCondition(SkillConditionKind.Chance, 100)], [], [new SilenceEffect(100, Rounds: 5)])]) { Role = SkillRole.Support }, 1, 1);
 
-        var outcome = WogBattle.Run(Hero(), Monster(), [Initiative, Curse(), AlwaysOn("boost", 2, Boost(15))], supply: null, new ScriptedRandom(0.99), pet: null, monsterSkills: [silence]);
+        var outcome = WogBattle.Run(Hero(), Monster(), [Initiative, Curse(), AlwaysOn("boost", 2, Boost(15))], potions: null, new ScriptedRandom(0.99), pet: null, monsterSkills: [silence]);
 
         Assert.Contains(outcome.Events.OfType<SkillEvent>(), skillEvent => skillEvent is { Caster: CombatSide.Monster, SilenceRounds: > 0 });
         Assert.Equal([(2, 115, false), (3, 115, false), (4, 115, false)], Ticks(outcome));
@@ -171,7 +171,7 @@ public class DamageOverTimeBoostTests
         var boost = AlwaysOn("boost", 2, Boost(15));
         var pet = new BattlePet("小白", Hero(), heroHoldsTheBoost ? [Curse()] : [Curse(), boost], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(Hero(), Monster(), heroHoldsTheBoost ? [Initiative, boost] : [Initiative, Curse()], supply: null, new ScriptedRandom(0.99), pet);
+        var outcome = WogBattle.Run(Hero(), Monster(), heroHoldsTheBoost ? [Initiative, boost] : [Initiative, Curse()], potions: null, new ScriptedRandom(0.99), pet);
 
         Assert.Equal(100, Ticks(outcome, heroHoldsTheBoost ? CombatSide.Pet : CombatSide.Player)[0].Damage);
     }
@@ -209,7 +209,7 @@ public class DamageOverTimeBoostTests
     {
         var pet = new BattlePet("小白", Hero(), [Curse()], EntryPercent: 100);
 
-        var outcome = WogBattle.Run(HeroWith([], Lasting(6)), Monster(), [Initiative], supply: null, new ScriptedRandom(0.99), pet);
+        var outcome = WogBattle.Run(HeroWith([], Lasting(6)), Monster(), [Initiative], potions: null, new ScriptedRandom(0.99), pet);
 
         Assert.Equal(100, Ticks(outcome, CombatSide.Pet)[0].Damage);
     }

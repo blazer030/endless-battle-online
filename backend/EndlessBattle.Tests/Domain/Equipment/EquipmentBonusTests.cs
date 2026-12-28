@@ -16,8 +16,6 @@ public class EquipmentBonusTests
         TestItems.Equipment("helm", ItemCategory.Head, bonus: StatBonus.Zero with { Defense = 2 }),
         FixedStone(StatBonus.Zero with { MaxHealthPoints = 50 }),
         TestItems.Equipment("ring", ItemCategory.Accessory, bonus: StatBonus.Zero with { Strength = 2 }),
-        // 補給欄的道具不計加成：故意給它能力，證明被排除
-        TestItems.Consumable("supply") with { Bonus = StatBonus.Zero with { Strength = 99, Attack = 99 } },
     }.ToDictionary(item => item.Id);
 
     // 武器本體 at 20 + 精鍊 at 8 = 28；戒指 str +2 → 有效 str 14 → at 28 + 14 = 42；
@@ -34,8 +32,7 @@ public class EquipmentBonusTests
                 Sockets = [new SocketedStone(1, "stone", StatBonus.Zero with { MaxHealthPoints = 50 })],
             },
             [EquipmentSlot.Accessory] = TestItems.Entry(3, "ring"),
-            [EquipmentSlot.Supply] = TestItems.Entry(4, "supply", 10),
-        }, SupplyQuantity: 10);
+        });
 
         var bonus = EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], loadout, id => Items[id]);
 
@@ -62,7 +59,7 @@ public class EquipmentBonusTests
                 Holes = 1,
                 Sockets = [new SocketedStone(1, "stone", StatBonus.Zero with { ArmorPenetration = 3 })],
             },
-        }, SupplyQuantity: 0);
+        });
 
         Assert.Equal(18, EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], loadout, id => items[id]).Total.ArmorPenetration);
     }
@@ -104,13 +101,13 @@ public class EquipmentBonusTests
         var loadout = new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>
         {
             [EquipmentSlot.Weapon] = TestItems.Entry(1, "blade") with { Holes = 1, Sockets = [new SocketedStone(1, "stone", stored)] },
-        }, SupplyQuantity: 0);
+        });
         return EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], loadout, id => id == "stone" ? stone : TestItems.Equipment("blade")).Total;
     }
 
     [Fact]
     public void Sum_EmptyLoadoutIsZero()
     {
-        Assert.Equal(EquipmentBonus.Zero, EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>(), 0), id => Items[id]));
+        Assert.Equal(EquipmentBonus.Zero, EquipmentBonusCalculator.Sum(Wearer, TestJobs.Warrior, [], new Loadout(new Dictionary<EquipmentSlot, InventoryEntry>()), id => Items[id]));
     }
 }

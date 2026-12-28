@@ -24,8 +24,8 @@ public class WogBattlePetTests
         var before = new ScriptedRandom(0.5, script);
         var after = new ScriptedRandom(0.5, script);
 
-        var expected = WogBattle.Run(player, monster, skills: [], supply: null, before);
-        var actual = WogBattle.Run(player, monster, skills: [], supply: null, after, pet: null);
+        var expected = WogBattle.Run(player, monster, skills: [], potions: null, before);
+        var actual = WogBattle.Run(player, monster, skills: [], potions: null, after, pet: null);
 
         Assert.Equivalent(expected.Events, actual.Events, strict: true);
         Assert.Equal(

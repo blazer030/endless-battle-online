@@ -25,13 +25,10 @@ public sealed class EquipmentRepository(EndlessBattleDbContext context, IGameCon
             }
         }
 
-        var supply = equipped.ContainsKey(EquipmentSlot.Supply)
-            ? rows.Single(row => row.Slot == nameof(EquipmentSlot.Supply)).SupplyQuantity ?? 0
-            : 0;
-        return new Loadout(equipped, supply);
+        return new Loadout(equipped);
     }
 
-    public async Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId, int? supplyQuantity, CancellationToken cancellationToken)
+    public async Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId, CancellationToken cancellationToken)
     {
         var slotName = slot.ToString();
         var existing = await context.CharacterEquipments
@@ -62,13 +59,11 @@ public sealed class EquipmentRepository(EndlessBattleDbContext context, IGameCon
                 CharacterId = characterId,
                 Slot = slotName,
                 InventoryId = inventoryId.Value,
-                SupplyQuantity = supplyQuantity,
             });
         }
         else
         {
             existing.InventoryId = inventoryId.Value;
-            existing.SupplyQuantity = supplyQuantity;
         }
 
         await context.SaveChangesAsync(cancellationToken);

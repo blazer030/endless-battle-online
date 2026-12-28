@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import type { CombatWeightKey, InventoryItem, InventoryVo, StatBonus } from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem, makeJobChoice } from "../../test/fixtures"
 import {
-  allShown,
   backButton,
   cardHeading,
   cardText,
@@ -23,7 +22,7 @@ import {
   shown,
   spoken,
 } from "./bagScreenTesting"
-import { bagWith, bonusOf, fighter, smallSupply, steelSword } from "./testing"
+import { bagWith, bonusOf, smallSupply, steelSword } from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -48,7 +47,7 @@ const silverSword = makeItem({
 })
 const wornSteel = { ...steelSword, bonus: bonusOf({ attack: 28 }) }
 const wearingSteel = {
-  equipment: [{ slot: "Weapon" as const, quantity: 1, item: wornSteel, active: true }],
+  equipment: [{ slot: "Weapon" as const, item: wornSteel, active: true }],
 }
 
 type Options = Parameters<typeof renderBag>[0]
@@ -115,7 +114,7 @@ test("身上那件的卡沒有差值", async () => {
   await openWorn("鋼甲 +1", "身體", {
     inventory: bagWith([], {
       bonus: bonusOf({ defense: 17 }),
-      equipment: [{ slot: "Body", quantity: 1, item: armor, active: true }],
+      equipment: [{ slot: "Body", item: armor, active: true }],
     }),
   })
 
@@ -204,7 +203,7 @@ describe("換上之後", () => {
       character: someone({ strength: 20, agility: 10 }),
       inventory: makeInventory([itemOf("Weapon", { attack: 12, strength: 2 })], {
         bonus: worn.bonus,
-        equipment: [{ slot: "Weapon", quantity: 1, item: worn, active: true }],
+        equipment: [{ slot: "Weapon", item: worn, active: true }],
         combatWeights: weightsOf({
           hit: { strength: 0.3, agility: 0.7 },
           evasion: { agility: 1 },
@@ -292,8 +291,8 @@ describe("換上之後", () => {
       inventory: makeInventory([], {
         bonus: bonusOf({ agility: 5, defense: 20 }),
         equipment: [
-          { slot: "Accessory", quantity: 1, item: ring, active: true },
-          { slot: "Foot", quantity: 1, item: boots, active: true },
+          { slot: "Accessory", item: ring, active: true },
+          { slot: "Foot", item: boots, active: true },
         ],
         jobDamage: { physicalWeights: noWeights, magicWeights: noWeights },
         combatWeights: weightsOf({}),
@@ -402,7 +401,7 @@ test("失效的武器：警告、整段劃掉，還是可以卸下", async () =>
   await openWorn("爆裂劍", "武器", {
     inventory: bagWith([], {
       bonus: bonusOf({}),
-      equipment: [{ slot: "Weapon", quantity: 1, item: skillfulSword, active: false }],
+      equipment: [{ slot: "Weapon", item: skillfulSword, active: false }],
     }),
   })
 
@@ -420,7 +419,7 @@ test("跟失效的那件比等於跟沒穿比", async () => {
     makeItem({ inventoryId, name, category: "Foot", bonus: bonusOf({ defense }) })
   await openCell("舊靴", "腳部", {
     inventory: bagWith([bootsOf(9, "舊靴", 15)], {
-      equipment: [{ slot: "Foot", quantity: 1, item: bootsOf(1, "新靴", 20), active: false }],
+      equipment: [{ slot: "Foot", item: bootsOf(1, "新靴", 20), active: false }],
     }),
   })
 
@@ -434,7 +433,8 @@ test("非裝備：持有幾個與效果", async () => {
   expect(cardHeading()).toEqual(["小補給藥劑", "道具・持有 30"])
   expect(sections()).toEqual(["效果"])
   expect(section("效果")).toHaveTextContent("HP+50SP+25")
-  expect(options()).toEqual(["放進補給欄", "賣出", "取消"])
+  expect(options()).toEqual(["賣出", "取消"])
+  expect(spoken().line).toBe("路上要喝的，／我先收著。")
 })
 
 test("材料沒有效果段、不能使用；勳章只能取消", async () => {
@@ -480,58 +480,4 @@ test("從換裝清單開的卡沒有賣出", async () => {
   expect(options()).toEqual(["裝備", "取消"])
   await click("取消")
   expect(pages()).toEqual(["武器"])
-})
-
-describe("補給欄放不放得回背包", () => {
-  const supplySlot = (quantity: number) => ({
-    slot: "Supply" as const,
-    quantity,
-    item: { ...smallSupply, inventoryId: 90, quantity },
-    active: true,
-  })
-  // 道具類 15 格放滿
-  const fullWith = (first: InventoryItem) => [
-    first,
-    ...Array.from({ length: 14 }, (_, index) =>
-      makeItem({
-        inventoryId: 100 + index,
-        itemId: `elixir-${index}`,
-        name: `秘藥${index}`,
-        category: "Consumable",
-        consumable: "Elixir",
-      }),
-    ),
-  ]
-
-  test("滿了、沒有同一種可以疊", async () => {
-    await openWorn("小補給藥劑", "補給", {
-      inventory: bagWith(
-        fullWith(makeItem({ inventoryId: 99, itemId: "x", category: "Consumable" })),
-        { equipment: [supplySlot(24)] },
-      ),
-    })
-
-    expect(cardHeading()).toEqual(["小補給藥劑", "道具・裝備中・持有 24"])
-    expect(sections()).toEqual(["效果"])
-    expect(shown("button", "卸下")).toBeDisabled()
-    expect(spoken()).toMatchObject({
-      result: "背包這一類滿了",
-      kind: "failure",
-      line: "我得先騰出位置，／才能拿下來。",
-    })
-  })
-
-  test("滿了但疊得下", async () => {
-    await renderBag({
-      inventory: bagWith(fullWith({ ...smallSupply, quantity: 51 }), {
-        equipment: [supplySlot(30)],
-      }),
-    })
-    await openEquipment()
-    fireEvent.click(shown("button", /^補給 /))
-    fireEvent.click(allShown("button", { name: "小補給藥劑" })[0])
-
-    expect(shown("button", "卸下")).toBeEnabled()
-    expect(fighter.name).toBe(spoken().name)
-  })
 })

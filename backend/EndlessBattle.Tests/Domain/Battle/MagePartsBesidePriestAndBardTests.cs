@@ -134,7 +134,7 @@ public class MagePartsBesidePriestAndBardTests
             { Role = SkillRole.Attack }, 1, 2);
         var monster = Monster(physical: 10, magicArmor: 200) with { MagicDamage = Damage.Fixed(100) };
 
-        var outcome = WogBattle.Run(Holder(healthPoints: 10_000, physical: 200) with { MaxHealthPoints = 10_000 }, monster, [cleanse], supply: null, new ScriptedRandom(Roll),
+        var outcome = WogBattle.Run(Holder(healthPoints: 10_000, physical: 200) with { MaxHealthPoints = 10_000 }, monster, [cleanse], potions: null, new ScriptedRandom(Roll),
             pet: null, monsterSkills: [Support("monster-shield", 1, PhysicalOnMagicArmor()), meteor]);
 
         var second = Round(outcome, 2);

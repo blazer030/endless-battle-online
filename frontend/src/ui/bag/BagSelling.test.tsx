@@ -96,7 +96,7 @@ test("取消回到道具卡，不送請求", async () => {
   await click("取消")
 
   expect(cardHeading()).toEqual(["小補給藥劑", "道具・持有 30"])
-  expect(options()).toEqual(["放進補給欄", "賣出", "取消"])
+  expect(options()).toEqual(["賣出", "取消"])
   expect(api.sell).not.toHaveBeenCalled()
 })
 

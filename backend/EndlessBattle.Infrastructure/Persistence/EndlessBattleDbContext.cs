@@ -118,6 +118,9 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.GrowthMaxSp).HasColumnName("growth_max_sp");
             entity.Property(e => e.GrowthSpirit).HasColumnName("growth_spirit");
             entity.Property(e => e.GrowthStrength).HasColumnName("growth_strength");
+            entity.Property(e => e.HealthPotionItemId)
+                .HasMaxLength(32)
+                .HasColumnName("health_potion_item_id");
             entity.Property(e => e.Hp)
                 .HasDefaultValueSql("'50'")
                 .HasColumnName("hp");
@@ -131,6 +134,9 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.Level)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("level");
+            entity.Property(e => e.ManaPotionItemId)
+                .HasMaxLength(32)
+                .HasColumnName("mana_potion_item_id");
             entity.Property(e => e.MaxHp).HasColumnName("max_hp");
             entity.Property(e => e.MaxSp).HasColumnName("max_sp");
             entity.Property(e => e.Money).HasColumnName("money");
@@ -144,7 +150,7 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasDefaultValueSql("'15'")
                 .HasColumnName("potion_hp_percent");
             entity.Property(e => e.PotionSpPercent)
-                .HasDefaultValueSql("'100'")
+                .HasDefaultValueSql("'20'")
                 .HasColumnName("potion_sp_percent");
             entity.Property(e => e.RebirthCount).HasColumnName("rebirth_count");
             entity.Property(e => e.RestHpPercent)

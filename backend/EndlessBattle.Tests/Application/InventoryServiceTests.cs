@@ -67,7 +67,7 @@ public class InventoryServiceTests
         view.Bag.Single(bag => bag.Category == category).Items.Select(item => (item.Entry.ItemId, item.Entry.Quantity));
 
     private static IEnumerable<(EquipmentSlot Slot, string ItemId, int Quantity)> EquippedOf(InventoryView view) =>
-        view.Equipped.Select(equipped => (equipped.Slot, equipped.Item.Entry.ItemId, equipped.Quantity));
+        view.Equipped.Select(equipped => (equipped.Slot, equipped.Item.Entry.ItemId, equipped.Item.Entry.Quantity));
 
     private async Task<List<(long Id, string ItemId, int Quantity)>> RowsAsync(Character character) =>
         (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => (entry.Id, entry.ItemId, entry.Quantity)).ToList();
@@ -83,11 +83,11 @@ public class InventoryServiceTests
         var sword = await GiveAsync(character, "test-sword");
         var axe = await GiveAsync(character, "test-axe");
 
-        var first = await service.EquipAsync(AccountId, sword, null, CancellationToken);
+        var first = await service.EquipAsync(AccountId, sword, CancellationToken);
         Assert.Equal([(EquipmentSlot.Weapon, "test-sword", 1)], EquippedOf(first));
         Assert.Equal([("test-axe", 1)], BagOf(first, ItemCategory.Weapon));
 
-        var swapped = await service.EquipAsync(AccountId, axe, null, CancellationToken);
+        var swapped = await service.EquipAsync(AccountId, axe, CancellationToken);
 
         Assert.Equal([(EquipmentSlot.Weapon, "test-axe", 1)], EquippedOf(swapped));
         Assert.Equal([("test-sword", 1)], BagOf(swapped, ItemCategory.Weapon));
@@ -99,9 +99,9 @@ public class InventoryServiceTests
     {
         var character = await AddCharacterAsync();
         var sword = await GiveAsync(character, "test-sword");
-        await service.EquipAsync(AccountId, sword, null, CancellationToken);
+        await service.EquipAsync(AccountId, sword, CancellationToken);
 
-        Assert.Equal(["ALREADY_EQUIPPED"], await ReasonsAsync(() => service.EquipAsync(AccountId, sword, null, CancellationToken)));
+        Assert.Equal(["ALREADY_EQUIPPED"], await ReasonsAsync(() => service.EquipAsync(AccountId, sword, CancellationToken)));
     }
 
     // 別的角色的道具、不存在的 id：都當成背包裡沒有
@@ -112,8 +112,8 @@ public class InventoryServiceTests
         var other = await characters.AddAsync(TestCharacters.Default(AccountId + 1, "路人", 1, 1, DateTimeOffset.UnixEpoch), CancellationToken);
         var foreign = await GiveAsync(other, "test-sword");
 
-        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => service.EquipAsync(AccountId, foreign, null, CancellationToken)));
-        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => service.EquipAsync(AccountId, 999, null, CancellationToken)));
+        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => service.EquipAsync(AccountId, foreign, CancellationToken)));
+        Assert.Equal(["ITEM_NOT_FOUND"], await ReasonsAsync(() => service.EquipAsync(AccountId, 999, CancellationToken)));
     }
 
     // 需求算進其他有效裝備：裸點力量 12 不夠巨劍的 60，戴上力量 +50 的戒指後 62 就能裝
@@ -122,10 +122,10 @@ public class InventoryServiceTests
     {
         var character = await AddCharacterAsync();
         var heavy = await GiveAsync(character, "test-heavy-sword");
-        Assert.Equal(["STAT_TOO_LOW:strength"], await ReasonsAsync(() => service.EquipAsync(AccountId, heavy, null, CancellationToken)));
+        Assert.Equal(["STAT_TOO_LOW:strength"], await ReasonsAsync(() => service.EquipAsync(AccountId, heavy, CancellationToken)));
 
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-power-ring"), null, CancellationToken);
-        var equipped = await service.EquipAsync(AccountId, heavy, null, CancellationToken);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-power-ring"), CancellationToken);
+        var equipped = await service.EquipAsync(AccountId, heavy, CancellationToken);
 
         Assert.Contains(equipped.Equipped, slot => slot.Item.Entry.Id == heavy);
     }
@@ -136,102 +136,40 @@ public class InventoryServiceTests
         var character = await AddCharacterAsync();
         var ore = await GiveAsync(character, "test-ore", 3);
 
-        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, ore, null, CancellationToken)));
+        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, ore, CancellationToken)));
     }
 
-    // ×30 裝 10 到補給欄：欄位記 10，背包剩 20；補給品不計能力加成
+    // 規格 bag-actions「A potion cannot be equipped」
     [Fact]
-    public async Task Equip_SupplySlotKeepsQuantity()
+    public async Task Equip_PotionIsNotEquipment()
     {
         var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
+        var potion = await GiveAsync(character, "test-supply", 12);
+        var before = await RowsAsync(character);
 
-        var view = await service.EquipAsync(AccountId, supply, 10, CancellationToken);
+        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, potion, CancellationToken)));
 
-        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 10)], EquippedOf(view));
-        Assert.Equal([("test-supply", 20)], BagOf(view, ItemCategory.Consumable));
-        Assert.Equal(EquipmentBonus.Zero, view.Bonus);
-        Assert.Equal(10, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.Equal(before, await RowsAsync(character));
     }
 
-    // 不指定數量 → 整格裝上
-    [Fact]
-    public async Task Equip_SupplyDefaultsToWholeStack()
-    {
-        var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
-
-        var view = await service.EquipAsync(AccountId, supply, null, CancellationToken);
-
-        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 30)], EquippedOf(view));
-        Assert.Empty(BagOf(view, ItemCategory.Consumable));
-    }
-
-    [Theory]
-    [InlineData(0)]
-    [InlineData(31)]
-    [InlineData(100)]
-    public async Task Equip_SupplyRejectsInvalidQuantity(int quantity)
-    {
-        var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
-        if (quantity == 100)
-        {
-            await inventory.UpdateQuantityAsync(character.Id, supply, 120, CancellationToken);
-        }
-
-        Assert.Equal(["INVALID_QUANTITY"], await ReasonsAsync(() => service.EquipAsync(AccountId, supply, quantity, CancellationToken)));
-    }
-
-    // 補給欄已有 10：從背包 ×20 再裝 5 → 背包 20 − 5 + 10 = 25，欄位 5，總數 30 不變
-    [Fact]
-    public async Task Equip_SupplySwapReturnsPreviousQuantity()
-    {
-        var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
-        await service.EquipAsync(AccountId, supply, 10, CancellationToken);
-
-        var view = await service.EquipAsync(AccountId, supply, 5, CancellationToken);
-
-        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 5)], EquippedOf(view));
-        Assert.Equal([("test-supply", 25)], BagOf(view, ItemCategory.Consumable));
-        Assert.Equal(2, (await inventory.ListAsync(character.Id, CancellationToken)).Count);
-    }
-
-    // 規格 bag-actions「A pet egg cannot be equipped」：補給欄有補給品 ×5，裝地區蛋 → 400 NOT_EQUIPMENT，補給欄與背包都不變
+    // 規格 bag-actions「A pet egg cannot be equipped」：裝地區蛋 → 400 NOT_EQUIPMENT，背包不變
     [Fact]
     public async Task Equip_EggIsNotEquipment()
     {
         var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-supply", 5), null, CancellationToken);
         var egg = await GiveAsync(character, "test-pet-egg");
         var before = await RowsAsync(character);
 
-        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, egg, null, CancellationToken)));
+        Assert.Equal(["NOT_EQUIPMENT"], await ReasonsAsync(() => service.EquipAsync(AccountId, egg, CancellationToken)));
 
-        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
         Assert.Equal(before, await RowsAsync(character));
-    }
-
-    // 規格 bag-actions「Previous supply returns to the bag」：補給欄有大補給品 ×5，裝小補給品 ×20 → 欄位是小補給品 20，大補給品 5 回背包
-    [Fact]
-    public async Task Equip_PreviousSupplyReturnsToTheBag()
-    {
-        var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-large-supply", 5), null, CancellationToken);
-        var small = await GiveAsync(character, "test-supply", 20);
-
-        var view = await service.EquipAsync(AccountId, small, null, CancellationToken);
-
-        Assert.Equal([(EquipmentSlot.Supply, "test-supply", 20)], EquippedOf(view));
-        Assert.Equal([("test-large-supply", 5)], BagOf(view, ItemCategory.Consumable));
     }
 
     [Fact]
     public async Task Unequip_ReturnsEquipmentToBag()
     {
         var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), null, CancellationToken);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), CancellationToken);
 
         var view = await service.UnequipAsync(AccountId, EquipmentSlot.Weapon, CancellationToken);
 
@@ -252,32 +190,12 @@ public class InventoryServiceTests
             axes.Add(await GiveAsync(character, "test-axe"));
         }
 
-        await service.EquipAsync(AccountId, worn, null, CancellationToken);
-        var swapped = await service.EquipAsync(AccountId, axes[0], null, CancellationToken);
+        await service.EquipAsync(AccountId, worn, CancellationToken);
+        var swapped = await service.EquipAsync(AccountId, axes[0], CancellationToken);
 
         Assert.Equal([(EquipmentSlot.Weapon, "test-axe", 1)], EquippedOf(swapped));
         Assert.Equal(InventoryRules.SlotsPerCategory, BagOf(swapped, ItemCategory.Weapon).Count());
         Assert.Contains(("test-sword", 1), BagOf(swapped, ItemCategory.Weapon));
-    }
-
-    // 規格 bag-actions：補給欄原本的大補給品放不回滿的道具類 → 400 BAG_FULL，補給欄與背包都不變
-    [Fact]
-    public async Task Equip_SupplySwapRejectsWhenPreviousDoesNotFit()
-    {
-        var character = await AddCharacterAsync();
-        var large = await GiveAsync(character, "test-large-supply", 5);
-        await service.EquipAsync(AccountId, large, null, CancellationToken);
-        var stacks = new List<long>();
-        for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
-        {
-            stacks.Add(await GiveAsync(character, "test-supply", InventoryRules.StackLimit));
-        }
-
-        var before = await RowsAsync(character);
-        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.EquipAsync(AccountId, stacks[0], 10, CancellationToken)));
-
-        Assert.Equal([(EquipmentSlot.Supply, "test-large-supply", 5)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
-        Assert.Equal(before, await RowsAsync(character));
     }
 
     // 背包武器 15 格已滿：卸下會多出一格 → 400 BAG_FULL，武器仍在身上
@@ -291,42 +209,10 @@ public class InventoryServiceTests
             await GiveAsync(character, "test-axe");
         }
 
-        await service.EquipAsync(AccountId, sword, null, CancellationToken);
+        await service.EquipAsync(AccountId, sword, CancellationToken);
 
         Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.UnequipAsync(AccountId, EquipmentSlot.Weapon, CancellationToken)));
         Assert.Equal([(EquipmentSlot.Weapon, "test-sword", 1)], EquippedOf(await service.GetAsync(AccountId, CancellationToken)));
-    }
-
-    // 補給欄 10 卸下：疊回背包的 ×20 → ×30；背包 15 格都是 ×99 時放不下 → 400 BAG_FULL，補給欄不變
-    [Fact]
-    public async Task Unequip_SupplyReturnsQuantity_BagFull400()
-    {
-        var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
-        await service.EquipAsync(AccountId, supply, 10, CancellationToken);
-
-        var view = await service.UnequipAsync(AccountId, EquipmentSlot.Supply, CancellationToken);
-
-        Assert.Empty(view.Equipped);
-        Assert.Equal([("test-supply", 30)], BagOf(view, ItemCategory.Consumable));
-
-        var full = await AddFullSupplyBagAsync();
-        Assert.Equal(["BAG_FULL"], await ReasonsAsync(() => service.UnequipAsync(full.AccountId, EquipmentSlot.Supply, CancellationToken)));
-        Assert.Equal(10, (await equipment.GetAsync(full.Id, CancellationToken)).SupplyQuantity);
-    }
-
-    // 另一個角色：補給欄 10，背包 15 格 test-supply 各 99
-    private async Task<Character> AddFullSupplyBagAsync()
-    {
-        var full = await characters.AddAsync(TestCharacters.Default(AccountId + 1, "滿包", 1, 1, DateTimeOffset.UnixEpoch), CancellationToken);
-        var equipped = await GiveAsync(full, "test-supply", 10);
-        for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
-        {
-            await GiveAsync(full, "test-supply", InventoryRules.StackLimit);
-        }
-
-        await service.EquipAsync(full.AccountId, equipped, null, CancellationToken);
-        return full;
     }
 
     [Fact]
@@ -421,12 +307,12 @@ public class InventoryServiceTests
     public async Task Equip_ConflictLeavesBagUntouched()
     {
         var character = await AddCharacterAsync();
-        var supply = await GiveAsync(character, "test-supply", 30);
+        var sword = await GiveAsync(character, "test-sword");
         characters.FailNextUpdate = true;
 
-        await Assert.ThrowsAsync<ConflictException>(() => service.EquipAsync(AccountId, supply, 10, CancellationToken));
+        await Assert.ThrowsAsync<ConflictException>(() => service.EquipAsync(AccountId, sword, CancellationToken));
 
-        Assert.Equal([(supply, "test-supply", 30)], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => (entry.Id, entry.ItemId, entry.Quantity)));
+        Assert.Equal([(sword, "test-sword", 1)], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => (entry.Id, entry.ItemId, entry.Quantity)));
         Assert.Empty((await equipment.GetAsync(character.Id, CancellationToken)).Equipped);
     }
 
@@ -434,13 +320,12 @@ public class InventoryServiceTests
     public async Task Unequip_ConflictLeavesSlotUntouched()
     {
         var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-supply", 30), 10, CancellationToken);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), CancellationToken);
         characters.FailNextUpdate = true;
 
-        await Assert.ThrowsAsync<ConflictException>(() => service.UnequipAsync(AccountId, EquipmentSlot.Supply, CancellationToken));
+        await Assert.ThrowsAsync<ConflictException>(() => service.UnequipAsync(AccountId, EquipmentSlot.Weapon, CancellationToken));
 
-        Assert.Equal(10, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
-        Assert.Equal([20, 10], (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => entry.Quantity));
+        Assert.Equal("test-sword", (await equipment.GetAsync(character.Id, CancellationToken)).Equipped[EquipmentSlot.Weapon].ItemId);
     }
 
     [Fact]
@@ -448,7 +333,7 @@ public class InventoryServiceTests
     {
         var character = await AddCharacterAsync();
 
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), null, CancellationToken);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), CancellationToken);
         await service.UnequipAsync(AccountId, EquipmentSlot.Weapon, CancellationToken);
 
         Assert.Equal(2, (await characters.FindByAccountAsync(AccountId, CancellationToken))!.Version);
@@ -459,7 +344,7 @@ public class InventoryServiceTests
     public async Task Unequip_IgnoresOtherFullCategories()
     {
         var character = await AddCharacterAsync();
-        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), null, CancellationToken);
+        await service.EquipAsync(AccountId, await GiveAsync(character, "test-sword"), CancellationToken);
         for (var index = 0; index < InventoryRules.SlotsPerCategory; index++)
         {
             await GiveAsync(character, "test-supply", InventoryRules.StackLimit);
@@ -722,7 +607,7 @@ public class InventoryServiceTests
     {
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
         var mail = await GiveAsync(character, "test-life-mail");
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
 
         await service.UseAsync(AccountId, await GiveAsync(character, "test-exp-capsule"), CancellationToken);
 
@@ -737,7 +622,7 @@ public class InventoryServiceTests
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
         await proficiency.AddAsync(character.Id, "warrior", 3600, CancellationToken);
         var mail = await GiveAsync(character, "test-life-mail");
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
 
         await service.UseAsync(AccountId, await GiveAsync(character, "test-exp-capsule"), CancellationToken);
 

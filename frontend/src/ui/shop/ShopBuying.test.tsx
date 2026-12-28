@@ -93,7 +93,7 @@ test("Confirmation_ComparesWithTheWornWeapon", async () => {
 test("Confirmation_ListsWhatOnlyTheWornItemHas", async () => {
   const worn = { ...wornBlade, bonus: bonusOf({ attack: 50, magicDefense: 1200 }) }
   const inventory = makeInventory([], {
-    equipment: [{ slot: "Weapon", quantity: 1, item: worn, active: true }],
+    equipment: [{ slot: "Weapon", item: worn, active: true }],
   })
   await openGoods({ getInventory: vi.fn().mockResolvedValue(inventory) })
 
@@ -108,7 +108,7 @@ test("Confirmation_ListsWhatOnlyTheWornItemHas", async () => {
 // 失效的那件本來就沒有加成，跟 0 比
 test("Confirmation_ComparesWithNothingWhenTheWornItemIsInactive", async () => {
   const inventory = makeInventory([], {
-    equipment: [{ slot: "Weapon", quantity: 1, item: wornBlade, active: false }],
+    equipment: [{ slot: "Weapon", item: wornBlade, active: false }],
   })
   await openGoods({ getInventory: vi.fn().mockResolvedValue(inventory) })
 
@@ -264,7 +264,7 @@ test("Purchase_UpdatesTheMarksOnTheRows", async () => {
   const getMyCharacter = vi.fn().mockResolvedValueOnce(buyer).mockResolvedValue(spent)
   const ring = goods({ category: "Accessory", bonus: bonusOf({ strength: 500 }) })
   const strong = makeInventory([], {
-    equipment: [{ slot: "Accessory", quantity: 1, item: ring, active: true }],
+    equipment: [{ slot: "Accessory", item: ring, active: true }],
   })
   const items = [ironSword, { ...heavyBlade, price: 100 }]
   await openGoods({ items, getMyCharacter, buy: vi.fn().mockResolvedValue(strong) })

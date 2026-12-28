@@ -24,7 +24,7 @@ public static class InventoryEndpoints
         inventory.MapPost("/equip", async (EquipRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
         {
             var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id");
-            return TypedResults.Ok(ToResponse(await service.EquipAsync(user.GetAccountId(), inventoryId, request.Quantity, cancellationToken)));
+            return TypedResults.Ok(ToResponse(await service.EquipAsync(user.GetAccountId(), inventoryId, cancellationToken)));
         });
 
         inventory.MapPost("/unequip", async (UnequipRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
@@ -77,7 +77,7 @@ public static class InventoryEndpoints
 
     internal static InventoryResponse ToResponse(InventoryView view) => new(
         view.Bag.Select(category => new BagCategoryResponse(category.Category, category.Capacity, category.Items.Select(ToItem).ToList())).ToList(),
-        view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, equipped.Quantity, ToItem(equipped.Item), equipped.Active)).ToList(),
+        view.Equipped.Select(equipped => new EquippedItemResponse(equipped.Slot, ToItem(equipped.Item), equipped.Active)).ToList(),
         StatBonusResponse.From(view.Bonus.Total),
         JobDamageResponse.From(view.JobDamage),
         CombatWeightsResponse.From(view.CombatWeights),

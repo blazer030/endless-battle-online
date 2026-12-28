@@ -92,6 +92,8 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         var settings = character.Settings;
         row.PotionHpPercent = (sbyte)settings.PotionHealthPointsPercent;
         row.PotionSpPercent = (sbyte)settings.PotionManaPointsPercent;
+        row.HealthPotionItemId = settings.HealthPotionItemId;
+        row.ManaPotionItemId = settings.ManaPotionItemId;
         row.RestHpPercent = (sbyte)settings.RestHealthPointsPercent;
         row.RestSpPercent = (sbyte)settings.RestManaPointsPercent;
         row.EscapeHpPercent = (sbyte)settings.EscapeHealthPointsPercent;
@@ -140,7 +142,11 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
             row.PotionSpPercent,
             row.RestHpPercent,
             row.RestSpPercent,
-            row.EscapeHpPercent),
+            row.EscapeHpPercent)
+        {
+            HealthPotionItemId = row.HealthPotionItemId,
+            ManaPotionItemId = row.ManaPotionItemId,
+        },
         SavedWait = new SavedWait(
             row.AdventureWaitKind,
             row.AdventureWaitSeconds,

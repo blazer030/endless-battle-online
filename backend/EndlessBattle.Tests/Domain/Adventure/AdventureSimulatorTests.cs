@@ -593,19 +593,19 @@ public class AdventureSimulatorTests
     // HP 53 ≥ 52.5 不住宿；第 1 回合（1.0、1.5）被打到 52 < 52.5 → 第 2 回合開頭 2.0 喝（+1 → 53）、2.5 擊倒、打完於 3.0。第二場在 8 秒開打，同樣在第 2 回合符合門檻，
     // 但補給只剩 0 → 不喝、以 52 收場（之後低於門檻住宿）
     [Fact]
-    public void Adventure_CarriesSupplyAcrossFights()
+    public void Adventure_CarriesPotionsAcrossFights()
     {
         var tough = Feeble(Hero()) with { HealthPoints = 53 };
         var pebble = Monster("pebble", hp: 2, at: 1, df: 1000);
-        var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 1);
+        var potions = TestPotions.Health(1, quantity: 1);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, [], Place, Rows(pebble), ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, supply: supply);
+            tough, Warrior, [], Place, Rows(pebble), ItemOf, [], From, From.AddSeconds(9), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, potions: potions);
 
         Assert.Equal(2, run.Summary.Fights);
         Assert.Equal(new PotionEvent(2.0, "tonic", "補給", HealthPoints: 1, ManaPoints: 0, Remaining: 0), run.Events.OfType<PotionEvent>().Single());
         Assert.Equal(1, run.Summary.PotionsUsed);
-        Assert.Equal(0, run.SupplyRemaining);
+        Assert.Equal(0, run.Potions.Health!.Quantity);
         Assert.Equal(52, run.Events.OfType<AttackEvent>().Last(attack => attack.Attacker == CombatSide.Monster).TargetHealthPointsAfter);
     }
 
@@ -617,28 +617,28 @@ public class AdventureSimulatorTests
     {
         var tough = Feeble(Hero()) with { HealthPoints = 53 };
         var pebble = Monster("pebble", hp: 10, at: 1, df: 1000);
-        var supply = new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20);
+        var potions = TestPotions.Health(1, quantity: 20);
 
         var run = AdventureSimulator.Run(
-            tough, Warrior, [], Place, Rows(pebble), ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, supply: supply);
+            tough, Warrior, [], Place, Rows(pebble), ItemOf, [], From, From.AddSeconds(21), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null, Fortress, potions: potions);
 
         Assert.Equal(2, run.Summary.Fights);
         var secondFight = run.Events.OfType<EncounterEvent>().Last().AtSeconds;
         Assert.Equal(20, secondFight, 9);
-        var potions = run.Events.OfType<PotionEvent>().ToList();
-        Assert.Equal(9, potions.Count(potion => potion.AtSeconds < secondFight));
-        Assert.Equal(9, potions.Count(potion => potion.AtSeconds >= secondFight));
+        var drunk = run.Events.OfType<PotionEvent>().ToList();
+        Assert.Equal(9, drunk.Count(potion => potion.AtSeconds < secondFight));
+        Assert.Equal(9, drunk.Count(potion => potion.AtSeconds >= secondFight));
         Assert.Equal(18, run.Summary.PotionsUsed);
-        Assert.Equal(2, run.SupplyRemaining);
+        Assert.Equal(2, run.Potions.Health!.Quantity);
     }
 
-    // 沒有補給：剩餘數量為 null
+    // 都沒選：一瓶都不喝
     [Fact]
-    public void Adventure_ReportsNoSupplyRemaining_WithoutSupply()
+    public void Adventure_DrinksNothing_WithoutChosenPotions()
     {
         var run = Run(Hero(), seconds: 1);
 
-        Assert.Null(run.SupplyRemaining);
+        Assert.Equal(ChosenPotions.None, run.Potions);
         Assert.Equal(0, run.Summary.PotionsUsed);
     }
 
@@ -1198,9 +1198,9 @@ public class AdventureSimulatorTests
         Assert.Equal(baseline.Character, withoutPet.Character);
     }
 
-    // 規格 region-eggs「A win rolls no capture」：補給欄空著或放補給品，勝場用掉的亂數一樣多（補給品只在要喝時才用，不擲骰）
+    // 規格 region-eggs「A win rolls no capture」：有沒有選藥水，勝場用掉的亂數一樣多（喝藥不擲骰）
     [Fact]
-    public void Adventure_WinsRollTheSameWhateverTheSupplySlotHolds()
+    public void Adventure_WinsRollTheSameWithOrWithoutPotions()
     {
         var empty = new ScriptedRandom(0.0);
         var supplied = new ScriptedRandom(0.0);
@@ -1209,7 +1209,7 @@ public class AdventureSimulatorTests
         var bare = AdventureSimulator.Run(hero, Warrior, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(30), empty, proficiency: 0, masterySkillName: null);
         AdventureSimulator.Run(
             hero, Warrior, [], Place, Rows(Dummy), ItemOf, [], From, From.AddSeconds(30), supplied, proficiency: 0, masterySkillName: null,
-            supply: new SupplyState("tonic", "補給", HealthPoints: 1, ManaPoints: 0, Quantity: 20));
+            potions: TestPotions.Health(1, quantity: 20));
 
         Assert.Equal(5, bare.Summary.Wins);
         Assert.Equal(empty.Consumed, supplied.Consumed);
@@ -1565,21 +1565,20 @@ public class AdventureSimulatorTests
     private static ActiveMission WolfHunt() => TrackedMissions.Single("wolf-hunt", "獵狼", "wolf", Required: 500, Progress: 0, AcceptedAt: From, ExpiresAt: null);
 
     private static AdventureRun SettleThenEncounter(
-        Character character, IRandomSource random, SupplyState? supply, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt) =>
+        Character character, IRandomSource random, ChosenPotions? potions, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt) =>
         AdventureSimulator.Settle(
             character, CostedWarrior, [], Rows(Wolf), ItemOf, [], settledAt: From, idleFrom: From, idleUntil, openAt, random,
-            proficiency: 100, masterySkillName: null, Armor, supply, [WolfHunt()], companions);
+            proficiency: 100, masterySkillName: null, Armor, potions, [WolfHunt()], companions);
 
     private static (AdventureRun Idle, AdventureRun Opened) Separately(
-        Character character, IRandomSource random, SupplyState? supply, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt)
+        Character character, IRandomSource random, ChosenPotions? potions, AdventureCompanions? companions, DateTimeOffset idleUntil, DateTimeOffset openAt)
     {
         var idle = AdventureSimulator.Run(
-            character, CostedWarrior, [], Place, Rows(Wolf), ItemOf, [], From, idleUntil, random, proficiency: 100, masterySkillName: null, Armor, supply, [WolfHunt()], companions,
+            character, CostedWarrior, [], Place, Rows(Wolf), ItemOf, [], From, idleUntil, random, proficiency: 100, masterySkillName: null, Armor, potions, [WolfHunt()], companions,
             waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
-        var remaining = idle.SupplyRemaining;
         var opened = AdventureSimulator.Encounter(
             idle.Character, CostedWarrior, [], Rows(Wolf), ItemOf, [], openAt, random, proficiency: 100 + idle.Summary.Proficiency, masterySkillName: null, Armor,
-            supply is null ? null : supply with { Quantity = remaining!.Value },
+            idle.Potions,
             idle.Missions,
             companions);
         return (idle, opened);
@@ -1593,7 +1592,7 @@ public class AdventureSimulatorTests
         Assert.Equal([.. idle.DroppedItemIds, .. opened.DroppedItemIds], joined.DroppedItemIds);
         Assert.Equal([.. idle.LevelUps, .. opened.LevelUps], joined.LevelUps);
         TrackedMissions.AssertSame(opened.Missions, joined.Missions);
-        Assert.Equal(opened.SupplyRemaining, joined.SupplyRemaining);
+        Assert.Equal(opened.Potions, joined.Potions);
         Assert.Equal([new JobGain("warrior", idle.Summary.Proficiency + opened.Summary.Proficiency)], joined.JobGains);
         Assert.True(idle.Summary.Proficiency > 0);
         // 事件裡有清單欄位，紀錄的相等只比參照：照實際型別序列化後比對
@@ -1608,11 +1607,11 @@ public class AdventureSimulatorTests
     public void Settle_joins_the_idle_time_and_the_opened_encounter()
     {
         var hero = Hero() with { Experience = 900, NextLevelExperience = 1000 };
-        var supply = new SupplyState("tonic", "補給", HealthPoints: 40, ManaPoints: 0, Quantity: 30) { HealthPointsPercent = 60 };
+        var potions = TestPotions.Health(40, quantity: 30, percent: 60);
         var (idleUntil, openAt) = (From.AddSeconds(600), From.AddSeconds(700));
 
-        var joined = SettleThenEncounter(hero, new SeededRandom(11), supply, companions: null, idleUntil, openAt);
-        var (idle, opened) = Separately(hero, new SeededRandom(11), supply, companions: null, idleUntil, openAt);
+        var joined = SettleThenEncounter(hero, new SeededRandom(11), potions, companions: null, idleUntil, openAt);
+        var (idle, opened) = Separately(hero, new SeededRandom(11), potions, companions: null, idleUntil, openAt);
 
         Assert.True(idle.Summary.Fights > 10);
         Assert.True(idle.Summary.LevelsGained > 0 && idle.DroppedItemIds.Count > 0 && idle.Summary.MissionKills > 0 && idle.Summary.PotionsUsed > 0);

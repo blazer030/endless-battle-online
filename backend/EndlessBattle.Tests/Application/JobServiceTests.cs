@@ -114,19 +114,19 @@ public class JobServiceTests
     private Task<long> GiveAsync(Character character, string itemId, int quantity = 1) =>
         inventory.AddAsync(character.Id, TestItems.Entry(0, itemId, quantity), CancellationToken);
 
-    private async Task<long> EquipAsync(Character character, EquipmentSlot slot, string itemId, int quantity = 1)
+    private async Task<long> EquipAsync(Character character, EquipmentSlot slot, string itemId)
     {
-        var id = await GiveAsync(character, itemId, quantity);
-        await equipment.SetSlotAsync(character.Id, slot, id, slot == EquipmentSlot.Supply ? quantity : null, CancellationToken);
+        var id = await GiveAsync(character, itemId);
+        await equipment.SetSlotAsync(character.Id, slot, id, CancellationToken);
         return id;
     }
 
     private async Task<IReadOnlyList<(string ItemId, int Quantity)>> ItemsAsync(Character character) =>
         (await inventory.ListAsync(character.Id, CancellationToken)).Select(entry => (entry.ItemId, entry.Quantity)).ToList();
 
-    // 轉職只換職業：六格裝備與補給欄（5 個）原樣留在身上，背包不動，回應的裝備加成照算
+    // 轉職只換職業：六格裝備原樣留在身上，背包不動，回應的裝備加成照算
     [Fact]
-    public async Task JobChange_KeepsEquipmentAndSupply()
+    public async Task JobChange_KeepsEquipment()
     {
         var character = await ArrangeAsync();
         await EquipAllSlotsAsync(character);
@@ -141,7 +141,6 @@ public class JobServiceTests
         Assert.Empty(inventory.Writes);
         Assert.Equal(bag, await inventory.ListAsync(character.Id, CancellationToken));
         Assert.Equivalent(equipped, await equipment.GetAsync(character.Id, CancellationToken), strict: true);
-        Assert.Equal(5, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
         Assert.NotEqual(EquipmentBonus.Zero, profile.Equipment);
     }
 
@@ -169,10 +168,9 @@ public class JobServiceTests
         await EquipAsync(character, EquipmentSlot.Hand, "test-gloves");
         await EquipAsync(character, EquipmentSlot.Foot, "test-boots");
         await EquipAsync(character, EquipmentSlot.Accessory, "test-power-ring");
-        await EquipAsync(character, EquipmentSlot.Supply, "test-supply", 5);
     }
 
-    // 武器分類 15 格全滿、身上還裝著劍與補給：轉職照樣成功，裝備留在身上
+    // 武器分類 15 格全滿、身上還裝著劍與頭盔：轉職照樣成功，裝備留在身上
     [Fact]
     public async Task JobChange_SucceedsWithFullBag()
     {
@@ -183,7 +181,7 @@ public class JobServiceTests
         }
 
         await EquipAsync(character, EquipmentSlot.Weapon, "test-sword");
-        await EquipAsync(character, EquipmentSlot.Supply, "test-supply", 5);
+        await EquipAsync(character, EquipmentSlot.Head, "test-helm");
 
         var profile = await service.ChangeAsync(AccountId, "thief", CancellationToken);
 

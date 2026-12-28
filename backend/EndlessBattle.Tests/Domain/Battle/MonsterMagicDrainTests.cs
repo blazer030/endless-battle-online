@@ -28,7 +28,7 @@ public class MonsterMagicDrainTests
             { EntryRatings = Ratings(heroMagicResistance) };
         var wolf = new CombatantState(wolfHitPoints, 1_000_000, 100, 100, null, Damage.Fixed(167), PhysicalArmor: 0, MagicArmor: 0, Agility: 1000, Spirit: 10, Element: 0, Strength: 10, Intelligence: 10)
             { EntryRatings = Ratings(magicResistance: 0) };
-        return [.. WogBattle.Run(hero, wolf, [], supply: null, new ScriptedRandom(roll), pet: null, monsterSkills: WolfSkills()).Events
+        return [.. WogBattle.Run(hero, wolf, [], potions: null, new ScriptedRandom(roll), pet: null, monsterSkills: WolfSkills()).Events
             .SkipWhile(battleEvent => battleEvent is not RoundEvent).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
     }
 

@@ -35,7 +35,7 @@ public static class AdventureSimulator
         long proficiency,
         string? masterySkillName,
         EquipmentBonus? equipment = null,
-        SupplyState? supply = null,
+        ChosenPotions? potions = null,
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
@@ -45,7 +45,7 @@ public static class AdventureSimulator
         double experienceMultiplier = 1)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
+            character, job, levelBonuses, encounters, items, skills, from, random, proficiency, masterySkillName, equipment, potions, missions, companions, buffs, lodgings,
             new PlaceConditions(experienceMultiplier, place.Drops));
         var totalSeconds = (to - from).TotalSeconds;
 
@@ -71,7 +71,7 @@ public static class AdventureSimulator
         long proficiency,
         string? masterySkillName,
         EquipmentBonus? equipment = null,
-        SupplyState? supply = null,
+        ChosenPotions? potions = null,
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
@@ -79,7 +79,7 @@ public static class AdventureSimulator
         PlaceConditions? conditions = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
+            character, job, levelBonuses, encounters, items, skills, at, random, proficiency, masterySkillName, equipment, potions, missions, companions, buffs, lodgings,
             conditions ?? PlaceConditions.Plain);
         simulation.Round(keepEvents: true, waitMultiplier: 1);
         return simulation.Result();
@@ -103,7 +103,7 @@ public static class AdventureSimulator
         long proficiency,
         string? masterySkillName,
         EquipmentBonus? equipment = null,
-        SupplyState? supply = null,
+        ChosenPotions? potions = null,
         IReadOnlyList<ActiveMission>? missions = null,
         AdventureCompanions? companions = null,
         IReadOnlyList<CharacterBuff>? buffs = null,
@@ -113,7 +113,7 @@ public static class AdventureSimulator
         Func<Character, long, IReadOnlyList<EquippedSkill>>? skillsAt = null)
     {
         var simulation = new Simulation(
-            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, supply, missions, companions, buffs, lodgings,
+            character, job, levelBonuses, encounters, items, skills, idleFrom, random, proficiency, masterySkillName, equipment, potions, missions, companions, buffs, lodgings,
             conditions ?? PlaceConditions.Plain, equipmentAt, skillsAt);
         var idleSeconds = (idleUntil - idleFrom).TotalSeconds;
         while (simulation.Cursor < idleSeconds)
@@ -154,7 +154,7 @@ public static class AdventureSimulator
         private readonly List<string> droppedItemIds = [];
         private readonly List<LevelUpEvent> levelUps = [];
         private Character character;
-        private SupplyState? supply;
+        private ChosenPotions potions;
         private IReadOnlyList<ActiveMission> missions;
         private long proficiency;
         private bool eventsCoverAll = true;
@@ -174,7 +174,7 @@ public static class AdventureSimulator
             long proficiency,
             string? masterySkillName,
             EquipmentBonus? equipment,
-            SupplyState? supply,
+            ChosenPotions? potions,
             IReadOnlyList<ActiveMission>? missions,
             AdventureCompanions? companions,
             IReadOnlyList<CharacterBuff>? buffs,
@@ -194,7 +194,7 @@ public static class AdventureSimulator
             this.proficiency = proficiency;
             startingProficiency = proficiency;
             this.masterySkillName = masterySkillName;
-            this.supply = supply;
+            this.potions = potions ?? ChosenPotions.None;
             this.missions = missions ?? [];
             // 密藥與房型加成依每場的開打時刻判斷是否生效，不擲骰；都沒有時擲骰序列不變
             this.buffs = buffs ?? [];
@@ -287,9 +287,9 @@ public static class AdventureSimulator
 
             // 補給的剩餘數量一場接一場帶下去；每場的 9 次上限由戰鬥自己重新計算
             var fight = AdventureFight.Run(
-                character, job, levelBonuses, bonus, skills, supply, carriedPet, buffs, lodgings, fightStartsAt, definition, encounter.Level, random);
+                character, job, levelBonuses, bonus, skills, potions, carriedPet, buffs, lodgings, fightStartsAt, definition, encounter.Level, random);
             var outcome = fight.Outcome;
-            supply = outcome.Supply;
+            potions = outcome.Potions;
             var fightStart = Cursor;
             var fightEnd = fightStart + outcome.Events[^1].AtSeconds;
             fights++;
@@ -422,7 +422,7 @@ public static class AdventureSimulator
                 Rests: rests, RestCost: restCost, RestPenalties: restPenalties);
             IReadOnlyList<JobGain> jobGains = proficiency > startingProficiency ? [new JobGain(job.Id, proficiency - startingProficiency)] : [];
             return new AdventureRun(
-                events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, supply?.Quantity, missions)
+                events, summary, character, jobGains, Cursor, eventsCoverAll, droppedItemIds, potions, missions)
             {
                 Origin = origin,
                 ClosingWait = closingWait,

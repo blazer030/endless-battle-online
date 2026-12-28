@@ -11,7 +11,6 @@ import {
   equipmentSlotIds,
   equippedIn,
   isEquipment,
-  isSupply,
   meetsRequirements,
   refinedName,
   type EquipmentSlot,
@@ -19,7 +18,6 @@ import {
   type HatchedPet,
   type InventoryItem,
   type InventoryVo,
-  type ItemCategory,
   type ObtainedItem,
 } from "./inventory"
 import { bonusTags, rangeTags, textTag, type ItemTag } from "./itemTags"
@@ -57,7 +55,7 @@ export type StatAfter = {
   readonly direction: "up" | "down"
 }
 
-// 換上（背包裡的）或拿下（身上的）之後會變的值；不能裝備、非裝備與補給欄沒有
+// 換上（背包裡的）或拿下（身上的）之後會變的值；不能裝備與非裝備沒有
 export const statsAfter = (
   base: StatsBase,
   inventory: InventoryVo,
@@ -74,12 +72,6 @@ export const statsAfter = (
   })
 }
 
-// 部位對應的背包分類；補給欄放的是道具類
-export const slotCategory = (slot: EquipmentSlot): ItemCategory =>
-  slot === "Supply" ? "Consumable" : slot
-
-export const slotName = (slot: EquipmentSlot) => (slot === "Supply" ? "補給" : categoryLabel(slot))
-
 // 裝備是合計的能力（跟道具卡的「能力」同一組），其他是效果文字的每一段
 export const rowTags = (item: InventoryItem): ItemTag[] =>
   isEquipment(item.category) ? bonusTags(equipmentContribution(item)) : goodsTags(item)
@@ -93,18 +85,15 @@ export type EquipmentRow = {
   readonly worn: EquippedItem | null
 }
 
-// 裝備頁的七列
+// 裝備頁的六列
 export const equipmentRows = (inventory: Pick<InventoryVo, "equipment">): EquipmentRow[] =>
   equipmentSlotIds.map((slot) => {
     const worn = equippedIn(inventory, slot)
-    const name = slotName(slot)
-    const emptyTitle = slot === "Supply" ? "沒有補給" : `沒有${name}裝備`
-    const wornTitle = (entry: EquippedItem) =>
-      slot === "Supply" ? `${entry.item.name} ×${entry.quantity}` : refinedName(entry.item)
+    const slotName = categoryLabel(slot)
     return {
       slot,
-      slotName: name,
-      title: worn === null ? emptyTitle : wornTitle(worn),
+      slotName,
+      title: worn === null ? `沒有${slotName}裝備` : refinedName(worn.item),
       tags: worn === null ? [] : rowTags(worn.item),
       worn,
     }
@@ -135,10 +124,7 @@ export const pickListItems = (
   inventory: Pick<InventoryVo, "bag">,
   slot: EquipmentSlot,
   sort: SortPreference,
-) => {
-  const { items } = bagSlotsOf(inventory, slotCategory(slot))
-  return sortItems(slot === "Supply" ? items.filter(isSupply) : items, sort)
-}
+) => sortItems(bagSlotsOf(inventory, slot).items, sort)
 
 export type EffectBlock = { readonly heading: string; readonly tags: readonly ItemTag[] }
 

@@ -1,10 +1,8 @@
 import {
   bagSlotsOf,
   isEquipment,
-  isSupply,
   isUsable,
   itemCategoryIds,
-  MaxStackQuantity,
   type EquipmentSlot,
   type InventoryItem,
   type InventoryVo,
@@ -189,7 +187,7 @@ export const writeSortPreferences = (storage: SortStorage, preferences: SortPref
 }
 
 export type MainAction = {
-  readonly kind: "equip" | "unequip" | "supply" | "use"
+  readonly kind: "equip" | "unequip" | "use"
   readonly disabled: boolean
 }
 
@@ -197,22 +195,12 @@ export type ItemActions = { readonly sell: boolean; readonly main: MainAction | 
 
 const action = (kind: MainAction["kind"], disabled = false): MainAction => ({ kind, disabled })
 
-// 卸下放不放得回背包：照伺服器的規則，補給品先疊到同種、未強化的那疊（每疊上限 99），疊不下的才佔空格
-const fitsBackInBag = (
-  item: InventoryItem,
-  location: EquipmentSlot,
-  inventory: Pick<InventoryVo, "bag">,
-): boolean => {
-  const returnsTo = bagSlotsOf(inventory, location === "Supply" ? "Consumable" : location)
-  const freeSlots = returnsTo.capacity - returnsTo.items.length
-  if (location !== "Supply") return freeSlots > 0
-  const stackRoom = returnsTo.items
-    .filter((entry) => entry.itemId === item.itemId && !entry.enhanced)
-    .reduce((room, entry) => room + Math.max(0, MaxStackQuantity - entry.quantity), 0)
-  return stackRoom + Math.max(0, freeSlots) * MaxStackQuantity >= item.quantity
+const isCategoryFull = (inventory: Pick<InventoryVo, "bag">, category: ItemCategory) => {
+  const { capacity, items } = bagSlotsOf(inventory, category)
+  return items.length >= capacity
 }
 
-// location："bag" 是背包裡，其他是身上的欄位；卸下回到的分類（補給欄算道具類）放不下就停用
+// location："bag" 是背包裡，其他是身上的欄位；卸下回到的分類滿了就停用
 export const itemActions = (
   item: InventoryItem,
   location: "bag" | EquipmentSlot,
@@ -221,13 +209,12 @@ export const itemActions = (
   if (location !== "bag") {
     return {
       sell: false,
-      main: action("unequip", !fitsBackInBag(item, location, context.inventory)),
+      main: action("unequip", isCategoryFull(context.inventory, location)),
     }
   }
   if (item.category === "Medal") return { sell: false, main: null }
   if (isEquipment(item.category))
     return { sell: true, main: action("equip", !context.meetsRequirements) }
-  if (isSupply(item)) return { sell: true, main: action("supply") }
   if (isUsable(item)) return { sell: true, main: action("use") }
   return { sell: true, main: null }
 }

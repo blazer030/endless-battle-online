@@ -117,7 +117,7 @@ describe("精鍊確認", () => {
 
   it("身上的寫「裝備中」，低於 50% 換台詞、成功率警示", () => {
     const inventory = makeInventory([refineStone(20, "紅精鍊石LV6", 6)], {
-      equipment: [{ slot: "Weapon", quantity: 1, item: sword(5), active: true }],
+      equipment: [{ slot: "Weapon", item: sword(5), active: true }],
     })
 
     expect(

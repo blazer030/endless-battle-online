@@ -63,16 +63,22 @@ public class CharacterServiceTests
         var service = Service(repository, equipment, new FakeClock(Now));
         var character = await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
         var sword = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, CancellationToken);
 
         var profile = await service.GetAsync(AccountId, CancellationToken);
 
         Assert.Equal(StatBonus.Zero with { Attack = 8 }, profile.Equipment.Total);
     }
 
-    private static readonly AdventureSettings Thirsty = new(PotionHealthPointsPercent: 100, PotionManaPointsPercent: -1, RestHealthPointsPercent: 20, RestManaPointsPercent: -1, EscapeHealthPointsPercent: 5);
+    private static readonly AdventureSettings Thirsty = new(PotionHealthPointsPercent: 100, PotionManaPointsPercent: 0, RestHealthPointsPercent: 20, RestManaPointsPercent: -1, EscapeHealthPointsPercent: 5)
+    {
+        HealthPotionItemId = "test-large-supply",
+    };
 
-    // SP 全滿（91／91）、沒有技能：舊門檻（SP < 100%）永遠不喝；新門檻（HP < 100%、略過 SP）幾乎每回合都會喝。
+    // 門檻 0：選了藥水也不喝
+    private static readonly AdventureSettings NotThirsty = AdventureSettings.Default with { PotionHealthPointsPercent = 0, HealthPotionItemId = "test-large-supply" };
+
+    // 用怪物不掉的 test-large-supply。舊門檻 0 永遠不喝；新門檻（HP < 100%）幾乎每回合都會喝。
     // 存設定前先以舊門檻結算經過的 60 秒 → 補給一瓶都沒少；存完之後的推進才用新門檻
     [Fact]
     public async Task UpdateSettings_SettlesElapsedTimeWithOldSettings()
@@ -82,13 +88,11 @@ public class CharacterServiceTests
         var equipment = new InMemoryEquipmentRepository(inventory);
         var clock = new FakeClock(Now);
         var (service, adventure) = Services(repository, new InMemoryJobProficiencyRepository(), equipment, clock, inventory);
-        var character = await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { ManaPoints = 91 }, CancellationToken);
-        var supply = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supply, 20, CancellationToken);
+        var character = await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now) with { ManaPoints = 91, Settings = NotThirsty }, CancellationToken);
+        await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-large-supply", 20), CancellationToken);
         // 對照：同樣的角色與補給、設定不動，同一刻只結算
-        var control = await repository.AddAsync(TestCharacters.Default(AccountId + 1, "對照者", 1, 1, Now) with { ManaPoints = 91 }, CancellationToken);
-        var controlSupply = await inventory.AddAsync(control.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
-        await equipment.SetSlotAsync(control.Id, EquipmentSlot.Supply, controlSupply, 20, CancellationToken);
+        var control = await repository.AddAsync(TestCharacters.Default(AccountId + 1, "對照者", 1, 1, Now) with { ManaPoints = 91, Settings = NotThirsty }, CancellationToken);
+        await inventory.AddAsync(control.Id, TestItems.Entry(0, "test-large-supply", 20), CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(60));
 
         var profile = await service.UpdateSettingsAsync(AccountId, Thirsty, CancellationToken);
@@ -100,7 +104,7 @@ public class CharacterServiceTests
         Assert.True(expected.LastSettledAt > Now);
         Assert.Equal(expected.LastSettledAt, stored.LastSettledAt);
         Assert.Equal(2, stored.Version);
-        Assert.Equal(20, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.Equal(20, (await inventory.ListAsync(character.Id, CancellationToken)).Single(entry => entry.ItemId == "test-large-supply").Quantity);
 
         clock.Advance(TimeSpan.FromSeconds(60));
         var after = await adventure.AdvanceAsync(AccountId, CancellationToken);
@@ -110,7 +114,7 @@ public class CharacterServiceTests
     // 已過 20 秒：先推進的話 LastSettledAt 與版本都會變；驗證失敗時什麼都不寫
     [Theory]
     [InlineData(101)]
-    [InlineData(-2)]
+    [InlineData(-1)]
     public async Task UpdateSettings_RejectsOutOfRangeAndWritesNothing(int potionHpPercent)
     {
         var repository = new InMemoryCharacterRepository();
@@ -125,6 +129,24 @@ public class CharacterServiceTests
         Assert.Equal(["INVALID_PERCENT"], exception.Reasons);
         var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
         Assert.Equal((0, Now, AdventureSettings.Default), (stored!.Version, stored.LastSettledAt, stored.Settings));
+    }
+
+    // 規格 auto-potions「Choosing a potion that restores the other kind is refused」：test-large-supply 只回 HP，不能選成 SP 藥水；設定不變
+    [Theory]
+    [InlineData(null, "test-large-supply")]
+    [InlineData("test-sword", null)]
+    [InlineData("nothing", null)]
+    public async Task UpdateSettings_RejectsAPotionOfTheOtherKind(string? health, string? mana)
+    {
+        var repository = new InMemoryCharacterRepository();
+        var service = Service(repository, NoEquipment(), new FakeClock(Now));
+        await repository.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
+
+        var exception = await Assert.ThrowsAsync<InputValidationException>(() => service.UpdateSettingsAsync(
+            AccountId, AdventureSettings.Default with { HealthPotionItemId = health, ManaPotionItemId = mana }, CancellationToken));
+
+        Assert.Equal(["INVALID_POTION"], exception.Reasons);
+        Assert.Equal(AdventureSettings.Default, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.Settings);
     }
 
     // 模擬 EfUnitOfWork：交易內的死鎖（MySQL 1213）回滾並轉成 409 CONCURRENT_UPDATE；交易外的寫入不經過這層對映

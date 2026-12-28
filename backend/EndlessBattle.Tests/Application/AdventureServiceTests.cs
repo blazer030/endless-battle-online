@@ -219,7 +219,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999, HealthPoints = 100, ManaPoints = 0 });
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
 
         var saved = (await service.AdvanceAsync(AccountId, CancellationToken)).Character;
 
@@ -233,7 +233,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(60));
 
         var result = await service.SettleAsync(AccountId, CancellationToken);
@@ -249,7 +249,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
         await DeployMercenaryAsync(character, 3, clock.UtcNow);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
@@ -270,7 +270,7 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 999 });
         await proficiencies.AddAsync(character.Id, "warrior", 3600, CancellationToken);
         var mail = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-life-mail", 1), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
         if (byMercenary)
         {
             await DeployMercenaryAsync(character, 3, clock.UtcNow);
@@ -572,7 +572,7 @@ public class AdventureServiceTests
             (sprite["magicArmor"], sprite["agility"], sprite["spirit"], sprite["element"]) = (1, 12, 10, 0);
         }), ("items.json", items => NodeOf(items, "test-armor")["bonus"] = new JsonObject { ["physicalArmor"] = 1000 }));
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 0, Agility = 0 }, HealthPoints = 180 });
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, await AddToBagAsync(character, "test-armor"), CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(31));
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
@@ -777,7 +777,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync();
         var sword = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, sword, CancellationToken);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -796,7 +796,7 @@ public class AdventureServiceTests
     {
         var character = await AddCharacterAsync(character => character with { Base = character.Base with { Strength = 46 } });
         await proficiencies.AddAsync(character.Id, "warrior", warriorPoints, CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-great-sword"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-great-sword"), CancellationToken);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -884,13 +884,19 @@ public class AdventureServiceTests
     }
 
     // 力量、敏捷 0 → 物理 0～0，減傷後至少 1：每下只打雪精 1 點；穿頭盔、鎧甲、手套、鞋子共物理護甲 10，雪精每下十幾點。HP 60／350、SP 25／58。
-    // 1 秒只開打一場：HP 掉到 52.5 以下的下一回合開頭喝；SP 補滿後 HP 再低也不喝，最後倒下。共喝 2 瓶
-    private async Task<Character> AddWeakCharacterAsync(int? agility = null)
+    // 1 秒只開打一場：HP 掉到 52.5 以下的下一回合開頭喝 test-supply（HP 50、SP 25），喝到倒下為止
+    private async Task<Character> AddWeakCharacterAsync(int? agility = null, string? healthPotion = "test-supply", int? manaPotionPercent = null)
     {
         var character = await AddCharacterAsync(character => character with
         {
             Base = character.Base with { Strength = 0, Intelligence = 1, Agility = agility ?? 0 },
             BaseMaxManaPoints = 58,
+            Settings = AdventureSettings.Default with
+            {
+                HealthPotionItemId = healthPotion,
+                ManaPotionItemId = manaPotionPercent is null ? null : "test-supply",
+                PotionManaPointsPercent = manaPotionPercent ?? 0,
+            },
         });
         await WearDefenseTenAsync(character);
         return character;
@@ -904,75 +910,103 @@ public class AdventureServiceTests
             (EquipmentSlot.Head, "test-helm"), (EquipmentSlot.Body, "test-armor"), (EquipmentSlot.Hand, "test-gloves"), (EquipmentSlot.Foot, "test-boots"),
         })
         {
-            await equipment.SetSlotAsync(character.Id, slot, await AddToBagAsync(character, itemId), null, CancellationToken);
+            await equipment.SetSlotAsync(character.Id, slot, await AddToBagAsync(character, itemId), CancellationToken);
         }
     }
 
-    private async Task<long> EquipSupplyAsync(Character character, int quantity)
-    {
-        var id = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", quantity), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, id, quantity, CancellationToken);
-        return id;
-    }
+    // 測試雪精必掉 test-supply，test-large-supply 沒有怪掉
+    private Task<long> GivePotionsAsync(Character character, int quantity, string itemId = "test-supply") =>
+        inventory.AddAsync(character.Id, TestItems.Entry(0, itemId, quantity), CancellationToken);
 
+    private async Task<IReadOnlyList<(long Id, int Quantity)>> PotionStacksAsync(Character character, string itemId = "test-supply") =>
+        [.. (await inventory.ListAsync(character.Id, CancellationToken)).Where(entry => entry.ItemId == itemId).Select(entry => (entry.Id, entry.Quantity))];
+
+    // 規格 auto-potions「Potions are drunk from the bag, the health potion first」：從編號最小的那一疊開始扣，扣完的移除；事件的剩餘數量是背包的總數
     [Fact]
-    public async Task Adventure_WritesBackRemainingQuantity()
+    public async Task Potions_are_taken_from_the_first_stacks_of_the_bag()
     {
-        var character = await AddWeakCharacterAsync();
-        var supplyId = await EquipSupplyAsync(character, quantity: 20);
+        var character = await AddWeakCharacterAsync(healthPotion: "test-large-supply");
+        await GivePotionsAsync(character, 1, "test-large-supply");
+        var second = await GivePotionsAsync(character, 20, "test-large-supply");
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal(2, result.Summary.PotionsUsed);
-        Assert.Equal([19, 18], result.Events.OfType<PotionEvent>().Select(potion => potion.Remaining));
-        var loadout = await equipment.GetAsync(character.Id, CancellationToken);
-        Assert.Equal(supplyId, loadout.Equipped[EquipmentSlot.Supply].Id);
-        Assert.Equal(18, loadout.SupplyQuantity);
-        Assert.Equal(18, loadout.Equipped[EquipmentSlot.Supply].Quantity);
+        var used = result.Summary.PotionsUsed;
+        Assert.True(used > 1);
+        Assert.Equal(Enumerable.Range(1, used).Select(count => 21 - count), result.Events.OfType<PotionEvent>().Select(potion => potion.Remaining));
+        Assert.Equal([(second, 21 - used)], await PotionStacksAsync(character, "test-large-supply"));
     }
 
-    // 只有 1 瓶：第 2 回合喝完 → 補給欄清空、那一列刪除，第 5 回合不再喝
+    // 情境「The bag runs out」：只有 1 瓶，第一次低於門檻喝掉，之後都沒得喝；那一疊離開背包，選擇保留
     [Fact]
-    public async Task Advance_ClearsSupplySlotWhenEmpty()
+    public async Task The_bag_runs_out()
     {
         var character = await AddWeakCharacterAsync(agility: 1);
-        await EquipSupplyAsync(character, quantity: 1);
+        await GivePotionsAsync(character, 1);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Equal(1, result.Summary.PotionsUsed);
-        var loadout = await equipment.GetAsync(character.Id, CancellationToken);
-        Assert.False(loadout.Equipped.ContainsKey(EquipmentSlot.Supply));
-        Assert.Equal(0, loadout.SupplyQuantity);
-        Assert.DoesNotContain(await BagAsync(character.Id), entry => entry.ItemId == "test-supply");
+        Assert.Empty(await PotionStacksAsync(character));
+        Assert.Equal("test-supply", result.Character.Settings.HealthPotionItemId);
     }
 
-    // 補給 HP、SP 門檻都 -1（兩個條件都略過）：血魔全滿的預設角色每場第 1 回合就擊倒雪精、不掉血也不耗魔，
-    // 補給補不到東西 → 4 場都不喝，數量不變
+    // 沒在看的時間連打好幾場也從同一個背包拿，數量逐場往下帶
     [Fact]
-    public async Task Advance_FullHpAndSpNeverWastesAPotion()
+    public async Task Fights_settled_while_away_drink_from_the_same_bag()
     {
-        var character = await AddCharacterAsync(character => character with
-        {
-            HealthPoints = DerivedStats.MaxHealthPointsOf(character, EquipmentBonus.Zero),
-            ManaPoints = character.BaseMaxManaPoints,
-            Settings = AdventureSettings.Default with { PotionHealthPointsPercent = AdventureSettings.Skip, PotionManaPointsPercent = AdventureSettings.Skip },
-        });
-        await EquipSupplyAsync(character, quantity: 5);
+        var character = await AddWeakCharacterAsync(healthPotion: "test-large-supply");
+        await GivePotionsAsync(character, 12, "test-large-supply");
+        clock.Advance(TimeSpan.FromHours(1));
 
-        var result = await WatchAsync(20);
+        var result = await service.EnterAsync(AccountId, CancellationToken);
 
-        Assert.Equal(4, result.Summary.Wins);
-        Assert.Empty(result.Events.OfType<PotionEvent>());
+        Assert.True(result.Summary.Fights > 1);
+        Assert.Equal(12, result.Summary.PotionsUsed);
+        Assert.Empty(await PotionStacksAsync(character, "test-large-supply"));
+    }
+
+    // 兩種都選同一種道具：喝掉的瓶數只扣一次
+    [Fact]
+    public async Task The_same_potion_chosen_twice_is_taken_once_per_drink()
+    {
+        var character = await AddWeakCharacterAsync(manaPotionPercent: 100);
+        var stack = await GivePotionsAsync(character, 40);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.True(result.Summary.PotionsUsed > 0);
+        var found = result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops).Count(drop => drop.ItemId == "test-supply");
+        Assert.Equal([(stack, 40 - result.Summary.PotionsUsed + found)], await PotionStacksAsync(character));
+    }
+
+    // 穿在身上的不算、沒選藥水就不喝，背包不動
+    [Fact]
+    public async Task Without_a_chosen_potion_the_bag_stays()
+    {
+        var character = await AddWeakCharacterAsync(healthPotion: null);
+        var stack = await GivePotionsAsync(character, 5);
+
+        var result = await service.AdvanceAsync(AccountId, CancellationToken);
+
         Assert.Equal(0, result.Summary.PotionsUsed);
-        Assert.Equal(5, (await equipment.GetAsync(character.Id, CancellationToken)).SupplyQuantity);
+        Assert.Equal([(stack, 5)], await PotionStacksAsync(character));
+    }
+
+    // 選好的道具已從內容移除：當作沒選，冒險照常
+    [Fact]
+    public async Task A_chosen_potion_removed_from_the_content_is_not_drunk()
+    {
+        await AddWeakCharacterAsync(healthPotion: "removed-item");
+
+        Assert.Equal(0, (await service.AdvanceAsync(AccountId, CancellationToken)).Summary.PotionsUsed);
     }
 
     [Fact]
-    public async Task Advance_WritesNoSupply_WhenCharacterUpdateConflicts()
+    public async Task Advance_TakesNoPotion_WhenCharacterUpdateConflicts()
     {
         var character = await AddWeakCharacterAsync();
-        var supplyId = await EquipSupplyAsync(character, quantity: 1);
+        var stack = await GivePotionsAsync(character, 1);
         inventory.Writes.Clear();
         repository.FailNextUpdate = true;
         clock.Advance(TimeSpan.FromSeconds(1));
@@ -980,10 +1014,7 @@ public class AdventureServiceTests
         await Assert.ThrowsAsync<ConflictException>(() => service.AdvanceAsync(AccountId, CancellationToken));
 
         Assert.Empty(inventory.Writes);
-        var loadout = await equipment.GetAsync(character.Id, CancellationToken);
-        Assert.Equal(supplyId, loadout.Equipped[EquipmentSlot.Supply].Id);
-        Assert.Equal(1, loadout.SupplyQuantity);
-        Assert.Equal([("test-supply", 1)], (await BagAsync(character.Id)).Where(entry => entry.ItemId == "test-supply"));
+        Assert.Equal([(stack, 1)], await PotionStacksAsync(character));
     }
 
     private static MissionRecord ActiveRecord(string missionId, int progress = 0) =>
@@ -1104,13 +1135,12 @@ public class AdventureServiceTests
         Assert.Equivalent(expected.Events, result.Events, strict: true);
     }
 
-    // 規格 region-eggs「A win rolls no capture」：補給欄有補給品 ×20、看著 20 秒 4 場勝場：沒有新寵物，也沒有寫寵物
+    // 規格 region-eggs「A win rolls no capture」：背包有選好的藥水 ×20、看著 20 秒 4 場勝場：沒有新寵物，也沒有寫寵物
     [Fact]
-    public async Task Advance_CapturesNoPetsWithSupplyInTheSlot()
+    public async Task Advance_CapturesNoPetsWithAChosenPotion()
     {
-        var character = await AddCharacterAsync();
-        var supply = await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-supply", 20), CancellationToken);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Supply, supply, 20, CancellationToken);
+        var character = await AddCharacterAsync(character => character with { Settings = AdventureSettings.Default with { HealthPotionItemId = "test-supply" } });
+        await GivePotionsAsync(character, 20);
         log.Clear();
 
         var result = await WatchAsync(20);
@@ -1435,7 +1465,7 @@ public class AdventureServiceTests
     public async Task Advance_EquippedWeaponWithSkill_CastsItWithoutSp()
     {
         var character = await AddCharacterAsync(hero => hero with { ManaPoints = 0 });
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), CancellationToken);
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
@@ -1455,7 +1485,7 @@ public class AdventureServiceTests
         }));
         var advance = ServiceWith(content);
         var character = await AddCharacterAsync(hero => hero with { ManaPoints = 0 });
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), CancellationToken);
 
         var inactive = await advance.AdvanceAsync(AccountId, CancellationToken);
         var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
@@ -1474,7 +1504,7 @@ public class AdventureServiceTests
     {
         var content = ContentWith(("items.json", items => NodeOf(items, "test-burst-blade")["requires"] = new JsonObject { ["strength"] = 30 }));
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), CancellationToken);
         clock.Advance(TimeSpan.FromSeconds(60));
 
         var result = await ServiceWith(content).SettleAsync(AccountId, CancellationToken);
@@ -1490,7 +1520,7 @@ public class AdventureServiceTests
     {
         var content = ContentWith(("items.json", items => NodeOf(items, "test-burst-blade")["requires"] = new JsonObject { ["strength"] = 30 }));
         var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 999 });
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Weapon, await AddToBagAsync(character, "test-burst-blade"), CancellationToken);
         await DeployMercenaryAsync(character, 3, clock.UtcNow);
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);

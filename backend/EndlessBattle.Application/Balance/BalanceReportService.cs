@@ -159,7 +159,7 @@ public sealed class BalanceReportService
             for (var duel = 0; duel < duelsPerMonster; duel++)
             {
                 var outcome = WogBattle.Run(
-                    player, CombatantState.From(monster, met.Level), skills, supply: null, random, pet: null, monsterSkills: monster.Skills);
+                    player, CombatantState.From(monster, met.Level), skills, potions: null, random, pet: null, monsterSkills: monster.Skills);
                 duels++;
                 wins += outcome.Winner == CombatSide.Player ? 1 : 0;
                 damage += outcome.DamageDealtToMonster;

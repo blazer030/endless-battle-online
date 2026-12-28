@@ -17,7 +17,6 @@ import {
   requirementRows,
   sellPrice,
   shopCategories,
-  supplyEquipQuantity,
   isUsable,
 } from "./inventory"
 
@@ -197,14 +196,6 @@ describe("sellPrice", () => {
   })
 })
 
-describe("supplyEquipQuantity", () => {
-  it("puts the whole stack on the supply slot, capped at 99", () => {
-    expect(supplyEquipQuantity(makeItem({ quantity: 30 }))).toBe(30)
-    expect(supplyEquipQuantity(makeItem({ quantity: 99 }))).toBe(99)
-    expect(supplyEquipQuantity(makeItem({ quantity: 120 }))).toBe(99)
-  })
-})
-
 describe("reasonText", () => {
   it.each([
     ["ALREADY_EQUIPPED", "這件道具已經裝備中"],
@@ -316,7 +307,7 @@ describe("comparisonBaseline", () => {
 
   it("uses the active worn item in that slot", () => {
     const inventory = makeInventory([], {
-      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: true }],
+      equipment: [{ slot: "Foot", item: boots, active: true }],
     })
 
     expect(comparisonBaseline(inventory, "Foot")).toBe(boots)
@@ -324,7 +315,7 @@ describe("comparisonBaseline", () => {
 
   it("treats an inactive worn item as nothing", () => {
     const inventory = makeInventory([], {
-      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: false }],
+      equipment: [{ slot: "Foot", item: boots, active: false }],
     })
 
     expect(comparisonBaseline(inventory, "Foot")).toBeNull()

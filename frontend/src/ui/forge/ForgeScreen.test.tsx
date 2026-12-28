@@ -116,7 +116,7 @@ test("失效的裝備寫失效，照樣能打開", async () => {
   const boots = makeItem({ inventoryId: 9, name: "皮靴", category: "Foot", refineMax: 3 })
   await renderForge({
     inventory: makeInventory([], {
-      equipment: [{ slot: "Foot", quantity: 1, item: boots, active: false }],
+      equipment: [{ slot: "Foot", item: boots, active: false }],
     }),
   })
   click("精鍊")

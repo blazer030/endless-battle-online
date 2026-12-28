@@ -83,10 +83,7 @@ const egg = makeItem({
   eggPlaceName: "測試平原",
 })
 const inventory = makeInventory([sword, supply, elixir, randomStone, refineStone, key, egg], {
-  equipment: [
-    { slot: "Weapon", quantity: 1, item: sword, active: false },
-    { slot: "Supply", quantity: 5, item: supply, active: true },
-  ],
+  equipment: [{ slot: "Weapon", item: sword, active: false }],
   jobBonuses: [
     { target: "Strength", kind: "Percent", value: 10 },
     { target: "Evasion", kind: "Flat", value: -30 },

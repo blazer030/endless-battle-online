@@ -259,7 +259,6 @@ describe("detailRequirements", () => {
         equipment: [
           {
             slot: worn.category === "Weapon" ? "Weapon" : "Accessory",
-            quantity: 1,
             item: worn,
             active: true,
           },

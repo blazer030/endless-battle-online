@@ -143,7 +143,7 @@ public class BattleSimulationEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("ENCOUNTER_NOT_FOUND", (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("reasons")[0].GetString());
     }
 
-    // 情境「Winning gives nothing」：補給欄 3 瓶、HP 沒滿就喝，喝了藥打贏；存著的一切都不變，等待中的冒險也照舊
+    // 情境「Winning gives nothing」：背包有選好的藥水 3 瓶、HP 沒滿就喝，喝了藥打贏；存著的一切都不變，等待中的冒險也照舊
     [Fact]
     public async Task WinningGivesNothing()
     {
@@ -155,15 +155,14 @@ public class BattleSimulationEndpointsTests(MySqlDatabaseFixture database)
             Money = 2_000,
             HealthPoints = 4_000,
             BaseMaxHealthPoints = 5_000,
-            Settings = character.Settings with { PotionHealthPointsPercent = 99, PotionManaPointsPercent = -1 },
+            Settings = character.Settings with { PotionHealthPointsPercent = 99, HealthPotionItemId = "test-supply" },
             LastSettledAt = factory.Clock.UtcNow.AddSeconds(3),
             SavedWait = new SavedWait("interval", 5, null, null, null),
         });
         var stored = await StarWorld.StoredCharacterAsync(factory, client);
         using (var scope = factory.Services.CreateScope())
         {
-            var supply = await scope.ServiceProvider.GetRequiredService<IInventoryRepository>().AddAsync(stored.Id, TestItems.Entry(0, "test-supply", 3), CancellationToken);
-            await scope.ServiceProvider.GetRequiredService<IEquipmentRepository>().SetSlotAsync(stored.Id, EquipmentSlot.Supply, supply, 3, CancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IInventoryRepository>().AddAsync(stored.Id, TestItems.Entry(0, "test-supply", 3), CancellationToken);
         }
 
         var before = await StoredAsync(factory, client);

@@ -204,7 +204,6 @@ const toEquippedItem = (value: unknown, path: string): EquippedItem => {
   const dto = parseObject(value, path)
   return {
     slot: parseOneOf(dto.slot, equipmentSlotIds, `${path}.slot`),
-    quantity: parseNumber(dto.quantity, `${path}.quantity`),
     item: toInventoryItem(dto.item, `${path}.item`),
     active: parseBoolean(dto.active, `${path}.active`),
   }

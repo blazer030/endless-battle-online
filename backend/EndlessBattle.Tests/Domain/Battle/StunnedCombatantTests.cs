@@ -30,8 +30,8 @@ public class StunnedCombatantTests
     private static readonly SkillEffect Buff = new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalArmor, null, 1, null, Rounds: 1);
 
     private static BattleOutcome Run(CombatantState hero, CombatantState monster, IReadOnlyList<EquippedSkill> skills, IReadOnlyList<EquippedSkill>? monsterSkills = null,
-        BattlePet? pet = null, ScriptedRandom? random = null, SupplyState? supply = null, int escapeBelow = 0) =>
-        WogBattle.Run(hero, monster, skills, supply, random ?? new ScriptedRandom(0.5), pet, escapeBelow, monsterSkills: monsterSkills);
+        BattlePet? pet = null, ScriptedRandom? random = null, ChosenPotions? potions = null, int escapeBelow = 0) =>
+        WogBattle.Run(hero, monster, skills, potions, random ?? new ScriptedRandom(0.5), pet, escapeBelow, monsterSkills: monsterSkills);
 
     private static List<BattleEvent> Round(BattleOutcome outcome, int round) =>
         [.. outcome.Events.SkipWhile(battleEvent => battleEvent is not RoundEvent { } start || start.Round != round).Skip(1).TakeWhile(battleEvent => battleEvent is not RoundEvent)];
@@ -108,17 +108,17 @@ public class StunnedCombatantTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void A_stunned_player_neither_drinks_nor_flees(bool withSupply)
+    public void A_stunned_player_neither_drinks_nor_flees(bool withPotions)
     {
         var bash = Skill("bash", SkillTiming.BeforeAttack, Buff, role: SkillRole.Attack,
             strike: new SkillStrike(StrikeSource.PhysicalDamage, 100, 1, DamageType.Physical, JudgedAs: null) { OnHit = [new StunEffect(100, Rounds: 1)] });
 
         var outcome = Run(Fighter(hp: 1000, maxHp: 10_000, agility: 1000), Fighter(at: 1), [], [bash],
-            supply: withSupply ? new SupplyState("tonic", "補給", HealthPoints: 200, ManaPoints: 0, Quantity: 3) { HealthPointsPercent = 50, ManaPointsPercent = -1 } : null, escapeBelow: 50);
+            potions: withPotions ? TestPotions.Health(200, quantity: 3, percent: 50) : null, escapeBelow: 50);
 
         Assert.True(AttackBy(Round(outcome, 2), CombatSide.Player).Stunned);
         Assert.DoesNotContain(Round(outcome, 2), battleEvent => battleEvent is PotionEvent or EscapeEvent);
-        Assert.Contains(Round(outcome, 3), battleEvent => withSupply ? battleEvent is PotionEvent : battleEvent is EscapeEvent);
+        Assert.Contains(Round(outcome, 3), battleEvent => withPotions ? battleEvent is PotionEvent : battleEvent is EscapeEvent);
     }
 
     // 先前放出去的延遲出手照樣落下，但暈眩中不試打中後的技能、不斬殺。主角第 1 回合放出延後 1 回合的一下；怪物那回合後出手、上的暈眩算第 2 回合。

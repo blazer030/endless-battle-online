@@ -237,11 +237,6 @@ describe("itemActions", () => {
     quantity: 20,
   })
   const empty = makeInventory()
-  const fullConsumables = makeInventory(
-    Array.from({ length: 15 }, (_, index) =>
-      makeItem({ inventoryId: 100 + index, category: "Consumable", consumable: "StoneBox" }),
-    ),
-  )
   const fullWeapons = makeInventory(
     Array.from({ length: 15 }, (_, index) => makeItem({ inventoryId: 200 + index })),
   )
@@ -255,7 +250,7 @@ describe("itemActions", () => {
       false,
       { sell: true, main: { kind: "equip", disabled: true } },
     ],
-    ["補給藥劑", supply, "bag", true, { sell: true, main: { kind: "supply", disabled: false } }],
+    ["補給藥劑", supply, "bag", true, { sell: true, main: null }],
     [
       "地區蛋",
       makeItem({ category: "Consumable", consumable: "PetEgg", eggPlaceName: "中央平原" }),
@@ -289,7 +284,6 @@ describe("itemActions", () => {
       true,
       { sell: false, main: { kind: "unequip", disabled: false } },
     ],
-    ["補給欄", supply, "Supply", true, { sell: false, main: { kind: "unequip", disabled: false } }],
   ] as const)("%s", (_, item, location, meets, expected) => {
     expect(itemActions(item, location, { inventory: empty, meetsRequirements: meets })).toEqual(
       expected,
@@ -302,40 +296,6 @@ describe("itemActions", () => {
     expect(
       itemActions(sword, "Weapon", { inventory: fullWeapons, meetsRequirements: true }).main,
     ).toEqual(blocked)
-    expect(
-      itemActions(supply, "Supply", { inventory: fullConsumables, meetsRequirements: true }).main,
-    ).toEqual(blocked)
-  })
-
-  // 規格 Scenario「Supply unequip fills a matching stack」：伺服器先疊到同種、未強化的那疊，疊得下就不用空格
-  test("補給欄卸下時同種道具疊得下就可以按", () => {
-    const potions = (quantity: number, enhanced = false) =>
-      makeInventory([
-        makeItem({
-          inventoryId: 300,
-          itemId: "potion-s",
-          category: "Consumable",
-          consumable: "Supply",
-          quantity,
-          enhanced,
-        }),
-        ...Array.from({ length: 14 }, (_, index) =>
-          makeItem({ inventoryId: 100 + index, category: "Consumable", consumable: "StoneBox" }),
-        ),
-      ])
-    const equipped = makeItem({
-      inventoryId: 2,
-      itemId: "potion-s",
-      category: "Consumable",
-      consumable: "Supply",
-      quantity: 30,
-    })
-    const actionsWith = (inventory: ReturnType<typeof makeInventory>) =>
-      itemActions(equipped, "Supply", { inventory, meetsRequirements: true }).main
-
-    expect(actionsWith(potions(51))).toEqual({ kind: "unequip", disabled: false })
-    expect(actionsWith(potions(80))?.disabled).toBe(true)
-    expect(actionsWith(potions(51, true))?.disabled).toBe(true)
   })
 })
 

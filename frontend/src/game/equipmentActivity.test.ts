@@ -112,9 +112,9 @@ test("BagStats_CurrentValuesEqualTheCharacterResponse", () => {
     bonus: bonusOf({ strength: 3 }),
     jobBonuses: weakened,
     equipment: [
-      { slot: "Hand", quantity: 1, item: gloves, active: true },
-      { slot: "Accessory", quantity: 1, item: ring, active: false },
-      { slot: "Foot", quantity: 1, item: boots, active: false },
+      { slot: "Hand", item: gloves, active: true },
+      { slot: "Accessory", item: ring, active: false },
+      { slot: "Foot", item: boots, active: false },
     ],
   })
 

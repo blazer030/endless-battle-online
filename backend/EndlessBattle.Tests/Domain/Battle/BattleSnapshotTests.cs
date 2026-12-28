@@ -39,7 +39,7 @@ public class BattleSnapshotTests
 
     private static BattleOutcome Fight(
         CombatantState player, CombatantState monster, EquippedSkill[] skills, EquippedSkill[]? monsterSkills = null, BattlePet? pet = null, IRandomSource? random = null) =>
-        WogBattle.Run(player, monster, skills, supply: null, random ?? new ScriptedRandom(0.5), pet, monsterSkills: monsterSkills, recordsSnapshots: true);
+        WogBattle.Run(player, monster, skills, potions: null, random ?? new ScriptedRandom(0.5), pet, monsterSkills: monsterSkills, recordsSnapshots: true);
 
     // 第 index 個事件之後的樣子
     private static BattleSnapshot After(BattleOutcome outcome, int index) => outcome.Snapshots!.AfterEvents[index];
@@ -353,7 +353,7 @@ public class BattleSnapshotTests
         {
             var random = new SeededRandom(seed);
             var outcome = WogBattle.Run(Fighter(hp: 1_500), Fighter(physical: 80, hp: 2_500, physicalArmor: 20), skills,
-                new SupplyState("tonic", "補給", HealthPoints: 100, ManaPoints: 10, Quantity: 3), random, pet, escapeHealthPointsPercent: 10, monsterSkills: monsterSkills, recordsSnapshots: recordsSnapshots);
+                TestPotions.Health(100, quantity: 3, manaPoints: 10), random, pet, escapeHealthPointsPercent: 10, monsterSkills: monsterSkills, recordsSnapshots: recordsSnapshots);
             return (outcome, random.NextDouble());
         }
 

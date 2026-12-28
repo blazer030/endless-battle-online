@@ -121,9 +121,9 @@ public class WogBattleDelayedStrikeTests
     [Fact]
     public void Delayed_strikes_land_after_the_restores_and_before_the_potion()
     {
-        var supply = new SupplyState("item-potion", "藥水", HealthPoints: 0, ManaPoints: 10, Quantity: 9) { HealthPointsPercent = -1 };
+        var potions = TestPotions.Mana(10, quantity: 9, percent: 100);
 
-        var outcome = WogBattle.Run(Player(sp: 0), Monster(), [Delayed(2, [Magic(400)]), .. DamageAndRestoreOverRounds()], supply, new ScriptedRandom(Fallback));
+        var outcome = WogBattle.Run(Player(sp: 0), Monster(), [Delayed(2, [Magic(400)]), .. DamageAndRestoreOverRounds()], potions, new ScriptedRandom(Fallback));
 
         var third = Round(outcome, 3);
         Assert.Equal(
@@ -138,7 +138,7 @@ public class WogBattleDelayedStrikeTests
     {
         var monsterMeteor = Delayed(2, [Magic(10_000)], id: "monster-meteor");
 
-        var outcome = WogBattle.Run(Player(), Monster(hp: 500, magic: 100), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback),
+        var outcome = WogBattle.Run(Player(), Monster(hp: 500, magic: 100), [Delayed(2, [Magic(400)])], potions: null, new ScriptedRandom(Fallback),
             pet: null, monsterSkills: [monsterMeteor]);
 
         Assert.Contains(Round(outcome, 1), battleEvent => battleEvent is SkillEvent { Caster: CombatSide.Monster, SkillId: "monster-meteor" });
@@ -194,7 +194,7 @@ public class WogBattleDelayedStrikeTests
     {
         var guard = Support("guard", 100, 10, new DamageReductionEffect(SkillAttackKind.Any, 50, Rounds: 2));
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [guard]);
+        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [Magic(400)])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [guard]);
 
         Assert.Equal([200, 100], PlayerAttacks(Round(outcome, 3)).Select(attack => attack.Damage));
     }
@@ -272,7 +272,7 @@ public class WogBattleDelayedStrikeTests
         var mirror = Support("mirror", 100, 10, new ReflectEffect(100, Rounds: 5));
         var physical = new SkillStrike(StrikeSource.MagicDamage, 400, 1, DamageType.Physical, JudgedAs: null);
 
-        var outcome = WogBattle.Run(Player(hp: 250), Monster(hp: 1000), [Delayed(2, [physical])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
+        var outcome = WogBattle.Run(Player(hp: 250), Monster(hp: 1000), [Delayed(2, [physical])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
 
         var third = Round(outcome, 3);
         Assert.Equal(5, third.Count);
@@ -291,7 +291,7 @@ public class WogBattleDelayedStrikeTests
             { EntryRatings = PetRatings with { Evasion = evasion } }, skills, EntryPercent: 100);
 
     private static BattleOutcome WithPet(BattlePet pet, IReadOnlyList<EquippedSkill> monsterSkills, double fallback = Fallback) =>
-        WogBattle.Run(Player(), Monster(magic: 100), [], supply: null, new ScriptedRandom(fallback), pet, monsterSkills: monsterSkills);
+        WogBattle.Run(Player(), Monster(magic: 100), [], potions: null, new ScriptedRandom(fallback), pet, monsterSkills: monsterSkills);
 
     // 規格「A monster's landing that fells the pet」：第 1 回合寵物登場、有動，怪物的延遲出手（2 下、各 200 魔法）以寵物為目標；
     // 寵物迴避高，怪物的普通攻擊打不中牠，第 3 回合開頭第一下打到 0 HP，第二下仍打牠，之後才倒下、戰鬥繼續
@@ -351,7 +351,7 @@ public class WogBattleDelayedStrikeTests
         var hex = Support("hex", 60, 10, effects);
         var player = Player() with { EntryRatings = PlayerRatings with { StatusResistance = 0 } };
 
-        var outcome = WogBattle.Run(player, Monster(), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback, 0.99), pet: null, monsterSkills: [hex]);
+        var outcome = WogBattle.Run(player, Monster(), [Delayed(2, [Magic(400)])], potions: null, new ScriptedRandom(Fallback, 0.99), pet: null, monsterSkills: [hex]);
 
         Assert.Contains(Round(outcome, 2), battleEvent => battleEvent is SkillEvent { SkillId: "hex" });
         var third = Round(outcome, 3);
@@ -435,7 +435,7 @@ public class WogBattleDelayedStrikeTests
             [new SkillLevel(1, 0, 0, [], [], [new RescueEffect(HitPointsBelow: 25, PercentOfMaximumHitPoints: 40, Uses: 1)])]), 1, 1);
         var monster = Monster(hp: 1000) with { HealthPoints = 500 };
 
-        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [Magic(100, hits: 2)])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [grace]);
+        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [Magic(100, hits: 2)])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [grace]);
 
         var third = Round(outcome, 3);
         Assert.True(IsDelayed(third[1]));
@@ -452,7 +452,7 @@ public class WogBattleDelayedStrikeTests
         var roar = Support("roar", 100, 0, new StatChangeEffect(SkillTarget.Caster, SkillStat.PhysicalDamage, Percent: 10, Amount: null, Scaling: null, Rounds: 1));
         var silencing = Magic(400) with { OnHit = [new SilenceEffect(Chance: 100, Rounds: 1)] };
 
-        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [silencing])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar]);
+        var outcome = WogBattle.Run(Player(), Monster(), [Delayed(2, [silencing])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar]);
 
         bool Roars(int round) => Round(outcome, round).Any(battleEvent => battleEvent is SkillEvent { SkillId: "roar" });
         Assert.Equal([true, true, false, true], Enumerable.Range(1, 4).Select(Roars));
@@ -495,7 +495,7 @@ public class WogBattleDelayedStrikeTests
     [Fact]
     public void A_delayed_hit_on_a_shielded_side_takes_its_share_from_skill_points()
     {
-        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Delayed(2, [Magic(400)])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
+        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Delayed(2, [Magic(400)])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
 
         var third = Round(outcome, 3);
         Assert.True(IsDelayed(third[1]));
@@ -506,7 +506,7 @@ public class WogBattleDelayedStrikeTests
     [Fact]
     public void A_follow_up_hit_on_a_shielded_side_takes_its_share_from_skill_points()
     {
-        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Echo()], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
+        var outcome = WogBattle.Run(Player(), ShieldedMonster(), [Echo()], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [ManaShield()]);
 
         var first = Round(outcome, 1);
         var followUp = first.FindIndex(battleEvent => battleEvent is SkillEvent { TriggerKind: SkillTriggerKind.FollowUp });
@@ -543,7 +543,7 @@ public class WogBattleDelayedStrikeTests
         var silencing = Magic(150) with { OnHit = [new SilenceEffect(Chance: 1, Rounds: 1) { ChanceBonus = new SilenceChanceBonus(OpponentHitPointsAbove: 50, Amount: 99) }] };
         var monster = Monster(hp: 1000) with { HealthPoints = 500 };
 
-        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [silencing])], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar, MonsterGrace with { Slot = 2 }]);
+        var outcome = WogBattle.Run(Player(), monster, [Delayed(2, [silencing])], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [roar, MonsterGrace with { Slot = 2 }]);
 
         var third = Round(outcome, 3);
         Assert.Equal((150, SkillTriggerKind.Rescued), (((AttackEvent)third[2]).TargetHealthPointsAfter, ((SkillEvent)third[3]).TriggerKind!.Value));
@@ -558,7 +558,7 @@ public class WogBattleDelayedStrikeTests
         var mirror = Support("mirror", 100, 10, new ReflectEffect(100, Rounds: 5));
         var grace = new EquippedSkill(MonsterGrace.Skill, 1, 4);
 
-        var outcome = WogBattle.Run(Player(hp: 460), Monster(), [Delayed(2, [Magic(100, hits: 2)]), grace], supply: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
+        var outcome = WogBattle.Run(Player(hp: 460), Monster(), [Delayed(2, [Magic(100, hits: 2)]), grace], potions: null, new ScriptedRandom(Fallback), pet: null, monsterSkills: [mirror]);
 
         string Describe(BattleEvent battleEvent) => battleEvent switch
         {

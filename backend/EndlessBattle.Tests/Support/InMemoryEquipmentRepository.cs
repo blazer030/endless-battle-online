@@ -8,23 +8,22 @@ namespace EndlessBattle.Tests.Support;
 public sealed class InMemoryEquipmentRepository : IEquipmentRepository, IRestorableRepository
 {
     private readonly InMemoryInventoryRepository inventory;
-    private readonly Dictionary<(long CharacterId, EquipmentSlot Slot), (long InventoryId, int? SupplyQuantity)> slots = [];
+    private readonly Dictionary<(long CharacterId, EquipmentSlot Slot), long> slots = [];
 
     public InMemoryEquipmentRepository(InMemoryInventoryRepository inventory)
     {
         this.inventory = inventory;
-        inventory.IsEquipped = id => slots.Values.Any(slot => slot.InventoryId == id);
+        inventory.IsEquipped = id => slots.ContainsValue(id);
     }
 
     public Task<Loadout> GetAsync(long characterId, CancellationToken cancellationToken)
     {
         var own = slots.Where(slot => slot.Key.CharacterId == characterId).ToList();
-        var equipped = own.ToDictionary(slot => slot.Key.Slot, slot => inventory.Find(characterId, slot.Value.InventoryId));
-        var supply = own.SingleOrDefault(slot => slot.Key.Slot == EquipmentSlot.Supply).Value.SupplyQuantity ?? 0;
-        return Task.FromResult(new Loadout(equipped, supply));
+        var equipped = own.ToDictionary(slot => slot.Key.Slot, slot => inventory.Find(characterId, slot.Value));
+        return Task.FromResult(new Loadout(equipped));
     }
 
-    public Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId, int? supplyQuantity, CancellationToken cancellationToken)
+    public Task SetSlotAsync(long characterId, EquipmentSlot slot, long? inventoryId, CancellationToken cancellationToken)
     {
         if (inventoryId is null)
         {
@@ -33,13 +32,13 @@ public sealed class InMemoryEquipmentRepository : IEquipmentRepository, IRestora
         }
 
         inventory.Find(characterId, inventoryId.Value);
-        slots[(characterId, slot)] = (inventoryId.Value, supplyQuantity);
+        slots[(characterId, slot)] = inventoryId.Value;
         return Task.CompletedTask;
     }
 
     public Action Snapshot()
     {
-        var saved = new Dictionary<(long CharacterId, EquipmentSlot Slot), (long InventoryId, int? SupplyQuantity)>(slots);
+        var saved = new Dictionary<(long CharacterId, EquipmentSlot Slot), long>(slots);
         return () =>
         {
             slots.Clear();

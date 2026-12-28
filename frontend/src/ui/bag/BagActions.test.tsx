@@ -26,15 +26,7 @@ import {
   tab,
   wait,
 } from "./bagScreenTesting"
-import {
-  bagWith,
-  bonusOf,
-  fighter,
-  smallSupply,
-  steelSword,
-  usedResult,
-  wornSword,
-} from "./testing"
+import { bagWith, bonusOf, fighter, steelSword, usedResult, wornSword } from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -63,7 +55,7 @@ const refinedIron = { ...wornSword, inventoryId: 7, refineLevel: 3 }
 const wearing = (item: InventoryItem, items: InventoryItem[] = []) =>
   bagWith(items, {
     bonus: item.bonus,
-    equipment: [{ slot: "Weapon", quantity: 1, item, active: true }],
+    equipment: [{ slot: "Weapon", item, active: true }],
   })
 const capsule = makeItem({
   inventoryId: 63,
@@ -151,7 +143,7 @@ test("角色還沒重讀回來，能力區就是新的值", async () => {
     character: strong,
     inventory: bagWith([], {
       bonus: ring.bonus,
-      equipment: [{ slot: "Accessory", quantity: 1, item: ring, active: true }],
+      equipment: [{ slot: "Accessory", item: ring, active: true }],
     }),
     api: {
       getMyCharacter,
@@ -202,21 +194,6 @@ test("重讀角色失敗留著舊的；比較晚送的那次先回來時，舊�
 
   expect(onCharacterChange).toHaveBeenCalledExactlyOnceWith(richer)
   expect(screen.getByTestId("bag-top-bar")).toHaveTextContent("7")
-})
-
-test("放進補給欄送整疊，最多 99", async () => {
-  const potions = { ...smallSupply, quantity: 120 }
-  const { api } = await openCell("小補給藥劑", "道具", {
-    inventory: bagWith([potions]),
-    api: { equip: vi.fn().mockResolvedValue(bagWith([])) },
-  })
-  await click("放進補給欄")
-
-  expect(api.equip).toHaveBeenCalledExactlyOnceWith(potions.inventoryId, 99)
-  expect(spoken()).toMatchObject({
-    result: "小補給藥劑 ×99 放進補給欄",
-    line: "這樣我就能安心上路了。",
-  })
 })
 
 test("經驗膠囊與秘藥的結果；使用前結算的冒險交出去", async () => {
@@ -355,7 +332,6 @@ describe("會失效的提問", () => {
   const amulet = makeItem({ inventoryId: 4, name: "護符", category: "Accessory" })
   const equipped = (item: InventoryItem, slot: "Accessory" | "Foot" | "Head", active = true) => ({
     slot,
-    quantity: 1,
     item,
     active,
   })

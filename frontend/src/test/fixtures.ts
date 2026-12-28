@@ -77,10 +77,12 @@ export const makeCharacter = (overrides: Partial<CharacterVo> = {}): CharacterVo
   jobProficiency: [],
   settings: {
     potionHealthPointsPercent: 15,
-    potionManaPointsPercent: 100,
+    potionManaPointsPercent: 20,
     restHealthPointsPercent: 15,
     restManaPointsPercent: 15,
     escapeHealthPointsPercent: 0,
+    healthPotionItemId: null,
+    manaPotionItemId: null,
   },
   ...overrides,
 })

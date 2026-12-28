@@ -92,8 +92,8 @@ test("a chain of inactive equipment is listed in slot order", async () => {
   const wearing = makeInventory([], {
     bonus: { ...zero, agility: 5 },
     equipment: [
-      { slot: "Accessory", quantity: 1, item: accessory, active: true },
-      { slot: "Foot", quantity: 1, item: boots, active: true },
+      { slot: "Accessory", item: accessory, active: true },
+      { slot: "Foot", item: boots, active: true },
     ],
   })
   await askForSwordsman({ getInventory: vi.fn().mockResolvedValue(wearing) })

@@ -747,7 +747,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var sword = await GiveSocketedSwordAsync(characterId, new SocketedStone(1, "removed-stone", StatBonus.Zero with { Attack = 500 }));
         await using (var context = database.CreateDbContext())
         {
-            await new EquipmentRepository(context, TestGameContent.Instance).SetSlotAsync(characterId, EquipmentSlot.Weapon, sword, null, CancellationToken);
+            await new EquipmentRepository(context, TestGameContent.Instance).SetSlotAsync(characterId, EquipmentSlot.Weapon, sword, CancellationToken);
         }
 
         var response = await client.GetAsync("/api/inventory", CancellationToken);
@@ -882,21 +882,25 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Contains("STAT_TOO_LOW:spirit", problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
     }
 
-    // 補給欄裝 3、卸下後疊回背包；用掉一瓶力量藥水 → 裸點 str 15 + 1 = 16
+    // 穿上劍再脫下，回到背包；補給欄不存在（Supply 是不認得的欄位）；用掉一瓶力量藥水 → 裸點 str 15 + 1 = 16
     [Fact]
     public async Task Unequip_And_Use_RoundTrip()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateCharacterAsync(factory);
-        var supply = await GiveAsync(characterId, "test-supply", 10);
+        var sword = await GiveAsync(characterId, "test-sword");
         var potion = await GiveAsync(characterId, "test-str-potion");
 
-        var equipped = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = supply, quantity = 3 }, CancellationToken));
-        Assert.Equal(3, equipped.GetProperty("equipment")[0].GetProperty("quantity").GetInt32());
+        var equipped = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken));
+        Assert.Equal("Weapon", Assert.Single(equipped.GetProperty("equipment").EnumerateArray()).GetProperty("slot").GetString());
 
-        var unequipped = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Supply" }, CancellationToken));
+        var unknown = await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Supply" }, CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode);
+        Assert.Equal("REQUEST_INVALID", (await unknown.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("reasons")[0].GetString());
+
+        var unequipped = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/unequip", new { slot = "Weapon" }, CancellationToken));
         Assert.Empty(unequipped.GetProperty("equipment").EnumerateArray());
-        Assert.Equal(10, Category(unequipped, "Consumable").GetProperty("items")[0].GetProperty("quantity").GetInt32());
+        Assert.Equal("test-sword", Category(unequipped, "Weapon").GetProperty("items")[0].GetProperty("itemId").GetString());
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = potion }, CancellationToken));
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
@@ -1157,7 +1161,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         return await context.CharacterInventories.Where(row => row.CharacterId == characterId).MaxAsync(row => row.Id, CancellationToken);
     }
 
-    // 背包、裝備欄（武器與補給）、倉庫都有已移除的道具，劍上鑲著已移除的魔石：各畫面照常 200，那些列不出現
+    // 背包、裝備欄（武器）、倉庫都有已移除的道具，劍上鑲著已移除的魔石：各畫面照常 200，那些列不出現
     [Fact]
     public async Task RemovedItem_DoesNotBreakInventoryMeOrAdvance()
     {
@@ -1165,13 +1169,12 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var (client, characterId) = await CreateCharacterAsync(factory);
         await InsertRawInventoryAsync(characterId, "removed-item");
         var weapon = await InsertRawInventoryAsync(characterId, "removed-item");
-        var supply = await InsertRawInventoryAsync(characterId, "removed-item");
         await InsertRawInventoryAsync(characterId, "test-sword", """[{"hole": 1, "stoneId": "removed-stone", "rolled": {"at": 3}}]""");
         await using (var context = database.CreateDbContext())
         {
             await context.Database.ExecuteSqlRawAsync(
-                "INSERT INTO character_equipment (character_id, slot, inventory_id, supply_quantity) VALUES ({0}, 'Weapon', {1}, NULL), ({0}, 'Supply', {2}, 3)",
-                [characterId, weapon, supply], CancellationToken);
+                "INSERT INTO character_equipment (character_id, slot, inventory_id) VALUES ({0}, 'Weapon', {1})",
+                [characterId, weapon], CancellationToken);
         }
 
         var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));

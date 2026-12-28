@@ -13,12 +13,12 @@ public static class WogBattle
 
     // skills 已由呼叫端整理好（被動欄只放當前職業的技能）
     public static BattleOutcome Run(CombatantState player, CombatantState monster, IReadOnlyList<EquippedSkill> skills, IRandomSource random) =>
-        Run(player, monster, skills, supply: null, random);
+        Run(player, monster, skills, potions: null, random);
 
-    // supply 為補給欄的補給品，null 表示沒有；剩餘數量由 BattleOutcome.Supply 帶回
+    // potions 是選好的藥水與背包裡的數量，null 表示都沒選；喝完後的數量由 BattleOutcome.Potions 帶回
     public static BattleOutcome Run(
-        CombatantState player, CombatantState monster, IReadOnlyList<EquippedSkill> skills, SupplyState? supply, IRandomSource random) =>
-        Run(player, monster, skills, supply, random, pet: null);
+        CombatantState player, CombatantState monster, IReadOnlyList<EquippedSkill> skills, ChosenPotions? potions, IRandomSource random) =>
+        Run(player, monster, skills, potions, random, pet: null);
 
     // pet 為攜帶中的寵物，null 表示沒有（不擲任何寵物的骰）；escapeHealthPointsPercent 為 0 表示不逃（不擲逃跑的骰）；
     // money 是玩家身上的錢，給金錢消耗的技能用，null 表示不限（不扣）；monsterSkills 是怪物的技能，沒有技能時不擲任何骰；
@@ -27,7 +27,7 @@ public static class WogBattle
         CombatantState player,
         CombatantState monster,
         IReadOnlyList<EquippedSkill> skills,
-        SupplyState? supply,
+        ChosenPotions? potions,
         IRandomSource random,
         BattlePet? pet,
         int escapeHealthPointsPercent = 0,
@@ -78,7 +78,8 @@ public static class WogBattle
 
         monsterFighter.Caster.OpponentSkillActivationChance = () => playerFighter.Caster.Against(CombatSide.Monster).EnemySkillActivationChance
             * (PetOnField() ? petFighter!.Caster.Against(CombatSide.Monster).EnemySkillActivationChance : 1);
-        var potionsUsed = 0;
+        var carried = potions ?? ChosenPotions.None;
+        var (healthPotionsUsed, manaPotionsUsed) = (0, 0);
         // 一次出手正在打：寵物的倒下等它打完才結算
         var striking = false;
         // 受到大於 0 的傷害、還沒檢查低血回復的幾方，照受到傷害的先後
@@ -121,9 +122,9 @@ public static class WogBattle
             petFighter?.Caster.ExpireAtRoundStart();
             monsterFighter.Caster.ExpireAtRoundStart();
             recorder?.Refresh();
-            DrinkPotion();
+            DrinkPotions();
 
-            // 第 2 回合起，喝完補給後 HP 仍低於門檻才擲逃跑，暈眩中不擲；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
+            // 第 2 回合起，喝完藥水後 HP 仍低於門檻才擲逃跑，暈眩中不擲；逃跑率加成看回合開頭失效後的修正（敏捷不受技能影響）
             if (round > 1 && !playerFighter.Caster.IsStunned && EscapeRules.ShouldTry(playerFighter.HealthPoints, player.MaxHealthPoints, escapeHealthPointsPercent) && Escapes())
             {
                 Record(new EscapeEvent(Act()));
@@ -1127,21 +1128,36 @@ public static class WogBattle
                 TrueDamage: true, Triggered: true, TriggerKind: SkillTriggerKind.Executed) { Opponent = defender.Side });
         }
 
-        // 玩家出手前（技能判定之前）喝補給，不佔用這回合的攻擊、不擲骰；喝一次佔一個動作。暈眩中不喝
-        void DrinkPotion()
+        // 玩家出手前（技能判定之前）喝藥水：先看 HP 藥水，再用喝完之後的數值看 SP 藥水。
+        // 不佔用這回合的攻擊、不擲骰；喝一瓶佔一個動作。暈眩中不喝
+        void DrinkPotions()
         {
-            if (supply is null || playerFighter.Caster.IsStunned || !PotionRules.ShouldUse(player with { HealthPoints = playerFighter.HealthPoints, ManaPoints = playerFighter.ManaPoints }, supply, potionsUsed))
+            if (playerFighter.Caster.IsStunned)
             {
                 return;
             }
 
-            var healthPointsGained = Math.Min(supply.HealthPoints, player.MaxHealthPoints - playerFighter.HealthPoints);
-            var manaPointsGained = Math.Min(supply.ManaPoints, player.MaxManaPoints - playerFighter.ManaPoints);
+            if (PotionRules.ShouldDrink(carried.Health, playerFighter.HealthPoints, player.MaxHealthPoints, healthPotionsUsed))
+            {
+                healthPotionsUsed++;
+                Drink(carried.Health!);
+            }
+
+            if (PotionRules.ShouldDrink(carried.Mana, playerFighter.ManaPoints, player.MaxManaPoints, manaPotionsUsed))
+            {
+                manaPotionsUsed++;
+                Drink(carried.Mana!);
+            }
+        }
+
+        void Drink(ChosenPotion potion)
+        {
+            var healthPointsGained = Math.Min(potion.HealthPoints, player.MaxHealthPoints - playerFighter.HealthPoints);
+            var manaPointsGained = Math.Min(potion.ManaPoints, player.MaxManaPoints - playerFighter.ManaPoints);
             playerFighter.HealthPoints += healthPointsGained;
             playerFighter.ManaPoints += manaPointsGained;
-            supply = supply with { Quantity = supply.Quantity - 1 };
-            potionsUsed++;
-            Record(new PotionEvent(Act(), supply.ItemId, supply.Name, healthPointsGained, manaPointsGained, supply.Quantity));
+            carried = carried.Drink(potion.ItemId);
+            Record(new PotionEvent(Act(), potion.ItemId, potion.Name, healthPointsGained, manaPointsGained, potion.Quantity - 1));
         }
 
         // 一招一招施放：每一招判定前取對手目前的樣子（怪物的目標寵物中途倒下後是主角），發動的那一招馬上結算、記事件，才判定下一招
@@ -1402,7 +1418,7 @@ public static class WogBattle
 
         BattleOutcome Outcome(CombatSide? winner, int rounds) =>
             new(events, winner, rounds, ClampToInt(damageDealt), player with { HealthPoints = playerFighter.HealthPoints, ManaPoints = playerFighter.ManaPoints },
-                monster with { HealthPoints = monsterFighter.HealthPoints, ManaPoints = monsterFighter.ManaPoints }, supply,
+                monster with { HealthPoints = monsterFighter.HealthPoints, ManaPoints = monsterFighter.ManaPoints }, carried,
                 MoneySpent: money - playerFighter.Caster.Money ?? 0, DurationSeconds: clock) { Snapshots = recorder?.Result };
     }
 

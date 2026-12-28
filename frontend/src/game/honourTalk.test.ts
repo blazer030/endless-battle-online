@@ -339,7 +339,7 @@ describe("exchangeCard", () => {
   test("compares equipment with the worn item, also what only that one has", () => {
     const worn = makeItem({ category: "Head", bonus: bonusOf({ defense: 21, intelligence: 5 }) })
     const inventory = makeInventory([], {
-      equipment: [{ slot: "Head", quantity: 1, item: worn, active: true }],
+      equipment: [{ slot: "Head", item: worn, active: true }],
     })
 
     expect(exchangeCard(helmet, inventory)).toMatchObject({

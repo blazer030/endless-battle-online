@@ -142,7 +142,7 @@ public class HonourServiceTests
         var ring = await inventory.AddAsync(
             character.Id, TestItems.Entry(0, "test-agile-ring") with { RefineLevel = 1, RefineBonus = StatBonus.Zero with { Strength = 35 } }, CancellationToken);
         var equipment = new InMemoryEquipmentRepository(inventory);
-        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Accessory, ring, null, CancellationToken);
+        await equipment.SetSlotAsync(character.Id, EquipmentSlot.Accessory, ring, CancellationToken);
 
         var overview = await ExampleService(equipment).GetAsync(AccountId, CancellationToken);
 

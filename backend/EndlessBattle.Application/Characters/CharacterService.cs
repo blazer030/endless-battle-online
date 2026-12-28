@@ -101,7 +101,7 @@ public sealed class CharacterService(
         long accountId, AdventureSettings settings, CancellationToken cancellationToken)
     {
         await FindCharacterAsync(accountId, cancellationToken);
-        var reasons = settings.Validate();
+        var reasons = settings.Validate(content.FindItem);
         if (reasons.Count > 0)
         {
             throw new InputValidationException("設定無效", reasons);

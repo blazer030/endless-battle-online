@@ -13,7 +13,12 @@ internal static class BagReader
     {
         var entries = await inventory.ListAsync(characterId, cancellationToken);
         var loadout = await equipment.GetAsync(characterId, cancellationToken);
+        return new InventoryState(BagOf(entries, loadout), loadout);
+    }
+
+    public static IReadOnlyList<InventoryEntry> BagOf(IReadOnlyList<InventoryEntry> entries, Loadout loadout)
+    {
         var equippedIds = loadout.Equipped.Values.Select(entry => entry.Id).ToHashSet();
-        return new InventoryState(entries.Where(entry => !equippedIds.Contains(entry.Id)).ToList(), loadout);
+        return entries.Where(entry => !equippedIds.Contains(entry.Id)).ToList();
     }
 }

@@ -40,13 +40,15 @@ export type JobProficiency = {
   readonly proficiency: number
 }
 
-// 補給與住宿 -1 表示略過該條件；逃跑 0 表示不逃
+// 用藥 0 表示不用；住宿 -1 表示略過該條件；逃跑 0 表示不逃。兩種藥水沒選是 null
 export type AdventureSettings = {
   readonly potionHealthPointsPercent: number
   readonly potionManaPointsPercent: number
   readonly restHealthPointsPercent: number
   readonly restManaPointsPercent: number
   readonly escapeHealthPointsPercent: number
+  readonly healthPotionItemId: string | null
+  readonly manaPotionItemId: string | null
 }
 
 export type CreateCharacterCommand = {

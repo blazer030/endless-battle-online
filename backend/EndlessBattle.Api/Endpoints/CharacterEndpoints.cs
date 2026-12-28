@@ -50,7 +50,11 @@ public static class CharacterEndpoints
                 throw RequestErrors.Invalid("設定資料不完整");
             }
 
-            var settings = new AdventureSettings(potionHealthPoints, potionManaPoints, restHealthPoints, restManaPoints, escapeHealthPoints);
+            var settings = new AdventureSettings(potionHealthPoints, potionManaPoints, restHealthPoints, restManaPoints, escapeHealthPoints)
+            {
+                HealthPotionItemId = request.HealthPotionItemId,
+                ManaPotionItemId = request.ManaPotionItemId,
+            };
             var profile = await service.UpdateSettingsAsync(user.GetAccountId(), settings, cancellationToken);
             return TypedResults.Ok(ToResponse(profile.Character, profile.JobProficiency, profile.Equipment, content));
         });
@@ -117,7 +121,9 @@ public static class CharacterEndpoints
                 character.Settings.PotionManaPointsPercent,
                 character.Settings.RestHealthPointsPercent,
                 character.Settings.RestManaPointsPercent,
-                character.Settings.EscapeHealthPointsPercent));
+                character.Settings.EscapeHealthPointsPercent,
+                character.Settings.HealthPotionItemId,
+                character.Settings.ManaPotionItemId));
     }
 
     public static BuffResponse ToResponse(BuffView buff) =>

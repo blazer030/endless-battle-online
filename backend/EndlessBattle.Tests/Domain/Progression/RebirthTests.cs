@@ -14,7 +14,7 @@ public class RebirthTests
 {
     private static readonly Character Warrior = RebirthRulesTests.Level180Warrior with { JobId = TestJobs.Warrior.Id };
 
-    private static readonly Loadout Nothing = new(new Dictionary<EquipmentSlot, InventoryEntry>(), SupplyQuantity: 0);
+    private static readonly Loadout Nothing = new(new Dictionary<EquipmentSlot, InventoryEntry>());
 
     // 結算時刻預設是角色的 LastSettledAt（沒有還在等的時間）
     private static RebirthResult Apply(
@@ -88,8 +88,7 @@ public class RebirthTests
             TestItems.Equipment("boots", ItemCategory.Foot, bonus: StatBonus.Zero with { MaxHealthPoints = 100 }, requires: new EquipmentRequirement(Strength: 127, 0, 0, 0)),
         }.ToDictionary(item => item.Id);
         var loadout = new Loadout(
-            new Dictionary<EquipmentSlot, InventoryEntry> { [EquipmentSlot.Body] = TestItems.Entry(1, "armour"), [EquipmentSlot.Foot] = TestItems.Entry(2, "boots") },
-            SupplyQuantity: 0);
+            new Dictionary<EquipmentSlot, InventoryEntry> { [EquipmentSlot.Body] = TestItems.Entry(1, "armour"), [EquipmentSlot.Foot] = TestItems.Entry(2, "boots") });
 
         var bare = Apply(Warrior with { HealthPoints = 10, ManaPoints = 0 }).Character;
         var dressed = Apply(Warrior with { HealthPoints = 10, ManaPoints = 0 }, loadout, items).Character;

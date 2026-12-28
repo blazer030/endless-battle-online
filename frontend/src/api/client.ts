@@ -115,8 +115,7 @@ export type ApiClient = {
   // 完成大區下一顆星的解放任務
   liberate: (areaId: string) => Promise<MoveVo>
   getInventory: () => Promise<InventoryVo>
-  // quantity 只用於補給品：從那一格分出幾個放到補給欄
-  equip: (inventoryId: number, quantity?: number) => Promise<InventoryVo>
+  equip: (inventoryId: number) => Promise<InventoryVo>
   unequip: (slot: EquipmentSlot) => Promise<InventoryVo>
   useItem: (inventoryId: number) => Promise<ItemUseVo>
   getShopGoods: (level: number) => Promise<InventoryItem[]>
@@ -331,8 +330,7 @@ export const createApiClient = (options: {
         ),
       ),
     getInventory: () => requestInventory("/api/inventory", "GET"),
-    equip: (inventoryId, quantity) =>
-      requestInventory("/api/inventory/equip", "POST", { inventoryId, quantity }),
+    equip: (inventoryId) => requestInventory("/api/inventory/equip", "POST", { inventoryId }),
     unequip: (slot) => requestInventory("/api/inventory/unequip", "POST", { slot }),
     useItem: async (inventoryId) =>
       ItemUseConverter.toVo(

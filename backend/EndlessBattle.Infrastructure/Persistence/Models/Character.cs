@@ -57,6 +57,10 @@ public partial class Character
 
     public sbyte PotionSpPercent { get; set; }
 
+    public string? HealthPotionItemId { get; set; }
+
+    public string? ManaPotionItemId { get; set; }
+
     public sbyte RestHpPercent { get; set; }
 
     public sbyte RestSpPercent { get; set; }

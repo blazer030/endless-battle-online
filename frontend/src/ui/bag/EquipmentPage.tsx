@@ -54,7 +54,7 @@ const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => 
         className="absolute top-1/2 left-[9px] size-[22px] -translate-y-1/2 bg-tertiary-200 [mask:var(--icon)_center/contain_no-repeat]"
         style={
           {
-            "--icon": `url(${categoryIcons[slot === "Supply" ? "Consumable" : slot]})`,
+            "--icon": `url(${categoryIcons[slot]})`,
           } as CSSProperties
         }
         aria-hidden
@@ -96,7 +96,7 @@ const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => 
   )
 }
 
-// 裝備頁：上面固定的能力區，下面七個部位的列（只有列會捲）
+// 裝備頁：上面固定的能力區，下面六個部位的列（只有列會捲）
 export const EquipmentPage = ({ open, data, visit, onSelect }: Props) => (
   <section
     className={`kit-panel absolute inset-x-[8px] top-[56px] bottom-0 flex flex-col text-secondary-50 starting:opacity-0 ${open ? "" : "invisible opacity-0"}`}

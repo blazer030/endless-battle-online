@@ -54,14 +54,14 @@ const sumOf = (equipment: readonly PlacedEquipment[]) =>
   )
 
 // 先當全部有效，把不合的全部標成失效，再用剩下有效的重新檢查，直到沒有變化；結果跟穿上的先後無關。
-// 回傳每件失效裝備在被標成失效那一輪不合的項目；補給欄不算
+// 回傳每件失效裝備在被標成失效那一輪不合的項目
 export const inactiveReasons = (
   wearer: Wearer,
   equipment: readonly PlacedEquipment[],
   bonuses: BonusSources,
 ): ReadonlyMap<EquipmentSlot, readonly RequirementFailure[]> => {
   const inactive = new Map<EquipmentSlot, readonly RequirementFailure[]>()
-  let active = equipment.filter((worn) => worn.slot !== "Supply")
+  let active = equipment
   for (;;) {
     const failing = active
       .map((candidate) => ({
@@ -87,7 +87,7 @@ export const activeEquipmentBonus = (
   bonuses: BonusSources,
 ): StatBonus => {
   const inactive = inactiveReasons(wearer, equipment, bonuses)
-  return sumOf(equipment.filter((worn) => worn.slot !== "Supply" && !inactive.has(worn.slot)))
+  return sumOf(equipment.filter((worn) => !inactive.has(worn.slot)))
 }
 
 const equipmentSlotOf = (category: ItemCategory): EquipmentSlot | null => {
@@ -118,7 +118,7 @@ export const equipmentWithout = (
   equipment: readonly WornEquipment[],
   item: Pick<InventoryItem, "inventoryId">,
 ): readonly WornEquipment[] =>
-  equipment.filter((worn) => worn.slot === "Supply" || worn.item.inventoryId !== item.inventoryId)
+  equipment.filter((worn) => worn.item.inventoryId !== item.inventoryId)
 
 // 換上這件後它自己不合的項目（同後端 EquipmentRules.CanEquip：放進它的欄位、取代原本那件，再判斷它有沒有效）；
 // 背包、商店顯示需求夠不夠都用這個；非裝備沒有

@@ -616,7 +616,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["CHARACTER_NOT_FOUND"], await response.ReadReasonsAsync());
     }
 
-    private static object SettingsBody(int potionHp = 30, int potionSp = -1, int restHp = 20, int restSp = -1, int escapeHp = 10) =>
+    private static object SettingsBody(int potionHp = 30, int potionSp = 25, int restHp = 20, int restSp = -1, int escapeHp = 10) =>
         new
         {
             potionHealthPointsPercent = potionHp,
@@ -650,7 +650,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             attack = 7,
             potionHealthPointsPercent = 42,
-            potionManaPointsPercent = -1,
+            potionManaPointsPercent = 25,
             restHealthPointsPercent = 20,
             restManaPointsPercent = -1,
             escapeHealthPointsPercent = 10,
@@ -671,7 +671,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
         var created = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(
-            """{"potionHealthPointsPercent":15,"potionManaPointsPercent":100,"restHealthPointsPercent":15,"restManaPointsPercent":15,"escapeHealthPointsPercent":0}""",
+            """{"potionHealthPointsPercent":15,"potionManaPointsPercent":20,"restHealthPointsPercent":15,"restManaPointsPercent":15,"escapeHealthPointsPercent":0,"healthPotionItemId":null,"manaPotionItemId":null}""",
             created.GetProperty("settings").GetRawText());
 
         var response = await client.PutAsJsonAsync("/api/characters/me/settings", SettingsBody(), CancellationToken);
@@ -680,9 +680,41 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         var body = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         var me = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);
         Assert.Equal(
-            """{"potionHealthPointsPercent":30,"potionManaPointsPercent":-1,"restHealthPointsPercent":20,"restManaPointsPercent":-1,"escapeHealthPointsPercent":10}""",
+            """{"potionHealthPointsPercent":30,"potionManaPointsPercent":25,"restHealthPointsPercent":20,"restManaPointsPercent":-1,"escapeHealthPointsPercent":10,"healthPotionItemId":null,"manaPotionItemId":null}""",
             me.GetProperty("settings").GetRawText());
         Assert.Equal(body.GetProperty("settings").GetRawText(), me.GetProperty("settings").GetRawText());
+    }
+
+    // 規格 auto-potions「A potion that restores both can be chosen twice」：test-supply 兩種都回；沒帶兩個 id 的請求是兩種都沒選
+    [Fact]
+    public async Task Settings_CarryTheChosenPotions()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(TestNames.Unique("設定")))).EnsureSuccessStatusCode();
+
+        Assert.Equal(("test-supply", "test-supply"), await SaveAsync(PotionBody("test-supply", "test-supply")));
+        var refused = await client.PutAsJsonAsync("/api/characters/me/settings", PotionBody(null, "test-large-supply"), CancellationToken);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal("INVALID_POTION", (await refused.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("reasons")[0].GetString());
+        Assert.Equal(("test-supply", "test-supply"), Potions(await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)));
+        Assert.Equal((null, null), await SaveAsync(SettingsBody()));
+
+        async Task<(string?, string?)> SaveAsync(object body)
+        {
+            var response = await client.PutAsJsonAsync("/api/characters/me/settings", body, CancellationToken);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return Potions(await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken));
+        }
+
+        static object PotionBody(string? health, string? mana) => new
+        {
+            potionHealthPointsPercent = 30, potionManaPointsPercent = 25, restHealthPointsPercent = 20, restManaPointsPercent = 15, escapeHealthPointsPercent = 10,
+            healthPotionItemId = health, manaPotionItemId = mana,
+        };
+
+        static (string?, string?) Potions(JsonElement character) =>
+            (character.GetProperty("settings").GetProperty("healthPotionItemId").GetString(), character.GetProperty("settings").GetProperty("manaPotionItemId").GetString());
     }
 
     [Fact]
@@ -714,7 +746,7 @@ public class CharacterEndpointsTests(MySqlDatabaseFixture database)
         {
             attack = "Magic",
             potionHealthPointsPercent = 42,
-            potionManaPointsPercent = -1,
+            potionManaPointsPercent = 25,
             restHealthPointsPercent = 20,
             restManaPointsPercent = -1,
             escapeHealthPointsPercent = 10,

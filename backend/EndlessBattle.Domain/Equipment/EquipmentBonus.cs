@@ -4,7 +4,7 @@ using EndlessBattle.Domain.Items;
 
 namespace EndlessBattle.Domain.Equipment;
 
-// 六格裡有效裝備的本體、魔石與精鍊加成總和；補給欄不計
+// 六格裡有效裝備的本體、魔石與精鍊加成總和
 public sealed record EquipmentBonus(StatBonus Total)
 {
     public static EquipmentBonus Zero { get; } = new(StatBonus.Zero);
@@ -70,10 +70,9 @@ public static class EquipmentBonusCalculator
         }
     }
 
-    // 補給欄以外的每件裝備與它的加成：本體＋精鍊＋各孔魔石
+    // 每件裝備與它的加成：本體＋精鍊＋各孔魔石
     private static List<WornItem> Worn(Loadout loadout, Func<string, ItemDefinition?> items) =>
         loadout.Equipped
-            .Where(pair => pair.Key != EquipmentSlot.Supply)
             .Select(pair =>
             {
                 var item = items(pair.Value.ItemId) ?? throw new InvalidOperationException($"身上的裝備 {pair.Value.ItemId} 不在內容裡");

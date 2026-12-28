@@ -556,16 +556,15 @@ public class JobEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(sword, equipped.GetProperty("item").GetProperty("inventoryId").GetInt64());
     }
 
-    // 武器與補給（從 10 個那格分出 4 個）：轉職回 200，裝備欄與背包都和轉職前一樣
+    // 穿著武器、背包有藥水：轉職回 200，裝備欄與背包都和轉職前一樣
     [Fact]
     public async Task Change_KeepsEquipment()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateClientWithCharacterIdAsync(factory);
         var sword = await GiveAsync(characterId, "test-sword");
-        var supply = await GiveAsync(characterId, "test-supply", 10);
+        await GiveAsync(characterId, "test-supply", 10);
         (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken)).EnsureSuccessStatusCode();
-        (await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = supply, quantity = 4 }, CancellationToken)).EnsureSuccessStatusCode();
         var before = await InventoryAsync(client);
 
         var response = await ChangeAsync(client, "thief");

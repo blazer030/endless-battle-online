@@ -195,7 +195,7 @@ public class LayeredDamageOverTimeTests
         EquippedSkill[] monsterSkills = damageCap > 0
             ? [new EquippedSkill(new SkillDefinition("cap", "cap", SkillType.Passive, SkillTiming.BeforeAttack, "", [new SkillLevel(1, 0, 0, [], [], [new DamageCapEffect(damageCap)])]), 1, 1)]
             : [];
-        var outcome = WogBattle.Run(Hero(manaPoints: 10, magic), Monster(statusResistance, monsterHealthPoints), [Hex(cooldown: 1, Poison(layers, layers))], supply: null,
+        var outcome = WogBattle.Run(Hero(manaPoints: 10, magic), Monster(statusResistance, monsterHealthPoints), [Hex(cooldown: 1, Poison(layers, layers))], potions: null,
             new ScriptedRandom(0.5), pet: null, monsterSkills: monsterSkills);
 
         Assert.Equal((2, layers, tick), Ticks(outcome)[0]);

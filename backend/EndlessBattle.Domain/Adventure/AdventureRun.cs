@@ -20,7 +20,7 @@ public sealed record JobGain(string JobId, long Proficiency);
 // Events 只含要輸出事件的場次（看著的玩家開的那一次遭遇）；EventsCoverAll 表示沒有任何戰鬥被略去（略去的住宿不算）。
 // DroppedItemIds 是所有勝場（含沒有輸出事件的）擲到的道具，依順序，尚未套用到背包。
 // ConsumedSeconds 是實際用掉的時間，最後一場會打完，所以可能超過可用時間
-// SupplyRemaining 是推進結束時補給欄補給品的剩餘數量，補給欄空著時為 null；Missions 是推進結束時各擊殺任務的狀態
+// Potions 是推進結束時選好的藥水與背包裡剩下的數量；Missions 是推進結束時各擊殺任務的狀態
 public sealed record AdventureRun(
     IReadOnlyList<BattleEvent> Events,
     AdvanceSummary Summary,
@@ -29,7 +29,7 @@ public sealed record AdventureRun(
     double ConsumedSeconds,
     bool EventsCoverAll,
     IReadOnlyList<string> DroppedItemIds,
-    int? SupplyRemaining = null,
+    ChosenPotions Potions,
     IReadOnlyList<ActiveMission>? Missions = null)
 {
     public IReadOnlyList<ActiveMission> Missions { get; init; } = Missions ?? [];

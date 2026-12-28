@@ -78,6 +78,8 @@ const toSettings = (value: unknown, path: string): AdventureSettings => {
     restHealthPointsPercent: percent("restHealthPointsPercent"),
     restManaPointsPercent: percent("restManaPointsPercent"),
     escapeHealthPointsPercent: percent("escapeHealthPointsPercent"),
+    healthPotionItemId: parseNullableString(dto.healthPotionItemId, `${path}.healthPotionItemId`),
+    manaPotionItemId: parseNullableString(dto.manaPotionItemId, `${path}.manaPotionItemId`),
   }
 }
 

@@ -128,7 +128,7 @@ test("Confirmation_OfEquipment_ComparesWithTheWornItem", async () => {
   const api = demoApi({ exchanges: [helmet] })
   const worn = makeItem({ category: "Head", bonus: { ...zero, defense: 21, intelligence: 5 } })
   vi.mocked(api.getInventory).mockResolvedValue(
-    makeInventory([], { equipment: [{ slot: "Head", quantity: 1, item: worn, active: true }] }),
+    makeInventory([], { equipment: [{ slot: "Head", item: worn, active: true }] }),
   )
   await openConfirmation("頭部", /^輕靈頭盔/, { api })
 

@@ -15,6 +15,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforePetAbilityModel = 37;
     private const long VersionBeforeUnusedMaterials = 43;
     private const long VersionBeforeMagicStones = 44;
+    private const long VersionBeforePotions = 45;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -313,6 +314,45 @@ public class MigrationTests(MySqlDatabaseFixture database)
             """);
         await ExecuteAsync(connectionString, rows);
         return connectionString;
+    }
+
+    // 規格 auto-potions「Potions in supply slots return to the bag」。角色 1 是規格情境（30 瓶在補給欄、背包 5 瓶）；
+    // 2 帶只回 SP 的藥水，背包沒有同種的；3 的門檻都是 -1；4 沒有補給欄；5 的背包兩疊只剩 9 格，11 瓶留在原本那一列
+    [Fact]
+    public async Task Potions_in_supply_slots_return_to_the_bag()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforePotions);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES
+                (1, 'a', 'hash', UTC_TIMESTAMP(6)), (2, 'b', 'hash', UTC_TIMESTAMP(6)), (3, 'c', 'hash', UTC_TIMESTAMP(6)),
+                (4, 'd', 'hash', UTC_TIMESTAMP(6)), (5, 'e', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at, potion_hp_percent, potion_sp_percent) VALUES
+                (1, 1, '一', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 15, 100), (2, 2, '二', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 40, 35),
+                (3, 3, '三', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), -1, -1), (4, 4, '四', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 50, 60),
+                (5, 5, '五', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), 15, 100);
+            INSERT INTO character_inventory (id, character_id, item_id, quantity) VALUES
+                (1, 1, 'item-226', 30), (2, 1, 'item-226', 5), (3, 1, 'item-2', 1),
+                (4, 2, 'item-2237', 8),
+                (5, 3, 'item-2238', 2),
+                (6, 4, 'item-226', 7),
+                (7, 5, 'item-226', 95), (8, 5, 'item-226', 20), (9, 5, 'item-226', 94);
+            INSERT INTO character_equipment (character_id, slot, inventory_id, supply_quantity) VALUES
+                (1, 'Supply', 1, 30), (1, 'Weapon', 3, NULL), (2, 'Supply', 4, 8), (3, 'Supply', 5, 2), (5, 'Supply', 8, 20);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforePotions);
+
+        Assert.Equal(
+            [(2L, 35), (3L, 1), (4L, 8), (5L, 2), (6L, 7), (7L, 99), (8L, 11), (9L, 99)],
+            await RowsAsync(connectionString, "SELECT id, quantity FROM character_inventory ORDER BY id", reader => (reader.GetInt64(0), reader.GetInt32(1))));
+        Assert.Equal(["Weapon"], await RowsAsync(connectionString, "SELECT slot FROM character_equipment", reader => reader.GetString(0)));
+        Assert.Equal(
+            [("item-226", "", 15, 20), ("", "item-2237", 40, 35), ("", "item-2238", 0, 0), ("", "", 50, 20), ("item-226", "", 15, 20)],
+            await RowsAsync(
+                connectionString,
+                "SELECT COALESCE(health_potion_item_id, ''), COALESCE(mana_potion_item_id, ''), potion_hp_percent, potion_sp_percent FROM characters ORDER BY id",
+                reader => (reader.GetString(0), reader.GetString(1), Convert.ToInt32(reader.GetValue(2)), Convert.ToInt32(reader.GetValue(3)))));
     }
 
     private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)
