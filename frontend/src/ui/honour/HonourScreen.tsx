@@ -66,13 +66,19 @@ type Sent = {
   readonly latest: HonourShopVo | null
 }
 
-const sendExchange = async (api: HonourScreenApi, exchangeId: string): Promise<Sent> => {
+// 登入過期時外層會回標題，回 null：不再說話、也不再送請求（通知比卸載早一步，看畫面還在不在擋不住）
+const sendExchange = async (
+  api: HonourScreenApi,
+  exchangeId: string,
+  isShown: () => boolean,
+): Promise<Sent | null> => {
   try {
     const exchanged = await api.exchangeHonour(exchangeId)
     return { exchanged, reasons: null, latest: null }
   } catch (error) {
+    if (error instanceof ApiError && error.status === 401) return null
     const reasons = error instanceof ApiError ? error.reasons : null
-    const needsName = reasons?.at(0) === "MERCENARY_HIRED"
+    const needsName = reasons?.at(0) === "MERCENARY_HIRED" && isShown()
     const latest = needsName ? await api.getHonourShop().catch(() => null) : null
     return { exchanged: null, reasons, latest }
   }
@@ -151,7 +157,7 @@ export const HonourScreen = ({
   // 說完之後內容留著，淡出的過程才不會變空
   const [lastSpeech, setLastSpeech] = useState<Speech>({ talk: greetingTalk(null), serial: 0 })
 
-  // 離開後才回來的角色不交上去，可能比外面的舊
+  // 離開後不再送請求；離開後才回來的角色也不交上去，可能比外面的舊
   const alive = useRef(true)
   useEffect(() => {
     alive.current = true
@@ -175,8 +181,8 @@ export const HonourScreen = ({
   // 等待時前層照舊；成功用回傳的清單，失敗重讀清單
   const send = async (exchange: HonourExchange, times: number) => {
     const accept = shop.expectNewer()
-    const answer = await feedback.run(() => sendExchange(api, exchange.id))
-    if (!answer.ok) return
+    const answer = await feedback.run(() => sendExchange(api, exchange.id, () => alive.current))
+    if (!answer.ok || answer.value === null || !alive.current) return
     const { exchanged, reasons, latest } = answer.value
     if (exchanged !== null) {
       accept(exchanged)

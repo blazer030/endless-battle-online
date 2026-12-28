@@ -1,6 +1,6 @@
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { ApiClient } from "../api/client"
+import { ApiError, type ApiClient } from "../api/client"
 import { InnBookVo, InnVo } from "../game/inn"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
@@ -408,6 +408,24 @@ test("GameScreen_BackFromHonourCarriesTheLatestCharacter", async () => {
 
   expect(segmentOf()).toBe("2")
   expect(screen.getByLabelText("金錢")).toHaveTextContent("777")
+})
+
+// 登入過期（401）：外層已經回標題，勳章所不再送請求，不然又是一次 401
+test("GameScreen_ExchangeRefusedAsExpired_SendsNothingMore", async () => {
+  const api = createHonourVisitApi({
+    getHonourShop: vi.fn().mockResolvedValue(shopWith({ exchanges: demoExchanges })),
+    exchangeHonour: vi.fn().mockRejectedValue(new ApiError(401)),
+  })
+  await openHonour(api)
+
+  click("繼續")
+  fireEvent.click(screen.getByRole("button", { name: /^巨石槌/ }))
+  click("兌換")
+  await settled()
+  cleanup()
+  await settled()
+
+  expect(api.getHonourShop).toHaveBeenCalledTimes(1)
 })
 
 // 規格 missions-screen：Enter and leave the missions screen——公會前「任務板」展開佈告欄，不呼叫推進

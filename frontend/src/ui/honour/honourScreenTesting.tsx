@@ -15,7 +15,7 @@ export const renderHonour = async ({ api = demoApi(), arrivalExchangeId }: Optio
   const onBack = vi.fn()
   const onCharacterChange = vi.fn()
   const onDeploy = vi.fn()
-  render(
+  const { unmount } = render(
     <StageContext value={{ height: 624, scale: 1 }}>
       <HonourScreen
         api={api}
@@ -27,7 +27,7 @@ export const renderHonour = async ({ api = demoApi(), arrivalExchangeId }: Optio
     </StageContext>,
   )
   await wait()
-  return { api, onBack, onCharacterChange, onDeploy }
+  return { api, onBack, onCharacterChange, onDeploy, unmount }
 }
 
 // 莉瑟說的話：結果那一行與台詞

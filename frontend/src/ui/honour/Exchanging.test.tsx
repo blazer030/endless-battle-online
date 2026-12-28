@@ -314,3 +314,36 @@ test("Exchange_TakingLong_ShowsTheInkDotsAndKeepsThePreviousResult", async () =>
   expect(screen.queryByRole("status", { name: "等待中" })).toBeNull()
   expect(within(card()).getByText("換到 ×20")).toBeInTheDocument()
 })
+
+// 登入過期的通知比卸載早一步：畫面還在時收到 401 也不重讀
+test("Exchange_RefusedAsExpired_DoesNotReloadTheList", async () => {
+  const { api } = await openConfirmation("武器", /^巨石槌/)
+  vi.mocked(api.exchangeHonour).mockRejectedValue(new ApiError(401))
+
+  await click("兌換")
+
+  expect(api.getHonourShop).toHaveBeenCalledTimes(1)
+})
+
+test.each([
+  ["a refusal", () => Promise.reject(new ApiError(400, ["BAG_FULL"]))],
+  ["a hired contract", () => Promise.reject(new ApiError(400, ["MERCENARY_HIRED"]))],
+  ["a success", () => Promise.resolve(afterwards(mace, 12))],
+])("Exchange_AnsweredWith %s AfterLeaving_SendsNothingMore", async (_answer, answer) => {
+  const { api, unmount } = await openConfirmation("武器", /^巨石槌/)
+  let release = () => {}
+  vi.mocked(api.exchangeHonour).mockReturnValue(
+    new Promise<void>((resolve) => {
+      release = resolve
+    }).then(answer),
+  )
+  await click("兌換")
+
+  unmount()
+  release()
+  await wait(2000)
+
+  expect(api.getHonourShop).toHaveBeenCalledTimes(1)
+  expect(api.getInventory).toHaveBeenCalledTimes(1)
+  expect(api.getMyCharacter).not.toHaveBeenCalled()
+})
