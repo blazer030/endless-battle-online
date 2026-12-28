@@ -1,4 +1,5 @@
-import { tierIdOf, type TempleJobList } from "../../game/templeJobs"
+import { tierIdOf } from "../../game/jobTiers"
+import type { TempleJobList } from "../../game/templeJobs"
 import { Panel } from "../kit/Panel"
 import { Tabs } from "../kit/Tabs"
 import { JobRows, TempleRow } from "./JobRows"

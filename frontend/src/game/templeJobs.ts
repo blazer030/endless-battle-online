@@ -14,17 +14,11 @@ import {
   type ProficiencyRewardCell,
 } from "./jobPages"
 import { jobTexts } from "./jobTexts"
+import { tierName, tierTabs, type TierTab } from "./jobTiers"
 import { portraitKey } from "./portrait"
 import { proficiencyGauge, proficiencyLevelText, type ProficiencyGauge } from "./proficiency"
 import type { JobChoiceSkill, JobChoiceVo } from "./skillOverview"
 import { statLabel } from "./stats"
-
-const TierNumbers = ["一", "二", "三", "四", "五"] as const
-
-export type TierId = "1" | "2" | "3" | "4" | "5"
-export const tierIdOf = (tier: number) => String(tier) as TierId
-
-export type TierTab = { readonly id: TierId; readonly label: string; readonly empty: boolean }
 
 export type JobCondition = {
   readonly label: string
@@ -96,11 +90,7 @@ export const templeJobList = (
   const current = jobs.find((job) => job.current)
   return {
     current: current === undefined ? null : rowOf(current, character),
-    tabs: TierNumbers.map((number, index) => ({
-      id: tierIdOf(index + 1),
-      label: `${number}階`,
-      empty: !jobs.some((job) => job.tier === index + 1),
-    })),
+    tabs: tierTabs((candidate) => jobs.some((job) => job.tier === candidate)),
     rows: jobs
       .filter((job) => job.tier === tier && !job.current)
       .map((job) => rowOf(job, character)),
@@ -194,7 +184,7 @@ export const templeJobDetail = (
 ): TempleJobDetail => ({
   id: job.id,
   name: job.name,
-  tierText: `${TierNumbers[job.tier - 1] ?? job.tier}階職業`,
+  tierText: `${tierName(job.tier)}職業`,
   portraitKey: portraitKey(job.id, character.sex),
   dimmed: isLocked(job),
   proficiency: proficiencyGauge(job),
