@@ -518,6 +518,30 @@ describe("AdventureStage", () => {
       expect(plate()).toBeNull()
     })
 
+    // 規格同一個例子的第二列：真的打起來時，間隔等最後一個動作演完才播出
+    it("AdventureStage_CountsFromTheInterval_WhenItIsPlayedAfterTheDefeat", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      wait(1_000)
+
+      act(() => play([{ type: "defeat", atSeconds: 1, loser: "Monster" }]))
+      wait(500)
+      act(() => play([interval]))
+
+      wait(790)
+      expect(plate()).toBeNull()
+      wait(40)
+      expect(plate()).toHaveTextContent("下一場5")
+      wait(160)
+      expect(plate()).toHaveTextContent("下一場5")
+      wait(20)
+      expect(plate()).toHaveTextContent("下一場4")
+      wait(980)
+      expect(plate()).toHaveTextContent("下一場4")
+      wait(20)
+      expect(plate()).toHaveTextContent("下一場3")
+    })
+
     it("AdventureStage_ShowsNoNextFightPlate_UntilTheStandOffEnds", () => {
       renderStage()
       act(() => play([encounter()]))
