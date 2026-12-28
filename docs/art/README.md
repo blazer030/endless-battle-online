@@ -4,7 +4,7 @@
 
 | | 是什麼 | 放哪裡 | 怎麼更新 |
 |---|---|---|---|
-| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、戰鬥背景、旅館房型徽章與房間背景、職業與怪物的多格戰鬥圖 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
+| 內容圖 | 道具、怪物（含寵物）、技能、職業立繪、戰鬥背景、旅館房型徽章與房間背景、職業與怪物的多格戰鬥圖、各地點的行進背景 | Cloudflare R2 bucket `ebo-content`（`https://ebo-assets.blazer030.dev`），git 只存清單 `frontend/src/assets/content-manifest.json` | `tools/assets` 的 `import` 指令，跟著 release／hotfix |
 | 設計素材 | UI 元件、場景、NPC、佔位圖 | `frontend/src/assets/<分類>/`，進 git、由 Vite 打包 | `tools/assets` 的 `design` 指令，跟著畫面改版 |
 
 原檔（生圖的 PNG）上傳到私人 bucket `ebo-originals`，不進 git。
@@ -25,6 +25,7 @@
 | `job-seals` 職業浮水印章 | `<職業 id>`（只有沒有 `parentId` 的一階職業；二階沿 `parentId` 用一階的章） | 160×160 | 圖案長邊 88% 置中 | 是 | 85 | 16 KB |
 | `job-battle-sprites` 職業戰鬥圖 | `<職業 id>-male`、`<職業 id>-female` | 6 格寬 × 2 格高（格子大小照來源） | 只排版，見「戰鬥圖」 | 是 | 80 | 400 KB |
 | `monster-battle-sprites` 怪物戰鬥圖 | `<怪物 id>` | 5 格寬 × 1 格高（格子大小照來源） | 只排版，見「戰鬥圖」 | 是 | 80 | 300 KB |
+| `march-backgrounds` 行進背景 | `<地點 id>-far`、`<地點 id>-mid`、`<地點 id>-ground` | 照來源（寬 1024～2048、高 821～823） | 原檔照傳、只檢查；來源要是 WebP | 照來源 | 照來源 | 200 KB |
 
 - 鍵只能用小寫英文、數字與連字號，而且要是 `backend/content` 裡有的 id（見「看缺哪些圖」）；新內容要先加進內容檔再匯入圖。R2 鎖定後刪不掉，所以打錯的鍵會在上傳前被擋下，`--dry-run` 只提醒。
 - alpha > 24 的像素算不透明；「圖案」指不透明像素的外框。
@@ -296,16 +297,13 @@ pnpm cli design adventure generic-monster-battle-sprite <5 格橫排圖> --frame
 | `generic-job-battle-sprite` | 通用職業：兜帽斗篷小人，格 294×326、`anchorY` .9479 | `generic/out/generic-rim.webp`、`drink-generic-rim.webp`、`generic.json` |
 | `generic-monster-battle-sprite` | 通用怪物：黑色史萊姆，格 295×269、`anchorY` .9182 | `sticker/out/codex/extra/monster-generic-rim.webp`（格子資料在同資料夾 `meta.json` 的 `monster`） |
 
-同一個資料夾還有行進的三層背景與住宿的床，用不帶 `--frames` 的 `design` 指令產生。三層都左右無縫、地面層的站立線在原圖 y 742；地點 1（中央平原）用自己的三層，其餘地點用通用的。
+同一個資料夾還有行進的三層背景與住宿的床，用不帶 `--frames` 的 `design` 指令產生。三層都左右無縫、地面層的站立線在原圖 y 742；這裡只放通用的三層，各地點自己的是內容圖 `march-backgrounds`；當地的三層缺任何一張、還在載入或載入失敗時，整組用通用的。
 
 | 檔名 | 用途 | 來源（`.design-work/work/battlemock/`） |
 | --- | --- | --- |
 | `march-generic-far` | 通用背景的遠山（1914×822，`--quality 95`） | `generic/out/bg-far.webp` |
 | `march-generic-mid` | 通用背景的中景（1914×822） | `generic/out/bg-mid.webp` |
 | `march-generic-ground` | 通用背景的地面（1914×822） | `generic/out/bg-ground.webp` |
-| `march-central-plain-far` | 中央平原的遠山（1915×821，`--quality 95`） | `sticker/out/codex/far.webp` |
-| `march-central-plain-mid` | 中央平原的中景（1914×822） | `sticker/out/codex/mid.webp` |
-| `march-central-plain-ground` | 中央平原的地面（1915×821） | `sticker/out/codex/ground.webp` |
 | `rest-bed` | 住宿時取代主角的床，全職業共用（390×255，含白邊） | `sticker/out/codex/extra/bed-rim.webp` |
 
 ## 提示詞
