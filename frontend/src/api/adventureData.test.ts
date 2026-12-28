@@ -1,6 +1,11 @@
 import { expect, test } from "vitest"
 import { makeCharacter } from "../test/fixtures"
-import { AdvanceConverter, AdventureOfflineConverter, MoveConverter } from "./adventureData"
+import {
+  AdvanceConverter,
+  AdventureOfflineConverter,
+  AdventurePotionsConverter,
+  MoveConverter,
+} from "./adventureData"
 import { ParseError } from "./parse"
 import { asApiDto } from "../test/apiDto"
 
@@ -632,4 +637,20 @@ test("converts the active missions of a settlement", () => {
   const expected = [hunt, { ...daily, expiresAt: new Date("2026-12-27T16:00:00Z") }]
   expect(AdvanceConverter.toVo(body).activeMissions).toEqual(expected)
   expect(AdventureOfflineConverter.toVo({ ...body, offline }).activeMissions).toEqual(expected)
+})
+
+test("converts the potions the character can choose", () => {
+  const small = {
+    itemId: "small",
+    name: "50HP回復劑",
+    healthPoints: 50,
+    manaPoints: 0,
+    quantity: 12,
+  }
+  const body = { healthPotions: [small], manaPotions: [] }
+
+  expect(AdventurePotionsConverter.toVo(body)).toEqual(body)
+  expect(() =>
+    AdventurePotionsConverter.toVo({ ...body, manaPotions: [{ ...small, quantity: "12" }] }),
+  ).toThrow(ParseError)
 })

@@ -1,3 +1,4 @@
+import type { AdventurePotion, AdventurePotions } from "../game/adventureSettings"
 import { attackKinds, damageTypes } from "../game/character"
 import {
   AdvanceVo,
@@ -481,5 +482,26 @@ export const MoveConverter = {
       areaStars: toCurrentAreaStars(dto.areaStars, `${path}.areaStars`),
       offline: AdventureOfflineConverter.toVo(dto.offline, `${path}.offline`),
     })
+  },
+}
+
+const toPotion = (value: unknown, path: string): AdventurePotion => {
+  const dto = parseObject(value, path)
+  return {
+    itemId: parseString(dto.itemId, `${path}.itemId`),
+    name: parseString(dto.name, `${path}.name`),
+    healthPoints: parseNumber(dto.healthPoints, `${path}.healthPoints`),
+    manaPoints: parseNumber(dto.manaPoints, `${path}.manaPoints`),
+    quantity: parseNumber(dto.quantity, `${path}.quantity`),
+  }
+}
+
+export const AdventurePotionsConverter = {
+  toVo(value: unknown, path = "potions"): AdventurePotions {
+    const dto = parseObject(value, path)
+    return {
+      healthPotions: parseArray(dto.healthPotions, `${path}.healthPotions`, toPotion),
+      manaPotions: parseArray(dto.manaPotions, `${path}.manaPotions`, toPotion),
+    }
   },
 }

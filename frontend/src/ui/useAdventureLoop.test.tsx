@@ -68,6 +68,7 @@ const createFakeApi = (
   advance: ApiClient["advance"],
   enterAdventure: ApiClient["enterAdventure"] = vi.fn().mockResolvedValue(offlineResponse),
 ): ApiClient => ({
+  getAdventurePotions: vi.fn(),
   register: vi.fn(),
   login: vi.fn(),
   getMyCharacter: vi.fn(),

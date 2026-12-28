@@ -63,6 +63,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   getAccount: vi.fn().mockResolvedValue({ accountId: 1, username: "tester" }),
   createCharacter: vi.fn(),
   advance: vi.fn(),
+  getAdventurePotions: vi.fn(),
   enterAdventure: vi.fn(),
   getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
   getInfoJobs: vi.fn().mockResolvedValue(makeInfoJobs()),

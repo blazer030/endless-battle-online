@@ -174,7 +174,7 @@ export type RailSeal = {
   tooltip: { name: string; level: string; information: SkillInformation } | null
 }
 
-const MasteryMark = "奧義"
+export const MasteryMark = "奧義"
 
 export const skillRail = (overview: SkillOverviewVo | null): RailSeal[] =>
   allSlots.map((slot) => {

@@ -1,4 +1,5 @@
 import type { Account } from "../game/account"
+import type { AdventurePotions } from "../game/adventureSettings"
 import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../game/battleEvents"
 import type { BattleSimulationVo, SimulationTarget } from "../game/battleSimulation"
 import type { JobChoiceVo, SkillOverviewVo, SkillSlotCommand } from "../game/skillOverview"
@@ -36,7 +37,12 @@ import { RequestTimeoutMilliseconds } from "../motion/timings"
 import { clearAccessToken, readAccessToken, saveAccessToken } from "./authStorage"
 import { parseArray } from "./parse"
 import { AccountConverter } from "./accountData"
-import { AdvanceConverter, AdventureOfflineConverter, MoveConverter } from "./adventureData"
+import {
+  AdvanceConverter,
+  AdventureOfflineConverter,
+  AdventurePotionsConverter,
+  MoveConverter,
+} from "./adventureData"
 import {
   AdventureSettingsConverter,
   CharacterConverter,
@@ -92,6 +98,7 @@ export type ApiClient = {
   getAccount: () => Promise<Account>
   createCharacter: (command: CreateCharacterCommand) => Promise<CharacterVo>
   advance: () => Promise<AdvanceVo>
+  getAdventurePotions: () => Promise<AdventurePotions>
   // 進冒險頁（與回到前景）時的離線結算，回應多了離開期間報告
   enterAdventure: () => Promise<AdventureOfflineVo>
   // 不用登入的公開資料
@@ -264,6 +271,8 @@ export const createApiClient = (options: {
       requestCharacter("/api/characters", "POST", CreateCharacterConverter.toDto(command)),
     advance: async () =>
       AdvanceConverter.toVo(await requestJson<unknown>("/api/adventure/advance", "POST")),
+    getAdventurePotions: async () =>
+      AdventurePotionsConverter.toVo(await requestJson<unknown>("/api/adventure/potions", "GET")),
     enterAdventure: async () =>
       AdventureOfflineConverter.toVo(await requestJson<unknown>("/api/adventure/offline", "POST")),
     getPublicJobs: async () =>
