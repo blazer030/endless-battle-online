@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 import { contentArtCandidates, type ContentImageCategory } from "../render/contentAssets"
 
 type Props = {
@@ -6,6 +6,7 @@ type Props = {
   assetKey: string
   alt: string
   className?: string
+  style?: CSSProperties
   // 缺圖或載入失敗時改用這張，沒給時用該類的佔位圖
   placeholder?: string
   // 圖載入失敗、換成佔位圖時
@@ -18,6 +19,7 @@ export const ContentImage = ({
   assetKey,
   alt,
   className,
+  style,
   placeholder,
   onPlaceholder,
 }: Props) => {
@@ -29,6 +31,7 @@ export const ContentImage = ({
   return (
     <img
       className={className}
+      style={style}
       src={src}
       alt={alt}
       data-asset={current}

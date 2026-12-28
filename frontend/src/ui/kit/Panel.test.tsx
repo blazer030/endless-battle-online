@@ -30,6 +30,18 @@ test("Panel_WithAReason_ShowsItAsAnErrorAndDisablesTheButton", async () => {
   expect(onAction).not.toHaveBeenCalled()
 })
 
+// 規格 ui-kit「Plain reason」
+test("Panel_WithAPlainReason_ShowsItInThePlainColourAndDisablesTheButton", () => {
+  render(
+    <Panel action={{ label: "轉職", reason: "目前的職業", reasonTone: "plain", onAction: vi.fn() }}>
+      內容
+    </Panel>,
+  )
+
+  expect(screen.getByText("目前的職業")).not.toHaveAttribute("data-error")
+  expect(screen.getByRole("button", { name: "轉職" })).toBeDisabled()
+})
+
 test("Panel_WithoutAnAction_DrawsNoActionBar", () => {
   render(<Panel title="熔爐">內容</Panel>)
 

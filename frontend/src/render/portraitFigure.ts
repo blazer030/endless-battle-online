@@ -6,7 +6,7 @@ const FigureTop = 80
 const FigureRows = 1101
 
 // 各張立繪人物的左右邊界（畫布座標、含兩端），量圖得到；換圖要重量
-const figureBounds: Record<string, readonly [number, number]> = {
+export const figureBounds: Record<string, readonly [number, number]> = {
   "job-6-male": [232, 954],
   "job-6-female": [364, 807],
   "job-7-male": [330, 810],

@@ -11,6 +11,8 @@ type Action = {
   text?: string
   // 不能做的原因；有給就換掉 text、停用按鈕
   reason?: string
+  // 原因不是玩家缺了什麼時用一般字色，例如「目前的職業」
+  reasonTone?: "error" | "plain"
   onAction: () => void
 }
 
@@ -34,13 +36,14 @@ type Props = {
   children: ReactNode
 }
 
-const ActionBar = ({ label, text, reason, onAction }: Action) => {
+const ActionBar = ({ label, text, reason, reasonTone = "error", onAction }: Action) => {
   const blocked = reason !== undefined
+  const isError = blocked && reasonTone === "error"
   return (
     <div className="flex h-[54px] flex-none items-center gap-[8px] border-0 border-t border-solid border-secondary-50/18 px-[10px]">
       <span
-        className={`min-w-0 flex-1 text-[14px] leading-[1.4] ${blocked ? "text-error-300" : ""}`}
-        data-error={blocked ? "" : undefined}
+        className={`min-w-0 flex-1 text-[14px] leading-[1.4] ${isError ? "text-error-300" : ""}`}
+        data-error={isError ? "" : undefined}
       >
         {reason ?? text}
       </span>
