@@ -19,6 +19,7 @@ import {
   makeInfoMonsters,
   makePublicJobs,
 } from "../test/fixtures"
+import { pressDeviceBack, startAtTheEndOfHistory } from "../test/deviceBack"
 import { App, type SessionExpiryListener } from "./App"
 
 // 登出在角色頁（從城門口「角色」打開）；角色頁本身另有測試
@@ -649,4 +650,47 @@ test("RootPath_StaysOnTheStage", () => {
 
   expect(container.querySelector(".stage-frame")).not.toBeNull()
   expect(screen.queryByRole("link", { name: "進入遊戲" })).toBeNull()
+})
+
+// 規格 device-back-key「Pressing back many times」
+test("App_DeviceBackInTheTown_StaysInTheTown", async () => {
+  startAtTheEndOfHistory()
+  saveAccessToken("token")
+  renderApp(createFakeApi({ getMyCharacter: vi.fn().mockResolvedValue(character) }))
+  await finishPassage()
+  await setupUser().click(townStatus()!)
+  const { href } = window.location
+  const { state } = window.history
+
+  for (let count = 0; count < 5; count += 1) await pressDeviceBack()
+
+  expect(townStatus()).toBeInTheDocument()
+  expect(window.location.href).toBe(href)
+  expect(window.history.state).toEqual(state)
+})
+
+// 規格 device-back-key「Title screen with nothing open」
+test("App_DeviceBackOnTheTitle_LeavesLikeTheBrowser", async () => {
+  startAtTheEndOfHistory()
+  renderApp(createFakeApi())
+  await setupUser().click(screen.getByRole("region", { name: "我的冒險者登記證" }))
+
+  await pressDeviceBack()
+
+  expect(window.history.state).toEqual({ test: "before" })
+})
+
+// 規格 device-back-key「Info pages are untouched」
+test("InfoPath_DeviceBackClosesTheDetailAsBefore", async () => {
+  startAtTheEndOfHistory()
+  window.history.pushState(null, "", "/info/jobs")
+  renderApp(createFakeApi())
+  const user = setupUser()
+  const [job] = makeInfoJobs()
+  await user.click((await screen.findAllByRole("button", { name: new RegExp(job.name) }))[0])
+  expect(window.location.pathname).not.toBe("/info/jobs")
+
+  await pressDeviceBack()
+
+  expect(window.location.pathname).toBe("/info/jobs")
 })

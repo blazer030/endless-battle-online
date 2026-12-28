@@ -13,6 +13,7 @@ import { timeOfDay } from "../game/timeOfDay"
 import { CreateScreen } from "./create/CreateScreen"
 import { InfoPage } from "./info/InfoPage"
 import { StageFrame } from "./stage/StageFrame"
+import { useDeviceBack } from "./stage/useDeviceBack"
 import { Passage } from "./title/Passage"
 import { TitleBackdrop } from "./title/TitleBackdrop"
 import { TitleScreen, type TitleLoading } from "./title/TitleScreen"
@@ -48,6 +49,8 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
   const [phase, setPhase] = useState<Phase>(() =>
     readAccessToken() === null ? titlePhase() : { name: "opening" },
   )
+
+  useDeviceBack(phase.name === "game")
 
   // token 失效（任何請求 401）：回到登記證；已經在登記證上（例如密碼打錯）就不動，留著證上的錯誤
   useEffect(
