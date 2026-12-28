@@ -377,6 +377,25 @@
         }
       }
     },
+    "/api/adventure/potions": {
+      "get": {
+        "tags": [
+          "Adventure"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdventurePotionsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/adventure/simulations": {
       "post": {
         "tags": [
@@ -2085,6 +2104,57 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ActiveMissionResponse"
+            }
+          }
+        }
+      },
+      "AdventurePotionResponse": {
+        "required": [
+          "itemId",
+          "name",
+          "healthPoints",
+          "manaPoints",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "healthPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "manaPoints": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AdventurePotionsResponse": {
+        "required": [
+          "healthPotions",
+          "manaPotions"
+        ],
+        "type": "object",
+        "properties": {
+          "healthPotions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdventurePotionResponse"
+            }
+          },
+          "manaPotions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdventurePotionResponse"
             }
           }
         }
