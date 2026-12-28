@@ -1,7 +1,7 @@
 ## 1. 戰鬥規則（backend/EndlessBattle.Domain）
 
 - [x] 1.1 暴擊也擲傷害骰（combat-formulas「Each part of a strike is rolled between its minimum and maximum」；design「暴擊擲骰的影響」）：暴擊的一份照平常擲、再乘暴擊傷害，主角、怪物、寵物與技能的出手都一樣；combat-stat-weights「Skills change battle ratings, not base stats」與 skill-effects「Lowering the opponent's critical damage」的例子照新算法。完成時：測試覆蓋「A critical part is rolled and multiplied」「Critical hits of one action differ」並通過，其他有暴擊、用固定亂數的測試重算期望值後全綠；`frontend/src/game/infoGuidePage.ts` 的傷害說明改成暴擊也在上下限之間隨機、再乘暴擊傷害。
-- [x] 1.2 [after: 1.1] 下一擊套在整次出手（skill-effects「Strengthening the next hit」；design「使用者定的」「主 session 定的（列給使用者，可以改）」）：攻擊技能的每一下、連打普通攻擊的每一下都吃傷害加成與必定暴擊，該次出手結束才用掉；沒丟出任何一下的出手、被暈眩、追加出手、寵物、延遲落下的出手、反射、持續傷害都不吃也不消耗。完成時：`NextHitTests` 照規格的例子更新並通過（含「Every hit of a skill is a critical」「What uses the effect up」「Other damage does not take it」），其餘戰鬥測試不用改就通過。
+- [x] 1.2 [after: 1.1] 下一擊套在整次出手（skill-effects「Strengthening the next hit」「The elemental swordsman parts beside the priest, bard, mage and fighter parts」；design「使用者定的」「主 session 定的（列給使用者，可以改）」）：攻擊技能的每一下、連打普通攻擊的每一下都吃傷害加成與必定暴擊，該次出手結束才用掉；沒丟出任何一下的出手、被暈眩、追加出手、寵物、延遲落下的出手、反射、持續傷害都不吃也不消耗。完成時：`NextHitTests` 照規格的例子更新並通過（含「Every hit of a skill is a critical」「What uses the effect up」「Other damage does not take it」），其餘戰鬥測試不用改就通過。
 - [ ] 1.3 [after: 1.2] 攻擊事件帶真實傷害的部分（skill-strikes「Part of a hit can be true damage」；design「事件多兩個欄位」）：每一份的 `trueDamage` 是它裡面不過護甲的部分，沒有時是 0；單次傷害上限先扣過護甲的部分。完成時：測試覆蓋「The event keeps the type」「Parts without a true share」「A damage cap takes the rest first」並通過。
 - [ ] 1.4 [after: 1.3] 減冷卻的技能事件回報減了哪些（battle-turn-flow「Battle events report the player's skill cooldowns」）：`ReduceCooldown` 觸發的事件帶 `cooldownReductions`，其他技能事件是空清單。完成時：測試覆蓋「A reduction is reported when it happens」「Other skill events report none」並通過。
 
