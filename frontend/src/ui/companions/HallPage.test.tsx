@@ -19,6 +19,7 @@ import {
 import { StageContext } from "../stage/stageContext"
 import { HallPage } from "./HallPage"
 import { createCompanionsApi, fighting } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 const grade = (
   id: string,
@@ -536,4 +537,35 @@ test("HallPage_WaitingIgnoresOtherButtons", async () => {
 
   expect(screen.queryByRole("button", { name: "確定解約" })).not.toBeInTheDocument()
   expect(screen.queryByRole("textbox", { name: "傭兵名字" })).not.toBeInTheDocument()
+})
+
+// 規格 device-back-key：羊皮紙一直掛著，打開時才算一層
+test("HallPage_DeviceBackAtTheHireSheet_ClosesItThenLeaves", async () => {
+  const onBack = vi.fn()
+  await renderHall({ onBack })
+  fireEvent.click(note("F級傭兵"))
+  expect(sheet()).toBeInTheDocument()
+
+  pressBack()
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  expect(onBack).not.toHaveBeenCalled()
+
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test.each([
+  { open: "解約", opened: () => screen.queryByRole("button", { name: "確定解約" }) },
+  { open: "改名", opened: () => screen.queryByRole("textbox", { name: "傭兵名字" }) },
+])("HallPage_DeviceBack_ReturnsToTheContract（$open）", async ({ open, opened }) => {
+  const onBack = vi.fn()
+  const api = await renderHall({ current: contract(), onBack })
+  fireEvent.click(screen.getByRole("button", { name: open }))
+  expect(opened()).toBeInTheDocument()
+
+  pressBack()
+
+  expect(opened()).not.toBeInTheDocument()
+  expect(api.dismissMercenary).not.toHaveBeenCalled()
+  expect(onBack).not.toHaveBeenCalled()
 })

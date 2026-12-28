@@ -18,6 +18,7 @@ import type {
   MercenaryOverviewVo,
 } from "../../game/mercenaries"
 import { ContentImage } from "../ContentImage"
+import { BackLayer } from "../stage/BackLayer"
 import { useStage } from "../stage/stageContext"
 import { Seal } from "../title/Seal"
 import { BackButton } from "./BackButton"
@@ -349,6 +350,7 @@ export const HallPage = ({
                 <div className="companions-actions">
                   {dismissing ? (
                     <>
+                      <BackLayer onBack={unlessBusy(() => setDismissing(false))} />
                       <button
                         type="button"
                         className="companions-button"
@@ -405,7 +407,12 @@ export const HallPage = ({
         )}
       </section>
 
-      {sheetOpen && <div className="inn-sheet__mask" aria-hidden="true" onClick={closeSheet} />}
+      {sheetOpen && (
+        <>
+          <BackLayer onBack={closeSheet} />
+          <div className="inn-sheet__mask" aria-hidden="true" onClick={closeSheet} />
+        </>
+      )}
       <section
         className={`inn-sheet hall-sheet${sheetOpen ? " inn-sheet--open" : ""}`}
         role="dialog"

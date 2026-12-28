@@ -3,6 +3,7 @@ import { sortLabel, sortOptions, type SortKey, type SortPreference } from "../..
 import type { ItemCategory } from "../../game/inventory"
 import { plainButton, sans } from "../kit/classes"
 import { CheckIcon, DownIcon } from "../kit/icons"
+import { useBackStep } from "../stage/backStep"
 
 type Props = {
   category: ItemCategory
@@ -22,6 +23,7 @@ const Direction = ({ descending }: { descending: boolean }) => (
 // 標題列右邊的排序鈕；選單相對於外面那一塊（面板）定位，點選單外面收起
 export const SortButton = ({ category, sort, disabled = false, onChoose }: Props) => {
   const [open, setOpen] = useState(false)
+  useBackStep(open ? () => setOpen(false) : null)
   return (
     <>
       <button

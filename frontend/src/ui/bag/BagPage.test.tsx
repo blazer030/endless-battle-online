@@ -18,6 +18,7 @@ import {
   tab,
 } from "./bagScreenTesting"
 import { bagWith, bonusOf, ironOre, smallSupply, steelSword } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -330,4 +331,33 @@ test("取消與離開背包頁都結束批次賣出、清掉選取", async () =>
   expect(screen.queryByRole("group", { name: "批次賣出" })).toBeNull()
   await click("批次賣出")
   expect(bar()).toHaveTextContent("已選 0 件")
+})
+
+// 規格 device-back-key
+test("手機返回鍵：排序選單、批次賣出、背包頁各退一步", async () => {
+  await open()
+  await click("批次賣出")
+  await click(/^排序/)
+
+  pressBack()
+  expect(allShown("listbox")).toHaveLength(0)
+  expect(shown("group", "批次賣出")).toBeInTheDocument()
+
+  pressBack()
+  expect(allShown("group", { name: "批次賣出" })).toHaveLength(0)
+  expect(bagPage()).toBeInTheDocument()
+
+  pressBack()
+  expect(isSpeaking()).toBe(true)
+})
+
+test("手機返回鍵：道具卡退回背包頁", async () => {
+  await open()
+  await click(cellNames()[0]!)
+  expect(isSpeaking()).toBe(true)
+
+  pressBack()
+
+  expect(isSpeaking()).toBe(false)
+  expect(bagPage()).toBeInTheDocument()
 })

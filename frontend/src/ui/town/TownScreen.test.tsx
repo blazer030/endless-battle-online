@@ -10,6 +10,7 @@ import { makeCharacter, makeMission, makeMissionBoard } from "../../test/fixture
 import { StageContext } from "../stage/stageContext"
 import { TownScreen, type TownApi } from "./TownScreen"
 import roomBadgesPlaceholder from "../../assets/placeholders/room-badges.svg"
+import { pressBack } from "../../test/deviceBack"
 
 const character = makeCharacter({
   name: "收尾者",
@@ -549,4 +550,16 @@ test("TownScreen_BonusRowHiddenWhenLoadingFails", async () => {
 
   expect(screen.queryByRole("list", { name: "加成" })).not.toBeInTheDocument()
   expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+})
+
+// 規格 device-back-key：加成清單蓋在城鎮上，返回鍵先收清單；清單收著時城鎮沒有上一步
+test("TownScreen_DeviceBack_ClosesTheBonusListAndThenDoesNothing", async () => {
+  renderTown({ api: bonusApi() })
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "神力秘藥LV1，剩 01:40" }))
+
+  expect(pressBack()).toBe("done")
+
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  expect(pressBack()).toBe("none")
 })

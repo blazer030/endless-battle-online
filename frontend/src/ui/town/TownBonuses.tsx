@@ -4,6 +4,7 @@ import type { BuffVo } from "../../game/buffs"
 import type { InnVo } from "../../game/inn"
 import { bonusRows, expiredSince } from "../../game/town"
 import { CountdownTickMilliseconds } from "../../motion/timings"
+import { BackLayer } from "../stage/BackLayer"
 import { BonusBadgeImage } from "./BonusBadgeImage"
 import { bonusBadgeClass } from "./bonusBadge"
 import "./TownBonuses.css"
@@ -115,7 +116,10 @@ export const TownBonuses = ({ api, className, hidden = false, open, onToggle, on
         )}
       </div>
       {open && (
-        <button type="button" className="town-bonus-close" aria-label="關閉" onClick={onClose} />
+        <>
+          <BackLayer onBack={onClose} />
+          <button type="button" className="town-bonus-close" aria-label="關閉" onClick={onClose} />
+        </>
       )}
     </>
   )

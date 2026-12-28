@@ -8,6 +8,7 @@ import {
   RegisterCardReturnMilliseconds,
   RegisterSealSettleMilliseconds,
 } from "../../motion/timings"
+import { useBackStep } from "../stage/backStep"
 import { InkDots } from "./InkDots"
 import { Seal } from "./Seal"
 import { TitleBackdrop } from "./TitleBackdrop"
@@ -120,6 +121,11 @@ export const TitleScreen = ({ api, initialAccount = "", loading, onSignedIn, onR
     setOwn((card) => ({ ...card, error: null }))
     setBlank((card) => ({ ...card, error: null }))
   }
+
+  // 讀角色與讀取失敗時兩張證都收下桌了，不算一層
+  useBackStep(
+    isRegistering && loading === null ? (busy || sealed ? "blocked" : () => pick("login")) : null,
+  )
 
   const rootClass = [
     "title",

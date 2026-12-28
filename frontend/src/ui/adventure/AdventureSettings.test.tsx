@@ -9,6 +9,7 @@ import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import { AdventureSettings as AdventureSettingsSheet } from "./AdventureSettings"
 import { makeCharacter } from "../../test/fixtures"
 import { advanceResponse, createAdventureApi, encounter, hunter, offlineResponse } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -196,7 +197,11 @@ it.each([
   expect(updateSettings).not.toHaveBeenCalled()
 })
 
-test("AdventureSettings_CloseByTheDarkArea_SavesTheChange", async () => {
+test.each([
+  ["點暗處", pressOutside],
+  // 規格 device-back-key：等於按 ×
+  ["手機返回鍵", pressBack],
+])("AdventureSettings_CloseAnotherWay_SavesTheChange %s", async (_, close) => {
   const saved = withSettings({ restHealthPointsPercent: 35 })
   const { updateSettings, onClose } = renderSheet(
     { restHealthPointsPercent: 30 },
@@ -204,7 +209,7 @@ test("AdventureSettings_CloseByTheDarkArea_SavesTheChange", async () => {
   )
 
   press("自動住宿", "HP", "+")
-  pressOutside()
+  close()
   await passTime()
 
   expect(updateSettings).toHaveBeenCalledTimes(1)

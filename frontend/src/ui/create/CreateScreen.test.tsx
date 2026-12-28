@@ -3,6 +3,7 @@ import { expect, test, vi } from "vitest"
 import { makeCreationOptions, makePublicJobs } from "../../test/fixtures"
 import { user } from "../../test/user"
 import { CreateScreen } from "./CreateScreen"
+import { pressBack } from "../../test/deviceBack"
 
 const renderCreate = () =>
   render(
@@ -133,4 +134,26 @@ test("CreateScreen_StatsRowCannotBeOpened", async () => {
   expect(screen.queryByRole("button", { name: /^能力/ })).not.toBeInTheDocument()
   expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
   expect(lise().textContent).toBe(before)
+})
+
+// 規格 device-back-key「A paper on the character creation screen」，職業介紹冊也一樣
+test.each(["名字", "職業"])("CreateScreen_DeviceBackAt%s_ClosesIt", async (label) => {
+  renderCreate()
+  const question = lise().textContent
+  await user.click(row(label))
+  expect(lise().textContent).not.toBe(question)
+
+  pressBack()
+
+  expect(lise().textContent).toBe(question)
+  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
+  expect(screen.queryByRole("button", { name: "就職" })).not.toBeInTheDocument()
+})
+
+test("CreateScreen_DeviceBackWithNothingOpen_AsksWhetherToLeave", async () => {
+  renderCreate()
+
+  pressBack()
+
+  expect(within(answer()).getByRole("button", { name: "先離開" })).toBeInTheDocument()
 })

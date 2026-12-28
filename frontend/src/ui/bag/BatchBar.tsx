@@ -3,6 +3,7 @@ import { batchTotals, type SaleRow } from "../../game/batchSale"
 import { formatNumber } from "../../game/format"
 import { sans } from "../kit/classes"
 import { PanelButton } from "../kit/PanelButton"
+import { useBackStep } from "../stage/backStep"
 
 type Props = {
   rows: readonly SaleRow[]
@@ -13,6 +14,7 @@ type Props = {
 // 批次賣出時貼在面板底的一列：選了多少、能賣多少錢
 export const BatchBar = ({ rows, onCancel, onSell }: Props) => {
   const { quantity, money } = batchTotals(rows)
+  useBackStep(onCancel)
   return (
     <div
       className={`flex h-[54px] flex-none items-center gap-[8px] border-0 border-t border-solid border-secondary-50/18 px-[10px] ${sans}`}

@@ -1,5 +1,6 @@
 import { useId, type CSSProperties, type ReactNode } from "react"
 import { SheetRiseMilliseconds } from "../../motion/timings"
+import { useBackStep } from "../stage/backStep"
 import "./AdventureSheet.css"
 
 type Props = { title: string; onClose: () => void; children: ReactNode }
@@ -7,6 +8,7 @@ type Props = { title: string; onClose: () => void; children: ReactNode }
 // 從下方升起的羊皮紙面板（冒險設定、技能欄位）：點暗處或 × 關閉，內容在面板裡捲動
 export const AdventureSheet = ({ title, onClose, children }: Props) => {
   const titleId = useId()
+  useBackStep(onClose)
   return (
     <>
       <div className="adventure-sheet__scrim" aria-hidden="true" onClick={onClose} />

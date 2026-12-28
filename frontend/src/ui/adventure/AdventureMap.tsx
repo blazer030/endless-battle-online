@@ -29,6 +29,7 @@ import { FailurePopup } from "../feedback/FailurePopup"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../companions/BackButton"
+import { BackLayer } from "../stage/BackLayer"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { AreaStarCapsule } from "./AreaStarCapsule"
@@ -323,6 +324,7 @@ export const AdventureMap = ({
       )}
       {place !== null && panel !== null && (
         <section className="adventure-map__panel" aria-label="地點">
+          <BackLayer onBack={() => setSelected(null)} />
           <button
             type="button"
             className="adventure-map__close"

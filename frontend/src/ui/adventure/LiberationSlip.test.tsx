@@ -12,6 +12,7 @@ import {
   openMap,
   starWorld,
 } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -224,4 +225,15 @@ test.each([
   expect(slip().getByRole("button", { name: "解放" })).toBeEnabled()
   expect(getWorld).toHaveBeenCalledTimes(1)
   expect(screen.getByRole("group", { name: "星數 1，已解放到 1" })).toBeInTheDocument()
+})
+
+// 規格 device-back-key
+test("the device's back key closes only the slip", async () => {
+  await openWith({ selected: 2, unlocked: 3 })
+  fireEvent.click(nextStar())
+
+  pressBack()
+
+  expect(querySlip()).not.toBeInTheDocument()
+  expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
 })

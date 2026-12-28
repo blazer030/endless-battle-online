@@ -1,5 +1,6 @@
 import { useRef, useState } from "react"
 import { fitName, nameLength } from "../../game/names"
+import { useBackStep } from "../stage/backStep"
 
 type Props = {
   label: string
@@ -13,6 +14,7 @@ type Props = {
 // 超過上限時新輸入打不進去（只截掉超出的部分）；注音、拼音選字中不截，選完才截。不用輸入框的 maxLength，它以 UTF-16 計，emoji 會算兩個字
 export const RenameField = ({ label, initial, maxLength, onConfirm, onCancel }: Props) => {
   const [draft, setDraft] = useState(initial)
+  useBackStep(onCancel)
   // 選字開始前的名字；選完時拿它比對這次新插入了什麼
   const beforeComposing = useRef<string | null>(null)
   const name = draft.trim()

@@ -41,6 +41,7 @@ import { PetNameMaxLength } from "../../game/names"
 import { fruitEffect, personalityLabel, type Pet, type PetFood, type PetsVo } from "../../game/pets"
 import { ContentImage } from "../ContentImage"
 import { FeedEffectSeconds, PetHopSeconds } from "../../motion/timings"
+import { BackLayer } from "../stage/BackLayer"
 import { useStage } from "../stage/stageContext"
 import { AbsorbConfirmPopup } from "./AbsorbConfirmPopup"
 import { BackButton } from "./BackButton"
@@ -365,6 +366,12 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     setEvent(null)
     setRenaming(false)
     setReleasing(false)
+  }
+
+  // 從餵果實、餵寵物回到資料頁
+  const showDetails = () => {
+    setEvent(null)
+    setPage("details")
   }
 
   const absorbedPet =
@@ -711,18 +718,19 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
         {pet !== null && (
           <div className="stable-actions" role="group" aria-label="動作">
             {page !== "details" ? (
-              <button
-                type="button"
-                className="companions-button companions-button--muted"
-                onClick={() => {
-                  setEvent(null)
-                  setPage("details")
-                }}
-              >
-                {page === "fruits" ? "返回" : "取消"}
-              </button>
+              <>
+                <BackLayer onBack={showDetails} />
+                <button
+                  type="button"
+                  className="companions-button companions-button--muted"
+                  onClick={showDetails}
+                >
+                  {page === "fruits" ? "返回" : "取消"}
+                </button>
+              </>
             ) : releasing ? (
               <>
+                <BackLayer onBack={unlessBusy(() => setReleasing(false))} />
                 <button
                   type="button"
                   className="companions-button companions-button--danger"

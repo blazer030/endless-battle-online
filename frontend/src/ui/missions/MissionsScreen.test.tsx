@@ -7,6 +7,7 @@ import { MissionCompletionVo, type MissionBoardVo } from "../../game/missions"
 import { StageContext } from "../stage/stageContext"
 import { MissionsScreen } from "./MissionsScreen"
 import { createMissionsApi, daily, lv150Board, regular } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 const flush = () =>
   act(async () => {
@@ -768,4 +769,35 @@ test("NextActionClearsTheLine", async () => {
   openSheet(/^委託mission-222/)
 
   expect(liseSays()).toBeNull()
+})
+
+// 規格 device-back-key
+test("MissionsScreen_DeviceBackFromAPileMission_GoesBackOneStepPerPress", async () => {
+  const { onBack } = await renderMissions()
+  fireEvent.click(pageButton("一般委託"))
+  fireEvent.click(screen.getByRole("button", { name: "完成的委託 2 件" }))
+  fireEvent.click(screen.getByRole("button", { name: "委託mission-90" }))
+
+  pressBack()
+  expect(screen.getByRole("dialog", { name: "完成的委託" })).toBeInTheDocument()
+
+  pressBack()
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  expect(onBack).not.toHaveBeenCalled()
+
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("MissionsScreen_DeviceBackWhileAskingToAbandon_KeepsTheSheet", async () => {
+  const active = regular("mission-31", 30)
+  const api = createMissionsApi(lv150Board({ active: [active] }))
+  await renderMissions(api)
+  const sheet = openHand(/^委託mission-31/)
+  fireEvent.click(within(sheet).getByRole("button", { name: "放棄" }))
+
+  pressBack()
+
+  expect(within(sheet).getByRole("button", { name: "放棄" })).toBeInTheDocument()
+  expect(api.abandonMission).not.toHaveBeenCalled()
 })

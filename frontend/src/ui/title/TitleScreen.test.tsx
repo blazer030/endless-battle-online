@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import { TitleScreen, type TitleApi } from "./TitleScreen"
+import { pressBack } from "../../test/deviceBack"
 
 const makeApi = (overrides: Partial<TitleApi> = {}): TitleApi => ({
   login: vi.fn().mockResolvedValue(undefined),
@@ -182,4 +183,33 @@ test("TitleScreen_SignInFailureAfterRegisteringSwitchesToOwnCard", async () => {
   expect(blankCard().getByLabelText("確認密碼")).toHaveValue("")
   expect(blankCard().getByRole("button", { name: "登記" })).toBeDisabled()
   expect(onSignedIn).not.toHaveBeenCalled()
+})
+
+// 規格 device-back-key「The blank registration card」
+test("TitleScreen_DeviceBackAtTheBlankCard_BringsTheOwnCardBack", async () => {
+  const user = userEvent.setup()
+  renderTitle(makeApi())
+  expect(pressBack()).toBe("none")
+  await user.click(screen.getByRole("button", { name: "拿一張空白登記證" }))
+
+  expect(pressBack()).toBe("done")
+
+  expect(ownCard().getByLabelText("帳號")).toBeEnabled()
+  expect(pressBack()).toBe("none")
+})
+
+test("TitleScreen_DeviceBackWhileRegistering_IsBlocked", async () => {
+  const user = userEvent.setup()
+  renderTitle(makeApi({ register: vi.fn(() => new Promise<never>(() => {})) }))
+  await fillBlank(user, "ethan", "abcdefgh")
+  await user.click(blankCard().getByRole("button", { name: "登記" }))
+
+  expect(pressBack()).toBe("blocked")
+})
+
+// 規格 device-back-key「Title load failure」：字條只能重試，不算一層
+test("TitleScreen_DeviceBackAtTheLoadFailureNote_IsLeftToTheBrowser", () => {
+  render(<TitleScreen api={makeApi()} loading="fail" onSignedIn={vi.fn()} onRetry={vi.fn()} />)
+
+  expect(pressBack()).toBe("none")
 })

@@ -9,6 +9,7 @@ import { StageContext } from "../stage/stageContext"
 import { createCompanionsApi } from "./testing"
 import { StablePage } from "./StablePage"
 import petSilhouette from "../../assets/companions/pet-silhouette.webp"
+import { pressBack } from "../../test/deviceBack"
 
 const now = new Date("2026-11-14T08:00:00Z")
 const ready = new Date(now.getTime() - 60_000)
@@ -806,3 +807,48 @@ test.each([
     expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
   },
 )
+
+// 規格 device-back-key「An in-place confirmation」，與同一頁其他退得回來的地方
+test.each([
+  { open: "放生", opened: () => screen.queryByRole("button", { name: "確定放生" }) },
+  { open: "改名", opened: () => screen.queryByRole("textbox", { name: "寵物名字" }) },
+  { open: "餵果實", opened: () => screen.queryByRole("group", { name: "果實" }) },
+])("StablePage_DeviceBack_ReturnsToThePet（$open）", async ({ open, opened }) => {
+  const onBack = vi.fn()
+  const api = await renderStable({ onBack })
+  fireEvent.click(screen.getByRole("button", { name: open }))
+  expect(opened()).toBeInTheDocument()
+
+  pressBack()
+
+  expect(opened()).not.toBeInTheDocument()
+  expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
+  expect(api.releasePet).not.toHaveBeenCalled()
+  expect(onBack).not.toHaveBeenCalled()
+
+  pressBack()
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+test("StablePage_DeviceBackAtFeedingAPet_ClosesThePopupThenTheList", async () => {
+  await renderStable({
+    pets: [
+      { ...eater, level: 1, experience: 0, experienceToNextLevel: 100 },
+      { ...toad, level: 5, absorbWorth: 1000 },
+    ],
+  })
+  feedAPet()
+  fireEvent.click(candidates()[0]!)
+
+  pressBack()
+  // 淡出中再按沒有反應
+  expect(pressBack()).toBe("blocked")
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(1000)
+  })
+  expect(screen.queryByRole("dialog", { name: "餵寵物" })).not.toBeInTheDocument()
+  expect(candidates().length).toBeGreaterThan(0)
+
+  pressBack()
+  expect(screen.getByRole("group", { name: "戰鬥數值" })).toBeInTheDocument()
+})

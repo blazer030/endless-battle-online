@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react"
 import { liberationRows, type AreaStars, type Liberation } from "../../game/world"
 import { LiberationSlipOpenMilliseconds } from "../../motion/timings"
+import { BackLayer } from "../stage/BackLayer"
 import "./LiberationSlip.css"
 
 type Props = {
@@ -16,6 +17,7 @@ const arrowRight = ({ unlocked, levels }: AreaStars) => (levels.length - unlocke
 // 解放紙條：下一顆星的任務；點紙條以外的地方只關紙條
 export const LiberationSlip = ({ liberation, stars, onLiberate, onClose }: Props) => (
   <>
+    <BackLayer onBack={onClose} />
     <div className="liberation-slip__outside" aria-hidden="true" onClick={onClose} />
     <section
       className="liberation-slip"

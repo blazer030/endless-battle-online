@@ -15,6 +15,8 @@ import type { ItemCategory } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
 import { KeeperSay } from "../companions/KeeperSay"
 import { categoryPlaceholders } from "../itemPlaceholders"
+import { BackLayer } from "../stage/BackLayer"
+import { useBackStep } from "../stage/backStep"
 import purse from "../../assets/town/purse.webp"
 
 type FrameProps = {
@@ -25,20 +27,28 @@ type FrameProps = {
 }
 
 // 拉近的羊皮紙：頂上圖釘（每日紅、一般黃銅）、右上關閉；點外面也收起
-const SheetFrame = ({ label, daily, onClose, children }: FrameProps) => (
-  <>
-    <div className="missions-sheet__mask" aria-hidden="true" onClick={onClose} />
-    <section
-      className={`missions-sheet${daily ? " missions-sheet--daily" : ""}`}
-      role="dialog"
-      aria-modal="true"
-      aria-label={label}
-    >
-      <button type="button" className="missions-sheet__close" aria-label="關閉" onClick={onClose} />
-      {children}
-    </section>
-  </>
-)
+const SheetFrame = ({ label, daily, onClose, children }: FrameProps) => {
+  useBackStep(onClose)
+  return (
+    <>
+      <div className="missions-sheet__mask" aria-hidden="true" onClick={onClose} />
+      <section
+        className={`missions-sheet${daily ? " missions-sheet--daily" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+      >
+        <button
+          type="button"
+          className="missions-sheet__close"
+          aria-label="關閉"
+          onClick={onClose}
+        />
+        {children}
+      </section>
+    </>
+  )
+}
 
 export const ItemPicture = ({ itemId, category }: { itemId: string; category: ItemCategory }) => (
   <ContentImage
@@ -202,6 +212,7 @@ export const MissionSheet = ({
           {view === "active" &&
             (actions.asking ? (
               <>
+                <BackLayer onBack={actions.onCancelAsk} />
                 <button
                   type="button"
                   className="missions-sheet__ink missions-sheet__ink--danger"

@@ -19,6 +19,7 @@ import {
   openPlace,
   world,
 } from "./testing"
+import { pressBack } from "../../test/deviceBack"
 
 beforeEach(() => {
   vi.useFakeTimers()
@@ -299,4 +300,18 @@ test("AdventureMap_LoadFailure_CloseReturnsToTheOpener", async () => {
   })
 
   expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+// 規格 device-back-key：地點面板、地圖各退一步，下一次才輪到冒險頁的返回鍵
+test("AdventureMap_DeviceBack_ClosesThePanelThenTheMap", async () => {
+  await renderAdventure()
+  await openPlace(/^中央平原/)
+
+  pressBack()
+  expect(screen.queryByRole("region", { name: "地點" })).toBeNull()
+  expect(screen.getByRole("region", { name: "地圖" })).toBeInTheDocument()
+
+  pressBack()
+  expect(screen.queryByRole("region", { name: "地圖" })).toBeNull()
+  expect(screen.getByRole("button", { name: "城鎮" })).toBeInTheDocument()
 })

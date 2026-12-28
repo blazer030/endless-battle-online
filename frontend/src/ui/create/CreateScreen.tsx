@@ -18,6 +18,7 @@ import type { JobVo } from "../../game/jobBook"
 import { baseStatLabels, statLabel } from "../../game/stats"
 import type { CharacterVo } from "../../game/character"
 import { PassageMilliseconds } from "../../motion/timings"
+import { useBackStep } from "../stage/backStep"
 import { Passage } from "../title/Passage"
 import { Seal } from "../title/Seal"
 import { birthLines, jobFlavors, Lines, Questions, sexAddress } from "./flavor"
@@ -79,6 +80,8 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
     setStep("idle")
     setSay(null)
   }
+
+  useBackStep(busy ? "blocked" : step === "idle" ? () => open("leave") : close)
 
   const answer = (next: CreationDraft, line: string | null = null) => {
     setDraft(next)
