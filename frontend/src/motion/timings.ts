@@ -72,7 +72,7 @@ export const LevelUpMilliseconds = 3_000
 export const LevelGlowPulseMilliseconds = 1_000
 // 怪物被打倒後名牌收起；量條的過渡
 export const PlateFadeMilliseconds = 600
-// 等待的牌子（住宿）一秒跳一次
+// 等待的牌子（住宿、下一場）一秒跳一次
 export const WaitCountdownTickMilliseconds = 1_000
 // 任務掛牌：播到進度後過這麼久才動；彈一下；「+1」淡入、停留、淡出，同時上飄
 export const PlaqueAdvanceDelayMilliseconds = 80

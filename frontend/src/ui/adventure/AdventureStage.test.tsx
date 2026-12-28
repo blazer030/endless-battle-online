@@ -489,22 +489,111 @@ describe("AdventureStage", () => {
     expect(plate).toHaveTextContent("14")
   })
 
-  // 規格 battle-pacing「No plate after a monster is defeated」
-  it("shows no plate between fights", () => {
-    renderStage()
-    act(() => play([encounter()]))
+  // 規格 battle-pacing「The adventure screen counts down to the next fight」
+  describe("next fight plate", () => {
+    const interval: BattleEvent = { type: "interval", atSeconds: 1, waitSeconds: 5 }
+    const plate = () => screen.queryByRole("status")
+    const wait = (milliseconds: number) => act(() => vi.advanceTimersByTime(milliseconds))
 
-    act(() =>
-      play([
-        { type: "defeat", atSeconds: 1, loser: "Monster" },
-        { type: "interval", atSeconds: 1.5, waitSeconds: 5 },
-      ]),
-    )
+    // 規格 The plate counts down after a monster is defeated、The next encounter is late
+    it("AdventureStage_CountsDownToTheNextFight_OnceTheHeroMarches", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      wait(1_000)
 
-    for (let second = 0; second <= 6; second += 1) {
-      expect(screen.queryByRole("status")).toBeNull()
-      act(() => vi.advanceTimersByTime(1_000))
-    }
+      act(() => play([{ type: "defeat", atSeconds: 1, loser: "Monster" }, interval]))
+
+      expect(plate()).toBeNull()
+      wait(1_290)
+      expect(plate()).toBeNull()
+      wait(40)
+      expect(plate()).toHaveTextContent("下一場4")
+      wait(670)
+      expect(plate()).toHaveTextContent("下一場3")
+      wait(2_000)
+      expect(plate()).toHaveTextContent("下一場1")
+      wait(5_000)
+      expect(plate()).toHaveTextContent("下一場1")
+      act(() => play([encounter()]))
+      expect(plate()).toBeNull()
+    })
+
+    it("AdventureStage_ShowsNoNextFightPlate_UntilTheStandOffEnds", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      wait(1_000)
+
+      act(() => play([{ type: "timeout", atSeconds: 1, rounds: 20, damageDealt: 90 }, interval]))
+
+      wait(1_390)
+      expect(plate()).toBeNull()
+      wait(40)
+      expect(plate()).toHaveTextContent("下一場4")
+    })
+
+    // 鏡頭往回追時速度是負的，主角重新起步才算
+    it("AdventureStage_ShowsNoNextFightPlate_UntilTheHeroIsBackFromAnEscape", () => {
+      renderStage()
+      act(() => play([encounter()]))
+      wait(1_000)
+
+      act(() => play([{ type: "escape", atSeconds: 1 }, interval]))
+
+      for (let elapsed = 0; elapsed < 2_600; elapsed += 100) {
+        expect(plate()).toBeNull()
+        wait(100)
+      }
+      wait(40)
+      expect(plate()).toHaveTextContent("下一場3")
+    })
+
+    // 規格 An NPC is on the stage：NPC 出現後主角還在減速，也不顯示
+    it("AdventureStage_ShowsNoNextFightPlate_WhileAnNpcIsOnTheStage", () => {
+      renderStage()
+
+      act(() =>
+        play([
+          { type: "npc", atSeconds: 0, monsterId: "npc-1", name: "旅行商人", message: null },
+          interval,
+        ]),
+      )
+
+      for (let elapsed = 0; elapsed < 6_000; elapsed += 100) {
+        expect(plate()).toBeNull()
+        wait(100)
+      }
+    })
+
+    // 規格 Nothing known yet、adventure-screen「A stage with nothing played yet」
+    it("AdventureStage_ShowsNoPlate_WhenNoWaitIsKnown", () => {
+      renderStage()
+
+      wait(100)
+
+      expect(plate()).toBeNull()
+    })
+
+    // 補播時住宿可能跟間隔在同一批
+    it("AdventureStage_ShowsOnlyTheRestPlate_WhenARestFollowsTheInterval", () => {
+      renderStage()
+
+      act(() =>
+        play([
+          interval,
+          {
+            type: "rest",
+            atSeconds: 2,
+            cost: 0,
+            experiencePenalty: false,
+            waitSeconds: 20,
+            defeated: true,
+          },
+        ]),
+      )
+
+      expect(plate()).toHaveTextContent("倒下了20")
+      expect(document.querySelectorAll(".adventure-wait-plate")).toHaveLength(1)
+    })
   })
 
   // 換了一張住宿牌（移動後放回的、同一批的下一次）時，第一秒也要滿一秒

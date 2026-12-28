@@ -700,9 +700,10 @@ const moveAway = async () => {
 }
 
 const restPlate = () => document.querySelector(".adventure-wait-plate")?.textContent ?? null
-// 舞台上沒有牌子（住宿牌）
-const expectNoPlate = () =>
-  expect(document.querySelector(".adventure-stage [role=status]")).toBeNull()
+// 舞台上看不到牌子（住宿牌、下一場）；還沒出現的牌子節點已經在，只是看不見
+const plate = () =>
+  within(document.querySelector<HTMLElement>(".adventure-stage")!).queryByRole("status")
+const expectNoPlate = () => expect(plate()).toBeNull()
 // 住宿中的舞台：主角的位置立刻是床
 const expectHeroInBed = () => {
   expect(screen.getByRole("img", { name: "床" })).toBeInTheDocument()
@@ -803,21 +804,23 @@ test("resumes the rest at once when the response also carries a mercenary report
 })
 
 // 規格 Returning while waiting for the next fight
-test("shows no plate while waiting for the next fight on entering", async () => {
+test("counts down to the next fight on entering", async () => {
   const { api } = await renderAdventure({
     api: enteringWith(3, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
   })
 
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場3")
   await expectHeroWalking()
-  await advanceTime(2_880)
+  await advanceTime(1_000)
+  expect(plate()).toHaveTextContent("下一場2")
+  await advanceTime(1_880)
   expect(api.advance).not.toHaveBeenCalled()
   await advanceTime(200)
   expect(api.advance).toHaveBeenCalledTimes(1)
 })
 
-// 規格 battle-pacing「Entering with only a summary to show」：只多一行摘要、沒有牌子，剩下的 4 秒走完才要下一場
-test("writes the summary and waits without a plate when only a summary comes back", async () => {
+// 規格 battle-pacing「Entering with only a summary to show」：只多一行摘要、牌子從 4 數起，剩下的 4 秒走完才要下一場
+test("writes the summary and counts down when only a summary comes back", async () => {
   const { api } = await renderAdventure({
     api: createAdventureApi({
       enterAdventure: vi.fn().mockResolvedValue(
@@ -831,7 +834,7 @@ test("writes the summary and waits without a plate when only a summary comes bac
   await advanceTime(500)
 
   expect(logLines()).toEqual(["離開期間戰鬥 30 場（勝 30）、獲得經驗 9,600、金錢 3,100。"])
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場4")
   await advanceTime(3_400)
   expect(api.advance).not.toHaveBeenCalled()
   await advanceTime(200)
@@ -839,7 +842,7 @@ test("writes the summary and waits without a plate when only a summary comes bac
 })
 
 // 規格 battle-pacing「The adventure screen resumes a wait it did not see begin」：
-// 住宿到一半離開畫面，回來時已經在等下一場，主角又走起來
+// 住宿到一半離開畫面，回來時已經在等下一場，主角又走起來、換成下一場的牌子
 test("marches again when the page comes back to a wait after a rest", async () => {
   const enterAdventure = vi
     .fn()
@@ -869,19 +872,19 @@ test("marches again when the page comes back to a wait after a rest", async () =
   await advanceTime(100)
   Reflect.deleteProperty(document, "visibilityState")
 
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場5")
   expect(screen.queryByRole("img", { name: "床" })).toBeNull()
   await expectHeroWalking()
 })
 
 // 規格 battle-pacing「Entering while an idle battle is under way」：沒在看的最後一場還有 3 秒才打完、之後間隔 5 秒：
-// 那一場不播、不擺牌子，8 秒走完才送 advance
-test("waits 8 seconds without a plate when entering during an idle battle", async () => {
+// 那一場不播，牌子從 8 數起，8 秒走完才送 advance
+test("counts down 8 seconds when entering during an idle battle", async () => {
   const { api } = await renderAdventure({
     api: enteringWith(8, { type: "interval", atSeconds: 0, waitSeconds: 5 }),
   })
 
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場8")
   expect(logLines()).toEqual([])
   await advanceTime(7_900)
   expect(api.advance).not.toHaveBeenCalled()
@@ -911,7 +914,7 @@ test("sends no extra advance while a long fight is still playing", async () => {
 })
 
 // 規格 adventure-screen「A second window shows the state without the fight」：另一個視窗開了那一場，advance 回沒有事件、還要等 4 秒：
-// 狀態照回應更新、不擺牌子，戰報不寫那一場
+// 狀態照回應更新、牌子從 4 數起，戰報不寫那一場
 test("shows the state without the fight when another window opened it", async () => {
   const afterTheOtherWindow = { ...hunter, money: 12_515, healthPoints: 280 }
   await renderAdventure({
@@ -928,7 +931,7 @@ test("shows the state without the fight when another window opened it", async ()
   await advanceTime(0)
 
   expect(within(statusBox()).getByLabelText("金錢")).toHaveTextContent("12,515")
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場4")
   expect(logLines()).toEqual([])
 })
 
@@ -949,7 +952,9 @@ test("keeps the wait in progress when another response reports a shorter one", a
     }),
   })
   await renderAdventure({ api })
-  await advanceTime(10_000)
+  // 分兩段：間隔播出後先畫出牌子，倒數才開始
+  await advanceTime(1_600)
+  await advanceTime(8_400)
   await act(async () => {
     Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" })
     document.dispatchEvent(new Event("visibilitychange"))
@@ -961,7 +966,8 @@ test("keeps the wait in progress when another response reports a shorter one", a
 
   expect(api.enterAdventure).toHaveBeenCalledTimes(2)
   expect(api.advance).toHaveBeenCalledTimes(1)
-  expectNoPlate()
+  // 從 20 開始數，走了 8 秒多；重設的話會是 3
+  expect(plate()).toHaveTextContent("下一場12")
   // 倒下淡出後已對輔助技術隱藏，節點還在就是舞台沒被重設
   expect(document.querySelector(".adventure-plate")).toHaveTextContent("史萊姆")
   // 間隔在 1.5 秒播出、等 20 秒：21.5 秒才要下一場
@@ -1016,7 +1022,7 @@ test("keeps the rest countdown after moving while fallen", async () => {
 })
 
 // 規格 Moving while waiting for the next fight
-test("shows no plate and fetches the next fight on time after moving while waiting", async () => {
+test("keeps counting down and fetches the next fight on time after moving while waiting", async () => {
   const api = adventureWith(
     [
       encounter({ atSeconds: 0 }),
@@ -1031,7 +1037,7 @@ test("shows no plate and fetches the next fight on time after moving while waiti
 
   await moveAway()
 
-  expectNoPlate()
+  expect(plate()).toHaveTextContent("下一場3")
   await expectHeroWalking()
   const sent = vi.mocked(api.advance).mock.calls.length
   await advanceTime(2_880)

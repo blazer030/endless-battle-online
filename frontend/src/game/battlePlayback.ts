@@ -208,7 +208,7 @@ export class BattlePlayback {
     return this.timelineEnd
   }
 
-  // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出在等什麼（只有住宿有牌子；null 是伺服器沒說）。
+  // 回應沒有事件、還要等，而收到的都已播完：時間線接到等待結尾，交出在等什麼（null 是伺服器沒說）。
   // 舞台上還有東西在播或在等時不接，舞台照播放的事件走；只剩傭兵戰報或摘要那行時照樣接
   resumeWait(response: AdvanceVo, nowMilliseconds: number): ResumedWait | null {
     const secondsLeft = response.waitSecondsLeft

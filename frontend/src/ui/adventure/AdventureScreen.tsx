@@ -230,7 +230,7 @@ export const AdventureScreen = ({
     if (due !== null) missions.replace(due)
   }
   // 移動或換所在大陸的星數成功：舊地區還沒播的戰鬥與舞台都清掉，下一場遭遇才出怪物；
-  // 還在住宿就回到床與住宿牌，其他等待主角繼續走。在等什麼先看移動的回應，其次是移動前最後收到的
+  // 還在住宿就回到床與住宿牌，其他等待主角繼續走、放下一場的牌子。在等什麼先看移動的回應，其次是移動前最後收到的
   const restartBattle = ({ character, waitSecondsLeft, waitEvent, areaStars, offline }: MoveVo) => {
     setAreaStars(areaStars)
     playback.discardQueued()
@@ -271,7 +271,7 @@ export const AdventureScreen = ({
 
   // 推進的回應（輪詢或存設定前）：角色交給外層
   const received = (response: AdvanceVo) => {
-    // 沒有事件、還在等（進場、回到前景、輪詢）而手上的都播完了：住宿回到床與住宿牌，其他等待主角繼續走；等待走完就要下一批
+    // 沒有事件、還在等（進場、回到前景、輪詢）而手上的都播完了：住宿回到床與住宿牌，其他等待主角繼續走、放下一場的牌子；等待走完就要下一批
     const resumed = playback.resumeWait(response, Date.now())
     if (resumed !== null) {
       const restored = stageAfterMove(resumed.wait, resumed.secondsLeft)

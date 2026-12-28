@@ -59,12 +59,16 @@ export type StageState = {
   readySeals: readonly CooledSeal[]
   // 住宿中的牌子（倒數秒數與付費文字），下一場遭遇或 NPC 時收起
   rest: StageRest | null
+  // 兩場之間等下一場的倒數，下一場遭遇、NPC 或住宿時收起；主角起步前先不顯示
+  nextFight: StageNextFight | null
   // 遇到 NPC 時取代怪物；沒有台詞時 message 為 null
   npc: { name: string; message: string | null } | null
 }
 
 // 欄位與打那一場時裝在那裡的技能；玩家可能已經換成別招
 export type CooledSeal = Pick<SkillCooldown, "slot" | "skillId">
+
+export type StageNextFight = { seconds: number }
 
 // defeated 是戰敗後的住宿；payment 只在一般住宿有值
 export type StageRest = { defeated: boolean; seconds: number; payment: string | null }
@@ -96,6 +100,7 @@ export const initialStageState: StageState = {
   playerEscaped: false,
   ...noCooldowns,
   rest: null,
+  nextFight: null,
   npc: null,
 }
 
@@ -211,6 +216,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         ...noCooldowns,
         rest: null,
+        nextFight: null,
         npc: null,
       }
     case "attack": {
@@ -272,6 +278,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
           seconds: event.waitSeconds,
           payment: restPayment(event),
         },
+        nextFight: null,
       }
     case "levelUp":
       return { ...state, playerHp: state.playerHpMax, playerMp: state.playerMpMax }
@@ -284,6 +291,7 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
     case "timeout":
       return { ...state, ...noCooldowns }
     case "interval":
+      return { ...state, nextFight: { seconds: event.waitSeconds } }
     case "reward":
     case "mission":
       return state
@@ -300,21 +308,24 @@ export const applyToStage = (state: StageState, event: BattleEvent): StageState 
         playerEscaped: false,
         ...noCooldowns,
         rest: null,
+        nextFight: null,
         npc: { name: event.name, message: event.message },
       }
   }
 }
 
-// 移動後的舞台：沒有怪物；還在住宿時把住宿牌放回去，倒數從剩下的秒數（進位成整秒）數起。
-// 等下一場或不知道在等什麼時沒有牌子
+// 移動後的舞台：沒有怪物；還要等就放回牌子，倒數從剩下的秒數（進位成整秒）數起。
+// 在住宿就是住宿牌，等下一場或不知道在等什麼時是下一場的牌子
 export const stageAfterMove = (wait: WaitEvent | null, secondsLeft: number): StageState => {
-  if (secondsLeft <= 0 || wait?.type !== "rest") return initialStageState
+  if (secondsLeft <= 0) return initialStageState
+  const seconds = Math.ceil(secondsLeft)
+  if (wait?.type !== "rest") return { ...initialStageState, nextFight: { seconds } }
   return {
     ...initialStageState,
     playerDown: wait.defeated,
     rest: {
       defeated: wait.defeated,
-      seconds: Math.ceil(secondsLeft),
+      seconds,
       payment: restPayment(wait),
     },
   }

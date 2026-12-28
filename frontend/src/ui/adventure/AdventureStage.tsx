@@ -5,6 +5,7 @@ import {
   dropLabel,
   restPlate,
   type StageCue,
+  type StageNextFight,
   type StageRest,
   type StageState,
 } from "../../game/stageModel"
@@ -39,7 +40,7 @@ import { portraitKey } from "../../game/portrait"
 import { damagePushes } from "../../game/damagePushes"
 import { escapeDust, heroPose, heroShadow, type HeroMotion } from "../../game/heroPose"
 import type { PetMotion } from "../../game/petPose"
-import type { March } from "../../game/march"
+import { marchAt, type March } from "../../game/march"
 import { fightShown, type FightEnd } from "../../game/fightEnd"
 import { monsterCompanions, monsterPose, type MonsterMotion } from "../../game/monsterPose"
 import { effectFigures } from "../../game/skillEffects"
@@ -177,6 +178,15 @@ const RestPlate = ({
     shown={shown}
   />
 )
+
+const HourglassIcon = <path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9" />
+
+// 下一場的牌子：在怪物站的位置，主角往前走才出現（剛打完的演出、鏡頭往回追逃跑的主角時都不顯示）
+const NextFightPlate = ({ nextFight, march }: { nextFight: StageNextFight; march: March }) => {
+  const [marchesOn, setMarchesOn] = useState(false)
+  useEachFrame((now) => setMarchesOn(marchAt(march, now).speed > 0))
+  return <WaitPlate wait={nextFight} icon={HourglassIcon} title="下一場" shown={marchesOn} />
+}
 
 // 床的圖（原圖 390×255）縮到幾成、圖裡哪一點對在哪裡：橫的是床的中心，直的是床腳
 const BedWidth = 390 * 0.44
@@ -537,6 +547,10 @@ export const AdventureStage = ({ state, marks, effects, motions, bed, hero, loca
       {/* 逃跑、膠著演完才換床，牌子跟床一起出現；倒下的牌子不等床 */}
       {state.rest !== null && (
         <RestPlate rest={state.rest} location={location} shown={state.rest.defeated || bed.shown} />
+      )}
+      {/* NPC 站在牌子的位置 */}
+      {state.nextFight !== null && npc === null && (
+        <NextFightPlate nextFight={state.nextFight} march={motions.march} />
       )}
       {drops.length > 0 && (
         <div className="adventure-drops">
