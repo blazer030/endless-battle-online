@@ -165,131 +165,224 @@ tests:
 ---
 ### Requirement: One shared background fills spare space
 
-The spare space around a scaled stage SHALL show one background shared by every new-design screen, defined in a single place; it SHALL be the solid color `#2A1A0C` until a static background image is chosen. A screen SHALL NOT draw outside its stage: anything a screen places beyond the stage edges SHALL be clipped, and interactive content SHALL stay inside the stage.
+The spare space around a scaled stage SHALL show one background shared by every new-design screen, defined in a single place; it SHALL be the solid color `#2A1A0C` until a static background image is chosen. A screen SHALL NOT draw outside its stage: anything a screen places beyond the stage edges SHALL be clipped, and interactive content SHALL stay inside the stage. The one exception is the debug-only battle simulation, whose two side panels (see the `battle-simulation` capability) are drawn on the shared background beside the stage; they SHALL hold nothing the player needs in order to play.
 
 #### Scenario: Tall phone shows the shared background
 
 - **WHEN** the title screen is shown in a 412×880 window
 - **THEN** the 28.0 px above and below the stage show the shared background, the title screen's sky and desk end at the stage edges, and no button or field lies outside the stage
 
+#### Scenario: The simulation's side panels are the only content beside the stage
+
+- **WHEN** the battle simulation is shown in a 1440×720 window, and then the adventure screen is shown in the same window
+- **THEN** the simulation shows its two panels on the shared background beside the stage, and the adventure screen shows nothing but the shared background there
+
 
 <!-- @trace
-source: title-and-create-screens
-updated: 2026-11-10
+source: next-hit-whole-action
+updated: 2026-12-29
 code:
-  - frontend/src/ui/create/art.ts
-  - frontend/src/game/jobBook.ts
-  - frontend/src/assets/title/bookmark-thief.webp
-  - frontend/src/ui/title/TitleBackdrop.tsx
-  - frontend/src/ui/title/TitleScreen.tsx
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Api/Errors/ApplicationExceptionHandler.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/MySqlErrors.cs
-  - frontend/src/assets/title/card-sealed.webp
-  - frontend/src/ui/CharacterScreen.css
-  - frontend/src/ui/screens.css
-  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - frontend/src/assets/title/element-fire.webp
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/CreateCharacterScreen.tsx
-  - frontend/src/assets/title/element-water.webp
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/title/TitleBackdrop.css
-  - backend/content/skills.json
-  - frontend/src/assets/title/sky-day.webp
-  - frontend/src/assets/title/desk-edge.webp
-  - frontend/src/ui/stage/StageFrame.css
-  - frontend/src/assets/title/bookmark-bard.webp
-  - backend/EndlessBattle.Tests/Api/AccountEndpointsTests.cs
-  - docs/art/README.md
-  - frontend/src/assets/title/bubble.webp
-  - frontend/src/assets/title/sky-dawn.webp
-  - frontend/src/ui/CharacterScreen.tsx
-  - frontend/src/ui/create/CreateScreen.css
-  - frontend/src/assets/title/card-blank.webp
-  - frontend/src/ui/AdventureScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/ElementTable.cs
-  - frontend/src/api/publicData.ts
-  - frontend/src/assets/title/note.webp
-  - frontend/src/game/creationOptions.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - .env.nas.local.example
-  - frontend/src/ui/stage/StageFrame.tsx
-  - CLAUDE.md
-  - frontend/index.html
-  - frontend/src/ui/useContentArtUrl.ts
-  - frontend/src/assets/title/sign.webp
-  - frontend/src/game/creationDraft.ts
-  - frontend/src/ui/CreateCharacterScreen.css
-  - frontend/src/assets/title/hall.webp
-  - frontend/src/assets/title/sky-dusk.webp
-  - frontend/src/ui/title/Passage.tsx
-  - frontend/src/ui/create/JobBook.css
-  - frontend/src/ui/title/Seal.tsx
-  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
-  - frontend/src/assets/title/bookmark-sorcerer.webp
-  - frontend/src/assets/title/desk.webp
-  - frontend/src/ui/App.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/assets/title/element-earth.webp
-  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/skills/SkillInformation.css
+  - frontend/src/game/jobTiers.ts
+  - backend/EndlessBattle.Application/Adventure/SupplySlot.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/BattleSnapshotTests.cs
+  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
+  - frontend/src/ui/character/JobListPanel.tsx
+  - tools/content-sheet/src/tables.ts
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/assets/character/journal.webp
   - frontend/src/api/client.ts
-  - frontend/src/assets/title/element-wood.webp
-  - backend/EndlessBattle.Api/Endpoints/ContentEndpoints.cs
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - frontend/src/ui/create/JobBook.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/ElementalSwordsmanPartsBesideOthersTests.cs
+  - frontend/src/api/simulationData.ts
+  - frontend/src/ui/character/CharacterSummary.tsx
+  - backend/EndlessBattle.Tests/Domain/World/MonsterPoolStarsTests.cs
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.Statuses.cs
+  - backend/EndlessBattle.Domain/Skills/SkillParts.cs
+  - frontend/src/ui/simulation/SimulationLog.tsx
+  - backend/EndlessBattle.Application/World/InfoWorld.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
   - frontend/src/ui/stage/fitStage.ts
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - scripts/deploy-nas.sh
-  - backend/EndlessBattle.Application/Common/ApplicationExceptions.cs
-  - frontend/src/assets/title/book-page.webp
-  - frontend/src/assets/title/element-poison.webp
-  - frontend/src/game/timeOfDay.ts
-  - frontend/src/assets/title/clerk.webp
-  - backend/EndlessBattle.Api/Program.cs
-  - frontend/src/assets/title/seal.webp
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/assets/title/sky-night.webp
-  - frontend/src/ui/create/CreateScreen.tsx
-  - frontend/src/ui/create/flavor.ts
-  - frontend/src/ui/title/Passage.css
-  - frontend/src/ui/title/useTimeOfDay.ts
-  - frontend/src/ui/AuthScreen.tsx
-  - frontend/src/ui/title/Seal.css
+  - backend/EndlessBattle.Tests/Domain/Battle/TrueDamageShareTests.cs
+  - admin/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
+  - backend/EndlessBattle.Tests/Api/BattleSimulationEndpointsTests.cs
+  - frontend/src/ui/simulation/SimulationControls.tsx
+  - admin/src/content/world/AreaListPage.tsx
+  - frontend/src/ui/character/CharacterTalkLayer.tsx
+  - frontend/src/ui/simulation/SimulationSide.tsx
+  - frontend/src/ui/character/SkillCard.tsx
+  - frontend/src/render/portraitPoints.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
+  - frontend/src/game/simulationLayout.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
+  - frontend/src/ui/stage/StageFrame.tsx
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
   - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/api/parse.ts
-  - frontend/src/assets/title/element-wind.webp
-  - backend/EndlessBattle.Domain/Characters/CharacterOptions.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/panelSlide.ts
+  - frontend/src/ui/simulation/SimulationScreen.css
+  - frontend/src/game/march.ts
+  - backend/EndlessBattle.Tests/TestContent/jobs.json
+  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
+  - frontend/src/game/skills.ts
+  - frontend/src/ui/character/CharacterScreen.css
+  - backend/EndlessBattle.Domain/Battle/BattleOutcome.cs
+  - frontend/src/ui/stage/BesideStage.tsx
+  - frontend/src/assets/character/guild-hall.webp
+  - frontend/src/assets/character/level-pip-lit.webp
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/game/simulationLog.ts
+  - frontend/src/game/characterStage.ts
+  - frontend/src/ui/simulation/SimulationFight.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - backend/EndlessBattle.Application/Skills/SkillSummary.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
+  - frontend/src/ui/simulation/useSimulationPlayback.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/world/WorldVo.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - frontend/src/ui/stage/StageFrame.css
+  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
+  - frontend/src/game/templeJobs.ts
+  - backend/EndlessBattle.Domain/Battle/BattleSnapshots.cs
+  - backend/EndlessBattle.Tests/Application/SkillSummaryTests.cs
+  - frontend/src/ui/character/CharacterPortrait.tsx
+  - frontend/src/ui/character/RegistrationCard.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/NextHitTests.cs
+  - frontend/src/game/battleSimulation.ts
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
+  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
+  - frontend/src/ui/adventure/AdventureMap.css
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - frontend/src/game/town.ts
+  - backend/balance-baseline/report.json
+  - frontend/src/ui/simulation/FighterCard.tsx
+  - frontend/src/ui/character/SkillsPage.tsx
+  - frontend/src/game/characterSkills.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleSimulationContracts.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
+  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/characterScreen.ts
+  - backend/EndlessBattle.Domain/World/MonsterPool.cs
+  - frontend/src/ui/adventure/AdventureMap.tsx
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoItemPage.ts
+  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/world.ts
+  - frontend/src/assets/character/room.webp
+  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
+  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
+  - frontend/src/assets/character/level-pip.webp
+  - frontend/src/ui/kit/TopBar.tsx
+  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
+  - frontend/src/render/portraitFigure.ts
+  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
+  - frontend/src/ui/character/SkillCard.css
+  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
+  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - frontend/src/ui/character/usePanelSlide.ts
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - admin/src/content/world/WorldConverter.ts
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/assets/character/tier-shield-selected.webp
+  - frontend/src/ui/skills/SkillInformation.tsx
+  - frontend/src/ui/stage/stageContext.ts
+  - frontend/src/ui/simulation/RowPicture.tsx
+  - frontend/src/ui/temple/JobListPanel.tsx
+  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/assets/character/tier-shield.webp
+  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
+  - frontend/src/assets/character/tab.webp
+  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
+  - frontend/src/game/characterTalk.ts
+  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
+  - frontend/src/ui/character/LearnedPopup.tsx
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/adventure/useStageMarks.ts
+  - frontend/src/game/stageModel.ts
+  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
+  - frontend/src/ui/character/AbilitiesPage.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Domain/Battle/SnapshotRecorder.cs
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/infoItems.ts
+  - frontend/src/ui/adventure/AdventureSkillRail.tsx
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - frontend/src/ui/adventure/SkillEffects.stories.tsx
+  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - frontend/src/ui/character/characterScreenTesting.tsx
+  - frontend/src/game/simulationSide.ts
+  - frontend/src/ui/character/panelBox.ts
+  - frontend/src/ui/simulation/SimulationScreen.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureFight.cs
+  - admin/src/content/world/testData.ts
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - backend/EndlessBattle.Application/Adventure/BattleSimulationService.cs
+  - frontend/src/ui/skills/SkillPicture.tsx
+  - frontend/src/ui/character/CharacterPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
 tests:
-  - frontend/src/api/publicData.test.ts
-  - frontend/src/ui/stage/StageFrame.test.tsx
-  - frontend/src/game/creationDraft.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/timeOfDay.test.ts
-  - frontend/src/ui/create/JobBook.test.tsx
-  - frontend/src/ui/theme.test.ts
-  - frontend/src/ui/create/CreateScreen.test.tsx
-  - frontend/src/ui/AuthScreen.test.tsx
-  - frontend/src/ui/CreateCharacterScreen.test.tsx
-  - frontend/src/ui/CharacterScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/stage/fitStage.test.ts
-  - frontend/src/ui/title/TitleBackdrop.test.tsx
   - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/title/TitleScreen.test.tsx
-  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/api/infoItemData.test.ts
+  - frontend/src/game/town.test.ts
+  - frontend/src/game/world.test.ts
+  - frontend/src/game/characterSkills.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/api/adventureData.test.ts
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/simulation/useSimulationPlayback.test.tsx
+  - frontend/src/game/battlePlayback.test.ts
+  - frontend/src/ui/simulation/SimulationScreen.test.tsx
+  - frontend/src/test/simulation.ts
+  - admin/src/content/world/WorldPages.test.tsx
+  - frontend/src/game/characterScreen.test.ts
+  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/game/characterTalk.test.ts
+  - frontend/src/ui/character/CharacterSkills.test.tsx
+  - frontend/src/game/characterStage.test.ts
+  - frontend/src/game/petPose.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/game/monsterPose.test.ts
+  - frontend/src/game/battleEvents.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/simulationLog.test.ts
+  - frontend/src/game/simulationSide.test.ts
+  - frontend/src/game/skillEffects.test.ts
+  - frontend/src/render/portraitPoints.test.ts
+  - tools/content-sheet/src/tables.test.ts
+  - frontend/src/game/battleLog.test.ts
+  - frontend/src/ui/stage/fitStage.test.ts
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/api/simulationData.test.ts
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/panelSlide.test.ts
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/character/CharacterScreen.test.tsx
 -->
 
 ---
