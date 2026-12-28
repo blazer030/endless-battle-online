@@ -13,6 +13,18 @@ test("ListRow_WithAnAction_IsAButtonNamedWithItsName", async () => {
   expect(open).toHaveBeenCalledTimes(1)
 })
 
+test("ListRow_WithAnAction_IsDescribedByItsContent", () => {
+  render(
+    <ListRow picture={null} name="十字斬" side="Lv 4 / 10" onSelect={() => {}}>
+      <span>180,000 金錢</span>
+    </ListRow>,
+  )
+
+  expect(screen.getByRole("button", { name: "十字斬" })).toHaveAccessibleDescription(
+    /^Lv 4 \/ 10 +180,000 金錢$/,
+  )
+})
+
 test("ListRow_WithoutAnAction_IsNotAButton", () => {
   render(<ListRow picture={null} name="木杖 +1" />)
 

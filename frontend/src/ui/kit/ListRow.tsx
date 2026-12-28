@@ -130,7 +130,11 @@ export const ListRow = ({
             </span>
           )}
         </span>
-        {children}
+        {children && (
+          <span id={`${id}-content`} className="contents">
+            {children}
+          </span>
+        )}
       </span>
     </>
   )
@@ -150,7 +154,9 @@ export const ListRow = ({
       aria-labelledby={[`${id}-name`, price && `${id}-price`, cost && `${id}-cost`]
         .filter(Boolean)
         .join(" ")}
-      aria-describedby={`${id}-state ${id}-more`}
+      aria-describedby={[`${id}-state`, `${id}-more`, children && `${id}-content`]
+        .filter(Boolean)
+        .join(" ")}
       data-unavailable={unavailable ? "" : undefined}
       onClick={onSelect}
     >
