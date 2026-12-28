@@ -68,3 +68,43 @@ test("JobRow_WithStatusTags_NamesTheRowWithThem", () => {
 
   expect(screen.getByRole("button", { name: "劍士 可轉職" })).toHaveTextContent("熟練度Lv 2")
 })
+
+// 規格 ui-kit「A caption replaces the proficiency line」
+test("JobRow_WithACaption_ShowsItWithoutTheProficiencyLine", () => {
+  render(
+    <JobRow
+      name="劍士"
+      sceneKey="job-10"
+      portraitKey="job-10-male"
+      caption="二階・已學 2 / 3 招"
+      tags={[{ text: "現職" }]}
+      onSelect={vi.fn()}
+    />,
+  )
+
+  const row = screen.getByRole("button", { name: "劍士 現職" })
+  expect(row).toHaveTextContent("二階・已學 2 / 3 招")
+  expect(row).not.toHaveTextContent("熟練度")
+  expect(screen.queryByRole("progressbar")).toBeNull()
+})
+
+// 規格 ui-kit「An inert row」
+test("JobRow_Inert_IsNotAButtonAndDoesNothing", async () => {
+  const onSelect = vi.fn()
+  const { container } = render(
+    <JobRow
+      name="劍士"
+      sceneKey="job-10"
+      portraitKey="job-10-male"
+      caption="二階・已學 2 / 3 招"
+      chevron
+      inert
+      onSelect={onSelect}
+    />,
+  )
+  await userEvent.click(screen.getByText("劍士"))
+
+  expect(screen.queryByRole("button")).toBeNull()
+  expect(container.querySelector("[data-chevron]")).toBeNull()
+  expect(onSelect).not.toHaveBeenCalled()
+})

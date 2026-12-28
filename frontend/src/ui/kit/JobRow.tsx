@@ -1,6 +1,7 @@
 import type { ProficiencyGauge } from "../../game/proficiency"
 import { headAlignedLeft } from "../../render/portraitPoints"
 import { ContentImage } from "../ContentImage"
+import { ChevronIcon } from "./ChevronIcon"
 import { plainButton, sans, serif } from "./classes"
 import { ProgressBar } from "./ProgressBar"
 import { RequirementTag } from "./RequirementTag"
@@ -8,12 +9,16 @@ import { StatusTag, type StatusTagKind } from "./StatusTag"
 
 type Requirement = { readonly name: string; readonly value: string; readonly unmet: boolean }
 
-type Props = {
+// 名稱下面那一行：熟練度與進度條，或只有一行字
+type SecondLine =
+  | { proficiency: ProficiencyGauge; caption?: undefined }
+  | { proficiency?: undefined; caption: string }
+
+type Props = SecondLine & {
   name: string
   sceneKey: string
   // 沒有立繪是 null，寫「立繪待補」
   portraitKey: string | null
-  proficiency: ProficiencyGauge
   // 接在名稱後面
   tags?: readonly { readonly text: string; readonly kind?: StatusTagKind }[]
   requirements?: readonly Requirement[]
@@ -21,6 +26,10 @@ type Props = {
   // 大頭與場景變暗，字不變
   dimmed?: boolean
   selected?: boolean
+  // 右端的箭頭：按下去還有一層
+  chevron?: boolean
+  // 不能按：不是按鈕，也沒有箭頭
+  inert?: boolean
   onSelect: () => void
 }
 
@@ -35,11 +44,14 @@ export const JobRow = ({
   sceneKey,
   portraitKey,
   proficiency,
+  caption,
   tags = [],
   requirements = [],
   height = 84,
   dimmed = false,
   selected = false,
+  chevron = false,
+  inert = false,
   onSelect,
 }: Props) => {
   const label = [
@@ -50,17 +62,11 @@ export const JobRow = ({
     ),
   ].join(" ")
   const dimmedMark = dimmed ? "" : undefined
-  return (
-    <button
-      type="button"
-      className={`${plainButton} group relative flex w-full flex-none items-center overflow-hidden rounded-[6px] bg-secondary-900 pr-[10px] pl-[88px] text-left text-secondary-50 transition-transform duration-100 active:scale-[.985] ${sans}`}
-      style={{ height }}
-      aria-label={label}
-      aria-pressed={selected || undefined}
-      onClick={onSelect}
-    >
+  const look = `group relative flex w-full flex-none items-center overflow-hidden rounded-[6px] bg-secondary-900 pr-[10px] pl-[88px] text-left text-secondary-50 ${sans}`
+  const content = (
+    <>
       <span
-        className={`absolute inset-0 opacity-55 transition-opacity duration-100 group-hover:opacity-75 group-active:opacity-85 ${dimmed ? darkened : ""}`}
+        className={`absolute inset-0 opacity-55 ${inert ? "" : "transition-opacity duration-100 group-hover:opacity-75 group-active:opacity-85"} ${dimmed ? darkened : ""}`}
         data-dimmed={dimmedMark}
       >
         <ContentImage
@@ -102,15 +108,19 @@ export const JobRow = ({
             </StatusTag>
           ))}
         </span>
-        <span className="flex items-center gap-[6px] text-[12px] leading-[16px] text-secondary-200">
-          熟練度
-          <b className="min-w-[44px] font-bold text-tertiary-300 tabular-nums">
-            {proficiency.level}
-          </b>
-          <span className="flex-1">
-            <ProgressBar label={`${name}熟練度`} value={proficiency.ratio} />
+        {proficiency ? (
+          <span className="flex items-center gap-[6px] text-[12px] leading-[16px] text-secondary-200">
+            熟練度
+            <b className="min-w-[44px] font-bold text-tertiary-300 tabular-nums">
+              {proficiency.level}
+            </b>
+            <span className="flex-1">
+              <ProgressBar label={`${name}熟練度`} value={proficiency.ratio} />
+            </span>
           </span>
-        </span>
+        ) : (
+          <span className="text-[13px] leading-[18px] text-secondary-200">{caption}</span>
+        )}
         {requirements.length > 0 && (
           <span className="flex flex-wrap gap-[4px]">
             {requirements.map((entry) => (
@@ -119,9 +129,28 @@ export const JobRow = ({
           </span>
         )}
       </span>
+      {chevron && !inert && <ChevronIcon size={16} className="relative text-secondary-200" />}
       {selected && (
         <span className="absolute inset-0 rounded-[6px] shadow-[inset_0_0_0_1.5px_var(--color-tertiary-300)]" />
       )}
+    </>
+  )
+  if (inert)
+    return (
+      <div className={look} style={{ height }}>
+        {content}
+      </div>
+    )
+  return (
+    <button
+      type="button"
+      className={`${plainButton} ${look} transition-transform duration-100 active:scale-[.985]`}
+      style={{ height }}
+      aria-label={label}
+      aria-pressed={selected || undefined}
+      onClick={onSelect}
+    >
+      {content}
     </button>
   )
 }

@@ -24,7 +24,7 @@ const meta = {
 } satisfies Meta<typeof JobRow>
 
 export default meta
-type Story = StoryObj<typeof meta>
+type Story = StoryObj<typeof JobRow>
 
 export const Available: Story = { name: "可以轉" }
 export const Dimmed: Story = {
@@ -46,3 +46,34 @@ export const Selected: Story = {
   args: { tags: [], requirements: [], height: 64, selected: true },
 }
 export const WithoutPortrait: Story = { name: "沒有立繪", args: { portraitKey: null } }
+
+export const Caption: Story = {
+  name: "一行字與箭頭、高 64",
+  render: () => (
+    <JobRow
+      name="劍士"
+      sceneKey="job-10"
+      portraitKey="job-10-male"
+      caption="二階・已學 2 / 3 招"
+      tags={[{ text: "現職" }]}
+      height={64}
+      chevron
+      onSelect={() => undefined}
+    />
+  ),
+}
+export const Inert: Story = {
+  name: "不能按",
+  render: () => (
+    <JobRow
+      name="戰士"
+      sceneKey="job-6"
+      portraitKey="job-6-male"
+      caption="一階・已學 1 / 2 招"
+      tags={[{ text: "現職" }]}
+      height={64}
+      inert
+      onSelect={() => undefined}
+    />
+  ),
+}
