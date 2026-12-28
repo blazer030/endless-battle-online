@@ -354,9 +354,9 @@ public sealed partial class SkillCaster
     // 有沒有只在開場幾回合有效的效果；沒有時回合開頭不必為它重算
     private readonly bool hasOpeningRounds;
 
-    // 再過 countdowns 次倒數之後還在冷卻的技能，照欄位順序
+    // 再過 countdowns 次倒數之後還在冷卻的技能，照欄位順序；只列第 1～5 欄，武器給的技能不回報
     public IReadOnlyList<SkillCooldown> CooldownsAfter(int countdowns) =>
-        [.. cooldowns.Where(entry => entry.Value > countdowns).OrderBy(entry => entry.Key.Slot)
+        [.. cooldowns.Where(entry => entry.Value > countdowns && entry.Key.Slot != SkillLoadout.WeaponSlot).OrderBy(entry => entry.Key.Slot)
             .Select(entry => new SkillCooldown(entry.Key.Slot, entry.Key.Skill.Id, entry.Value - countdowns, entry.Key.Skill.LevelAt(entry.Key.Level).Cooldown))];
 
     // 持續 n 回合含施放回合：第 n + 1 回合開頭失效。每回合出手一次，所以冷卻也在回合開頭倒數

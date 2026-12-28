@@ -195,7 +195,29 @@ public class SkillCooldownEventTests
         caster.CastAttack(100, 100, new ScriptedRandom(0.0));
 
         Assert.Empty(Reported(caster));
-        Assert.Equal(2, Assert.Single(caster.CooldownsAfter(0)).RemainingRounds);
+        caster.ExpireAtRoundStart();
+        Assert.Empty(caster.CastAttack(100, 100, new ScriptedRandom(0.0)));
+        caster.ExpireAtRoundStart();
+        Assert.Single(caster.CastAttack(100, 100, new ScriptedRandom(0.0)));
+    }
+
+    // 規格「slot (1 to 5)」：回合事件只列主角欄位上的技能，武器給的不列；它的冷卻照舊（冷卻 3，第 1、5 回合發動）
+    [Fact]
+    public void A_weapon_skills_cooldown_is_not_in_the_round_events()
+    {
+        var outcome = Run(Flurry(SkillLoadout.WeaponSlot, cooldown: 3, hits: 1), Support("roar", 2, cooldown: 3, Boost()));
+
+        Assert.Equal([new SkillCooldown(2, "roar", 3, 3)], CooldownsIn(outcome, 2));
+        Assert.Equal([1, 5], Enumerable.Range(1, 5).Where(round => Round(outcome, round).OfType<SkillEvent>().Any(skill => skill.SkillId == "flurry")));
+    }
+
+    [Fact]
+    public void The_cooldowns_leave_out_the_weapon_skill()
+    {
+        var caster = new SkillCaster(Fighter(), [Flurry(SkillLoadout.WeaponSlot, cooldown: 3, hits: 1)]);
+        caster.CastAttack(100, 100, new ScriptedRandom(0.0));
+
+        Assert.Empty(caster.CooldownsAfter(countdowns: 1));
     }
 
     private static List<int> Reported(SkillCaster caster) =>
