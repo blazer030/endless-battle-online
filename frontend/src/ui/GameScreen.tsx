@@ -75,8 +75,8 @@ type View =
       facility: TownFacility
       phase: RevealPhase
       opening: number
-      // 勳章所簽完傭兵「去派遣」的這一趟：同伴頁直接開在傭兵所，返回時回勳章所
-      deploying: boolean
+      // 從另一頁直接換過來的：勳章所簽完傭兵「去派遣」到同伴頁與回來；從城鎮打開是 null
+      from: TownFacility | null
     }
 
 type Props = {
@@ -132,10 +132,10 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   const [missionAttention] = useState(() => new MissionAttention())
   const [adventureKept, setAdventureKept] = useState<AdventureOfflineVo | null>(null)
   const latestOpening = useRef(0)
-  const show = (facility: TownFacility, phase: RevealPhase, deploying = false) => {
+  const show = (facility: TownFacility, phase: RevealPhase, from: TownFacility | null = null) => {
     latestOpening.current += 1
     if (facility === "adventure") setAdventureKept(keptOffline.take())
-    setView({ name: "revealed", facility, phase, opening: latestOpening.current, deploying })
+    setView({ name: "revealed", facility, phase, opening: latestOpening.current, from })
   }
   const open = (facility: TownFacility) => show(facility, "opening")
   // 從鐵舖直接打開的地方：蓋在鐵舖上，回來時鐵舖照舊
@@ -150,9 +150,9 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   // 勳章所簽下傭兵後「去派遣」：直接換成傭兵所，從鐵舖開的勳章所也一樣
   const deployMercenary = () => {
     setForgeSource(null)
-    show("companions", "open", true)
+    show("companions", "open", "honour")
   }
-  const backToHonour = () => show("honour", "open", true)
+  const backToHonour = () => show("honour", "open", "companions")
   const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
   const signOut = () => {
     keptOffline.clear()
@@ -221,14 +221,14 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              onBackToHonour={view.deploying ? backToHonour : undefined}
+              onBackToHonour={view.from === "honour" ? backToHonour : undefined}
               onBack={close}
             />
           ) : view.facility === "honour" ? (
             <HonourScreen
               api={api}
               onCharacterChange={setCharacter}
-              returnTab={view.deploying ? "Mercenary" : null}
+              returnTab={view.from === "companions" ? "Mercenary" : null}
               onBack={close}
               onDeploy={deployMercenary}
             />
