@@ -213,7 +213,7 @@ export type PlacePanel = {
   subPlaces: { index: number; name: string; selected: boolean; here: boolean }[]
   // 選中小地區的怪物（沒有小地區用地點的清單）
   monstersTitle: string
-  monsters: { name: string; level: number; frequency: string; rare: boolean }[]
+  monsters: { monsterId: string; name: string; level: number; frequency: string; rare: boolean }[]
   go: { enabled: boolean; text: string; note: string | null }
 }
 
@@ -229,6 +229,7 @@ export const placePanel = (
   return {
     monstersTitle: selected === undefined ? "出現的怪物" : `${selected.name}・出現的怪物`,
     monsters: (selected?.monsters ?? place.monsters).map((monster) => ({
+      monsterId: monster.monsterId,
       name: monster.name,
       level: monster.minimumLevel,
       frequency: monster.frequency === "Rare" ? "稀有" : "常見",

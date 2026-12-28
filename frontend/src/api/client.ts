@@ -1,5 +1,6 @@
 import type { Account } from "../game/account"
 import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../game/battleEvents"
+import type { BattleSimulationVo, SimulationTarget } from "../game/battleSimulation"
 import type { JobChoiceVo, SkillOverviewVo, SkillSlotCommand } from "../game/skillOverview"
 import type { WorldAreaVo } from "../game/world"
 import type { BuffVo } from "../game/buffs"
@@ -62,6 +63,7 @@ import { BuffConverter, InnBookConverter, InnConverter } from "./lodgingData"
 import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 import { MissionBoardConverter, MissionCompletionConverter } from "./missionData"
 import { CreationOptionsConverter, JobConverter } from "./publicData"
+import { BattleSimulationConverter } from "./simulationData"
 import { JobChoiceConverter, SkillOverviewConverter, SkillSlotsConverter } from "./skillData"
 import { InfoJobConverter } from "./infoData"
 import { InfoGuideConverter } from "./infoGuideData"
@@ -106,6 +108,8 @@ export type ApiClient = {
   setSkillSlots: (slots: SkillSlotCommand[]) => Promise<SkillOverviewVo>
   getWorld: () => Promise<WorldAreaVo[]>
   moveTo: (placeId: number, subPlace: number | null) => Promise<MoveVo>
+  // 跟指定的怪物模擬打一場，什麼都不會改變
+  simulateBattle: (target: SimulationTarget) => Promise<BattleSimulationVo>
   // 換大區的星數；人在那個大區時同移動，還沒播的戰鬥不算數
   selectStars: (areaId: string, stars: number) => Promise<MoveVo>
   // 完成大區下一顆星的解放任務
@@ -304,6 +308,14 @@ export const createApiClient = (options: {
     moveTo: async (placeId, subPlace) =>
       MoveConverter.toVo(
         await requestJson<unknown>("/api/world/location", "PUT", { placeId, subPlace }),
+      ),
+    simulateBattle: async ({ placeId, subPlace, monsterId }) =>
+      BattleSimulationConverter.toVo(
+        await requestJson<unknown>("/api/adventure/simulations", "POST", {
+          placeId,
+          subPlace,
+          monsterId,
+        }),
       ),
     selectStars: async (areaId, stars) =>
       MoveConverter.toVo(

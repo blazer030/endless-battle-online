@@ -14,3 +14,14 @@
   overflow: hidden;
   transform-origin: 0 0;
 }
+
+/* 跟舞台同一個位置與倍率，不裁切：給畫在舞台外兩側的內容用（BesideStage） */
+.stage-beside {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 390px;
+  height: var(--stage-h);
+  transform-origin: 0 0;
+  pointer-events: none;
+}

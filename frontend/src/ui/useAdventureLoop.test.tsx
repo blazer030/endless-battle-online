@@ -88,6 +88,7 @@ const createFakeApi = (
   setSkillSlots: vi.fn(),
   getWorld: vi.fn(),
   moveTo: vi.fn(),
+  simulateBattle: vi.fn(),
   selectStars: vi.fn(),
   liberate: vi.fn(),
   getInventory: vi.fn(),

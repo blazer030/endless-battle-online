@@ -122,7 +122,7 @@ describe("placePanel monsters", () => {
       monsters: [{ name: "飛兔", level: 4, frequency: "稀有", rare: true }],
     })
     expect(placePanel(place, 1, character).monsters).toEqual([
-      { name: "史萊姆", level: 1, frequency: "常見", rare: false },
+      { monsterId: slime.monsterId, name: "史萊姆", level: 1, frequency: "常見", rare: false },
     ])
   })
 

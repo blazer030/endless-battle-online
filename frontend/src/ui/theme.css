@@ -576,6 +576,8 @@
   /* 技能資訊：前一級的數字與拿掉的效果 */
   --skill-information-earlier-light: #b39f7a;
   --stage-backdrop: var(--ink);
+  /* 模擬戰鬥：紀錄的回合標題停在上緣時蓋住後面的列 */
+  --simulation-round-ground: #1c1913;
   --font-serif: "Noto Serif TC", serif;
   --font-number: "Cinzel", serif;
   /* 數字與拉丁字用 Cinzel、中文用思源黑體（角色頁整頁） */

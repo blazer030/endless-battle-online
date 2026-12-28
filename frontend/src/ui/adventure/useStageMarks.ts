@@ -2,7 +2,14 @@ import { useEffect, useRef, useState } from "react"
 import type { BattleEvent } from "../../game/battleEvents"
 import type { AttackKind } from "../../game/character"
 import { playOnHero, restingHero } from "../../game/heroPose"
-import { freshMarch, playOnMarch, resumeMarch, standingMarch } from "../../game/march"
+import {
+  cancelStart,
+  freshMarch,
+  playOnMarch,
+  resumeMarch,
+  standingMarch,
+  stopMarching,
+} from "../../game/march"
 import { playOnMonster, restingMonster } from "../../game/monsterPose"
 import { playOnPet, restingPet } from "../../game/petPose"
 import { fighting, playOnFightEnd } from "../../game/fightEnd"
@@ -58,6 +65,13 @@ export const heroCast = (marks: readonly StageMark[]) =>
     (latest, { cue }) => (cue.type === "skill" && cue.caster === "hero" ? cue.skillId : latest),
     null,
   )
+
+// 早就演完：比任何一段動作都久
+const LongAgoMilliseconds = 60_000
+
+// 打完就不再起步
+const endsFight = ({ type }: BattleEvent) =>
+  type === "defeat" || type === "timeout" || type === "escape"
 
 // 剛進舞台或剛換地點：主角等速走
 const freshMotions = (): StageMotions => ({
@@ -158,7 +172,8 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
     }
   }
   // 一批的提示一起放上舞台；掉落的先後由 CSS 延後，計時器擠在一起時也不會同時飄起
-  const show = (events: readonly BattleEvent[]) => {
+  // staysAfter：打完站在原地，不接著往前走
+  const show = (events: readonly BattleEvent[], { staysAfter = false } = {}) => {
     for (const cue of stageCuesForBatch(events, dominantAttackKind)) add(cue)
     const now = performance.now()
     playEffects(events, now)
@@ -166,7 +181,12 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
       events.reduce((bed, event) => playOnBed(bed, event, now), latestBed.current),
       now,
     )
-    setMotions((current) => playOnMotions(current, events, dominantAttackKind, now))
+    setMotions((current) => {
+      const played = playOnMotions(current, events, dominantAttackKind, now)
+      return staysAfter && events.some(endsFight)
+        ? { ...played, march: cancelStart(played.march, now) }
+        : played
+    })
   }
   // 移動後舊地區的提示與動作全部收掉；還在住宿（resting）就直接是床、停著
   const clear = (resting: boolean) => {
@@ -180,6 +200,23 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
     setMotions(resting ? { ...cleared, march: standingMarch(now) } : cleared)
     changeBed(resting ? bedAtOnce(now) : noBed, now)
   }
+  // 跳到一場的某一刻：past 是在那之前的事件，當成早就演完；一筆都沒有就是從頭走進來
+  const jumpTo = (past: readonly BattleEvent[]) => {
+    for (const timer of timers.current) clearTimeout(timer)
+    timers.current.clear()
+    setMarks([])
+    setEffects([])
+    effectState.current = stageEffectsForBatch(initialEffectState, past, jobId).state
+    const now = performance.now()
+    setMotions(({ march }) =>
+      past.length === 0
+        ? freshMotions()
+        : {
+            ...playOnMotions(freshMotions(), past, dominantAttackKind, now - LongAgoMilliseconds),
+            march: stopMarching(march, now),
+          },
+    )
+  }
   // 進頁面、回到前景時接回等待：走過的距離留著，怪物已經不在
   const resume = (resting: boolean) => {
     const now = performance.now()
@@ -192,5 +229,5 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
     }))
     changeBed(resting ? bedAtOnce(now) : noBed, now)
   }
-  return { marks, effects, motions, bed, show, clear, resume }
+  return { marks, effects, motions, bed, show, clear, jumpTo, resume }
 }

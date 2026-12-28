@@ -20,6 +20,7 @@ import {
 import { ApiError, createApiClient } from "./client"
 import { RebirthPreviewConverter, RebirthResultConverter } from "./rebirthData"
 import { asApiDto, toApiJson } from "../test/apiDto"
+import { makeSimulation } from "../test/simulation"
 
 const jsonResponse = (body: unknown, status = 200) =>
   new Response(toApiJson(body), { status, headers: { "content-type": "application/json" } })
@@ -349,6 +350,22 @@ test("worldCalls_UseTheirEndpoints", async () => {
     ["PUT", "/api/world/location", { placeId: 20, subPlace: null }],
     ["PUT", "/api/world/areas/central/stars", { stars: 2 }],
     ["POST", "/api/world/areas/central/liberation", undefined],
+  ])
+})
+
+test("simulateBattle_PostsThePlaceAndTheMonster", async () => {
+  const simulation = makeSimulation([])
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse(asApiDto(simulation)))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+  const target = { placeId: 20, subPlace: null, monsterId: "monster-1" }
+
+  expect(await client.simulateBattle(target)).toEqual(simulation)
+
+  const [path, init] = (fetchMock.mock.calls as [string, RequestInit][])[0]
+  expect([init.method, path, JSON.parse(init.body as string)]).toEqual([
+    "POST",
+    "/api/adventure/simulations",
+    target,
   ])
 })
 

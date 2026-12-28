@@ -29,14 +29,20 @@ import { FailurePopup } from "../feedback/FailurePopup"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import { BackButton } from "../companions/BackButton"
+import { isDebugMode } from "../debugMode"
+import { SimulationScreen } from "../simulation/SimulationScreen"
 import { BackLayer } from "../stage/BackLayer"
+import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
 import { AreaStarCapsule } from "./AreaStarCapsule"
 import { LiberationSlip } from "./LiberationSlip"
 import "./AdventureMap.css"
 
-export type MapApi = Pick<ApiClient, "getWorld" | "moveTo" | "selectStars" | "liberate">
+export type MapApi = Pick<
+  ApiClient,
+  "getWorld" | "moveTo" | "selectStars" | "liberate" | "simulateBattle" | "getSkills"
+>
 
 export type MapArrival = { readonly placeId: number; readonly subPlace: number | null }
 
@@ -95,6 +101,8 @@ export const AdventureMap = ({
   // 剛解放的星，動畫播完就清掉
   const [liberatedStar, setLiberatedStar] = useState<number | null>(null)
   const feedback = useActionFeedback()
+  // 正在模擬哪一隻（只在 ?debug）；地圖留在後面，返回時同一個面板還開著
+  const [simulated, setSimulated] = useState<string | null>(null)
 
   useEffect(() => {
     let isCurrent = true
@@ -209,8 +217,9 @@ export const AdventureMap = ({
       ? ""
       : ` adventure-map__level--${starChange.to > starChange.from ? "higher" : "lower"}`
 
-  return (
+  const map = (
     <section
+      inert={simulated !== null}
       className="adventure-map"
       aria-label="地圖"
       style={
@@ -374,6 +383,16 @@ export const AdventureMap = ({
                   >
                     {monster.frequency}
                   </span>
+                  {isDebugMode() && (
+                    <button
+                      type="button"
+                      className="adventure-map__simulate"
+                      aria-label={`模擬對${monster.name}的戰鬥`}
+                      onClick={() => setSimulated(monster.monsterId)}
+                    >
+                      模擬
+                    </button>
+                  )}
                 </div>
               ))}
             </div>
@@ -404,6 +423,23 @@ export const AdventureMap = ({
         />
       )}
     </section>
+  )
+  return (
+    <>
+      <PutAway when={simulated !== null}>{map}</PutAway>
+      {simulated !== null && place !== null && (
+        <SimulationScreen
+          api={api}
+          character={character}
+          target={{ placeId: place.id, subPlace, monsterId: simulated }}
+          location={{
+            place: place.name,
+            subPlace: place.subPlaces.find(({ index }) => index === subPlace)?.name ?? null,
+          }}
+          onBack={() => setSimulated(null)}
+        />
+      )}
+    </>
   )
 }
 

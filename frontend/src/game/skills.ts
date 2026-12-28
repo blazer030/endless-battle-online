@@ -40,6 +40,17 @@ export const toSlotCommands = (drafts: SlotDraft[]): SkillSlotCommand[] =>
 // 技能圖示的鍵：技能有指定圖示就用它，否則用技能編號
 const iconKeyOf = (skill: { id: string; icon: string | null }) => skill.icon ?? skill.id
 
+// 總覽裡的一招，等級不拘（紀錄裡提到的技能）；不是主角的技能時 undefined
+export const skillMark = (
+  overview: SkillOverviewVo,
+  skillId: string,
+): { name: string; iconKey: string } | undefined => {
+  const skill =
+    overview.skills.find(({ id }) => id === skillId) ??
+    overview.jobs.flatMap((job) => job.skills).find(({ id }) => id === skillId)
+  return skill && { name: skill.name, iconKey: iconKeyOf(skill) }
+}
+
 type SlottableSkill = {
   readonly name: string
   readonly iconKey: string

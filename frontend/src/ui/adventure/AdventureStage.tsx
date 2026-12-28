@@ -77,6 +77,8 @@ type Props = {
   bed: StageBed
   hero: { jobId: string; sex: number | null }
   location: Location
+  // 怪物腳邊的名牌；別的地方已經寫了名字與 HP 時不畫
+  showsPlate?: boolean
 }
 
 const percent = (value: number, maximum: number) =>
@@ -246,7 +248,9 @@ const MonsterFigure = ({
   motion,
   hit,
   veilAt,
+  showsPlate,
 }: {
+  showsPlate: boolean
   sprite: LoadingSprite
   name: string
   state: StageState
@@ -259,14 +263,16 @@ const MonsterFigure = ({
   const plate = useRef<HTMLDivElement>(null)
   // 名牌與影子跟著進場與退走
   useEachFrame((now) => {
-    if (shadow.current === null || plate.current === null) return
+    if (shadow.current === null) return
     const { sheet } = sprite
     const { dx, opacity } = monsterCompanions(motion, sheet, now)
     const pose = monsterPose(motion, state, sheet, now)
     shadow.current.style.transform = `translateX(${dx}px)`
     shadow.current.style.opacity = String(opacity)
-    plate.current.style.transform = `translateX(${dx}px)`
-    plate.current.style.opacity = String(opacity)
+    if (plate.current !== null) {
+      plate.current.style.transform = `translateX(${dx}px)`
+      plate.current.style.opacity = String(opacity)
+    }
     // 淡出完就看不到了，輔助技術也不讀；下一隻進場時恢復
     const gone = pose.opacity === 0 || opacity === 0
     for (const element of [figure.current, plate.current])
@@ -295,32 +301,46 @@ const MonsterFigure = ({
           veilAt={veilAt}
         />
       </div>
-      <div ref={plate} className={`adventure-plate${defeated}`} role="group" aria-label={name}>
-        <div className="adventure-plate__name">
-          <b>{name}</b>
-          <small>Lv {state.monsterLevel}</small>
+      {showsPlate && (
+        <div ref={plate} className={`adventure-plate${defeated}`} role="group" aria-label={name}>
+          <div className="adventure-plate__name">
+            <b>{name}</b>
+            <small>Lv {state.monsterLevel}</small>
+          </div>
+          <div
+            className="adventure-plate__bar"
+            role="meter"
+            aria-label={`${name} HP`}
+            aria-valuemin={0}
+            aria-valuemax={state.monsterHpMax}
+            aria-valuenow={state.monsterHp}
+          >
+            <i style={{ width: `${health}%` } as CSSProperties} />
+            {chunk > 0 && (
+              <em
+                key={hit?.id}
+                style={{ left: `${health}%`, width: `${chunk}%` } as CSSProperties}
+              />
+            )}
+          </div>
         </div>
-        <div
-          className="adventure-plate__bar"
-          role="meter"
-          aria-label={`${name} HP`}
-          aria-valuemin={0}
-          aria-valuemax={state.monsterHpMax}
-          aria-valuenow={state.monsterHp}
-        >
-          <i style={{ width: `${health}%` } as CSSProperties} />
-          {chunk > 0 && (
-            <em key={hit?.id} style={{ left: `${health}%`, width: `${chunk}%` } as CSSProperties} />
-          )}
-        </div>
-      </div>
+      )}
     </>
   )
 }
 
 // 舞台：背景由外層畫；這裡排主角、怪物與名牌，腳底貼地面線。
 // 主角、怪物與寵物的格與位移由姿勢模型算（game/heroPose、monsterPose、petPose）
-export const AdventureStage = ({ state, marks, effects, motions, bed, hero, location }: Props) => {
+export const AdventureStage = ({
+  state,
+  marks,
+  effects,
+  motions,
+  bed,
+  hero,
+  location,
+  showsPlate = true,
+}: Props) => {
   const { monsterId, monsterName, npc } = state
   const heroSprite = useBattleSprite("job-battle-sprites", portraitKey(hero.jobId, hero.sex))
   const monsterSprite = useBattleSprite("monster-battle-sprites", monsterId ?? "")
@@ -381,6 +401,7 @@ export const AdventureStage = ({ state, marks, effects, motions, bed, hero, loca
           state={state}
           motion={motions.monster}
           hit={monsterHit}
+          showsPlate={showsPlate}
           veilAt={veilOn("monster")}
         />
       )}

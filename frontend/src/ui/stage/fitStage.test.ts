@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { fitStage } from "./fitStage"
+import { besideFits, fitStage } from "./fitStage"
 
 // 表上的數字四捨五入到一位小數
 const oneDecimal = (value: number) => Math.round(value * 10) / 10
@@ -24,4 +24,19 @@ test.each([
   expect(oneDecimal(fit.stageHeight)).toBe(stageHeight)
   expect(oneDecimal(fit.offsetX)).toBe(sideSpace)
   expect(oneDecimal(fit.offsetY)).toBe(topSpace)
+})
+
+// spec battle-simulation 的 Window sizes
+test.each([
+  [1440, 720, true],
+  [1920, 950, true],
+  [960, 950, false],
+  [844, 390, false],
+  [390, 780, false],
+  // 剛好放得下與少 1
+  [1014, 700, true],
+  [1013, 700, false],
+  [1440, 623, false],
+])("besideFits_%i×%i_%s", (width, height, fits) => {
+  expect(besideFits(width, height)).toBe(fits)
 })

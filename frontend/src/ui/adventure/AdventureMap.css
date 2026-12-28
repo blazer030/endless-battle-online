@@ -522,6 +522,36 @@
   background: var(--adventure-map-rare);
 }
 
+/* 只在 ?debug 出現 */
+.adventure-map__simulate {
+  position: relative;
+  flex: none;
+  height: 32px;
+  margin: 0 0 0 2px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  font: 700 13px/1 var(--font-ui);
+  color: var(--color-secondary-50);
+  background: var(--color-warning-700);
+  cursor: pointer;
+  transition: background-color 0.1s;
+}
+
+.adventure-map__simulate::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+.adventure-map__simulate:hover {
+  background: var(--color-warning-600);
+}
+
+.adventure-map__simulate:active {
+  background: var(--color-warning-800);
+}
+
 .adventure-map__go {
   flex: 0 0 auto;
   display: flex;

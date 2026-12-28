@@ -3,6 +3,10 @@ export const StageWidth = 390
 export const StageMinimumHeight = 624
 export const StageMaximumHeight = 780
 
+// 舞台兩側各放一塊面板：寬度與離舞台邊多遠
+export const BesideWidth = 300
+export const BesideGap = 12
+
 export type StageFit = {
   scale: number
   // 舞台本身（縮放前）的高度
@@ -28,3 +32,8 @@ export const fitStage = (width: number, height: number): StageFit => {
     offsetY: (height - stageHeight * scale) / 2,
   }
 }
+
+// 兩側放得下面板：左右都不用縮；視窗比最矮的舞台還矮時字會太小
+export const besideFits = (width: number, height: number) =>
+  height >= StageMinimumHeight &&
+  width >= (StageWidth + 2 * (BesideWidth + BesideGap)) * fitStage(width, height).scale

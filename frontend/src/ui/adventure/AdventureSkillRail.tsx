@@ -16,6 +16,10 @@ type Props = {
   // 第一個回應前印章空白（空欄也不寫「空」）
   loaded: boolean
   onPick: (slot: SlotNumber) => void
+  // 點一格是選起來時，選了哪一格（沒選是 null）；點了會打開別的東西時不給
+  selectedSlot?: SlotNumber | null
+  // 這個動作減了冷卻的格子，外框亮一下
+  reducedSlots?: readonly number[]
 }
 
 const sealName = ({ label }: RailSeal, cooldown: SkillCooldown | undefined) => {
@@ -42,6 +46,8 @@ export const AdventureSkillRail = ({
   readySeals,
   loaded,
   onPick,
+  selectedSlot,
+  reducedSlots = [],
 }: Props) => {
   // center 是那一格中心離技能列左緣多遠，說明框照它擺
   const [tip, setTip] = useState<{ slot: SlotNumber; center: number } | null>(null)
@@ -79,10 +85,13 @@ export const AdventureSkillRail = ({
             seal.skillId !== null && seal.skillId === castSkillId ? "adventure-seal--glowing" : "",
             cooldownOf(seal) === undefined ? "" : "adventure-seal--cooling",
             readySeals.some(isOf(seal)) ? "adventure-seal--ready" : "",
+            selectedSlot === seal.slot ? "adventure-seal--selected" : "",
+            reducedSlots.includes(seal.slot) ? "adventure-seal--reduced" : "",
           ]
             .filter((name) => name !== "")
             .join(" ")}
           aria-label={sealName(seal, cooldownOf(seal))}
+          aria-pressed={selectedSlot === undefined ? undefined : selectedSlot === seal.slot}
           onPointerEnter={(event) => {
             if (event.pointerType === "mouse") showTip(seal.slot, event.currentTarget)
           }}
