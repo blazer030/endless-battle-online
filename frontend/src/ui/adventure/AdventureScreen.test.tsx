@@ -27,6 +27,16 @@ import { formatNumber } from "../../game/format"
 import { LongPressMilliseconds } from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
 
+// 假清單：每個地點都有自己的三層行進背景
+vi.mock("../../render/marchLayers", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../render/marchLayers")>()),
+  marchLayers: (placeId: number) => ({
+    far: `https://assets.test/${placeId}-far.webp`,
+    mid: `https://assets.test/${placeId}-mid.webp`,
+    ground: `https://assets.test/${placeId}-ground.webp`,
+  }),
+}))
+
 type Options = {
   api?: AdventureApi
   character?: CharacterVo
@@ -1050,16 +1060,25 @@ test("marches as soon as the page is entered", async () => {
 })
 
 // 地面層往左移了多少；讀圖後才開始畫，圖給得夠寬，不會折回
-const loadGround = () => {
-  const ground = document.querySelector(".adventure-march img:last-of-type")!
-  Object.defineProperties(ground, {
-    naturalWidth: { value: 20_000 },
-    naturalHeight: { value: 821 },
-  })
-  fireEvent.load(ground)
+const loadMarchImages = (isWanted: (url: string) => boolean) => {
+  for (const image of document.querySelectorAll<HTMLImageElement>(".adventure-march img")) {
+    if (!isWanted(image.src)) continue
+    Object.defineProperties(image, {
+      naturalWidth: { value: 20_000, configurable: true },
+      naturalHeight: { value: 821, configurable: true },
+    })
+    fireEvent.load(image)
+  }
 }
+const isGeneric = (url: string) => url.includes("march-generic")
+const marchLayerImages = () =>
+  [...document.querySelectorAll<HTMLElement>(".adventure-march__layer")].map(
+    (layer) => /([^/]+)\.webp/.exec(layer.style.backgroundImage)![1],
+  )
+const genericLayerImages = ["march-generic-far", "march-generic-mid", "march-generic-ground"]
+// 最前面的地面層
 const groundShift = () => {
-  const strip = document.querySelector<HTMLElement>(".adventure-march__layer")!
+  const strip = [...document.querySelectorAll<HTMLElement>(".adventure-march__layer")].at(-1)!
   return Number(/translateX\((.+)px\)/.exec(strip.style.transform)![1])
 }
 
@@ -1071,7 +1090,7 @@ test("marches again from the start after moving in the middle of a fight", async
   )
   await renderAdventure({ api })
   await advanceTime(2_000)
-  loadGround()
+  loadMarchImages(isGeneric)
   fireEvent.load(document.querySelector(".adventure-hero img")!)
   await advanceTime(20)
   expect(screen.getByRole("img", { name: "主角" }).dataset.frame).toBe("0")
@@ -1101,6 +1120,33 @@ test("shows no plate after moving with no wait left", async () => {
   await moveAway()
 
   expectNoPlate()
+})
+
+// 規格 adventure-screen「The stage background is three layers that scroll with the march」：三層一起出現
+test("draws the march background only once all three layers have loaded", async () => {
+  await renderAdventure()
+
+  loadMarchImages((url) => url.includes("march-generic-ground"))
+  expect(marchLayerImages()).toEqual([])
+
+  loadMarchImages(isGeneric)
+  expect(marchLayerImages()).toEqual(genericLayerImages)
+})
+
+// 規格同上：回到去過的地點，當地的三層重新載到之前是通用的
+test("shows the generic layers again when returning to a visited place", async () => {
+  const api = adventureWith([], moveResponse({ ...hunter, placeId: 7 }, 0))
+  await renderAdventure({ api })
+  loadMarchImages(() => true)
+  expect(marchLayerImages()).toEqual(["1-far", "1-mid", "1-ground"])
+  await moveAway()
+  vi.mocked(api.moveTo).mockResolvedValue(moveResponse(hunter, 0))
+
+  await moveAway()
+
+  expect(marchLayerImages()).toEqual(genericLayerImages)
+  loadMarchImages(() => true)
+  expect(marchLayerImages()).toEqual(["1-far", "1-mid", "1-ground"])
 })
 
 // 規格 adventure-screen「Which layers a place uses」

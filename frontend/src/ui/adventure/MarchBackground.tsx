@@ -9,10 +9,22 @@ import {
   type LayerName,
   type March,
 } from "../../game/march"
-import { genericMarchLayers, marchLayers } from "../../render/marchLayers"
+import { genericMarchLayers, marchLayers, type MarchLayers } from "../../render/marchLayers"
 import { useEachFrame } from "./useEachFrame"
 
 type ImageSize = { width: number; height: number }
+
+// 載到的圖有多大；圖載入後才知道一輪多寬
+type ImageSizes = Readonly<Record<string, ImageSize>>
+
+const sizeOf = ({ naturalWidth, naturalHeight }: HTMLImageElement): ImageSize => ({
+  width: naturalWidth,
+  height: naturalHeight,
+})
+
+// 三層一起畫，少一張就還不能用
+const areLoaded = (layers: MarchLayers, sizes: ImageSizes) =>
+  layerNames.every((layer) => sizes[layers[layer]] !== undefined)
 
 type LayerProps = {
   layer: LayerName
@@ -57,48 +69,58 @@ export const MarchBackground = ({
   march: March
   groundLine: number
 }) => {
-  // 圖載入後才知道一輪多寬；記著載過的，回到同一個地點不用再等
-  const [sizes, setSizes] = useState<Readonly<Record<string, ImageSize>>>({})
-  const [attempt, setAttempt] = useState({ placeId, hasFailed: false })
-  if (attempt.placeId !== placeId) setAttempt({ placeId, hasFailed: false })
+  const [genericSizes, setGenericSizes] = useState<ImageSizes>({})
+  // 當地的圖只算這次進這個地點載到的：離開後瀏覽器可能丟掉，回來要重新等
+  const [visit, setVisit] = useState<{
+    placeId: number
+    sizes: ImageSizes
+    hasFailed: boolean
+  }>({ placeId, sizes: {}, hasFailed: false })
+  if (visit.placeId !== placeId) setVisit({ placeId, sizes: {}, hasFailed: false })
 
   const own = marchLayers(placeId)
-  const isOwnReady =
-    !attempt.hasFailed && layerNames.every((layer) => sizes[own[layer]] !== undefined)
-  const layers = isOwnReady ? own : genericMarchLayers
-  const urls = new Set([...Object.values(own), ...Object.values(genericMarchLayers)])
+  const isOwnReady = !visit.hasFailed && areLoaded(own, visit.sizes)
+  const [layers, sizes] = isOwnReady ? [own, visit.sizes] : [genericMarchLayers, genericSizes]
+  const genericUrls = Object.values(genericMarchLayers)
+  const ownUrls = Object.values(own).filter((url) => !genericUrls.includes(url))
   return (
     <div className="adventure-march" aria-hidden="true">
-      {[...urls].map((url) => (
+      {ownUrls.map((url) => (
         <img
           key={url}
           className="adventure-march__probe"
           src={url}
           alt=""
-          onLoad={({ currentTarget: { naturalWidth: width, naturalHeight: height } }) =>
-            setSizes((current) => ({ ...current, [url]: { width, height } }))
-          }
-          onError={() => {
-            if (Object.values(own).includes(url)) setAttempt({ placeId, hasFailed: true })
+          onLoad={({ currentTarget }) => {
+            const size = sizeOf(currentTarget)
+            setVisit((current) => ({ ...current, sizes: { ...current.sizes, [url]: size } }))
+          }}
+          onError={() => setVisit((current) => ({ ...current, hasFailed: true }))}
+        />
+      ))}
+      {genericUrls.map((url) => (
+        <img
+          key={url}
+          className="adventure-march__probe"
+          src={url}
+          alt=""
+          onLoad={({ currentTarget }) => {
+            const size = sizeOf(currentTarget)
+            setGenericSizes((current) => ({ ...current, [url]: size }))
           }}
         />
       ))}
-      {layerNames.map((layer) => {
-        const url = layers[layer]
-        const size = sizes[url]
-        return (
-          size !== undefined && (
-            <MarchLayer
-              key={layer}
-              layer={layer}
-              url={url}
-              size={size}
-              march={march}
-              groundLine={groundLine}
-            />
-          )
-        )
-      })}
+      {areLoaded(layers, sizes) &&
+        layerNames.map((layer) => (
+          <MarchLayer
+            key={layer}
+            layer={layer}
+            url={layers[layer]}
+            size={sizes[layers[layer]]}
+            march={march}
+            groundLine={groundLine}
+          />
+        ))}
     </div>
   )
 }

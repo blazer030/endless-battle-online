@@ -90,3 +90,28 @@ test("MarchBackground_ComingBackAfterAFailure_TriesAgain", () => {
 
   expect(shown()).toEqual(Object.values(own(7)))
 })
+
+// 瀏覽器可能已經丟掉上次的圖，這次的三張載到才換上
+test("MarchBackground_ComingBackToAVisitedPlace_WaitsForItsOwnAgain", () => {
+  const { rerender } = render(stage(7))
+  loadAll(genericMarchLayers)
+  loadAll(own(7))
+  rerender(stage(1))
+
+  rerender(stage(7))
+
+  expect(shown()).toEqual(Object.values(genericMarchLayers))
+  loadAll(own(7))
+  expect(shown()).toEqual(Object.values(own(7)))
+})
+
+test("MarchBackground_GenericPartlyLoaded_DrawsNothingUntilAllThree", () => {
+  render(stage(7))
+  load(genericMarchLayers.far)
+  load(genericMarchLayers.mid)
+  expect(shown()).toEqual([])
+
+  load(genericMarchLayers.ground)
+
+  expect(shown()).toEqual(Object.values(genericMarchLayers))
+})
