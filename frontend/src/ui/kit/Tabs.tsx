@@ -16,8 +16,8 @@ type Props<Id extends string> = {
   selected: Id
   // 只有兩三個分頁時放寬一點
   wide?: boolean
-  // 字多、分頁平分整列時字小一點
-  compact?: boolean
+  // spread：字多，平分整列；dense：小面板裡，矮一點、線在上面
+  look?: "spread" | "dense"
   onSelect: (id: Id) => void
 }
 
@@ -26,7 +26,7 @@ export const Tabs = <Id extends string>({
   tabs,
   selected,
   wide = false,
-  compact = false,
+  look,
   onSelect,
 }: Props<Id>) => {
   // 正在看的分頁變成沒有東西時，換到第一個有東西的；全都沒有就留在原地
@@ -39,7 +39,7 @@ export const Tabs = <Id extends string>({
 
   return (
     <div
-      className="flex h-[44px] flex-none border-0 border-b border-solid border-secondary-50/18 px-[6px]"
+      className={`flex flex-none border-0 border-solid border-secondary-50/18 px-[6px] ${look === "dense" ? "h-[38px] border-t" : "h-[44px] border-b"}`}
       role="tablist"
       aria-label={label}
     >
@@ -49,7 +49,7 @@ export const Tabs = <Id extends string>({
           <button
             key={tab.id}
             type="button"
-            className={`${plainButton} relative h-[44px] ${compact ? "text-[14px] whitespace-nowrap" : `${wide ? "max-w-[92px]" : "max-w-[72px]"} text-[15px]`} flex-1 bg-transparent ${sans} leading-none transition-colors duration-100 enabled:active:opacity-70 disabled:opacity-35 ${isSelected ? "font-bold text-secondary-50 after:absolute after:inset-x-[8px] after:-bottom-px after:h-[3px] after:rounded-[2px] after:bg-tertiary-300" : "font-medium text-secondary-200"}`}
+            className={`${plainButton} relative ${look === undefined ? "text-[15px]" : "text-[14px] whitespace-nowrap"} ${look === "dense" ? "h-[38px]" : "h-[44px]"} ${look === "spread" ? "" : wide ? "max-w-[92px]" : "max-w-[72px]"} flex-1 bg-transparent ${sans} leading-none transition-colors duration-100 enabled:active:opacity-70 disabled:opacity-35 ${isSelected ? "font-bold text-secondary-50 after:absolute after:inset-x-[8px] after:-bottom-px after:h-[3px] after:rounded-[2px] after:bg-tertiary-300" : "font-medium text-secondary-200"}`}
             role="tab"
             aria-selected={isSelected}
             aria-disabled={tab.empty}

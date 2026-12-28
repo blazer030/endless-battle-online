@@ -1,7 +1,8 @@
 import { sans } from "./classes"
 
-// 平常、可以做的（可轉職）、不好的狀態（失效）、選不了的原因（已鑲嵌）、少見的（稀有）、最少見的（傳說）
+// 裝在別的地方（欄位 2）、平常、可以做的（可轉職）、不好的狀態（失效）、選不了的原因（已鑲嵌）、少見的（稀有）、最少見的（傳說）
 const kinds = {
+  placed: "bg-secondary-600 text-secondary-50",
   plain: "bg-primary-600 text-secondary-50",
   success: "bg-success-700 text-secondary-50",
   error: "bg-error-600 text-secondary-50",

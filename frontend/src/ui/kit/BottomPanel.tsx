@@ -26,7 +26,7 @@ type Props = {
 // 貼在舞台底的黑色面板：地圖的選單，與換掉它的明細。收起時淡出但留在畫面上
 export const BottomPanel = ({ label, open = true, height, heading, children }: Props) => (
   <section
-    className={`kit-panel absolute inset-x-[8px] bottom-[8px] flex flex-col rounded-[10px] ${heading ? "bg-black/80" : "bg-black/74"} ${sans} text-secondary-50 ${open ? "" : "invisible opacity-0"} ${heading && !open ? "motion-safe:translate-y-[16px]" : ""}`}
+    className={`kit-panel absolute inset-x-[8px] bottom-[8px] flex flex-col rounded-[10px] ${heading ? "bg-black/80" : "bg-black/74"} ${sans} text-secondary-50 ${open ? "" : "invisible opacity-0"} ${heading ? `starting:opacity-0 motion-safe:starting:translate-y-[16px] ${open ? "" : "motion-safe:translate-y-[16px]"}` : ""}`}
     style={
       {
         height,

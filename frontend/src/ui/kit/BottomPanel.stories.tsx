@@ -17,7 +17,7 @@ const Example = () => {
           label="大陸"
           tabs={areas.map((name) => ({ id: name, label: name }))}
           selected={area}
-          compact
+          look="spread"
           onSelect={setArea}
         />
         <div className="flex h-[48px] items-center justify-end px-[12px]">

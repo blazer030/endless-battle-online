@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useContext, useState, type CSSProperties, type ReactNode } from "react"
 import {
   TalkFadeMilliseconds,
   TalkMoveMilliseconds,
@@ -75,6 +75,8 @@ export const TalkLayer = ({
 }: Props) => {
   // 第幾次打開：每次打開卡片都從頂端開始，不沿用上一次捲到的位置
   const [opening, setOpening] = useState({ open, count: 0 })
+  // 整頁又被外面的前層蓋住時，裡面的面板一樣要失焦
+  const isBehindOuterTalk = useContext(BehindTalkContext)
   if (opening.open !== open) setOpening({ open, count: opening.count + (open ? 1 : 0) })
   const wayBack =
     dialogue.onAdvance ?? dialogue.options?.find(({ isWayBack }) => isWayBack)?.onSelect
@@ -82,7 +84,7 @@ export const TalkLayer = ({
   return (
     <>
       <div className="contents" inert={open}>
-        <BehindTalkContext value={open}>{children}</BehindTalkContext>
+        <BehindTalkContext value={open || isBehindOuterTalk}>{children}</BehindTalkContext>
       </div>
       <div
         className={`pointer-events-none absolute inset-0 bg-secondary-900/42 transition-[opacity,visibility] duration-(--scrim) starting:opacity-0 ${open && dimmed ? "" : "invisible opacity-0"}`}
