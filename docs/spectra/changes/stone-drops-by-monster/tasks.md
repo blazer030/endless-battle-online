@@ -7,7 +7,7 @@
 
 ## 2. 資訊頁
 
-- [ ] 2.1 [after: 1.2] 公開道具資料的 `monsterDrops` 每個機率一筆並帶 `stars`（public-game-data「Public item data for the information page」；design「資訊頁星數的寫法」）：星數從各星的掉落算出；同怪同道具同機率合成一筆、全部星數都成立時 `stars` 為 null、沒有任何星數成立的不列；順序照怪物、再照第一個星數。怪物明細依星數篩選時也用該星的掉落。OpenAPI 與 `frontend/src/api/schema.ts` 重新產生。
+- [ ] 2.1 [after: 1.2] 公開道具資料的 `monsterDrops` 每個機率一筆並帶 `stars`（public-game-data「Public item data for the information page」；design「資訊頁星數的寫法」）：星數從各星的掉落算出；同怪同道具同機率合成一筆、全部星數都成立時 `stars` 為 null、沒有任何星數成立的不列；順序照怪物、再照第一個星數。公開怪物資料的掉落移到各星的項目裡、怪物層級不再有 `drops`（public-game-data「Public monster data for the information page」），怪物明細讀所選星數那一份（info-page「Monster detail window of the information page」）。OpenAPI 與 `frontend/src/api/schema.ts` 重新產生。
 - [ ] 2.2 [after: 2.1] 資訊頁道具詳情的怪物掉落一筆一列並標星數（info-page「Item detail window of the information page」）：`stars` 不是 null 才標，「1 星」「2～4 星」；機率的寫法不動。
 
 ## 3. 內容
