@@ -42,7 +42,7 @@ import { MarchBackground } from "./MarchBackground"
 import { MissionPlaque } from "./MissionPlaque"
 import { useBattleLog } from "./useBattleLog"
 import { useMissionPlaque } from "./useMissionPlaque"
-import { useStageMarks } from "./useStageMarks"
+import { heroCast, useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
 import "./AdventureScreen.css"
@@ -213,11 +213,7 @@ export const AdventureScreen = ({
     const timer = setTimeout(() => setToast(null), MovedToastMilliseconds)
     return () => clearTimeout(timer)
   }, [toast])
-  const castSkillId = marks.reduce<string | null>(
-    (latest, mark) =>
-      mark.cue.type === "skill" && mark.cue.caster === "hero" ? mark.cue.skillId : latest,
-    null,
-  )
+  const castSkillId = heroCast(marks)
   // 同時只開一張：地圖、設定或技能欄位
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [bonusOpen, setBonusOpen] = useState(false)

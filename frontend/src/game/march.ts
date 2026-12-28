@@ -56,7 +56,9 @@ const replaceKeys = (march: March, now: number, ...keys: readonly SpeedKey[]): M
   keys,
 })
 
-const stop = (march: March, now: number) => replaceKeys(march, now, { at: now, speed: 0 })
+// 立刻站住，走過的距離留著
+export const stopMarching = (march: March, now: number) =>
+  replaceKeys(march, now, { at: now, speed: 0 })
 
 // 站到 startsAt 才起步
 const startMarching = (march: March, now: number, startsAt: number) =>
@@ -99,14 +101,14 @@ const slowDown = (march: March, now: number) =>
 // 接回沒看到開頭的等待：住宿站著，其他等速走
 export const resumeMarch = (march: March, now: number, resting: boolean): March =>
   resting
-    ? stop(march, now)
+    ? stopMarching(march, now)
     : replaceKeys(march, now, { at: now, speed: MarchSpeedPixelsPerSecond })
 
 // 住宿：立刻停、不再起步；逃跑正演到一半時照樣捲完，只取消之後的起步
-const cancelStart = (march: March, now: number): March => {
+export const cancelStart = (march: March, now: number): March => {
   const lastStill = march.keys.findLastIndex(({ at, speed }) => at >= now && speed <= 0)
   return lastStill === -1 || marchAt(march, now).speed > 0
-    ? stop(march, now)
+    ? stopMarching(march, now)
     : { ...march, keys: march.keys.slice(0, lastStill + 1) }
 }
 
@@ -119,7 +121,7 @@ export const playOnMarch = (march: March, event: BattleEvent, now: number): Marc
     case "defeat":
       return event.loser === "Monster"
         ? startMarching(march, now, now + MarchStartAfterDefeatMilliseconds)
-        : stop(march, now)
+        : stopMarching(march, now)
     case "timeout":
       return startMarching(march, now, now + StandOffSealMilliseconds)
     case "escape":

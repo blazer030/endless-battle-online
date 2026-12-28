@@ -88,7 +88,7 @@ const toSkillCooldown = (value: unknown, path: string): SkillCooldown => {
 
 // 後來才加的欄位可以沒有：冷卻（回合事件的 skillCooldowns、技能事件的 slot、cooldownRounds 與 cooldownReductions）當作沒有冷卻，
 // 出手的 trueDamage 當作 0、nextHit 當作 false
-const toEvent = (value: unknown, path: string): BattleEvent => {
+export const toEvent = (value: unknown, path: string): BattleEvent => {
   const dto = parseObject(value, path)
   const text = (key: string) => parseString(dto[key], `${path}.${key}`)
   const nullableText = (key: string) => parseNullableString(dto[key], `${path}.${key}`)

@@ -52,6 +52,13 @@ const markMilliseconds = (cue: StageCue) => {
   }
 }
 
+// 主角正在施展的那一招：技能列那一格發光
+export const heroCast = (marks: readonly StageMark[]) =>
+  marks.reduce<string | null>(
+    (latest, { cue }) => (cue.type === "skill" && cue.caster === "hero" ? cue.skillId : latest),
+    null,
+  )
+
 // 剛進舞台或剛換地點：主角等速走
 const freshMotions = (): StageMotions => ({
   hero: restingHero,
@@ -60,6 +67,24 @@ const freshMotions = (): StageMotions => ({
   fight: fighting,
   march: freshMarch(performance.now()),
 })
+
+// 每一筆依序排進各自的時間軸，都從 now 起算
+const playOnMotions = (
+  motions: StageMotions,
+  events: readonly BattleEvent[],
+  dominantAttackKind: AttackKind,
+  now: number,
+) =>
+  events.reduce<StageMotions>(
+    ({ hero, monster, pet, fight, march }, event, index) => ({
+      hero: playOnHero(hero, event, dominantAttackKind, now),
+      monster: playOnMonster(monster, event, dominantAttackKind, now),
+      pet: playOnPet(pet, event, events[index - 1] ?? null, now),
+      fight: playOnFightEnd(fight, event, now),
+      march: playOnMarch(march, event, now),
+    }),
+    motions,
+  )
 
 // 舞台的一次性提示（傷害數字、牌子、飄字）：播出時加上，時間到自己收掉；
 // 主角、怪物與寵物的動作、收場、行進另外排進時間軸，播出的那一刻起算。dominantAttackKind 是角色的職業偏哪一邊，
@@ -141,18 +166,7 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
       events.reduce((bed, event) => playOnBed(bed, event, now), latestBed.current),
       now,
     )
-    setMotions((current) =>
-      events.reduce<StageMotions>(
-        ({ hero, monster, pet, fight, march }, event, index) => ({
-          hero: playOnHero(hero, event, dominantAttackKind, now),
-          monster: playOnMonster(monster, event, dominantAttackKind, now),
-          pet: playOnPet(pet, event, events[index - 1] ?? null, now),
-          fight: playOnFightEnd(fight, event, now),
-          march: playOnMarch(march, event, now),
-        }),
-        current,
-      ),
-    )
+    setMotions((current) => playOnMotions(current, events, dominantAttackKind, now))
   }
   // 移動後舊地區的提示與動作全部收掉；還在住宿（resting）就直接是床、停著
   const clear = (resting: boolean) => {
