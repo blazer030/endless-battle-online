@@ -563,7 +563,7 @@ The stage SHALL show the layered background of the current place (see "The stage
 | A monster's skill damage or damage over time on the pet | A skill event with `opponent` `Pet` and damage: the pet's bar drops to `opponentHealthPointsAfter` and the white true-damage number floats up, over the guard place when the pet jumps out for it and over where the pet is for a `lasting` event, as "Pet poses" says. |
 | Pet defeated | The pet plays the fall of "Pet poses" and its bar fades with it; nothing of the pet, the empty slot included, is shown for the rest of the fight unless it returns. |
 | The fight ends | A pet still on the field leaves as "The pet leaves when the fight ends" says; it is not shown between fights. |
-| Between fights | No plate counts down to the next fight; the hero marches, as "Marching between fights" says. |
+| Between fights | The hero marches, as "Marching between fights" says, and the 「下一場」 plate counts down to the next fight (see the `battle-pacing` capability, "The adventure screen counts down to the next fight"). |
 | NPC | No monster; a paper plate with the NPC's name and no HP bar or level, and a speech bubble with its message when it has one. |
 | Mission progress | Nothing on the stage itself: the mission plaque shows it (see "Mission plaque follows the fights being played"). A liberation mission whose kill targets become full shows nothing on the stage; the location bar's liberation hint and the battle log tell the player. |
 
@@ -715,6 +715,40 @@ tests:
   - frontend/src/ui/adventure/AdventureStage.test.tsx
   - frontend/src/api/rebirthData.test.ts
   - frontend/src/ui/adventure/AdventureMissions.test.tsx
+-->
+
+
+<!-- @trace
+source: next-fight-countdown
+updated: 2026-12-28
+code:
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - tools/assets/src/cli.ts
+  - frontend/src/game/stageModel.ts
+  - frontend/src/assets/adventure/march-central-plain-far.webp
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - tools/assets/src/preview.ts
+  - tools/assets/src/process.ts
+  - frontend/src/assets/adventure/march-central-plain-ground.webp
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/render/contentAssets.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - tools/assets/src/marchBackground.ts
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/render/marchLayers.ts
+  - frontend/src/ui/adventure/MarchBackground.tsx
+  - frontend/src/assets/adventure/march-central-plain-mid.webp
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/render/marchLayers.test.ts
+  - frontend/src/ui/adventure/MarchBackground.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/marchBackground.test.ts
 -->
 
 ---
@@ -4835,7 +4869,7 @@ Between fights the hero SHALL march in place while the background scrolls. The m
 | A rest is played, or a rest is shown on a stage that resumed into it | 0 from that moment, and 0 after the rest until the next encounter or NPC encounter; a start that had not begun yet is cancelled. A rest played while an escape is still being shown does not cut the escape short: the speed follows the escape's timeline to 0 at 2300 milliseconds and stays 0 from then on. |
 | A defeat event with `loser` `Player` | 0. |
 
-The march SHALL NOT end when an interval's seconds run out: the hero keeps marching at full speed until the next encounter, NPC encounter or rest is played, however long that takes to arrive. While the speed is not 0 the hero SHALL show its walking frame; it SHALL bob by at most 4 pixels and lean by at most 0.08 radians, and its height SHALL be scaled about its feet by 1 − 0.025 × cos(2π × distance ÷ 30) × k, where k = min(1, 1.4 × speed ÷ 64) is the same factor as the bob and the lean; all three are scaled down with the speed and are 0 (a height scale of exactly 1) when the speed is 0. No plate SHALL count down to the next fight.
+The march SHALL NOT end when an interval's seconds run out: the hero keeps marching at full speed until the next encounter, NPC encounter or rest is played, however long that takes to arrive. While the speed is not 0 the hero SHALL show its walking frame; it SHALL bob by at most 4 pixels and lean by at most 0.08 radians, and its height SHALL be scaled about its feet by 1 − 0.025 × cos(2π × distance ÷ 30) × k, where k = min(1, 1.4 × speed ÷ 64) is the same factor as the bob and the lean; all three are scaled down with the speed and are 0 (a height scale of exactly 1) when the speed is 0. While the hero marches between fights the 「下一場」 plate SHALL count down to the next fight, as the `battle-pacing` capability's "The adventure screen counts down to the next fight" says.
 
 #### Scenario: From a defeated monster to the next encounter
 
@@ -4858,13 +4892,13 @@ The march SHALL NOT end when an interval's seconds run out: the hero keeps march
 
 #### Scenario: The next encounter arrives late
 
-- **WHEN** a defeat event with `loser` `Monster` is played at time 0, an interval of 5 seconds follows, and the next encounter is not played until 9000 milliseconds
-- **THEN** the speed is 64 at 6000 and at 8900 milliseconds, falls from 9000 milliseconds and is 0 at 9500 milliseconds, and no plate is shown at any time
+- **WHEN** a defeat event with `loser` `Monster` is played at time 0, an interval of 5 seconds is played at the same time 0, and the next encounter is not played until 9000 milliseconds
+- **THEN** the speed is 64 at 6000 and at 8900 milliseconds, falls from 9000 milliseconds and is 0 at 9500 milliseconds, and the 「下一場」 plate is shown from 1300 milliseconds until the encounter is played at 9000 milliseconds, reading 4 at first and 1 from 4000 milliseconds on
 
 #### Scenario: A stage with nothing played yet
 
 - **WHEN** the adventure screen is entered, or the player moves to another place, and no event has been played and no rest is shown
-- **THEN** the speed is 64, the hero shows its walking frame, and no monster, name plate or countdown plate is shown
+- **THEN** the speed is 64, the hero shows its walking frame, and no monster, name plate is shown, and no 「下一場」 plate unless seconds left of a wait were reported (see the `battle-pacing` capability, "A move keeps the wait in view")
 
 #### Scenario: A rest cancels the start
 
@@ -4890,6 +4924,40 @@ The march SHALL NOT end when an interval's seconds run out: the hero keeps march
 
 - **WHEN** a rest is shown and the next encounter is played when it ends
 - **THEN** the speed is 0 throughout and the hero shows its idle frame at its standing place when the encounter is played
+
+
+<!-- @trace
+source: next-fight-countdown
+updated: 2026-12-28
+code:
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - tools/assets/src/cli.ts
+  - frontend/src/game/stageModel.ts
+  - frontend/src/assets/adventure/march-central-plain-far.webp
+  - docs/art/README.md
+  - tools/assets/src/missing.ts
+  - tools/assets/src/preview.ts
+  - tools/assets/src/process.ts
+  - frontend/src/assets/adventure/march-central-plain-ground.webp
+  - frontend/src/assets/content-manifest.json
+  - frontend/src/game/battlePlayback.ts
+  - frontend/src/render/contentAssets.ts
+  - frontend/src/ui/adventure/AdventureStage.css
+  - tools/assets/src/marchBackground.ts
+  - frontend/src/ui/adventure/AdventureStage.tsx
+  - frontend/src/motion/timings.ts
+  - frontend/src/render/marchLayers.ts
+  - frontend/src/ui/adventure/MarchBackground.tsx
+  - frontend/src/assets/adventure/march-central-plain-mid.webp
+tests:
+  - frontend/src/ui/adventure/AdventureScreen.test.tsx
+  - frontend/src/ui/adventure/AdventureStage.test.tsx
+  - frontend/src/game/stageModel.test.ts
+  - frontend/src/render/marchLayers.test.ts
+  - frontend/src/ui/adventure/MarchBackground.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/marchBackground.test.ts
+-->
 
 ---
 ### Requirement: The stage background is three layers that scroll with the march
