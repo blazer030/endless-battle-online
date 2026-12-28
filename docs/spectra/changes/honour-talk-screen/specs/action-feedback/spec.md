@@ -8,7 +8,7 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 | --- | --- | --- | --- |
 | companions | pets or mercenaries at the entrance | 回城鎮 | town |
 | companions | pets on the stable page | 關閉 | the entrance |
-| companions | mercenaries on the hall page | 關閉 | the entrance |
+| companions | mercenaries on the hall page | 關閉 | the entrance; the honour screen when the hall was opened by the honour screen's `去派遣` |
 | companions | place list of the deploy sheet | 關閉 | the hall page with the deploy sheet closed |
 | missions | the mission board | 回城鎮 | town |
 | character | any of the opening requests | 回城鎮 | town |
