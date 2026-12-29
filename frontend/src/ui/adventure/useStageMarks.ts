@@ -26,6 +26,7 @@ import {
   AdventureActionMilliseconds,
   DamageLineStaggerMilliseconds,
   DamageNumberMilliseconds,
+  DamagePushMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
   PetHealMotesMilliseconds,
@@ -140,7 +141,18 @@ export const useStageMarks = (dominantAttackKind: AttackKind, jobId: string) => 
   const add = (cue: StageCue) => {
     nextId.current += 1
     const id = nextId.current
-    setMarks((current) => [...current, { id, cue }])
+    if (cue.type === "damage") {
+      const landsAt = performance.now() + cue.delayMilliseconds
+      // 先掛上跳字，等快命中才讓前一組滑開。保持節點順序，才不會重播其他行的動畫。
+      setMarks((current) => [...current, { id, cue, landsAt: null }])
+      later(cue.delayMilliseconds - DamagePushMilliseconds, () =>
+        setMarks((current) =>
+          current.map((mark) => (mark.id === id ? { ...mark, landsAt } : mark)),
+        ),
+      )
+    } else {
+      setMarks((current) => [...current, { id, cue }])
+    }
     later(markMilliseconds(cue), () =>
       setMarks((current) => current.filter((mark) => mark.id !== id)),
     )

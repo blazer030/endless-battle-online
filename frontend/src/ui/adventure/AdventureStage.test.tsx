@@ -8,6 +8,7 @@ import { AdventureStage } from "./AdventureStage"
 import {
   AdventureActionMilliseconds,
   DamageNumberMilliseconds,
+  DamagePushMilliseconds,
   DropFloatIntervalMilliseconds,
   DropFloatMilliseconds,
   LevelUpMilliseconds,
@@ -224,12 +225,91 @@ describe("AdventureStage", () => {
     expect(pushOf("74")).toBe("0")
     act(() => vi.advanceTimersByTime(300))
     act(() => play([attack({ damage: 21 })]))
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds - DamagePushMilliseconds - 1))
+    expect([pushOf("74"), pushOf("21")]).toEqual(["0", "0"])
+    act(() => vi.advanceTimersByTime(1))
     expect([pushOf("74"), pushOf("21")]).toEqual(["1", "0"])
 
     act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds + DamageNumberMilliseconds))
     expect(screen.queryByText("21")).toBeNull()
     act(() => play([attack({ damage: 35 })]))
     expect(pushOf("35")).toBe("0")
+  })
+
+  it("stacks by impact time without reordering the animated elements", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    act(() =>
+      play([
+        attack({ damage: 1234 }),
+        heroSkill({ lasting: true, trueDamage: true, damage: 452, opponent: "Monster" }),
+      ]),
+    )
+
+    const stack = (text: string) =>
+      screen.getByText(text).closest<HTMLElement>(".adventure-damage-stack")!
+    const first = stack("1234")
+    const second = stack("452")
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds))
+    expect([...container.querySelectorAll(".adventure-damage-stack")]).toEqual([first, second])
+    expect(first.style.getPropertyValue("--adventure-damage-push")).toBe("0")
+    expect(second.style.getPropertyValue("--adventure-damage-push")).toBe("1")
+    expect(second.style.getPropertyValue("--adventure-damage-depth")).toBe("1")
+    expect(second.querySelector("svg")).toHaveAttribute("aria-hidden", "true")
+  })
+
+  it("keeps each hit in its own row through a five-hit combo and clears the pending queue", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    for (const damage of [12, 23, 34, 45, 56]) {
+      act(() => play([attack({ damage })]))
+      act(() => vi.advanceTimersByTime(100))
+    }
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds))
+    const stacks = [...container.querySelectorAll<HTMLElement>(".adventure-damage-stack")]
+    expect(stacks.map((stack) => stack.style.getPropertyValue("--adventure-damage-push"))).toEqual([
+      "4",
+      "3",
+      "2",
+      "1",
+      "0",
+    ])
+    expect(
+      stacks.every((stack) => stack.style.getPropertyValue("--adventure-damage-depth") === "4"),
+    ).toBe(true)
+    act(() => play([attack({ damage: 67 })]))
+    act(() => stage.clear(false))
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds))
+    expect(container.querySelector(".adventure-damage-stack")).toBeNull()
+  })
+
+  it("keeps ten ordered rows when all five punches trigger a follow-up", () => {
+    const { container } = renderStage()
+    act(() => play([encounter()]))
+    const numbers: number[] = []
+    for (let index = 0; index < 5; index++) {
+      const punch = 2300 + index
+      const echo = 690 + index
+      numbers.push(punch, echo)
+      act(() =>
+        play([
+          attack({ damage: punch, critical: index === 2 }),
+          heroSkill({ triggered: true, triggerKind: "FollowUp" }),
+          attack({ damage: echo }),
+        ]),
+      )
+      act(() => vi.advanceTimersByTime(AdventureActionMilliseconds / 5))
+    }
+    act(() => vi.advanceTimersByTime(StrikeImpactDelayMilliseconds))
+    const stacks = [...container.querySelectorAll<HTMLElement>(".adventure-damage-stack--monster")]
+    expect(stacks.map((stack) => stack.textContent)).toEqual(numbers.map(String))
+    for (const [index, stack] of stacks.entries()) {
+      expect(stack).toHaveClass("adventure-damage-stack--combo")
+      expect(stack.style.getPropertyValue("--adventure-damage-push")).toBe(String(9 - index))
+      expect(stack.style.getPropertyValue("--adventure-damage-depth")).toBe("9")
+    }
+    act(() => vi.advanceTimersByTime(DamageNumberMilliseconds))
+    expect(container.querySelector(".adventure-damage-stack")).toBeNull()
   })
 
   // 物理沒中寫 MISS；全部沒中時目標不擺受擊格

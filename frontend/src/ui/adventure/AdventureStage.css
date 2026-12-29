@@ -210,306 +210,326 @@
   }
 }
 
-/* 傷害數字（AdventureFit 傷害跳字定稿 v110）：受擊方頭上置中疊成一欄，由上到下物理、魔法。
-   動畫照稿以 2.4 秒一圈的百分比寫（--adventure-damage-cycle），每行的延後由元件給 */
-/* --damage-rise 是往上飄多遠；怪物的從低一點起、飄少一點，不疊名牌。
-   --damage-push-step 是被後面的數字推一行的高度，含行距，要放得下暴擊的大字 */
+/* 跳字的移動分兩層。外層在下一擊命中時讓位，內層只做這一行的彈跳與消散。 */
 .adventure-damage-stack {
-  --damage-rise: 32px;
-  --damage-line-gap: 2px;
-  --damage-push-step: 38px;
+  --damage-step: 22px;
+  /* 以最矮的舞台預留上飄空間，密集連擊時整欄一起收窄。 */
+  --damage-space: 4.9;
+  --damage-top: 142px;
+  --damage-clearance: 50px;
+  /* 長連擊只在上方空間不足時向下讓，避開頂端的按鈕。 */
+  --damage-offset: max(
+    0px,
+    calc(
+      var(--damage-step) * min(var(--damage-space), var(--adventure-damage-depth)) +
+        var(--damage-top) + var(--damage-clearance) + 22px - var(--adventure-ground-line)
+    )
+  );
+  --damage-scale: min(1, calc(var(--damage-space) / max(1, var(--adventure-damage-depth))));
+  --damage-limit: 134px;
+  --damage-apex: -19px;
+  --damage-drift: -22px;
   position: absolute;
-  z-index: 30;
+  /* 新命中的數字壓在舊字的下緣，技能名仍在整疊數字上面。 */
+  z-index: max(4, calc(30 - var(--adventure-damage-push)));
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--damage-line-gap);
-  transform: translate(-50%, calc(var(--adventure-damage-push) * var(--damage-push-step) * -1));
-  transition:
-    transform var(--adventure-damage-push-duration) ease-out,
-    gap var(--adventure-damage-push-duration) ease-out;
+  transform-origin: center top;
+  top: calc(var(--adventure-ground-line) - var(--damage-top));
+  /* 高度隨排數收緊，字寬多保留一些，長數字也能讀出個位。 */
+  transform: translate(-50%, var(--damage-offset))
+    scale(max(0.88, var(--damage-scale)), var(--damage-scale))
+    translateY(calc(var(--adventure-damage-push) * var(--damage-step) * -1));
+  transition: transform var(--adventure-damage-push-duration) cubic-bezier(0.23, 0.72, 0.3, 1);
 }
 
 .adventure-damage-stack--monster {
-  --damage-rise: 22px;
-  --damage-push-step: 42px;
+  --damage-step: 26px;
+  --damage-space: 6;
+  --damage-top: 103px;
   left: var(--adventure-monster-x);
-  top: calc(var(--adventure-ground-line) - 92px);
+}
+
+/* 有任務掛牌時，怪物上方少一段可用空間。 */
+.adventure-screen:has(.mission-plaque) .adventure-damage-stack--monster {
+  --damage-space: 5.15;
+  --damage-clearance: 86px;
 }
 
 .adventure-damage-stack--hero {
   left: var(--adventure-hero-x);
-  top: calc(var(--adventure-ground-line) - 150px);
 }
 
-/* 寵物受擊：數字浮在牠頭頂上方，--adventure-pet-x 由 PetHitPlace 換成落下時牠在的地方；大小照主角受擊 */
+/* 寵物擋刀時移到主角前面，站在舞台左邊時限制字寬，保留放大的空間。 */
 .adventure-damage-stack--pet {
+  --damage-space: 6;
+  --damage-top: calc(var(--adventure-pet-head-height) + 28px);
+  --damage-limit: min(134px, calc(var(--adventure-pet-x) * 1.55));
   left: var(--adventure-pet-x);
-  top: calc(var(--adventure-ground-line) - var(--adventure-pet-head-height) - 20px);
 }
 
 .adventure-damage-line {
-  --damage-size: 26px;
-  --damage-line-height: 28px;
-  --damage-glow: rgb(var(--damage-glow-rgb) / var(--damage-glow-alpha));
-  --burst-size: 124px;
-  --burst-peak: 1;
+  --damage-size: 31px;
+  --damage-highlight: var(--adventure-damage-highlight);
+  --burst-peak: 0.94;
+  display: flex;
   position: relative;
-  opacity: 0;
-  font-family: var(--font-number);
-  font-size: var(--damage-size);
-  font-weight: 700;
-  line-height: var(--damage-line-height);
-  white-space: nowrap;
-  color: var(--damage-text);
-  text-shadow:
-    0 0 2px var(--damage-edge),
-    0 0 2px var(--damage-edge),
-    0 2px 2px var(--damage-edge),
-    0 0 8px var(--damage-glow);
-  transition: line-height var(--adventure-damage-push-duration) ease-out;
-  animation: adventure-damage-pop var(--adventure-damage-cycle) var(--adventure-damage-line-delay)
-    both;
+  align-items: center;
+  justify-content: center;
+  height: var(--damage-step);
+  /* 保留原始數值給輔助工具，畫面由同一份值的向量字面呈現。 */
+  font-size: 0;
+  transform-origin: center;
+  animation: adventure-damage-pop var(--adventure-damage-duration)
+    var(--adventure-damage-line-delay) both;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line,
-.adventure-damage-stack--pet .adventure-damage-line {
-  --damage-size: 22px;
-  --damage-line-height: 24px;
-  --burst-size: 104px;
+.adventure-damage-glyphs {
+  height: var(--damage-size);
+  width: auto;
+  max-width: var(--damage-limit);
+  overflow: visible;
+}
+
+.adventure-damage-stack--monster .adventure-damage-line {
+  --damage-size: 36px;
 }
 
 .adventure-damage-line--physical {
+  --damage-light: var(--adventure-damage-physical-light);
   --damage-text: var(--adventure-damage-physical-text);
+  --damage-shade: var(--adventure-damage-physical-shade);
   --damage-edge: var(--adventure-damage-physical-edge);
-  --damage-glow-rgb: var(--adventure-damage-physical-glow-rgb);
-  --damage-glow-alpha: 0.55;
   --damage-burst-rgb: var(--adventure-burst-physical-rgb);
-  --damage-burst-alpha: 0.95;
 }
 
 .adventure-damage-line--magic {
+  --damage-light: var(--adventure-damage-magic-light);
   --damage-text: var(--adventure-damage-magic-text);
+  --damage-shade: var(--adventure-damage-magic-shade);
   --damage-edge: var(--adventure-damage-magic-edge);
-  --damage-glow-rgb: var(--adventure-damage-magic-glow-rgb);
-  --damage-glow-alpha: 0.55;
   --damage-burst-rgb: var(--adventure-burst-magic-rgb);
-  --damage-burst-alpha: 0.95;
 }
 
 .adventure-damage-line--true {
+  --damage-light: var(--adventure-damage-true-text);
   --damage-text: var(--adventure-damage-true-text);
+  --damage-shade: var(--adventure-damage-true-shade);
   --damage-edge: var(--adventure-damage-true-edge);
-  --damage-glow-rgb: var(--adventure-damage-true-glow-rgb);
-  --damage-glow-alpha: 0.75;
   --damage-burst-rgb: var(--adventure-burst-true-rgb);
-  --damage-burst-alpha: 0.95;
 }
 
-/* 被往上推的那組：每行一樣高、彼此拉開，暴擊往上放大，才不會壓到下面同時跳出的數字 */
-.adventure-damage-stack--pushed {
-  --damage-line-gap: 8px;
-}
-
-.adventure-damage-stack--pushed .adventure-damage-line {
-  transform-origin: 50% 100%;
-  line-height: calc(var(--damage-push-step) - var(--damage-line-gap));
-}
-
-/* 暴擊：字放大、光暈加兩層、猛縮再彈開，背後放射光芒 */
+/* 暴擊先砸下再回彈，背後閃過與傷害同色的光芒。 */
 .adventure-damage-line--critical {
-  --damage-size: 36px;
-  --damage-line-height: 38px;
-  text-shadow:
-    0 0 2px var(--damage-edge),
-    0 0 2px var(--damage-edge),
-    0 2px 2px var(--damage-edge),
-    0 0 8px var(--damage-glow),
-    0 0 10px var(--damage-glow),
-    0 0 22px var(--damage-glow);
+  --damage-size: 39px;
   animation-name: adventure-damage-critical;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line--critical,
-.adventure-damage-stack--pet .adventure-damage-line--critical {
-  --damage-size: 31px;
-  --damage-line-height: 33px;
+.adventure-damage-stack--monster .adventure-damage-line--critical {
+  --damage-size: 43px;
+}
+
+/* 連擊讓字邊略微相疊。字面彈出後停在同一高度，避免追擊蓋住前一拳。 */
+.adventure-damage-stack--combo {
+  --damage-apex: -16px;
+  --damage-drift: -18px;
+}
+
+.adventure-damage-stack--combo .adventure-damage-line--critical {
+  --damage-size: 34px;
+  --burst-peak: 0.5;
+}
+
+.adventure-damage-stack--combo:where(.adventure-damage-stack--monster)
+  .adventure-damage-line--critical {
+  --damage-size: 39px;
 }
 
 .adventure-damage-line--critical::before {
   content: "";
   position: absolute;
   z-index: -1;
-  left: 50%;
-  top: 50%;
-  width: var(--burst-size);
-  height: var(--burst-size);
-  margin: calc(var(--burst-size) / -2) 0 0 calc(var(--burst-size) / -2);
-  border-radius: 50%;
-  opacity: 0;
-  background:
-    radial-gradient(
-      circle,
-      rgb(var(--adventure-burst-core-rgb) / 0.95) 0 9%,
-      rgb(var(--damage-burst-rgb) / var(--damage-burst-alpha)) 20%,
-      transparent 44%
-    ),
-    repeating-conic-gradient(
-      from 6deg,
-      rgb(var(--damage-burst-rgb) / var(--damage-burst-alpha)) 0 7deg,
-      transparent 7deg 22.5deg
-    );
-  mask: radial-gradient(circle, black 30%, rgb(0 0 0 / 0.85) 52%, transparent 72%);
-  animation: adventure-damage-burst var(--adventure-damage-cycle) var(--adventure-damage-line-delay)
-    both;
+  width: calc(100% + 52px);
+  height: calc(var(--damage-size) * 1.65);
+  background: radial-gradient(
+    ellipse,
+    var(--damage-highlight) 20%,
+    rgb(var(--damage-burst-rgb)) 54%,
+    transparent 90%
+  );
+  clip-path: polygon(
+    0 38%,
+    25% 41%,
+    9% 12%,
+    35% 33%,
+    29% 0,
+    47% 32%,
+    56% 5%,
+    58% 30%,
+    84% 1%,
+    70% 37%,
+    97% 20%,
+    82% 46%,
+    100% 57%,
+    77% 62%,
+    91% 84%,
+    63% 69%,
+    72% 100%,
+    52% 73%,
+    42% 96%,
+    39% 71%,
+    12% 94%,
+    27% 66%,
+    2% 76%,
+    21% 53%
+  );
+  animation: adventure-damage-burst var(--adventure-damage-duration)
+    var(--adventure-damage-line-delay) both;
 }
 
-/* 魔法抵抗：較小的灰藍字，沒有外光暈 */
-.adventure-damage-line--resisted {
-  --damage-size: 21px;
-  --damage-line-height: 23px;
+/* 抵抗保留細一號的灰藍字和散開的光點。 */
+.adventure-damage-line.adventure-damage-line--resisted {
+  --damage-size: 26px;
+  --damage-light: var(--adventure-damage-resisted-text);
   --damage-text: var(--adventure-damage-resisted-text);
-  text-shadow:
-    0 0 2px var(--damage-edge),
-    0 0 2px var(--damage-edge),
-    0 2px 2px var(--damage-edge);
-}
-
-.adventure-damage-stack--hero .adventure-damage-line--resisted {
-  --damage-size: 18px;
-  --damage-line-height: 20px;
-}
-
-/* 暴擊又被抵抗：介於一般與暴擊之間，光芒換灰藍、較暗 */
-.adventure-damage-line--critical.adventure-damage-line--resisted {
-  --damage-size: 28px;
-  --damage-line-height: 30px;
+  --damage-shade: var(--adventure-damage-resisted-text);
   --damage-burst-rgb: var(--adventure-burst-resisted-rgb);
-  --damage-burst-alpha: 0.85;
-  --burst-peak: 0.6;
+  --burst-peak: 0.56;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line--critical.adventure-damage-line--resisted {
-  --damage-size: 24px;
-  --damage-line-height: 26px;
+.adventure-damage-line--critical.adventure-damage-line--resisted {
+  --damage-size: 33px;
 }
 
-/* 物理沒中：淡紅 MISS 斜往右上飄開；疊在同一擊魔法暴擊的光芒上面 */
-.adventure-damage-line--missed {
-  --damage-size: 20px;
-  --damage-line-height: 28px;
+.adventure-damage-line.adventure-damage-line--missed {
+  --damage-size: 25px;
+  --damage-light: var(--adventure-miss-physical-text);
   --damage-text: var(--adventure-miss-physical-text);
-  z-index: 1;
-  margin-right: -0.1em;
-  letter-spacing: 0.1em;
+  --damage-shade: var(--adventure-damage-physical-text);
   animation-name: adventure-damage-miss;
 }
 
-.adventure-damage-stack--hero .adventure-damage-line--missed {
-  --damage-size: 17px;
-  --damage-line-height: 24px;
-}
-
 @keyframes adventure-damage-pop {
-  0%,
-  1% {
+  0% {
     opacity: 0;
-    transform: translateY(8px) scale(0.6);
+    transform: translateY(8px) scale(0.72, 0.46);
   }
-  4% {
+  6% {
     opacity: 1;
-    transform: translateY(-6px) scale(1.15);
+    transform: translateY(-2px) scale(1.1, 0.91);
   }
-  8% {
-    transform: translateY(-10px) scale(1);
+  17% {
+    transform: translateY(var(--damage-apex)) scale(1.04, 1.12);
   }
-  22% {
+  31% {
+    transform: translateY(-15px) scale(1.05, 0.94);
+  }
+  44% {
+    transform: translateY(-17px) scale(1);
+  }
+  82% {
     opacity: 1;
-    transform: translateY(calc(var(--damage-rise) * -0.8));
+    transform: translateY(var(--damage-drift));
   }
-  28%,
   100% {
     opacity: 0;
-    transform: translateY(calc(var(--damage-rise) * -1));
+    transform: translateY(-39px);
   }
 }
 
 @keyframes adventure-damage-critical {
-  0%,
-  1% {
+  0% {
     opacity: 0;
-    transform: scale(2.4);
+    transform: translateY(5px) scale(1.24, 0.52);
   }
-  3% {
+  6% {
     opacity: 1;
-    transform: scale(0.82);
+    transform: translateY(-6px) scale(1.17, 1.12) rotate(-4deg);
   }
-  5% {
-    transform: translateY(-3px) scale(1.18) rotate(-4deg);
+  18% {
+    transform: translateY(var(--damage-apex)) scale(1.09, 1.09) rotate(-2deg);
   }
-  7% {
-    transform: translateY(-6px) scale(0.95) rotate(2deg);
+  31% {
+    transform: translateY(-15px) scale(1.04, 0.91) rotate(1deg);
   }
-  9% {
-    transform: translateY(-8px) scale(1);
+  45% {
+    transform: translateY(-18px);
   }
-  22% {
+  82% {
     opacity: 1;
-    transform: translateY(calc(var(--damage-rise) * -0.8));
+    transform: translateY(var(--damage-drift));
   }
-  28%,
   100% {
     opacity: 0;
-    transform: translateY(calc(var(--damage-rise) * -1));
+    transform: translateY(-42px);
   }
 }
 
 @keyframes adventure-damage-burst {
-  0%,
-  1% {
+  0% {
     opacity: 0;
-    transform: scale(0.2) rotate(0deg);
+    transform: scale(0.3);
   }
-  3% {
+  9% {
     opacity: var(--burst-peak);
-    transform: scale(0.9) rotate(8deg);
+    transform: scale(1.02);
   }
-  8% {
-    opacity: calc(var(--burst-peak) * 0.6);
-    transform: scale(1.35) rotate(18deg);
-  }
-  13%,
+  34%,
   100% {
     opacity: 0;
-    transform: scale(1.6) rotate(24deg);
+    transform: scale(1.25);
   }
 }
 
 @keyframes adventure-damage-miss {
-  0%,
-  1% {
+  0% {
     opacity: 0;
-    transform: translate(-8px, 4px);
+    transform: translate(-10px, 6px) scale(0.75);
   }
-  5% {
+  14% {
     opacity: 1;
-    transform: translate(0, 0);
+    transform: translate(0, -12px) scale(1.08);
   }
-  22% {
+  72% {
     opacity: 1;
-    transform: translate(6px, -14px);
+    transform: translate(6px, -22px);
   }
-  28%,
   100% {
     opacity: 0;
-    transform: translate(9px, -18px);
+    transform: translate(9px, -34px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .adventure-damage-stack {
+    transition: none;
+  }
+  .adventure-damage-stack .adventure-damage-line {
+    animation-name: adventure-damage-fade;
+  }
+  .adventure-damage-line--critical::before {
+    display: none;
+  }
+}
+
+@keyframes adventure-damage-fade {
+  0% {
+    opacity: 0;
+  }
+  6%,
+  78% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
   }
 }
 
 /* 魔法抵抗的光點：受擊方身上一團淡藍光點往外散、往上飄，縮放 .8→1.4 後淡掉 */
 .adventure-motes {
   position: absolute;
-  z-index: 29;
+  z-index: 3;
 }
 
 .adventure-motes--monster {

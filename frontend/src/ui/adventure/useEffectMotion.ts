@@ -1,6 +1,6 @@
-import { useRef } from "react"
+import { useLayoutEffect, useRef } from "react"
 import type { StageTarget } from "../../game/battleEvents"
-import { dimStrength, shakeOffset } from "../../game/skillEffects"
+import { dimStrength, shakeOffset, shakesStage } from "../../game/skillEffects"
 import { supportProgress } from "../../render/skillEffects"
 import type { PlayingEffect } from "./EffectLayer"
 import { useEachFrame } from "./useEachFrame"
@@ -12,6 +12,14 @@ const prefersReducedMotion = () =>
 export const useEffectMotion = (effects: readonly PlayingEffect[]) => {
   const stage = useRef<HTMLDivElement>(null)
   const dim = useRef<HTMLDivElement>(null)
+  const active = effects.some(
+    ({ cue }) => cue.type === "dim" || (cue.type === "strike" && shakesStage(cue)),
+  )
+  useLayoutEffect(() => {
+    if (active) return
+    if (dim.current) dim.current.style.opacity = "0"
+    if (stage.current) stage.current.style.top = ""
+  }, [active])
   useEachFrame((now) => {
     if (stage.current === null || dim.current === null) return
     let [darkness, shake] = [0, 0]
@@ -22,7 +30,7 @@ export const useEffectMotion = (effects: readonly PlayingEffect[]) => {
     dim.current.style.opacity = String(darkness)
     // 用 top 移動，不用 transform，免得疊放順序變掉
     stage.current.style.top = shake === 0 || prefersReducedMotion() ? "" : `${shake}px`
-  })
+  }, active)
   const veilOn = (place: StageTarget) => (now: number) => {
     const veil = effects.findLast(
       ({ cue }) => cue.type === "support" && cue.look.kind === "veil" && cue.on === place,

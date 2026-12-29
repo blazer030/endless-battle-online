@@ -273,6 +273,9 @@
   --adventure-ground-rgb: 239 231 214;
   --adventure-status-rim: #d9c49a;
   /* 戰鬥特效：元素的亮心、柔光、描邊，刀光的顏色，以及箭、牙、碎屑、地裂與揚塵；施放時壓暗背景 */
+  --effect-elemental-core: #f0fffb;
+  --effect-elemental-glow: #3de6be;
+  --effect-elemental-deep: #006d68;
   --effect-arcane-core: #ffffff;
   --effect-arcane-glow: #8fd0ff;
   --effect-arcane-deep: #1f5fb8;
@@ -289,8 +292,8 @@
   --effect-fire-glow: #ffa040;
   --effect-fire-deep: #b8300e;
   --effect-thunder-core: #ffffff;
-  --effect-thunder-glow: #fff07a;
-  --effect-thunder-deep: #a07a00;
+  --effect-thunder-glow: #83dcff;
+  --effect-thunder-deep: #4935ef;
   --effect-holy-core: #ffffff;
   --effect-holy-glow: #ffe49a;
   --effect-holy-deep: #8a6414;
@@ -314,6 +317,10 @@
   --effect-arrowhead: #5a5048;
   --effect-tooth: #fffdf4;
   --effect-debris: #fffdf6;
+  --effect-obsidian: #160e2b;
+  --effect-amethyst: #5e358d;
+  --effect-crimson: #ea2654;
+  --effect-rupture: #ff539b;
   --effect-crack: #4a2e14;
   --effect-dust: #d9c8a6;
   --effect-dim-rgb: 20 14 8;
@@ -322,19 +329,21 @@
   --adventure-plate-rim: #e2d2ae;
   --adventure-plate-level: #7a6446;
   /* 傷害數字：物理紅、魔法藍、真實白；魔法抵抗灰藍、MISS 淡紅 */
+  --adventure-damage-highlight: #fffce1;
+  --adventure-damage-physical-light: #ffb050;
+  --adventure-damage-physical-shade: #ed3436;
+  --adventure-damage-magic-light: #95f9ff;
+  --adventure-damage-magic-shade: #3470ec;
+  --adventure-damage-true-shade: #c4c5d1;
   --adventure-damage-physical-text: #ff6b57;
   --adventure-damage-physical-edge: #5c0f06;
-  --adventure-damage-physical-glow-rgb: 255 80 50;
   --adventure-damage-magic-text: #7ccbff;
   --adventure-damage-magic-edge: #0b2b5e;
-  --adventure-damage-magic-glow-rgb: 70 160 255;
   --adventure-damage-true-text: #ffffff;
   --adventure-damage-true-edge: #3a3530;
-  --adventure-damage-true-glow-rgb: 255 255 255;
   --adventure-damage-resisted-text: #8fb4d6;
   --adventure-miss-physical-text: #f6c9c1;
   /* 暴擊的放射光芒：中心近白、光芒照種類；暴擊又被抵抗時灰藍 */
-  --adventure-burst-core-rgb: 255 255 255;
   --adventure-burst-physical-rgb: 255 196 120;
   --adventure-burst-magic-rgb: 176 228 255;
   --adventure-burst-true-rgb: 255 255 255;
