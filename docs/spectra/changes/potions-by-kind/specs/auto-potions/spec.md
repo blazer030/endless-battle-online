@@ -10,6 +10,8 @@ The adventure settings of a character SHALL hold `healthPotionItemId` and `manaP
 
 `PUT /api/characters/me/settings` SHALL take the two ids with the thresholds and SHALL answer with them, as `GET /api/characters/me` does. It SHALL be refused with HTTP 400 and SHALL change nothing with `INVALID_POTION` when an id names no item or an item that is not accepted for that choice, and with `INVALID_PERCENT` when a potion threshold is below 0 or above 100. A request without the two ids SHALL be read as both null. A new character SHALL start with both ids null, `potionHealthPointsPercent` 15 and `potionManaPointsPercent` 20.
 
+A stored id that is no longer accepted — the item was removed from the content, or no longer restores that kind — SHALL be answered as null by `GET /api/characters/me` and by every response that carries the settings, and SHALL count as no potion in a fight; the stored value SHALL stay until the settings are next saved.
+
 #### Scenario: Choosing a potion that restores the other kind is refused
 
 - **GIVEN** 1500SP藥水 restores 1,500 skill points and no health points
@@ -21,6 +23,12 @@ The adventure settings of a character SHALL hold `healthPotionItemId` and `manaP
 - **GIVEN** a supply item that restores 500 health points and 200 skill points
 - **WHEN** a client sends the settings with that item as both `healthPotionItemId` and `manaPotionItemId`
 - **THEN** the request succeeds and the answer carries the item in both fields
+
+#### Scenario: A chosen potion removed from the content reads as not chosen
+
+- **GIVEN** a character whose stored health potion is an item the content no longer has, and whose stored mana potion is an item that no longer restores skill points
+- **WHEN** the character is read and the settings it returned are saved again unchanged
+- **THEN** both ids are read as null, and the save answers HTTP 200
 
 #### Scenario: A threshold of −1 is refused
 
