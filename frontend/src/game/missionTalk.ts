@@ -4,6 +4,7 @@ import { placeLine, sourceLines, type SourceEntry, type SourceLine } from "./ite
 import type { ItemTag } from "./itemTags"
 import {
   actionLabel,
+  completedRegular,
   dailyNotes,
   displayTitle,
   MaxActiveMissions,
@@ -241,6 +242,19 @@ export const missionRows = (board: MissionBoardVo | null, tab: BoardPage): Missi
     : regularNotes(board).map((mission) => missionRow(mission, false))
 }
 
+export type CompletedRow = Pick<MissionRow, "id" | "picture" | "title" | "level"> & {
+  readonly giver: string
+}
+
+export const completedRows = (board: MissionBoardVo): CompletedRow[] =>
+  completedRegular(board).map((mission) => ({
+    id: mission.id,
+    picture: pictureOf(mission),
+    title: displayTitle(mission),
+    level: mission.level,
+    giver: mission.giver,
+  }))
+
 const tabLabels = [
   { id: "daily", label: "每日" },
   { id: "regular", label: "一般" },
@@ -429,6 +443,14 @@ export const findMission = (board: MissionBoardVo, missionId: string) => {
   }
   return null
 }
+
+// 已經不在任務板上的委託不再顯示它的頁面
+export const existingPlaces = (places: readonly MissionPlace[], board: MissionBoardVo | null) =>
+  places.filter(
+    (place) =>
+      board !== null &&
+      (place.kind === "completed" || findMission(board, place.missionId) !== null),
+  )
 
 // 一張委託的頁面；任務板上已經沒有這張時是 null
 export const missionPage = (

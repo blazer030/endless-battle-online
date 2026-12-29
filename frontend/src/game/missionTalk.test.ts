@@ -1,6 +1,8 @@
 import { describe, expect, test } from "vitest"
 import { makeCharacter, makeMission, makeMissionBoard, noSources } from "../test/fixtures"
 import {
+  completedRows,
+  existingPlaces,
   abandonCard,
   abandonedAnswer,
   abandonTalk,
@@ -628,4 +630,21 @@ test("the completion card lists the rewards of this completion", () => {
       { name: "綠風蜂", value: "寵物 Lv 5", tone: "plain" },
     ],
   })
+})
+
+test("the completed list has the regular missions only, newest first as the board gives them", () => {
+  const board = makeMissionBoard({
+    completed: [regular("new", { giver: "村長", level: 8 }), daily("today"), regular("old")],
+  })
+
+  expect(completedRows(board).map(({ id }) => id)).toEqual(["new", "old"])
+  expect(completedRows(board)[0]).toMatchObject({ title: "new", giver: "村長", level: 8 })
+})
+
+test("the page of a mission that left the board is dropped", () => {
+  const places: MissionPlace[] = [{ kind: "completed" }, { kind: "mission", missionId: "a" }]
+
+  expect(existingPlaces(places, makeMissionBoard({ completed: [regular("a")] }))).toEqual(places)
+  expect(existingPlaces(places, makeMissionBoard())).toEqual([{ kind: "completed" }])
+  expect(existingPlaces(places, null)).toEqual([])
 })

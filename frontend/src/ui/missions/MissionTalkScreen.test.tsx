@@ -1,7 +1,9 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import { makeMissionBoard } from "../../test/fixtures"
+import type { MissionDeliver } from "../../game/missions"
+import { pressBack } from "../../test/deviceBack"
+import { makeMission, makeMissionBoard, noSources } from "../../test/fixtures"
 import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
 import { renderMissions, renderPanel, spoken } from "./missionScreenTesting"
 import { createMissionsApi, daily, regular } from "./testing"
@@ -15,6 +17,14 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+const makeDeliver = (name: string, quantity: number, owned = 0): MissionDeliver => ({
+  itemId: `item-${name}`,
+  name,
+  quantity,
+  owned,
+  category: "Material",
+  sources: noSources,
+})
 const panelShown = () => allShown("region", { name: "進行中" }).length > 0
 
 // 規格 missions-screen「Clerk greeting and layers」
@@ -186,5 +196,140 @@ describe("missions in hand", () => {
     const [card] = within(cards()[0]).getAllByRole("button")
     expect(card).toHaveTextContent("爆氣 Lv2/3")
     expect(card).not.toHaveAttribute("data-ready")
+  })
+})
+
+const pressCard = (index = 0) => {
+  fireEvent.click(within(cards()[index]).getByRole("button"))
+  return wait()
+}
+const pressRow = (name: string) => click(name)
+const objectives = () =>
+  within(shown("list", "目標"))
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent)
+
+// 規格 missions-screen「Mission page」
+describe("page", () => {
+  const hand = (count: number) =>
+    Array.from({ length: count }, (_, index) => regular(`mission-9${index}`))
+  const limited = regular("mission-1", 30, {
+    title: "收集月光花",
+    kills: [],
+    deliver: [makeDeliver("月光花", 2)],
+    requirements: {
+      ...makeMission().requirements,
+      jobName: "戰士",
+      prerequisiteId: "mission-3",
+      prerequisiteTitle: "收集木材",
+    },
+  })
+
+  test("an available mission", async () => {
+    await renderPanel({ board: makeMissionBoard({ available: [limited], active: hand(2) }) })
+
+    await pressRow("收集月光花")
+
+    const page = shown("region", "收集月光花")
+    for (const text of ["委託者 村長", "限戰士", "先完成「收集木材」", "手邊 2 / 3"])
+      expect(within(page).getByText(text)).toBeInTheDocument()
+    expect(objectives()).toEqual([expect.stringMatching(/^交付 月光花.*×2/)])
+    expect(shown("button", "接取")).toBeEnabled()
+
+    await click("任務板")
+    expect(shown("heading", "進行中 2 / 3")).toBeInTheDocument()
+  })
+
+  test("a full hand", async () => {
+    await renderPanel({ board: makeMissionBoard({ available: [limited], active: hand(3) }) })
+
+    await pressRow("收集月光花")
+
+    expect(shown("button", "接取")).toBeDisabled()
+    expect(screen.getByText("手邊已有 3 張")).toBeInTheDocument()
+  })
+
+  test("an active mission that is not ready", async () => {
+    const mission = regular("mission-1", 1, {
+      title: "清除泥蟾",
+      kills: [{ ...makeMission().kills[0], monsterName: "泥蟾", count: 10, progress: 4 }],
+      requirements: limited.requirements,
+    })
+    await renderPanel({ board: makeMissionBoard({ active: [mission] }) })
+
+    await pressCard()
+
+    expect(screen.getByText("4 / 10")).toHaveAttribute("data-tone", "bad")
+    expect(screen.queryByText("限戰士")).toBeNull()
+    expect(shown("button", "完成")).toBeDisabled()
+    expect(shown("button", "放棄")).toBeEnabled()
+  })
+
+  test("a daily mission shows its reset", async () => {
+    vi.setSystemTime(new Date("2026-10-22T19:50:00Z"))
+    const board = makeMissionBoard({
+      active: [daily("mission-1", 50, { ready: true })],
+      nextDailyReset: new Date("2026-10-23T01:00:00Z"),
+    })
+    await renderPanel({ board })
+
+    await pressCard()
+
+    const page = within(shown("region", "委託mission-1"))
+    for (const text of ["每日", "6 小時後重置", "達成"])
+      expect(page.getByText(text)).toBeInTheDocument()
+  })
+})
+
+// 規格 missions-screen「Completed list」
+describe("completed list", () => {
+  const completed = [
+    regular("mission-3", 3, { completionMessage: "謝謝你！" }),
+    regular("mission-2"),
+    regular("mission-1"),
+  ]
+
+  test("opens, shows a completed mission and returns", async () => {
+    await renderPanel({ board: makeMissionBoard({ completed }) })
+
+    await click("已完成 3")
+    const names = () =>
+      within(shown("list", "已完成"))
+        .getAllByRole("button")
+        .map(
+          (row) =>
+            row.getAttribute("aria-labelledby") && within(row).getByText(/^委託/).textContent,
+        )
+    expect(names()).toEqual(["委託mission-3", "委託mission-2", "委託mission-1"])
+
+    await pressRow("委託mission-3")
+    expect(screen.getByText("謝謝你！")).toBeInTheDocument()
+    expect(shown("heading", "報酬")).toBeInTheDocument()
+    expect(allShown("button").map(({ textContent }) => textContent)).toEqual(["已完成"])
+
+    await click("已完成")
+    expect(names()).toHaveLength(3)
+    await click("任務板")
+    expect(shown("button", "已完成 3")).toBeInTheDocument()
+  })
+
+  test("no completed mission, no button", async () => {
+    await renderPanel({ board: makeMissionBoard({ completed: [daily("mission-1", 50)] }) })
+
+    expect(allShown("button", { name: /^已完成/ })).toHaveLength(0)
+  })
+
+  test("the device back key goes back one step at a time", async () => {
+    const { onBack } = await renderPanel({ board: makeMissionBoard({ completed }) })
+    await click("已完成 3")
+    await pressRow("委託mission-3")
+
+    pressBack()
+    expect(shown("list", "已完成")).toBeInTheDocument()
+    pressBack()
+    expect(shown("heading", "進行中 0 / 3")).toBeInTheDocument()
+    expect(onBack).not.toHaveBeenCalled()
+    pressBack()
+    expect(onBack).toHaveBeenCalledTimes(1)
   })
 })

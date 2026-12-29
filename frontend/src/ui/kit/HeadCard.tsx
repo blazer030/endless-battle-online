@@ -7,9 +7,13 @@ type HeadCardProps = {
   // 圖示框裡的東西
   picture: ReactNode
   name: string
+  // 名字太長時換行，不截掉
+  wraps?: boolean
   level?: number
   status?: ReactNode
   subtitle?: string
+  // 副標那一行最右邊的字
+  aside?: string
   tags?: ReactNode
   // 有給時名字旁邊有改名的筆
   onRename?: () => void
@@ -23,9 +27,11 @@ type HeadCardProps = {
 export const HeadCard = ({
   picture,
   name,
+  wraps = false,
   level,
   status,
   subtitle,
+  aside,
   tags,
   onRename,
   float,
@@ -40,7 +46,11 @@ export const HeadCard = ({
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-center">
         <span className="flex items-center gap-[8px]">
-          <b className={`min-w-0 truncate ${serif} text-[16px] leading-[1.5] font-bold`}>{name}</b>
+          <b
+            className={`min-w-0 ${wraps ? "" : "truncate"} ${serif} text-[16px] leading-[1.5] font-bold`}
+          >
+            {name}
+          </b>
           {level !== undefined && (
             <span className={`flex-none ${number} text-[13px] font-bold text-tertiary-300`}>
               {`Lv ${level}`}
@@ -56,10 +66,13 @@ export const HeadCard = ({
               <PenIcon />
             </button>
           )}
-          {status && <span className="ml-auto flex flex-none">{status}</span>}
+          {status && <span className="ml-auto flex flex-none gap-[4px]">{status}</span>}
         </span>
         {subtitle !== undefined && (
-          <small className="text-[13px] leading-[18px] text-secondary-200">{subtitle}</small>
+          <span className="flex items-baseline gap-[8px] text-[13px] leading-[18px] text-secondary-200">
+            <small className="min-w-0 flex-1 text-[length:inherit]">{subtitle}</small>
+            {aside !== undefined && <span className="flex-none tabular-nums">{aside}</span>}
+          </span>
         )}
         {tags && <span className="my-[2px] flex flex-wrap gap-[4px]">{tags}</span>}
       </span>
@@ -69,7 +82,7 @@ export const HeadCard = ({
   </div>
 )
 
-type Action = { label: string; onAction: () => void }
+type Action = { label: string; disabled?: boolean; onAction: () => void }
 
 // 面板底固定的一列：左邊收不回來的動作（紅），右邊平常的動作
 export const ActionRow = ({ danger, action }: { danger: Action; action: Action }) => (
@@ -77,7 +90,7 @@ export const ActionRow = ({ danger, action }: { danger: Action; action: Action }
     <PanelButton kind="danger" size="large" onClick={danger.onAction}>
       {danger.label}
     </PanelButton>
-    <PanelButton kind="primary" size="large" onClick={action.onAction}>
+    <PanelButton kind="primary" size="large" disabled={action.disabled} onClick={action.onAction}>
       {action.label}
     </PanelButton>
   </div>

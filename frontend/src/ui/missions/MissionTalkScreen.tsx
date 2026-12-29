@@ -2,7 +2,15 @@ import { useCallback, useState } from "react"
 import type { ApiClient } from "../../api/client"
 import wall from "../../assets/missions/board-wall.webp"
 import type { CharacterVo } from "../../game/character"
-import { greetingTalk, loadFailureTalk, type MissionAction } from "../../game/missionTalk"
+import {
+  existingPlaces,
+  greetingTalk,
+  loadFailureTalk,
+  missionBackLabel,
+  missionPage,
+  type MissionAction,
+  type MissionPlace,
+} from "../../game/missionTalk"
 import { openingPage, type BoardPage } from "../../game/missions"
 import { ClerkTalk, type Speech } from "../clerk/ClerkTalk"
 import { LoadingStatus } from "../feedback/LoadingStatus"
@@ -10,6 +18,8 @@ import { useLoad } from "../feedback/useLoad"
 import { BackButton } from "../kit/BackButton"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
+import { CompletedPanel } from "./CompletedPanel"
+import { MissionPage } from "./MissionPage"
 import { MissionPanel } from "./MissionPanel"
 
 export type MissionsScreenApi = Pick<
@@ -34,6 +44,15 @@ export const MissionTalkScreen = ({ api, character, onBack }: Props) => {
   // 打開時停在哪個分頁，看第一次讀到的任務板；之後只有按分頁與說完結果才換
   const [tab, setTab] = useState<BoardPage | null>(null)
   if (tab === null && board.value !== null) setTab(openingPage(board.value))
+
+  const [openedPlaces, setOpenedPlaces] = useState<readonly MissionPlace[]>([])
+  const places = existingPlaces(openedPlaces, board.value)
+  const openMission = (missionId: string) =>
+    setOpenedPlaces([...places, { kind: "mission", missionId }])
+  const goBack = () => {
+    if (places.length === 0) onBack()
+    else setOpenedPlaces(places.slice(0, -1))
+  }
 
   const speechOf = (): Speech<MissionAction> | null => {
     if (board.failure !== null) return { talk: loadFailureTalk, serial: board.failure }
@@ -63,6 +82,24 @@ export const MissionTalkScreen = ({ api, character, onBack }: Props) => {
     }
   }
 
+  const renderPlace = (place: MissionPlace, isTop: boolean) => {
+    if (board.value === null) return null
+    if (place.kind === "completed")
+      return <CompletedPanel board={board.value} open={isTop} onSelect={openMission} />
+    const page = missionPage(board.value, place.missionId, new Date())
+    return (
+      page !== null && (
+        <MissionPage
+          page={page}
+          open={isTop}
+          onAccept={() => undefined}
+          onAbandon={() => undefined}
+          onComplete={() => undefined}
+        />
+      )
+    )
+  }
+
   return (
     <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
       <SceneBackground
@@ -76,7 +113,7 @@ export const MissionTalkScreen = ({ api, character, onBack }: Props) => {
         inert={speech !== null && !isGreeting}
       >
         <TopBar>
-          <BackButton label="公會前" onClick={onBack} />
+          <BackButton label={missionBackLabel(places)} onClick={goBack} />
         </TopBar>
       </div>
       <ClerkTalk
@@ -88,12 +125,17 @@ export const MissionTalkScreen = ({ api, character, onBack }: Props) => {
         <MissionPanel
           board={board.value}
           level={character.level}
-          open={!isGreeting}
+          open={!isGreeting && places.length === 0}
           tab={tab ?? "daily"}
           onTabChange={setTab}
-          onSelect={() => undefined}
-          onOpenCompleted={() => undefined}
+          onSelect={openMission}
+          onOpenCompleted={() => setOpenedPlaces([...places, { kind: "completed" }])}
         />
+        {places.map((place, index) => (
+          <div key={`${index}-${JSON.stringify(place)}`} className="contents">
+            {renderPlace(place, index === places.length - 1)}
+          </div>
+        ))}
       </ClerkTalk>
       {board.value === null && board.failure === null && <LoadingStatus />}
     </div>
