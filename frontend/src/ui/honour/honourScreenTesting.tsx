@@ -3,15 +3,15 @@ import { vi } from "vitest"
 import type { HonourShopVo } from "../../game/honour"
 import { shown, wait } from "../../test/talkScreen"
 import { StageContext } from "../stage/stageContext"
-import { HonourScreen } from "./HonourScreen"
+import { HonourScreen, type HonourArrival } from "./HonourScreen"
 import { createHonourApi, demoExchanges, shopWith } from "./testing"
 
-type Options = { api?: ReturnType<typeof createHonourApi>; arrivalExchangeId?: string }
+type Options = { api?: ReturnType<typeof createHonourApi>; arrival?: HonourArrival }
 
 export const demoApi = (overrides: Partial<HonourShopVo> = {}) =>
   createHonourApi(shopWith({ exchanges: demoExchanges, ...overrides }))
 
-export const renderHonour = async ({ api = demoApi(), arrivalExchangeId }: Options = {}) => {
+export const renderHonour = async ({ api = demoApi(), arrival }: Options = {}) => {
   const onBack = vi.fn()
   const onCharacterChange = vi.fn()
   const onDeploy = vi.fn()
@@ -20,7 +20,7 @@ export const renderHonour = async ({ api = demoApi(), arrivalExchangeId }: Optio
       <HonourScreen
         api={api}
         onCharacterChange={onCharacterChange}
-        arrivalExchangeId={arrivalExchangeId}
+        arrival={arrival}
         onBack={onBack}
         onDeploy={onDeploy}
       />

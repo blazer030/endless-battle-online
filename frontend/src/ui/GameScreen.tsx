@@ -2,12 +2,10 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import type { ApiClient } from "../api/client"
 import type { CharacterVo } from "../game/character"
 import type { AdventureOfflineVo, MoveVo } from "../game/battleEvents"
-import type { SourceTarget } from "../game/itemSources"
 import { KeptOfflineReport } from "../game/keptOfflineReport"
 import { MissionAttention } from "../game/missionAttention"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds, WarmLightFadeMilliseconds } from "../motion/timings"
-import { AdventureMap } from "./adventure/AdventureMap"
 import { AdventureScreen } from "./adventure/AdventureScreen"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
@@ -46,7 +44,7 @@ import { BagScreen } from "./bag/BagScreen"
 import { CharacterScreen } from "./character/CharacterScreen"
 import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
-import { ForgeScreen } from "./forge/ForgeScreen"
+import { ForgeWithSources } from "./forge/ForgeWithSources"
 import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
 import { ShopScreen } from "./shop/ShopScreen"
@@ -152,20 +150,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
     setView({ name: "revealed", facility, phase, opening: latestOpening.current, from })
   }
   const open = (facility: TownFacility) => show(facility, "opening")
-  // 從鐵舖直接打開的地方：蓋在鐵舖上，回來時鐵舖照舊
-  const [forgeSource, setForgeSource] = useState<SourceTarget | null>(null)
-  const backToForge = () => setForgeSource(null)
-  // 在鐵舖打開的地圖按了「前往」：鐵舖關掉，換成冒險畫面
-  const adventureFromForge = (move: MoveVo) => {
+  // 在取得方式打開的地圖按了「前往」：原本的畫面關掉，換成冒險畫面
+  const adventureFromSource = (move: MoveVo) => {
     setCharacter(move.character)
-    setForgeSource(null)
     show("adventure", "open")
   }
-  // 勳章所簽下傭兵後「去派遣」：直接換成傭兵所，從鐵舖開的勳章所也一樣
-  const deployMercenary = () => {
-    setForgeSource(null)
-    show("companions", "open", "honour")
-  }
+  // 勳章所簽下傭兵後「去派遣」：直接換成傭兵所，從取得方式開的勳章所也一樣
+  const deployMercenary = () => show("companions", "open", "honour")
   // 獸欄滿了的「去獸欄」：直接換成寵物清單，回來時背包停在蛋的分類、任務板重讀
   const [eggCategory, setEggCategory] = useState<ItemCategory | null>(null)
   const openStableFromBag = (category: ItemCategory) => {
@@ -177,6 +168,12 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
   const openJobs = () => show("temple", "open", "character")
   const backToCharacter = () => show("character", "open")
   const keepOffline = (report: AdventureOfflineVo) => keptOffline.keep(report)
+  const sourceVisitHandlers = {
+    onCharacterChange: setCharacter,
+    onMoved: adventureFromSource,
+    onDeploy: deployMercenary,
+    onAdventureSettled: keepOffline,
+  }
   const signOut = () => {
     keptOffline.clear()
     onSignOut()
@@ -269,51 +266,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               onBack={close}
             />
           ) : view.facility === "forge" ? (
-            <>
-              <ForgeScreen
-                api={api}
-                character={character}
-                onCharacterChange={setCharacter}
-                onBack={close}
-                away={forgeSource !== null}
-                onOpenSource={(target) => {
-                  if (view.phase !== "closing") setForgeSource(target)
-                }}
-              />
-              {forgeSource?.kind === "shop" && (
-                <ShopScreen
-                  api={api}
-                  character={character}
-                  onCharacterChange={setCharacter}
-                  arrival={forgeSource}
-                  onBack={backToForge}
-                />
-              )}
-              {forgeSource?.kind === "honour" && (
-                <HonourScreen
-                  api={api}
-                  onCharacterChange={setCharacter}
-                  arrivalExchangeId={forgeSource.exchangeId}
-                  onBack={backToForge}
-                  onDeploy={deployMercenary}
-                />
-              )}
-              {forgeSource?.kind === "place" && (
-                <div className="adventure-screen">
-                  <AdventureMap
-                    api={api}
-                    character={character}
-                    backLabel="鐵舖"
-                    arrival={forgeSource}
-                    onClose={backToForge}
-                    onMoved={adventureFromForge}
-                    onBattleRestarted={(change) => setCharacter(change.character)}
-                    onAreaStarsChange={() => undefined}
-                    onAdventureSettled={keepOffline}
-                  />
-                </div>
-              )}
-            </>
+            <ForgeWithSources
+              api={api}
+              character={character}
+              {...sourceVisitHandlers}
+              closing={view.phase === "closing"}
+              onBack={close}
+            />
           ) : view.facility === "bag" ? (
             <BagScreen
               api={api}

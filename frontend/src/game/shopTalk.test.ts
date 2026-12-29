@@ -96,9 +96,9 @@ test("商品讀不到時說讀取失敗，用沒買成那一句", () => {
 })
 
 test("返回寫要去的地方", () => {
-  expect(shopBackLabel("street", false)).toBe("市集")
-  expect(shopBackLabel("inside", false)).toBe("商店街")
-  expect(shopBackLabel("inside", true)).toBe("鐵舖")
+  expect(shopBackLabel("street", null)).toBe("市集")
+  expect(shopBackLabel("inside", null)).toBe("商店街")
+  expect(shopBackLabel("inside", "鐵舖")).toBe("鐵舖")
 })
 
 test("名牌只寫名字", () => {

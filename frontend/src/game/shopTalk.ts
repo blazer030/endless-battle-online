@@ -1,13 +1,14 @@
 import { categoryLabel, firstKnownReason, type InventoryItem } from "./inventory"
+import type { SourceVisitor } from "./itemSources"
 import { shopOf } from "./shop"
 
 // 商店的位置與七位店長說的話（規格 shop-screen）
 
 export type ShopPlace = "street" | "inside"
 
-// 從鐵舖來的只能回鐵舖
-export const shopBackLabel = (place: ShopPlace, fromForge: boolean) => {
-  if (fromForge) return "鐵舖"
+// 從別的畫面的取得方式來的（visitor），只能回那裡
+export const shopBackLabel = (place: ShopPlace, visitor: SourceVisitor | null) => {
+  if (visitor !== null) return visitor
   return place === "street" ? "市集" : "商店街"
 }
 

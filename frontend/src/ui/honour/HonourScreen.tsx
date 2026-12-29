@@ -14,6 +14,7 @@ import {
   type HonourTabId,
   type HonourTalk,
 } from "../../game/honourTalk"
+import type { SourceVisitor } from "../../game/itemSources"
 import { ClerkTalk, type Speech } from "../clerk/ClerkTalk"
 import { ActionWait } from "../feedback/ActionWait"
 import { createAnswerOrder } from "../feedback/answerOrder"
@@ -33,15 +34,17 @@ export type HonourScreenApi = Pick<
   "getHonourShop" | "exchangeHonour" | "getInventory" | "getMyCharacter"
 >
 
+export type HonourArrival = { readonly exchangeId: string; readonly visitor: SourceVisitor }
+
 type Props = {
   api: HonourScreenApi
   // 伺服器確認過的角色交給外層保管，離開時顯示
   onCharacterChange: (character: CharacterVo) => void
-  // 從鐵舖來：不說招呼，直接開著這項兌換的確認
-  arrivalExchangeId?: string | null
+  // 從別的畫面的取得方式來：不說招呼，直接開著這項兌換的確認
+  arrival?: HonourArrival | null
   // 從傭兵所回來：不說招呼，清單停在這個分頁
   returnTab?: HonourTabId | null
-  // 「公會前」回城鎮公會前；從鐵舖來的是「鐵舖」
+  // 「公會前」回城鎮公會前；從別的畫面來的是那個畫面
   onBack: () => void
   // 簽下傭兵後「去派遣」
   onDeploy: () => void
@@ -91,18 +94,17 @@ const sendExchange = async (
 export const HonourScreen = ({
   api,
   onCharacterChange,
-  arrivalExchangeId = null,
+  arrival = null,
   returnTab = null,
   onBack,
   onDeploy,
 }: Props) => {
-  const fromForge = arrivalExchangeId !== null
-  const backLabel = fromForge ? "鐵舖" : "公會前"
+  const backLabel = arrival?.visitor ?? "公會前"
   const shop = useLoad(useCallback(() => api.getHonourShop(), [api]))
   const inventory = useLoad(useCallback(() => api.getInventory(), [api]))
   const [view, setView] = useState<ListView>({ tab: returnTab, medalIds: [] })
   const [step, setStep] = useState<Step | null>(
-    fromForge || returnTab !== null ? null : { kind: "greeting" },
+    arrival !== null || returnTab !== null ? null : { kind: "greeting" },
   )
   const feedback = useActionFeedback()
 
@@ -120,8 +122,8 @@ export const HonourScreen = ({
     return serial.current
   }
 
-  // 從鐵舖來要開的那項；資料到了就開它的確認，只開一次
-  const [arrivalId, setArrivalId] = useState(arrivalExchangeId)
+  // 來的時候要開的那項；資料到了就開它的確認，只開一次
+  const [arrivalId, setArrivalId] = useState(arrival?.exchangeId ?? null)
   if (arrivalId !== null && data !== null) {
     setArrivalId(null)
     const exchange = findExchange(arrivalId)

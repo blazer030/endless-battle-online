@@ -124,7 +124,7 @@ test("FromTheForge_OpensTheConfirmationOfTheExchange", async () => {
       answer = () => resolve(shop)
     }),
   )
-  await renderHonour({ api, arrivalExchangeId: "133" })
+  await renderHonour({ api, arrival: { exchangeId: "133", visitor: "鐵舖" } })
   expect(screen.queryByText(/歡迎來到勳章所/)?.closest("[inert]")).not.toBeNull()
   expect(shown("button", "鐵舖")).toBeEnabled()
 
@@ -137,7 +137,7 @@ test("FromTheForge_OpensTheConfirmationOfTheExchange", async () => {
 })
 
 test("FromTheForge_AfterCancelling_ShowsItsTabAndGoesBackToTheForge", async () => {
-  const { onBack } = await renderHonour({ arrivalExchangeId: "133" })
+  const { onBack } = await renderHonour({ arrival: { exchangeId: "133", visitor: "鐵舖" } })
 
   await click("取消")
 
@@ -148,7 +148,7 @@ test("FromTheForge_AfterCancelling_ShowsItsTabAndGoesBackToTheForge", async () =
 
 test("FromTheForge_WhenTheLoadFails_OffersTheForge", async () => {
   const api = { ...demoApi(), getHonourShop: offline() }
-  const { onBack } = await renderHonour({ api, arrivalExchangeId: "133" })
+  const { onBack } = await renderHonour({ api, arrival: { exchangeId: "133", visitor: "鐵舖" } })
 
   expect(allShown("button").map((button) => button.textContent)).toEqual(["再試一次", "回鐵舖"])
   await click("回鐵舖")
@@ -158,7 +158,7 @@ test("FromTheForge_WhenTheLoadFails_OffersTheForge", async () => {
 test("FromTheForge_RetryingTheLoad_OpensTheConfirmation", async () => {
   const api = demoApi()
   vi.mocked(api.getHonourShop).mockRejectedValueOnce(new Error("offline"))
-  await renderHonour({ api, arrivalExchangeId: "133" })
+  await renderHonour({ api, arrival: { exchangeId: "133", visitor: "鐵舖" } })
 
   await click("再試一次")
 
@@ -178,7 +178,7 @@ test("Greeting_DeviceBack_ShowsThePanelBeforeLeaving", async () => {
 })
 
 test("FromTheForge_DeviceBackAtTheConfirmation_ShowsItsTabBeforeLeaving", async () => {
-  const { onBack } = await renderHonour({ arrivalExchangeId: "133" })
+  const { onBack } = await renderHonour({ arrival: { exchangeId: "133", visitor: "鐵舖" } })
 
   pressBack()
   expect(shown("tab", "道具")).toHaveAttribute("aria-selected", "true")

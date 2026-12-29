@@ -4,6 +4,7 @@ import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { InventoryItem, ItemCategory } from "../../game/inventory"
 import { shopOf } from "../../game/shop"
+import type { SourceVisitor } from "../../game/itemSources"
 import {
   purchaseFailureTalk,
   shopBackLabel,
@@ -32,14 +33,19 @@ export type ShopScreenApi = Pick<
   "getMyCharacter" | "getInventory" | "getShopGoods" | "buy"
 >
 
-export type ShopArrival = { readonly level: number; readonly itemId: string }
+// 從別的畫面的取得方式來：哪一家店的哪一件，返回去哪裡
+export type ShopArrival = {
+  readonly level: number
+  readonly itemId: string
+  readonly visitor: SourceVisitor
+}
 
 type Props = {
   api: ShopScreenApi
   character: CharacterVo
   // 伺服器確認過的角色交給外層保管，離開時顯示
   onCharacterChange: (character: CharacterVo) => void
-  // 從鐵舖來：直接在那一家店裡、開著那件的確認，到不了商店街
+  // 從別的畫面來：直接在那一家店裡、開著那件的確認，到不了商店街
   arrival?: ShopArrival | null
   onBack: () => void
 }
@@ -61,10 +67,10 @@ const loadAll = async (api: ShopScreenApi): Promise<ShopData> => {
 
 // 商店街：選一間店，店長打過招呼就看商品；確認、結果與商品讀不到都由店長在前層說
 export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: Props) => {
-  const fromForge = arrival !== null
+  const visitor = arrival?.visitor ?? null
   const [load, setLoad] = useState<ShopData | "failed" | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [place, setPlace] = useState<ShopPlace>(fromForge ? "inside" : "street")
+  const [place, setPlace] = useState<ShopPlace>(visitor !== null ? "inside" : "street")
   // 回商店街後留著，淡出的過程才不會換成別家
   const [level, setLevel] = useState(arrival?.level ?? 1)
   const [visit, setVisit] = useState(0)
@@ -227,7 +233,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
   }
 
   const goBack = () => {
-    if (!isInside || fromForge) {
+    if (!isInside || visitor !== null) {
       onBack()
       return
     }
@@ -254,7 +260,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
         data-testid="shop-top-bar"
       >
         <TopBar>
-          <BackButton label={shopBackLabel(place, fromForge)} onClick={goBack} />
+          <BackButton label={shopBackLabel(place, visitor)} onClick={goBack} />
           <MoneyPill amount={data?.character.money ?? null} />
         </TopBar>
       </div>
@@ -262,7 +268,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
         level={level}
         open={speaking !== null}
         talk={speaking ?? lastSpoken}
-        leaveLabel={`回${shopBackLabel("inside", fromForge)}`}
+        leaveLabel={`回${shopBackLabel("inside", visitor)}`}
         data={data}
         onQuantityChange={(item, quantity) =>
           unlessBusy(() =>
@@ -279,7 +285,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
         }}
         onLeave={goBack}
       >
-        {!fromForge && <StreetPanel open={!isInside} onEnter={enter} />}
+        {visitor === null && <StreetPanel open={!isInside} onEnter={enter} />}
         <GoodsPanel
           title={shop.name}
           open={isInside && !isGreeting}
@@ -294,7 +300,7 @@ export const ShopScreen = ({ api, onCharacterChange, arrival = null, onBack }: P
       <ActionWait feedback={feedback} />
       {load === "failed" && (
         <LoadFailurePopup
-          leave={fromForge ? "close" : "town"}
+          leave={visitor !== null ? "close" : "town"}
           onRetry={() => {
             setLoad(null)
             setLoadAttempt((count) => count + 1)

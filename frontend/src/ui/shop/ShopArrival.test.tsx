@@ -26,7 +26,7 @@ afterEach(() => {
 
 const offline = () => Promise.reject(new Error("斷線"))
 const arrive = (itemId: string, overrides: Partial<ShopScreenApi> = {}) =>
-  renderShop({ api: createShopApi(overrides), arrival: { level: 6, itemId } })
+  renderShop({ api: createShopApi(overrides), arrival: { level: 6, itemId, visitor: "鐵舖" } })
 
 // 規格「Opened on the item」「Back returns to the forge」
 test("Arrival_OpensOnTheItemsConfirmationAndGoesBackToTheForge", async () => {
