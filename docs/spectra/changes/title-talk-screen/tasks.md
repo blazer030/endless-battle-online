@@ -49,3 +49,10 @@
 - [x] 8.3 「歡迎回來」的淡色底改用色票（design「Design Source」的顏色全部用 `theme.css` 的色票；CLAUDE.md 遊戲前端第 3 條）：`TitleScene.css` 不再用 `--glow-rgb`、`--night-rgb`，換成最接近的色票加透明度，白天與夜晚看起來跟現在相近；回報換成哪兩個色票。
 - [x] 8.4 [after: 8.1] 登記證的六個數值與職業介紹的六欄數值共用同一個格子元件（結構性，單獨 commit，畫面不變）：`RegistryCard` 不再複製 `ui/jobs/JobIntroduction.tsx` 的 `JobStats` 的格子，兩邊各自決定欄數。
 - [x] 8.5 [after: 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
+
+## 9. Codex 審查後的修正
+
+- [ ] 9.1 出發過場按裝置返回鍵不會進城（device-back-key「Before entering the game the back key may leave」；title-and-character-creation「Device back key on the title and in character creation」）：「登記完成」那一句出現後按返回鍵，不觸發暖光、不進城，交給瀏覽器。原因是 `TalkLayer` 把 `onAdvance` 登記成返回鍵的一步。先寫失敗測試。
+- [ ] 9.2 登入過的人打開遊戲，沒有角色、接著問帳號被拒絕為未授權時，不進建立角色（title-and-character-creation「Load the character before entering」）：照讀取失敗處理——清 token、直接開登入面板。`loadCreation` 現在把問帳號的所有錯誤都當成空字串。先寫失敗測試；其他錯誤（連不上、5xx）照舊不擋。
+- [ ] 9.3 `TitleScreen_TappingTheWelcome_EntersEarlyAndOnce` 點完後把剩下的 2.4 秒走完再確認只進一次（現在不走時間，之後再呼叫一次也會過）。
+- [ ] 9.4 [after: 9.1, 9.2, 9.3] `./scripts/check.sh` 通過。
