@@ -239,6 +239,9 @@ test("TitleScreen_TappingTheWelcome_EntersEarlyAndOnce", async () => {
 
   await user.click(await screen.findByText("歡迎回來"))
   expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
+
+  await advance(WelcomeBackMilliseconds)
+  expect(onEnter).toHaveBeenCalledOnce()
 })
 
 test("TitleScreen_LoadFails_CanBeRetried", async () => {

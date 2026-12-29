@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState, type CSSProperties } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react"
 import { clearAccessToken } from "../../api/authStorage"
 import { ApiError, type ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
@@ -154,14 +154,19 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
     }
   }, [isLoading])
 
-  const enter = useEffectEvent(() => {
-    if (character !== null) onEnter(character)
-  })
+  // 點一下與時間到只進一次
+  const hasEntered = useRef(false)
+  const enter = () => {
+    if (character === null || hasEntered.current) return
+    hasEntered.current = true
+    onEnter(character)
+  }
+  const enterInTime = useEffectEvent(enter)
   useEffect(() => {
     if (place !== "welcome") return
     // 停留的這段時間先把城鎮的圖載好，進城時不會一張張冒出來
     void preloadImages(townImages(timeOfDay(new Date().getHours())))
-    const timer = setTimeout(() => enter(), WelcomeBackMilliseconds)
+    const timer = setTimeout(() => enterInTime(), WelcomeBackMilliseconds)
     return () => clearTimeout(timer)
   }, [place])
 
@@ -223,7 +228,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
         </button>
       )}
       {place === "welcome" && character !== null && (
-        <div className="absolute inset-0 cursor-pointer" onClick={() => onEnter(character)}>
+        <div className="absolute inset-0 cursor-pointer" onClick={enter}>
           <WelcomeBack name={character.name} />
         </div>
       )}
