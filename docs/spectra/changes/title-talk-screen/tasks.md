@@ -30,3 +30,7 @@
 
 - [x] 5.1 [after: 4.2] 實機確認（design「Implementation Contract」的驗收、「Risks / Trade-offs」）：624、683、780 三種高度走完沒登入過、註冊到進城、登入過直接進、各種錯誤與讀取失敗、離開、返回鍵，逐格截圖；design「稿上沒畫、照現行保留的」逐項確認還在；用手機尺寸與鍵盤彈出的情況看登入面板與名字輸入區有沒有被蓋住，有的話回報、不自行改版面。
 - [x] 5.2 [after: 5.1] `./scripts/check.sh` 通過。
+
+## 6. 其他規格跟上新畫面（實作後補上，只改文件）
+
+- [x] 6.1 `device-back-key`「The back key takes one step back on the topmost layer」「Before entering the game the back key may leave」改成新的標題面板與職業介紹面板；`public-game-data`「Public job data for the information page」的情境不再寫公開職業清單的欄位沒變（多了 `slotType`）。行為已由 1.6 與 4.1 實作。
