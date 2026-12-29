@@ -33,6 +33,7 @@ import type { PetView } from "../../game/petList"
 import type { Pet, PetFood, PetsVo } from "../../game/pets"
 import { ShopBackgroundFadeMilliseconds } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
+import type { AnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useLoad } from "../feedback/useLoad"
 import { SceneBackground } from "../kit/SceneBackground"
@@ -51,6 +52,7 @@ type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
+  sendCharacterRead: AnswerOrder
   origin: CompanionsOrigin
   place: CompanionsPlace
   // 離開之後留著淡出，不再說話
@@ -71,6 +73,7 @@ export const StableScreen = ({
   api,
   character,
   onCharacterChange,
+  sendCharacterRead,
   origin,
   place: requestedPlace,
   shown,
@@ -94,6 +97,7 @@ export const StableScreen = ({
   const { question, ask, result, say, dismissResult, send, feedback } = useKeeper<Question>({
     api,
     onCharacterChange,
+    sendCharacterRead,
     onFailure: stable.refresh,
   })
   // 正在問的那隻不在了：問題收掉，之後點別隻才不會又冒出來

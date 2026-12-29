@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { KeeperLines } from "../../game/companionsTalk"
-import { createAnswerOrder } from "../feedback/answerOrder"
+import type { AnswerOrder } from "../feedback/answerOrder"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
 import type { CompanionsApi } from "./CompanionsScreen"
@@ -10,6 +10,8 @@ import type { CompanionsApi } from "./CompanionsScreen"
 type Options = {
   api: Pick<CompanionsApi, "getMyCharacter">
   onCharacterChange: (character: CharacterVo) => void
+  // 角色回應的先後，兩間共用：離開的那間晚回來的重讀不能蓋掉另一間收到的
+  sendCharacterRead: AnswerOrder
   // 動作失敗後重讀這一頁的資料：回應遺失時伺服器可能已經做了
   onFailure: () => void
 }
@@ -28,11 +30,15 @@ type Send<Value> = {
 
 // 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
 // 結果蓋在問題上面：失敗時問題與填的東西都留著，點掉結果就回到問題；成功時問題收掉
-export const useKeeper = <Question>({ api, onCharacterChange, onFailure }: Options) => {
+export const useKeeper = <Question>({
+  api,
+  onCharacterChange,
+  sendCharacterRead,
+  onFailure,
+}: Options) => {
   const [question, setQuestion] = useState<Question | null>(null)
   const [result, setResult] = useState<{ talk: KeeperLines; serial: number } | null>(null)
   const feedback = useActionFeedback()
-  const [sendCharacterRead] = useState(createAnswerOrder)
   const serial = useRef(0)
   // 離開後才回來的不說話，角色也不交上去（可能比外面的舊）
   const alive = useRef(true)

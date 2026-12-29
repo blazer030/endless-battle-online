@@ -32,6 +32,7 @@ import type {
 import { canRename, MercenaryNameMaxLength } from "../../game/names"
 import { ShopBackgroundFadeMilliseconds } from "../../motion/timings"
 import { ActionWait } from "../feedback/ActionWait"
+import type { AnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useLoad } from "../feedback/useLoad"
 import { CardBlock } from "../kit/CardBlock"
@@ -52,6 +53,7 @@ type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
+  sendCharacterRead: AnswerOrder
   origin: CompanionsOrigin
   place: CompanionsPlace
   // 離開之後留著淡出，不再說話
@@ -151,6 +153,7 @@ export const HallScreen = ({
   api,
   character,
   onCharacterChange,
+  sendCharacterRead,
   origin,
   place: requestedPlace,
   shown,
@@ -175,6 +178,7 @@ export const HallScreen = ({
   const { question, ask, result, dismissResult, send, feedback } = useKeeper<Question>({
     api,
     onCharacterChange,
+    sendCharacterRead,
     onFailure: hall.refresh,
   })
   // 正在問的契約沒了：問題收掉

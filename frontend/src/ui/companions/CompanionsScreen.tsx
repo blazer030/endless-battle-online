@@ -17,6 +17,7 @@ import dawn from "../../assets/town/panorama-dawn.webp"
 import day from "../../assets/town/panorama-day.webp"
 import dusk from "../../assets/town/panorama-dusk.webp"
 import night from "../../assets/town/panorama-night.webp"
+import { createAnswerOrder } from "../feedback/answerOrder"
 import { CompanionsTopBar } from "./CompanionsTopBar"
 import { Entrance } from "./Entrance"
 import { HallScreen } from "./HallScreen"
@@ -72,6 +73,7 @@ export const CompanionsScreen = ({
   }))
   const [townPicture] = useState(() => townPictures[timeOfDay(new Date().getHours())])
   const [petView, setPetView] = useState(defaultPetView)
+  const [sendCharacterRead] = useState(createAnswerOrder)
   const room = companionsRoom(place)
 
   const go = (destination: CompanionsDestination) => {
@@ -118,6 +120,7 @@ export const CompanionsScreen = ({
             api={api}
             character={character}
             onCharacterChange={onCharacterChange}
+            sendCharacterRead={sendCharacterRead}
             origin={origin}
             place={stable.place}
             shown={room === "stable"}
@@ -134,6 +137,7 @@ export const CompanionsScreen = ({
             api={api}
             character={character}
             onCharacterChange={onCharacterChange}
+            sendCharacterRead={sendCharacterRead}
             origin={origin}
             place={hall.place}
             shown={room === "hall"}

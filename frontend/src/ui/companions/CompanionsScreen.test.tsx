@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { makeMercenaryOverview, makePet, makePets } from "../../test/fixtures"
+import { MercenaryHireVo } from "../../game/mercenaries"
+import { makeCharacter, makeMercenaryOverview, makePet, makePets } from "../../test/fixtures"
 import { PollIntervalMilliseconds } from "../../motion/timings"
 import {
   click,
   isPanelShown,
+  money,
   pressBackground,
   renderCompanions,
   shown,
@@ -103,6 +105,47 @@ test.each(["獸欄", "傭兵所"])("LeftRoom_%s_DoesNotCoverTheEntrance", async 
   const pictures = [...document.querySelectorAll(".kit-scene")]
   expect(pictures).toHaveLength(2)
   expect(pictures[1].closest("[inert]")).not.toBeNull()
+})
+
+// 規格「Keepers speak results」：獸欄失敗後的重讀晚於傭兵所的僱用成功，不能蓋回舊的金錢
+test("LateReloadFromTheStable_DoesNotReplaceTheMoneyAfterHiring", async () => {
+  const api = createCompanionsApi(
+    makePets([makePet({ id: 1, name: "小風", satiety: 20 })]),
+    makeMercenaryOverview({ contract: null }),
+  )
+  await renderCompanions({ api, character: makeCharacter({ money: 5000 }) })
+  let answerReload = () => {}
+  vi.mocked(api.getMyCharacter).mockReturnValue(
+    new Promise((resolve) => {
+      answerReload = () => resolve(makeCharacter({ money: 4980 }))
+    }),
+  )
+  vi.mocked(api.feedPet).mockRejectedValue(unreachable())
+  vi.mocked(api.hireMercenary).mockResolvedValue(
+    MercenaryHireVo.create({
+      mercenaries: makeMercenaryOverview({ contract: fighting }),
+      character: makeCharacter({ money: 4480 }),
+    }),
+  )
+
+  await click("獸欄")
+  await click("繼續")
+  await click(/^小風 Lv/)
+  await click("餵果實")
+  await click(/，物理傷害 .*，20 金錢$/)
+  await click("繼續")
+  await click("小風")
+  await click("寵物")
+  await click("同伴")
+  await click("傭兵所")
+  await click("傭兵名冊")
+  await click(/^F級傭兵/)
+  await click(/^僱用/)
+  expect(money()).toBe("4,480")
+
+  answerReload()
+  await wait()
+  expect(money()).toBe("4,480")
 })
 
 test("Stable_GreetingBack_ReturnsToTheEntrance", async () => {
