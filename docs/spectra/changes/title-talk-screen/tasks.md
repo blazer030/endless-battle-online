@@ -52,7 +52,7 @@
 
 ## 9. Codex 審查後的修正
 
-- [ ] 9.1 出發過場按裝置返回鍵不會進城（device-back-key「Before entering the game the back key may leave」；title-and-character-creation「Device back key on the title and in character creation」）：「登記完成」那一句出現後按返回鍵，不觸發暖光、不進城，交給瀏覽器。原因是 `TalkLayer` 把 `onAdvance` 登記成返回鍵的一步。先寫失敗測試。
-- [ ] 9.2 登入過的人打開遊戲，沒有角色、接著問帳號被拒絕為未授權時，不進建立角色（title-and-character-creation「Load the character before entering」）：照讀取失敗處理——清 token、直接開登入面板。`loadCreation` 現在把問帳號的所有錯誤都當成空字串。先寫失敗測試；其他錯誤（連不上、5xx）照舊不擋。
-- [ ] 9.3 `TitleScreen_TappingTheWelcome_EntersEarlyAndOnce` 點完後把剩下的 2.4 秒走完再確認只進一次（現在不走時間，之後再呼叫一次也會過）。
-- [ ] 9.4 [after: 9.1, 9.2, 9.3] `./scripts/check.sh` 通過。
+- [x] 9.1 出發過場按裝置返回鍵不會進城（device-back-key「Before entering the game the back key may leave」；title-and-character-creation「Device back key on the title and in character creation」）：「登記完成」那一句出現後按返回鍵，不觸發暖光、不進城，交給瀏覽器。原因是 `TalkLayer` 把 `onAdvance` 登記成返回鍵的一步。先寫失敗測試。
+- [x] 9.2 登入過的人打開遊戲，沒有角色、接著問帳號被拒絕為未授權時，不進建立角色（title-and-character-creation「Load the character before entering」）：照讀取失敗處理——清 token、直接開登入面板。`loadCreation` 現在把問帳號的所有錯誤都當成空字串。先寫失敗測試；其他錯誤（連不上、5xx）照舊不擋。
+- [x] 9.3 `TitleScreen_TappingTheWelcome_EntersEarlyAndOnce` 點完後把剩下的 2.4 秒走完再確認只進一次（現在不走時間，之後再呼叫一次也會過）。
+- [x] 9.4 [after: 9.1, 9.2, 9.3] `./scripts/check.sh` 通過。
