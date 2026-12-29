@@ -357,6 +357,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               character={character}
               onCharacterChange={setCharacter}
               onBack={close}
+              greets={view.from !== "companions"}
               onOpenStable={openStableFromMissions}
             />
           )}

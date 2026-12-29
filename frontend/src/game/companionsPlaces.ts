@@ -44,7 +44,7 @@ export const firstCompanionsPlace = (origin: CompanionsOrigin): CompanionsPlace 
 const originLabels: Record<CompanionsOrigin, string> = {
   town: "同伴",
   bag: "背包",
-  missions: "任務",
+  missions: "任務板",
   honour: "勳章所",
 }
 

@@ -38,7 +38,7 @@ describe("the way back", () => {
     [pet, "bag", "寵物", { kind: "petList" }],
     // 放生最後一隻之後米菈說的那句
     [{ kind: "stable" }, "bag", "背包", "leave"],
-    [{ kind: "petList" }, "missions", "任務", "leave"],
+    [{ kind: "petList" }, "missions", "任務板", "leave"],
     [{ kind: "contract" }, "honour", "勳章所", "leave"],
     [{ kind: "deployment" }, "honour", "契約", { kind: "contract" }],
   ])("%o_From%s_Reads%s", (place, origin, label, behind) => {
@@ -52,7 +52,7 @@ test.each<[CompanionsPlace["kind"], CompanionsOrigin, string]>([
   ["stable", "town", "回同伴"],
   ["hall", "town", "回同伴"],
   ["petList", "bag", "回背包"],
-  ["petList", "missions", "回任務"],
+  ["petList", "missions", "回任務板"],
   ["contract", "honour", "回勳章所"],
   ["deployment", "town", "回契約"],
 ])("loadFailureLeaveLabel_%sFrom%s_Is%s", (kind, origin, label) => {

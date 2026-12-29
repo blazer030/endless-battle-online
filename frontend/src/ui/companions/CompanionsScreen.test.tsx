@@ -171,7 +171,7 @@ test("Stable_WithoutPets_GreetsThenReturnsToTheEntrance", async () => {
 // 規格「The pet list opened from the bag」「The pet list opened from the missions screen」
 test.each([
   ["bag", "背包"],
-  ["missions", "任務"],
+  ["missions", "任務板"],
 ] as const)("Stable_OpenedFrom_%s_ShowsTheListAtOnce", async (origin, label) => {
   const { onBack } = await renderCompanions({ origin })
 

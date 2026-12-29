@@ -4,19 +4,21 @@ import type { MissionBoardVo } from "../../game/missions"
 import { makeCharacter } from "../../test/fixtures"
 import { pressBackground, shown, wait } from "../../test/talkScreen"
 import { StageContext } from "../stage/stageContext"
-import { MissionTalkScreen } from "./MissionTalkScreen"
+import { MissionsScreen } from "./MissionsScreen"
 import { createMissionsApi } from "./testing"
 
 type Options = {
   board?: MissionBoardVo
   api?: ReturnType<typeof createMissionsApi>
   level?: number
+  greets?: boolean
 }
 
 export const renderMissions = async ({
   board,
   api = createMissionsApi(board),
   level = 150,
+  greets,
 }: Options = {}) => {
   const callbacks = {
     onCharacterChange: vi.fn(),
@@ -25,7 +27,12 @@ export const renderMissions = async ({
   }
   render(
     <StageContext value={{ height: 624, scale: 1 }}>
-      <MissionTalkScreen api={api} character={makeCharacter({ level })} {...callbacks} />
+      <MissionsScreen
+        api={api}
+        character={makeCharacter({ level })}
+        greets={greets}
+        {...callbacks}
+      />
     </StageContext>,
   )
   await wait()

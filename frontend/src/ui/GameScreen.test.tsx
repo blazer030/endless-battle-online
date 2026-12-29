@@ -527,8 +527,7 @@ test("GameScreen_MissionsOpensTheMissionsScreen", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.getByRole("region", { name: "佈告欄" })).toBeInTheDocument()
-  expect(screen.queryByText(/舊外殼/)).not.toBeInTheDocument()
+  expect(shown("status")).toHaveTextContent("歡迎來到任務板！")
   expect(screen.queryByTestId("town-world")).not.toBeInTheDocument()
   expect(api.advance).not.toHaveBeenCalled()
 })
@@ -548,7 +547,7 @@ test("GameScreen_BackFromMissionsShowsTheGuildSquare", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  expect(screen.queryByRole("region", { name: "佈告欄" })).not.toBeInTheDocument()
+  expect(screen.queryByText(/歡迎來到任務板！/)).not.toBeInTheDocument()
   expect(segmentOf()).toBe("2")
 })
 
@@ -580,16 +579,10 @@ test("GameScreen_BackFromMissionsCarriesTheLatestCharacter", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "手邊的委託" })).getByRole("button", {
-      name: /^擊敗青魔導士/,
-    }),
-  )
-  click("完成")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  click("關閉")
+  await clickAndSettle("繼續")
+  fireEvent.click(shown("button", /擊敗青魔導士/))
+  await clickAndSettle("完成")
+  await clickAndSettle("繼續")
   click("公會前")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
@@ -632,16 +625,10 @@ test("GameScreen_ReturningFromMissionsReadsTheBoardOnce", async () => {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
-  fireEvent.click(
-    within(screen.getByRole("group", { name: "手邊的委託" })).getByRole("button", {
-      name: /^擊敗青魔導士/,
-    }),
-  )
-  click("完成")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  click("關閉")
+  await clickAndSettle("繼續")
+  fireEvent.click(shown("button", /擊敗青魔導士/))
+  await clickAndSettle("完成")
+  await clickAndSettle("繼續")
   vi.mocked(api.getMissions).mockResolvedValue(afterCompletion)
   const beforeReturn = vi.mocked(api.getMissions).mock.calls.length
 
@@ -1238,7 +1225,7 @@ test("GameScreen_DeviceBackAtTheStableOpenedFromTheBag_ShowsTheBag", async () =>
   expect(shown("tab", /^道具/)).toHaveAttribute("aria-selected", "true")
 })
 
-// 規格 missions-screen「A full stable offers the way to it」
+// 規格 missions-screen「Going to the stable」
 test("GameScreen_StableOpenedFromTheMissions_ReturnsToTheBoardLoadedAgain", async () => {
   const pet = regular("mission-99", 20, { title: "護送小狗", ready: true, kills: [], deliver: [] })
   const api = createApi()
@@ -1249,17 +1236,17 @@ test("GameScreen_StableOpenedFromTheMissions_ReturnsToTheBoardLoadedAgain", asyn
   click("公會前")
   click("任務板")
   await revealed()
-  fireEvent.click(screen.getByRole("button", { name: /^護送小狗/ }))
-  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^(交付|完成)$/ }))
-  await settled()
+  await clickAndSettle("繼續")
+  fireEvent.click(shown("button", /護送小狗/))
+  await clickAndSettle("完成")
   await clickAndSettle("去獸欄")
   const reads = vi.mocked(api.getMissions).mock.calls.length
 
-  await clickAndSettle("任務")
+  await clickAndSettle("任務板")
 
   expect(api.getMissions).toHaveBeenCalledTimes(reads + 1)
-  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
-  expect(screen.getByRole("button", { name: /^護送小狗/ })).toBeInTheDocument()
+  expect(allShown("status")).toEqual([])
+  expect(shown("button", /護送小狗/)).toBeInTheDocument()
   await goBackByDevice()
   expect(segmentOf()).toBe("2")
 })
@@ -1305,7 +1292,7 @@ test("GameScreen_DeviceBackAtAPlaceLoadFailure_ReturnsToTheContract", async () =
   expect(shown("region", "葛雷")).toBeInTheDocument()
 })
 
-// 「Load failure popup leaves」
+// 讀取失敗的對話：裝置返回是「回公會前」
 test("GameScreen_DeviceBackAtALoadFailure_LeavesWithoutRetrying", async () => {
   const api = createApi()
   vi.mocked(api.getMissions).mockRejectedValue(new Error("offline"))
@@ -1314,12 +1301,12 @@ test("GameScreen_DeviceBackAtALoadFailure_LeavesWithoutRetrying", async () => {
   click("公會前")
   click("任務板")
   await revealed()
-  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(shown("alert")).toHaveTextContent("讀取失敗")
   const reads = vi.mocked(api.getMissions).mock.calls.length
 
   await goBackByDevice()
 
-  // 城鎮自己為紅點讀一次，彈窗沒有重試
+  // 城鎮自己為紅點讀一次，對話沒有重試
   expect(segmentOf()).toBe("2")
   expect(api.getMissions).toHaveBeenCalledTimes(reads + 1)
 })
@@ -1390,7 +1377,7 @@ test("GameScreen_DeviceBackInTheTown_DoesNothing", async () => {
   expect(segmentOf()).toBe("1")
 })
 
-// 展開與收回的動畫中不動；讀取失敗彈窗在動畫中才出現也一樣
+// 展開與收回的動畫中不動；讀取失敗的對話在動畫中才出現也一樣
 test("GameScreen_DeviceBackDuringAReveal_DoesNothing", async () => {
   const api = createApi()
   vi.mocked(api.getMissions).mockRejectedValue(new Error("offline"))
@@ -1399,13 +1386,13 @@ test("GameScreen_DeviceBackDuringAReveal_DoesNothing", async () => {
   click("公會前")
   click("任務板")
   await settled()
-  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(shown("alert")).toHaveTextContent("讀取失敗")
 
   expect(pressBack()).toBe("blocked")
   await revealed()
-  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(shown("alert")).toHaveTextContent("讀取失敗")
 
-  click("公會前")
+  click("回公會前")
   expect(pressBack()).toBe("blocked")
   await revealed()
   expect(pressBack()).toBe("none")
