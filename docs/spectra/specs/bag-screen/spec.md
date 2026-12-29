@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the bag screen opened from the town gate: the equipment doll, stats panel with previews, supply slot, category tags and item grid with expansion, sorting, item details with their actions, sale and expansion dialogs, notices, loading states and layout across stage heights.
+Defines the bag screen opened from the town gate: the equipment doll, stats panel with previews, category tags and item grid with expansion, sorting, item details with their actions, sale and expansion dialogs, notices, loading states and layout across stage heights.
 
 ## Requirements
 

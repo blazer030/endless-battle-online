@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Defines the bag contents the game API returns for each item and the rules for equipping, unequipping, filling the supply slot and selling items back to the shop. The bag screen relies on these fields and refusals; they describe the existing behaviour plus the item fields and the medal sale rule added with the new bag screen.
+Defines the bag contents the game API returns for each item and the rules for equipping, unequipping and selling items back to the shop. The bag screen relies on these fields and refusals; they describe the existing behaviour plus the item fields and the medal sale rule added with the new bag screen.
 
 ## Requirements
 
