@@ -800,21 +800,47 @@ const magicLooks: Partial<MagicLook>[] = [
     ] as const
   ).map((impact) => ({ impact })),
 ]
-test.each(magicLooks)("a magic look with %o is drawn when it lands", (part) => {
-  const landed = sample(
+// 命中後 60 毫秒畫了什麼。用 onTarget 送法：命中後不留飛行物，畫出來的都是命中效果
+const landing = (part: Partial<MagicLook>, hit = true) => {
+  const ctx = sample(
     {
       type: "strike",
       kind: "Magic",
       source: "hero",
       target: "monster",
       strike: 0,
-      hit: true,
-      look: { ...FallbackMagicLook, ...part },
+      hit,
+      look: { ...FallbackMagicLook, delivery: "onTarget", ...part },
     },
     StrikeImpactDelayMilliseconds + 60,
   )
-
-  expect(landed.drawImage).toHaveBeenCalled()
+  // 第一次 translate 只是把原點搬到目標，不算畫面；圖章只留位置與大小
+  const [, ...stamped] = ctx.translate.mock.calls
+  const paths = [ctx.moveTo, ctx.lineTo, ctx.quadraticCurveTo].map((drawn) => drawn.mock.calls)
+  return [ctx.drawImage.mock.calls.map(([, ...place]) => place), stamped, ...paths]
+}
+test.each(magicLooks)("a magic look with %o is drawn when it lands", (part) => {
+  expect(landing(part)).not.toEqual(landing(part, false))
+})
+// 命中時共用的閃光之外，還有自己的樣子
+test.each<[Partial<MagicLook>, Partial<MagicLook>]>([
+  [{ impact: "burst" }, { impact: "erupt" }],
+  [
+    { impact: "shatter", element: "ice" },
+    { impact: "erupt", element: "ice" },
+  ],
+  [
+    { impact: "erupt", element: "poison" },
+    { impact: "burst", element: "poison" },
+  ],
+  ...(["arcane", "poison", "ice", "star", "fire", "thunder", "holy", "dark"] as const).map(
+    (element): [Partial<MagicLook>, Partial<MagicLook>] => [
+      { impact: "erupt", element },
+      { impact: "erupt", element: "life" },
+    ],
+  ),
+])("the impact of %o does not look like that of %o", (part, plain) => {
+  expect(landing(part)).not.toEqual(landing(plain))
 })
 
 // 同上：送法在命中前就看得到，而且各走各的路

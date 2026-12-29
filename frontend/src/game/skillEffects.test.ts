@@ -253,8 +253,10 @@ test("a pet's breath starts from the point worked out the same way", () => {
 
 // 表裡的點量在原本那張圖上，換成通用圖就對不上了
 test("a listed monster or pet drawn with the generic sprite breathes from the fixed point", () => {
+  // 照原圖算是往前 50、上 100，跟固定點（往前 30、上 60）分得開
+  const listed = { ...table, breathPoints: { drake: { forward: 100, up: 200 } } }
   const generic = sheet({ generic: true })
-  const shown = effectFigures(table, {
+  const shown = effectFigures(listed, {
     hero: { jobId: "sorcerer", sex: 1 },
     heroSheet: sheet(),
     monsterId: "drake",
