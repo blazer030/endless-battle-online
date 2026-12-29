@@ -51,3 +51,6 @@
 - [x] 8.3 一次刪多隻寵物（pet-growth「Absorbing a pet is refused in four cases」；行為不變）：`IPetRepository` 加一次移除多隻的方法，`PetService.AbsorbAsync` 改用它，不再逐隻查詢與儲存；現有的吸收測試不改就通過。結構性變更，單獨 commit。
 - [x] 8.4 清掉沒人引用的舊圖（design「Implementation Contract」的清理）：`frontend/src/assets/inn/counter-edge.webp`、`door-plate.webp` 刪之前再搜尋一次引用；`docs/art/README.md` 拿掉這兩張與已刪的 `pet-silhouette`、`stall-gate`、`name-plate` 的列。
 - [x] 8.5 [after: 8.1, 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
+- [ ] 8.6 花錢的動作失敗後重讀角色（companions-screen「Keepers speak results」的「A fruit feeding whose answer was lost」）：餵果實或僱用失敗（被拒或沒有回應）後都重讀角色，不只 `NOT_ENOUGH_MONEY`；不出墨點、重讀失敗不說話。先寫「餵果實的回應遺失、金錢更新」這條失敗測試。
+- [ ] 8.7 [after: 8.6] `./scripts/check.sh` 通過。
+

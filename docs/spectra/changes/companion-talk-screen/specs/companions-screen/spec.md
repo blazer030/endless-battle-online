@@ -103,7 +103,7 @@ The entrance SHALL show the town background, the title `同伴` and two cards: `
 
 ### Requirement: Companion actions use the shared waiting
 
-Every companion action that sends a request SHALL use the shared waiting ink dots (see the `action-feedback` capability): in the stable, feeding a fruit, feeding pets, renaming, releasing, storing and carrying a pet; in the mercenary hall, hiring, deploying, renaming, dismissing and resting the mercenary. The stage SHALL block every click at once, the ink dots SHALL appear when the answer takes longer than 0.45 seconds, and the pressed button SHALL keep its look while waiting. The page's new data and the keeper's result, for success or failure, SHALL appear only after the waiting layer is removed. Failures SHALL be spoken by the keeper and SHALL NOT use the shared failure popup. Loading a page's data and reloading the character after `NOT_ENOUGH_MONEY` SHALL NOT show the waiting ink dots.
+Every companion action that sends a request SHALL use the shared waiting ink dots (see the `action-feedback` capability): in the stable, feeding a fruit, feeding pets, renaming, releasing, storing and carrying a pet; in the mercenary hall, hiring, deploying, renaming, dismissing and resting the mercenary. The stage SHALL block every click at once, the ink dots SHALL appear when the answer takes longer than 0.45 seconds, and the pressed button SHALL keep its look while waiting. The page's new data and the keeper's result, for success or failure, SHALL appear only after the waiting layer is removed. Failures SHALL be spoken by the keeper and SHALL NOT use the shared failure popup. Loading a page's data and reloading the character after a failed action SHALL NOT show the waiting ink dots.
 
 #### Scenario: Slow feeding shows the waiting ink dots
 
@@ -378,7 +378,7 @@ The contract page SHALL show the mercenary's name with a pen button to rename it
 
 ### Requirement: Keepers speak results
 
-The result of every companion action but a successful fruit feeding SHALL be spoken by the page's keeper in the shared dialogue box, with a result line where the table gives one and a line, without options; a failure's result line SHALL use the failure style and a `金錢不足` result line the warning style. Pressing the dialogue box or the background SHALL dismiss it. No popup and no timed notice SHALL be shown. When an action is rejected with `NOT_ENOUGH_MONEY` the character SHALL be reloaded so that the shown money is current.
+The result of every companion action but a successful fruit feeding SHALL be spoken by the page's keeper in the shared dialogue box, with a result line where the table gives one and a line, without options; a failure's result line SHALL use the failure style and a `金錢不足` result line the warning style. Pressing the dialogue box or the background SHALL dismiss it. No popup and no timed notice SHALL be shown. After any failed action that costs money — feeding a fruit or hiring, rejected or unanswered — the character SHALL be reloaded so that the shown money is current.
 
 | Result | Keeper | Result line | Line |
 | --- | --- | --- | --- |
@@ -428,6 +428,12 @@ Numbers SHALL have thousands separators. A dismissed failure SHALL show the page
 - **GIVEN** the contract page is shown and the mercenary's last fight has ended the contract
 - **WHEN** the player presses `召回休息` and dismisses Barton's failure
 - **THEN** Barton's greeting for no contract is shown
+
+#### Scenario: A fruit feeding whose answer was lost
+
+- **GIVEN** the money shown is 500 and the player fed a 20-money fruit, the server did it, and the answer did not arrive
+- **WHEN** Mira says `連線失敗`
+- **THEN** the money shown becomes 480 without the player leaving the page
 
 #### Scenario: Money is reloaded
 
