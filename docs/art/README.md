@@ -134,7 +134,7 @@ cd tools/assets && pnpm cli missing monsters # 只看一類
 - 佔位圖在 `frontend/src/assets/placeholders/<類別>.svg`，是灰階剪影。SVG 是美術檔不是程式碼，裡面的色碼不受「顏色只寫在 `theme.css`」的規則約束。
 - 道具另有各分類的線條佔位圖 `frontend/src/assets/placeholders/items/<分類>.svg`（`weapon`、`head`、`body`、`hand`、`foot`、`accessory`、`consumable`、`stone`、`refine-stone`、`material`、`medal`、`key`，產生器 `.design-work/work/placeholders/build.py`）；畫面用 `ContentImage` 的 `placeholder` 指定，目前勳章所與背包頁用，鐵舖、商店換新設計時再改用。
 - 戰鬥圖用 `battleSprite(類別, 鍵)` 取，連格子資料一起回傳；清單沒有就回通用戰鬥圖，載入失敗時用 `genericBattleSprite(類別)`。
-- 冒險頁舞台：主角用 `job-battle-sprites/<職業 id>-male|female`、怪物用 `monster-battle-sprites/<怪物 id>`，沒有的顯示通用戰鬥圖，名牌與戰報仍是真實名稱；寵物用共用剪影 `companions/pet-silhouette`。`monsters/<怪物 id>` 是單張立繪，給任務、同伴等其他畫面用。
+- 冒險頁舞台：主角用 `job-battle-sprites/<職業 id>-male|female`、怪物與寵物用 `monster-battle-sprites/<怪物 id>`，沒有的顯示通用戰鬥圖，名牌與戰報仍是真實名稱。`monsters/<怪物 id>` 是單張立繪，給任務、同伴等其他畫面用。
 
 ## 設計素材
 
@@ -182,8 +182,6 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `lobby` | 旅館大廳（正方形母檔（1254），頁面用 CSS 裁；品質 75，2026-12-28 換圖） | `.design-work/work/shopbg/raw/inn.png` |
 | `innkeeper` | 老闆娘瑪莎（445，2026-12-10 換圖：`.design-work/work/npc-regen/out/martha-2026-12-10.webp` 裁 (224, 95)–(1081, 1946)，蒸氣算進外框） | `martha` |
 | `counter-wood` | 木台的木紋（650） | `6884370a` |
-| `counter-edge` | 木台上緣的櫃檯木條（360，原圖 1200） | `d137517f` |
-| `door-plate` | 客房／自動住宿的門牌分頁（360，原圖 600） | `7d42c264` |
 | `parchment` | 入住詳情的羊皮紙（731） | `75aeed6c` |
 | `pin` | 羊皮紙上的圖釘（64） | `59eb4a17` |
 | `close` | 羊皮紙的關閉鈕（80） | `f1386931` |
@@ -198,12 +196,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `guild` | 入口下門與傭兵所的公會牆背景（768） | `9de43cfb` |
 | `mira` | 獸欄管理員米菈（322，2026-12-10 換圖：裁 (325, 88)–(953, 1961)，入口顯示高 586） | `mira` |
 | `barton` | 傭兵所長巴頓，全身圖、入口顯示高 724 只露到腰（350，2026-12-10 換圖：裁 (329, 55)–(1024, 1961)） | `barton` |
-| `stall-gate` | 獸欄柵門（260，原圖 420） | `49cac5a2` |
-| `name-plate` | 柵門上的黃銅名牌（200，原圖 600） | `c368fe3d` |
 | `fruit-vigor`、`-aroma`、`-sweet`、`-wild` | 果實槽的活力（AT）、香氣（MT）、甜味（DEF）、野性（出擊值）果實（80） | `6660c17b`、`4c5d9e53`、`bbe61dc3`、`da18363b` |
-| `pet-silhouette` | 通用寵物剪影：寵物沒有怪物內容圖時用（260，原檔 `.design-work/out/pet-silhouette-a.png` 752） | `c7c7e874` |
-
-門牌、木台、羊皮紙、圖釘、關閉鈕沿用 `inn/`，印章、對話框沿用 `title/`，錢袋沿用 `town/purse`。名冊上的勳章是道具內容圖 `items/item-1304`（大陸勳章 `1e8f0f15`）、`items/item-1305`（王國勳章 `88ffe03e`）。
 
 ### `honour/`：勳章所（設計板 HonourTalk）
 
