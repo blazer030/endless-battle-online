@@ -3,8 +3,10 @@ import { useEffect, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { BattleEvent } from "../../game/battleEvents"
 import { applyToStage, initialStageState } from "../../game/stageModel"
+import { petPlacement } from "../../game/battleSprites"
 import { battleSprite, genericBattleSprite } from "../../render/contentAssets"
 import { AdventureStage } from "./AdventureStage"
+import { EffectLayer } from "./EffectLayer"
 import {
   AdventureActionMilliseconds,
   DamageNumberMilliseconds,
@@ -16,6 +18,26 @@ import {
 } from "../../motion/timings"
 import { useStageMarks } from "./useStageMarks"
 import { attack, encounter, heroSkill, levelUp, reward } from "./testing"
+
+// 照樣畫特效，另外記下舞台交給它的站位
+vi.mock("./EffectLayer", async (importOriginal) => {
+  const original = await importOriginal<typeof import("./EffectLayer")>()
+  return { ...original, EffectLayer: vi.fn(original.EffectLayer) }
+})
+// 吐息點用假的，不看表裡真正的數字
+vi.mock("../../game/skillEffectTable", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../game/skillEffectTable")>()
+  const breathPoints = {
+    "monster-1001": { forward: 50, up: 100 },
+    "monster-1002": { forward: 90, up: 180 },
+  }
+  return { ...original, skillEffectTable: { ...original.skillEffectTable, breathPoints } }
+})
+// 怪物與寵物的吐息從身體中線往前多遠
+const breathReaches = () => {
+  const { monster, pet } = vi.mocked(EffectLayer).mock.lastCall![0].figures
+  return { monster: monster.x - monster.breath.x, pet: pet.breath.x - pet.x }
+}
 
 const stage: { play: (events: readonly BattleEvent[]) => void; clear: (resting: boolean) => void } =
   { play: () => {}, clear: () => {} }
@@ -989,6 +1011,17 @@ describe("AdventureStage", () => {
       genericBattleSprite("monster-battle-sprites").url,
     )
     expect(picture("飛兔").style.transform).toContain("scale(-")
+  })
+
+  // 規格「A monster with a breath point in the table breathes from it」：怪物照 0.5 畫，寵物照自己的縮放
+  it("AdventureStage_GivesTheMonsterAndThePetTheirOwnBreathPoints", () => {
+    renderStage()
+    act(() => play([encounter({ ...withPet, monsterId: "monster-1002" }), petEnter]))
+    loadSprites()
+
+    const { scale } = petPlacement(battleSprite("monster-battle-sprites", "monster-1001"))
+    expect(breathReaches().monster).toBeCloseTo(90 * 0.5)
+    expect(breathReaches().pet).toBeCloseTo(50 * scale)
   })
 
   // 規格「The pet does not move the hero」
