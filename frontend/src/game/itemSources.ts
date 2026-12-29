@@ -11,7 +11,7 @@ export type SourceTarget =
 
 // 按了會去哪裡：外面的地方、換到那張配方、就地展開，或只是文字
 // 打開取得方式的畫面；那些地方的返回鈕寫它
-export type SourceVisitor = "鐵舖"
+export type SourceVisitor = "鐵舖" | "任務板"
 
 export type SourceDestination =
   SourceTarget | { readonly kind: "recipe"; readonly recipeId: string }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useRef, useState } from "react"
 import workshop from "../../assets/forge/workshop.webp"
 import { ApiError } from "../../api/client"
 import type { ApiClient } from "../../api/client"
@@ -61,6 +61,8 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   // 入口的「市集」：回市集
   onBack: () => void
+  // 從任務板來：不經過入口與招呼，直接是這張配方，再退就回任務板
+  arrivalRecipeId?: string | null
   // 去了別的地方（地圖、商店、勳章所）：鐵舖留在底下，畫面照舊、不能操作，回來時重讀角色與背包
   away?: boolean
   // 材料與精鍊石的取得方式：直接到那個地方
@@ -125,12 +127,15 @@ export const ForgeScreen = ({
   api,
   onCharacterChange,
   onBack,
+  arrivalRecipeId = null,
   away = false,
   onOpenSource,
 }: Props) => {
   const [data, setData] = useState<ForgeData | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [openedPlaces, setOpenedPlaces] = useState<readonly ForgePlace[]>([])
+  const [openedPlaces, setOpenedPlaces] = useState<readonly ForgePlace[]>(
+    arrivalRecipeId === null ? [] : [{ kind: "recipe", recipeId: arrivalRecipeId }],
+  )
   // 關掉之後內容留著，淡出的過程才不會變空；serial 是出現過幾次結果
   const [talk, setTalk] = useState<{ open: boolean; content: Talk | null; serial: number }>({
     open: false,
@@ -142,6 +147,13 @@ export const ForgeScreen = ({
   const completedActions = useRef(0)
 
   const places = existingPlaces(openedPlaces, data)
+  const hasArrived = arrivalRecipeId !== null
+  // 配方不在配方清單裡：沒有東西可看，馬上回任務板
+  const isRecipeMissing = hasArrived && places.length === 0
+  const leaveAtOnce = useEffectEvent(onBack)
+  useEffect(() => {
+    if (isRecipeMissing) leaveAtOnce()
+  }, [isRecipeMissing])
   const show = (content: Talk) => setTalk((current) => ({ ...current, open: true, content }))
   const showResult = (contentOf: (serial: number) => Talk) =>
     setTalk(({ serial }) => ({ open: true, content: contentOf(serial + 1), serial: serial + 1 }))
@@ -234,7 +246,7 @@ export const ForgeScreen = ({
     setTalk((current) => ({ ...current, open: false, content: null }))
   }
   const goBack = () => {
-    if (places.length === 0) onBack()
+    if (places.length <= (hasArrived ? 1 : 0)) onBack()
     else setOpenedPlaces(places.slice(0, -1))
   }
   const confirm = (step: ForgeStep) => show({ kind: "confirmation", step })
@@ -242,7 +254,7 @@ export const ForgeScreen = ({
   const { unlessBusy } = feedback
 
   const isTalking = talk.open && talk.content !== null && canSpeak(talk.content, data)
-  const isEntrance = places.length === 0
+  const isEntrance = places.length === 0 && !hasArrived
 
   const renderSources = ({
     itemId,
@@ -350,7 +362,7 @@ export const ForgeScreen = ({
           inert={isTalking}
         >
           <TopBar>
-            <BackButton label={backLabel(places, data)} onClick={goBack} />
+            <BackButton label={backLabel(places, data, hasArrived)} onClick={goBack} />
             <MoneyPill amount={isWaitingLong ? null : (data?.character.money ?? null)} />
           </TopBar>
         </div>
@@ -369,6 +381,7 @@ export const ForgeScreen = ({
             close()
             setLoadAttempt((count) => count + 1)
           }}
+          leaveLabel={hasArrived ? "回任務板" : "回市集"}
           onLeave={onBack}
         >
           {places.map((place, index) => (

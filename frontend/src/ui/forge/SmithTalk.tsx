@@ -17,6 +17,8 @@ type SmithTalkHandlers = {
   onShow: (talk: Talk) => void
   onClose: () => void
   onRetryLoad: () => void
+  // 讀取失敗時離開的選項
+  leaveLabel: string
   onLeave: () => void
 }
 
@@ -33,7 +35,7 @@ type Props = SmithTalkHandlers & {
 const dialogueOf = (
   talk: Talk,
   data: ForgeData | null,
-  { onSend, onChange, onShow, onClose, onRetryLoad, onLeave }: SmithTalkHandlers,
+  { onSend, onChange, onShow, onClose, onRetryLoad, onLeave, leaveLabel }: SmithTalkHandlers,
 ): DialogueBoxProps | null => {
   if (talk.kind === "loadFailure")
     return {
@@ -42,7 +44,7 @@ const dialogueOf = (
       result: { kind: "failure", text: "讀取失敗", serial: talk.serial },
       options: [
         { label: "再試一次", kind: "primary", onSelect: onRetryLoad },
-        { label: "回市集", isWayBack: true, onSelect: onLeave },
+        { label: leaveLabel, isWayBack: true, onSelect: onLeave },
       ],
     }
   if (talk.kind === "failure")

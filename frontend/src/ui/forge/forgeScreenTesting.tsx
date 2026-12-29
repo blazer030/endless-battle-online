@@ -51,9 +51,16 @@ type Options = {
   character?: CharacterVo
   recipes?: readonly RecipeVo[]
   api?: ForgeApiOverrides
+  arrivalRecipeId?: string
 }
 
-export const renderForge = async ({ inventory, character, recipes, api }: Options = {}) => {
+export const renderForge = async ({
+  inventory,
+  character,
+  recipes,
+  api,
+  arrivalRecipeId,
+}: Options = {}) => {
   const forgeApi = createForgeApi({
     ...(inventory && { getInventory: vi.fn().mockResolvedValue(inventory) }),
     ...(character && { getMyCharacter: vi.fn().mockResolvedValue(character) }),
@@ -62,7 +69,13 @@ export const renderForge = async ({ inventory, character, recipes, api }: Option
   })
   const handlers = { onBack: vi.fn(), onOpenSource: vi.fn(), onCharacterChange: vi.fn() }
   const screenOf = (away: boolean) => (
-    <ForgeScreen api={forgeApi} character={smithy} away={away} {...handlers} />
+    <ForgeScreen
+      api={forgeApi}
+      character={smithy}
+      arrivalRecipeId={arrivalRecipeId}
+      away={away}
+      {...handlers}
+    />
   )
   const { rerender } = render(screenOf(false))
   await act(async () => {})

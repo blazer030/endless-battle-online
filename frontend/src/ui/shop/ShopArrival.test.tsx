@@ -99,3 +99,27 @@ test("Arrival_WithAFailedInventoryClosesBackToTheForge", async () => {
 
   expect(onBack).toHaveBeenCalledTimes(1)
 })
+
+// 規格「Opened from the missions screen」
+test("Arrival_FromTheMissions_GoesBackToThem", async () => {
+  const arrival = { level: 6, itemId: potion.itemId, visitor: "任務板" } as const
+  const { onBack } = await renderShop({ api: createShopApi(), arrival })
+  expect(shown("status")).toHaveTextContent("這件相當適合您。")
+
+  await click("取消")
+  await click("任務板")
+
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+// 規格「Goods fail when arriving from the missions screen」
+test("Arrival_FromTheMissionsWithFailedGoods_OffersThem", async () => {
+  const arrival = { level: 6, itemId: potion.itemId, visitor: "任務板" } as const
+  const api = createShopApi({ getShopGoods: vi.fn(offline) })
+  const { onBack } = await renderShop({ api, arrival })
+  expect(allShown("button").map((button) => button.textContent)).toEqual(["再試一次", "回任務板"])
+
+  await click("回任務板")
+
+  expect(onBack).toHaveBeenCalledTimes(1)
+})

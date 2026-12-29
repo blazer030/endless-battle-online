@@ -46,6 +46,14 @@ describe("backLabel", () => {
   ])("%s", (_, places, label) => {
     expect(backLabel(places, data)).toBe(label)
   })
+
+  it.each<[string, readonly ForgePlace[], string]>([
+    ["第一張配方頁", [recipePage("a")], "任務板"],
+    ["再往下開的配方頁", [recipePage("a"), recipePage("b")], "上一張"],
+    ["配方不在清單裡", [], "任務板"],
+  ])("從任務板來：%s", (_, places, label) => {
+    expect(backLabel(places, data, true)).toBe(label)
+  })
 })
 
 describe("existingPlaces", () => {

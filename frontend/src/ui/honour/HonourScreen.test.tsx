@@ -187,3 +187,22 @@ test("FromTheForge_DeviceBackAtTheConfirmation_ShowsItsTabBeforeLeaving", async 
   pressBack()
   expect(onBack).toHaveBeenCalledTimes(1)
 })
+
+// 規格「Opened from the missions screen」
+test("FromTheMissions_AfterCancelling_GoesBackToThem", async () => {
+  const { onBack } = await renderHonour({ arrival: { exchangeId: "133", visitor: "任務板" } })
+  expect(spoken()).toBe("要換這個嗎？\n我馬上幫您準備。")
+
+  await click("取消")
+  await click("任務板")
+
+  expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+// 規格「Load failure from the missions screen」
+test("FromTheMissions_WhenTheLoadFails_OffersThem", async () => {
+  const api = { ...demoApi(), getHonourShop: offline() }
+  await renderHonour({ api, arrival: { exchangeId: "133", visitor: "任務板" } })
+
+  expect(allShown("button").map((button) => button.textContent)).toEqual(["再試一次", "回任務板"])
+})

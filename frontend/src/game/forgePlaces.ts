@@ -34,7 +34,13 @@ export const findRecipe = (data: ForgeData, recipeId: string) =>
   [...data.recipes, ...data.stoneRecipes].find(({ id }) => id === recipeId) ?? null
 
 // 返回鈕寫的是退一層會到哪裡
-export const backLabel = (places: readonly ForgePlace[], data: ForgeData | null) => {
+// 從任務板來的（arrived）第一張就是配方頁，再退就回任務板
+export const backLabel = (
+  places: readonly ForgePlace[],
+  data: ForgeData | null,
+  arrived = false,
+) => {
+  if (arrived && places.length <= 1) return "任務板"
   if (places.length === 0) return "市集"
   const current = places[places.length - 1]
   const previous = places.at(-2)
