@@ -31,6 +31,8 @@ type Props = {
   // 標題列下面固定不捲的部分，例如分頁
   header?: ReactNode
   action?: Action
+  // 貼在面板底、不跟著捲的一列；內容自己寫時用這個，不用 action
+  footer?: ReactNode
   // 捲動時上緣淡出（沒有 tall 時用；tall 是下緣淡出）
   fadeTop?: boolean
   // 底下還有會動的畫面時底色深一點，字才看得清楚
@@ -111,6 +113,7 @@ export const Panel = ({
   scrollKey,
   header,
   action,
+  footer,
   fadeTop = false,
   deep = false,
   open = true,
@@ -127,5 +130,6 @@ export const Panel = ({
       {children}
     </div>
     {action !== undefined && <ActionBar {...action} />}
+    {footer}
   </PanelFrame>
 )

@@ -1,9 +1,13 @@
-export type ProgressBarTone = "gold" | "red" | "blue"
+export type ProgressBarTone = "gold" | "red" | "blue" | "softRed" | "softBlue" | "green"
 
 const fills: Record<ProgressBarTone, string> = {
   gold: "bg-tertiary-300",
   red: "bg-error-400",
   blue: "bg-info-400",
+  // 寵物的親密、登場率與果實
+  softRed: "bg-error-300",
+  softBlue: "bg-info-300",
+  green: "bg-success-200",
 }
 
 type Props = {
@@ -12,14 +16,14 @@ type Props = {
   // 0 到 1
   value: number
   tone?: ProgressBarTone
-  height?: 4 | 5
+  height?: 4 | 5 | 6
 }
 
 export const ProgressBar = ({ label, value, tone = "gold", height = 4 }: Props) => {
   const percentage = Math.round(Math.min(1, Math.max(0, value)) * 100)
   return (
     <div
-      className="overflow-hidden rounded-[2px] bg-secondary-50/28"
+      className="overflow-hidden rounded-[3px] bg-secondary-50/28"
       style={{ height }}
       {...(label === undefined
         ? { "aria-hidden": true }

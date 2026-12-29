@@ -12,6 +12,8 @@ type Props<Key extends string> = {
   reversed: boolean
   // 讀取中與讀取失敗
   disabled?: boolean
+  // 選單從哪裡掛下來：面板的標題列（外面那塊面板要能定位），或自己這一列
+  below?: "title" | "row"
   // 選了目前那項也會回報，由外面決定是不是反過來
   onChoose: (key: Key) => void
 }
@@ -22,12 +24,19 @@ const Direction = ({ reversed }: { reversed: boolean }) => (
   </span>
 )
 
-// 標題列右邊的排序鈕；選單相對於外面那一塊（面板）定位，點選單外面收起
+// 自己這一列比面板矮，遮罩往外撐到蓋住整個舞台
+const places = {
+  title: { mask: "inset-0", menu: "top-[48px] max-h-[calc(100%-56px)]" },
+  row: { mask: "-inset-[800px]", menu: "top-[44px]" },
+}
+
+// 排序鈕與它的選單，點選單外面收起
 export const SortControl = <Key extends string>({
   options,
   selected,
   reversed,
   disabled = false,
+  below = "title",
   onChoose,
 }: Props<Key>) => {
   const [open, setOpen] = useState(false)
@@ -50,12 +59,12 @@ export const SortControl = <Key extends string>({
       {open && (
         <>
           <span
-            className="absolute inset-0 z-1"
+            className={`absolute z-1 ${places[below].mask}`}
             data-testid="sort-mask"
             onClick={() => setOpen(false)}
           />
           <span
-            className="absolute top-[48px] right-[8px] z-2 block max-h-[calc(100%-56px)] w-[158px] [scrollbar-width:none] overflow-y-auto rounded-[8px] bg-secondary-900 p-[4px] shadow-[0_0_0_1px_--alpha(var(--color-secondary-50)/25%),0_6px_14px_--alpha(var(--color-black)/50%)]"
+            className={`absolute right-[8px] z-2 block ${places[below].menu} w-[158px] [scrollbar-width:none] overflow-y-auto rounded-[8px] bg-secondary-900 p-[4px] shadow-[0_0_0_1px_--alpha(var(--color-secondary-50)/25%),0_6px_14px_--alpha(var(--color-black)/50%)]`}
             role="listbox"
             aria-label="排序"
           >

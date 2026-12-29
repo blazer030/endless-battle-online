@@ -17,3 +17,21 @@ it("marks the chosen one and reports a press", () => {
   fireEvent.click(screen.getByRole("button", { name: "輔助" }))
   expect(onSelect).toHaveBeenCalledExactlyOnceWith("輔助")
 })
+
+it("does not report a press on a disabled choice", () => {
+  const onSelect = vi.fn()
+  render(
+    <SegmentedControl
+      label="稀有度"
+      choices={["全部", "稀有"]}
+      disabled={["稀有"]}
+      selected="全部"
+      onSelect={onSelect}
+    />,
+  )
+
+  const rare = screen.getByRole("button", { name: "稀有" })
+  expect(rare).toBeDisabled()
+  fireEvent.click(rare)
+  expect(onSelect).not.toHaveBeenCalled()
+})
