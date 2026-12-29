@@ -44,7 +44,7 @@
 
 Each job SHALL carry `skills`: the skills the job teaches in the same order as the skill page lists them, followed by its mastery skill when it has one. Each skill SHALL carry `id`, `name`, `type`, `description`, `icon`, `maxLevel`, `mastery` (true only for the mastery skill) and `levels`, one entry per level from 1 to the maximum with `level`, `money` (the cost of learning that level) and `rows` — the same information rows, each with `kind` and `text`, that the signed-in skill page returns for that skill and level.
 
-The response SHALL NOT carry texts computed from the numbers (formulas, condition lines or totals). `GET /api/public/jobs` SHALL be unchanged.
+The response SHALL NOT carry texts computed from the numbers (formulas, condition lines or totals). `GET /api/public/jobs` SHALL stay a separate endpoint whose fields are those of "Public job list with skills".
 
 #### Scenario: Readable without a token
 

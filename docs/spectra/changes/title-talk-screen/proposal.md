@@ -32,11 +32,13 @@
 
 - `title-and-character-creation`：登入與註冊的畫面、讀角色與歡迎回來、建立角色的問答流程、職業介紹、確認與出發、離開、返回鍵。
 - `ui-kit`：對話框不放名牌、對話框上方的輸入區。
+- `device-back-key`：標題與建立角色的返回鍵改成新畫面的層（註冊回登入、職業介紹面板）。
+- `action-feedback`：標題頁的三個點改用同一個等待時間常數。
 - `public-game-data`：`GET /api/public/jobs` 的每個技能多回 `slotType`，職業介紹才標得出主動／被動。
 
 ## Impact
 
-- Affected specs: title-and-character-creation、ui-kit、public-game-data
+- Affected specs: title-and-character-creation、ui-kit、public-game-data、device-back-key、action-feedback
 - Affected code:
   - frontend/src/ui/title（TitleScreen、TitleBackdrop、Passage、Seal 與樣式）
   - frontend/src/ui/create（CreateScreen、JobBook、flavor.ts、art.ts 與樣式）
