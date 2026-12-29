@@ -54,3 +54,11 @@
 - [x] 8.6 花錢的動作失敗後重讀角色（companions-screen「Keepers speak results」的「A fruit feeding whose answer was lost」）：餵果實或僱用失敗（被拒或沒有回應）後都重讀角色，不只 `NOT_ENOUGH_MONEY`；不出墨點、重讀失敗不說話。先寫「餵果實的回應遺失、金錢更新」這條失敗測試。
 - [x] 8.7 [after: 8.6] `./scripts/check.sh` 通過。
 
+## 9. Codex 審查後的修正
+
+- [ ] 9.1 兩間共用角色回應的先後（companions-screen「Keepers speak results」）：獸欄與傭兵所各有一份角色重讀的先後紀錄，獸欄失敗後的重讀若在傭兵所僱用成功之後才回來，會把金錢蓋回舊值。改成整個同伴頁共用一份，任何一間收到較新的角色後，較早送出的重讀都丟掉。先寫「獸欄的重讀晚於傭兵所的僱用成功」這條失敗測試。
+- [ ] 9.2 選取被拿掉就不再回來、沒有選取時收掉餵食的問題（companions-screen「Keepers speak results」）：重讀後不能餵的寵物從選取裡真的拿掉（現在只是顯示時濾掉，之後又能餵時會自己回到選取）；餵食的確認開著時若重讀讓選取變成 0 隻，問題收掉，不留下「要把這 0 隻餵給…」與可按的「餵」。各先寫一條失敗測試。
+- [ ] 9.3 任務交付寵物的測試要真的在滿欄下跑：`MissionServiceTests.Complete_PetDeliveryFreesRoomForPetReward` 還是放 10 隻，上限改成 50 後已經不是滿欄；改成放到 `PetRules.MaxPets` 隻，並確認把「先移除交付的寵物」拿掉時這條會失敗。只改測試。
+- [ ] 9.4 `PetFeeding.test.tsx` 的 `Feeding_ConfirmingSeveral_SendsOneRequest`：假回應（Lv 11、經驗 1,100）跟選的三隻合計 2,100 經驗對不上，改成與成長規則一致的結果（Lv 12），斷言跟著改。只改測試。
+- [ ] 9.5 [after: 9.1, 9.2, 9.3, 9.4] `./scripts/check.sh` 通過。
+

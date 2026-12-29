@@ -378,7 +378,7 @@ The contract page SHALL show the mercenary's name with a pen button to rename it
 
 ### Requirement: Keepers speak results
 
-The result of every companion action but a successful fruit feeding SHALL be spoken by the page's keeper in the shared dialogue box, with a result line where the table gives one and a line, without options; a failure's result line SHALL use the failure style and a `金錢不足` result line the warning style. Pressing the dialogue box or the background SHALL dismiss it. No popup and no timed notice SHALL be shown. After any failed action that costs money — feeding a fruit or hiring, rejected or unanswered — the character SHALL be reloaded so that the shown money is current.
+The result of every companion action but a successful fruit feeding SHALL be spoken by the page's keeper in the shared dialogue box, with a result line where the table gives one and a line, without options; a failure's result line SHALL use the failure style and a `金錢不足` result line the warning style. Pressing the dialogue box or the background SHALL dismiss it. No popup and no timed notice SHALL be shown. After any failed action that costs money — feeding a fruit or hiring, rejected or unanswered — the character SHALL be reloaded so that the shown money is current. A character reload that answers after a newer character has been received — from either keeper's page — SHALL be discarded.
 
 | Result | Keeper | Result line | Line |
 | --- | --- | --- | --- |
@@ -405,7 +405,7 @@ The result of every companion action but a successful fruit feeding SHALL be spo
 | mercenary rename rejected `NAME_INVALID` | Barton | 改名失敗 (failure) | 這名字名冊上寫不了，／換一個。 |
 | any other mercenary failure, or no response | Barton | 連線失敗 (failure) | 嘖，文書出了點差錯，／再來一次。 |
 
-Numbers SHALL have thousands separators. A dismissed failure SHALL show the page or the question the action was sent from, with what the player had entered or selected there kept. After any failed action — rejected or unanswered — the page SHALL load its data again in the background, without the waiting ink dots and without speaking when that load fails: a selected pet that is no longer listed SHALL leave the selection, and when the page's pet or contract is no longer there, dismissing the failure SHALL show the pet list, or Barton's greeting.
+Numbers SHALL have thousands separators. A dismissed failure SHALL show the page or the question the action was sent from, with what the player had entered or selected there kept. After any failed action — rejected or unanswered — the page SHALL load its data again in the background, without the waiting ink dots and without speaking when that load fails: a selected pet that is no longer listed or has become the carried pet SHALL leave the selection for good (it SHALL NOT return to the selection by itself), an open feeding question SHALL close when no selected pet is left, and when the page's pet or contract is no longer there, dismissing the failure SHALL show the pet list, or Barton's greeting.
 
 #### Scenario: Lines for each result
 
