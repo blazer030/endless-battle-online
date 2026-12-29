@@ -44,7 +44,6 @@ import type { DialogueBoxProps } from "../kit/DialogueBox"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TalkLayer } from "../kit/TalkLayer"
 import { TopBar } from "../kit/TopBar"
-import { useBackHold } from "../stage/backStep"
 import { useStage } from "../stage/stageContext"
 import { TownView } from "../title/TitleScene"
 import { WarmLight } from "../title/WarmLight"
@@ -81,7 +80,6 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
   const isCut = journey?.state.isCut ?? false
   const isWalking = phase === "walking"
   const isAway = phase !== null && !isWalking
-  useBackHold(phase !== null && phase !== "arrived")
 
   // 面板收起時留著最後看的職業，淡出的過程才不會變空
   const isPanelOpen = shownJobId !== null
@@ -223,7 +221,8 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
       )}
       <TalkLayer
         open={isTalking}
-        isMenu={isMenu}
+        // 過場沒有退一步可走：裝置的返回鍵交給瀏覽器
+        isMenu={isMenu || isAway}
         dimmed={false}
         portrait={heroJob !== undefined || phase !== null ? undefined : receptionist}
         {...dialogue()}

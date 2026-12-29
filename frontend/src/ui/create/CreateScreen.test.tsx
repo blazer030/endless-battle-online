@@ -292,6 +292,25 @@ test("CreateScreen_Departing_EndsOnTheClosingLineThenEnters", async () => {
   expect(onCreated).toHaveBeenCalledExactlyOnceWith(character)
 })
 
+// 規格 device-back-key「Before entering the game the back key may leave」：過場整段交給瀏覽器
+test("CreateScreen_BackDuringTheDeparture_IsLeftToTheBrowser", async () => {
+  const { user, onCreated } = await depart({
+    createCharacter: vi.fn().mockResolvedValue(makeCharacter({ name: "收尾者" })),
+  })
+  expect(pressBack()).toBe("none")
+  await advance(DepartureArriveMilliseconds)
+  expect(pressBack()).toBe("none")
+
+  await advance(DepartureDialogueMilliseconds + DepartureGuardMilliseconds)
+  expect(isTalking()).toBe(true)
+  expect(pressBack()).toBe("none")
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreated).not.toHaveBeenCalled()
+
+  await user.click(press("繼續"))
+  expect(pressBack()).toBe("none")
+})
+
 // 規格「An early tap does not enter the town」
 test("CreateScreen_AnEarlyTap_DoesNotEnterTheTown", async () => {
   const { user, onCreated } = await depart({
