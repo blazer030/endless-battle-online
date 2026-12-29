@@ -166,9 +166,9 @@ Opening the stable from the entrance SHALL load the pet listing and then show Mi
 
 ### Requirement: Pet list
 
-The pet list SHALL be titled `寵物` with `<count> / <maximum>` beside the title, using the maximum the pet listing gives. Each pet SHALL be one row with its picture, name, `Lv <level>`, its species (left out when the name is the species), a `攜帶中` tag when carried and a rarity tag `少見`, `稀有` or `傳說` for an Uncommon, Rare or Legendary species; a Common pet SHALL carry no rarity tag. The pet's picture SHALL be the content image `monsters/<monster id>`, or the monster placeholder when that image is missing or fails to load. Pressing a row SHALL open that pet's information page.
+The pet list SHALL be titled `寵物` with `<count> / <maximum>` beside the title, using the maximum the pet listing gives. Each pet SHALL be one row with its picture, name, `Lv <level>`, its species (left out when the name is the species), a `攜帶中` tag when carried, a rarity tag `少見`, `稀有` or `傳說` for an Uncommon, Rare or Legendary species (a Common pet SHALL carry no rarity tag), its personality's name, and its entry chance labelled `登場率` and written as on the pet information page. The pet's picture SHALL be the content image `monsters/<monster id>`, or the monster placeholder when that image is missing or fails to load. Pressing a row SHALL open that pet's information page.
 
-The carried pet SHALL always be the first row, whatever the filter and the order. Above the other rows the list SHALL offer a filter with `全部`, `普通` and `稀有`, one chosen at a time, `全部` at first; `普通` SHALL show only Common pets and `稀有` only Rare pets, and `普通` or `稀有` SHALL be disabled while no pet other than the carried one matches it. Beside it a sort control SHALL show the current key and direction and open a menu of `等級`, `稀有度` and `取得順序`; choosing another key SHALL order by it starting with the highest level, the highest rarity or the newest pet, and choosing the current key again SHALL reverse the direction. The list SHALL start ordered by level, highest first. Pets equal on the key SHALL be ordered by level (highest first), then rarity (highest first), then newest first; a newer pet is one with a higher id. The filter and the order SHALL be kept while the player moves between the list and the pages under it, and SHALL start over when the companions screen is opened again.
+The carried pet SHALL always be the first row, whatever the filter and the order. Above the other rows the list SHALL offer a filter with `全部`, `普通` and `稀有`, one chosen at a time, `全部` at first; `普通` SHALL show only Common pets and `稀有` only Rare pets, and `普通` or `稀有` SHALL be disabled while no pet other than the carried one matches it, except the one that is chosen, which stays enabled. Beside it a sort control SHALL show the current key and direction and open a menu of `等級`, `稀有度` and `取得順序`; choosing another key SHALL order by it starting with the highest level, the highest rarity or the newest pet, and choosing the current key again SHALL reverse the direction. The list SHALL start ordered by level, highest first. Pets equal on the key SHALL be ordered by level (highest first), then rarity (highest first), then newest first; a newer pet is one with a higher id. The filter and the order SHALL be kept while the player moves between the list and the pages under it, and SHALL start over when the companions screen is opened again.
 
 With no pet the list SHALL show only `獸欄是空的`; when pets exist but none other than the carried one matches the filter it SHALL show `沒有符合的寵物` under the carried pet's row.
 
@@ -188,6 +188,12 @@ With no pet the list SHALL show only `獸欄是空的`; when pets exist but none
 
 - **WHEN** no pet other than the carried one is Rare
 - **THEN** `稀有` is disabled
+
+#### Scenario: The chosen filter stays enabled
+
+- **GIVEN** the filter `稀有` is chosen and the only Rare pet other than the carried one is released
+- **WHEN** the list is shown again
+- **THEN** `稀有` is still chosen and enabled, and `沒有符合的寵物` is shown under the carried pet's row
 
 #### Scenario: Rarity tags
 
