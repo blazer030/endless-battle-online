@@ -1,225 +1,318 @@
-import { render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, test, vi } from "vitest"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { readAccessToken, saveAccessToken } from "../../api/authStorage"
 import { ApiError } from "../../api/client"
-import { TitleScreen, type TitleApi } from "./TitleScreen"
+import type { CharacterVo } from "../../game/character"
+import { openTitle, returnToTitle, type TitleState } from "../../game/titleScreen"
+import {
+  ActionWaitDelaySeconds,
+  WarmLightCoverMilliseconds,
+  WelcomeBackMilliseconds,
+} from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
+import { makeCharacter, makeCreationOptions, makePublicJobs } from "../../test/fixtures"
+import { TitleScreen, type TitleApi } from "./TitleScreen"
 
-const makeApi = (overrides: Partial<TitleApi> = {}): TitleApi => ({
-  login: vi.fn().mockResolvedValue(undefined),
-  register: vi.fn().mockResolvedValue(undefined),
-  ...overrides,
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
 })
 
-const renderTitle = (api: TitleApi, onSignedIn = vi.fn()) => {
-  render(<TitleScreen api={api} loading={null} onSignedIn={onSignedIn} onRetry={vi.fn()} />)
-  return { onSignedIn }
+const setupUser = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+const pending = () => new Promise<never>(() => {})
+const advance = (milliseconds: number) =>
+  act(() => vi.advanceTimersByTimeAsync(milliseconds).then(() => undefined))
+
+const character = makeCharacter({ name: "收尾者" })
+
+const renderTitle = (overrides: Partial<TitleApi> = {}, initial: TitleState = returnToTitle()) => {
+  const api = {
+    login: vi.fn().mockResolvedValue(undefined),
+    register: vi.fn().mockResolvedValue(undefined),
+    getMyCharacter: vi.fn(pending),
+    getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
+    getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
+    getAccount: vi.fn().mockResolvedValue({ accountId: 1, username: "stored" }),
+    ...overrides,
+  }
+  const onEnter = vi.fn()
+  const onCreate = vi.fn()
+  render(<TitleScreen api={api} initial={initial} onEnter={onEnter} onCreate={onCreate} />)
+  return { api, onEnter, onCreate }
 }
 
-const ownCard = () => within(screen.getByRole("region", { name: "我的冒險者登記證" }))
-const blankCard = () => within(screen.getByRole("region", { name: "空白登記證" }))
+const press = (name: string) => screen.getByRole("button", { name })
+const field = (label: string) => screen.getByLabelText(label, { exact: true })
+const error = () => screen.getAllByRole("alert").find((alert) => alert.textContent !== "")
+const isShown = (element: Element) => element.closest("[inert]") === null
 
-// 拿一張空白證、填帳號與兩次密碼（不按登記）
-const fillBlank = async (
-  user: ReturnType<typeof userEvent.setup>,
-  account: string,
-  password: string,
-  confirmation = password,
-) => {
-  await user.click(screen.getByRole("button", { name: "拿一張空白登記證" }))
-  await user.type(blankCard().getByLabelText("帳號"), account)
-  await user.type(blankCard().getByLabelText("密碼"), password)
-  await user.type(blankCard().getByLabelText("確認密碼"), confirmation)
+const signIn = async (user: ReturnType<typeof setupUser>) => {
+  await user.type(field("帳號"), "ethan")
+  await user.type(field("密碼"), "abcdefgh")
+  await user.click(press("登入"))
 }
 
-test("TitleScreen_ShowsLoginErrorOnOwnCard", async () => {
-  const user = userEvent.setup()
-  const api = makeApi({
+const fillRegistration = async (user: ReturnType<typeof setupUser>, confirmation = "abcdefgh") => {
+  await user.click(press("我要註冊"))
+  await user.type(field("帳號"), "traveler")
+  await user.type(field("密碼"), "abcdefgh")
+  await user.type(field("確認密碼"), confirmation)
+}
+
+test("TitleScreen_FirstVisit_ShowsTheSignAndWaitsForATap", async () => {
+  const { api } = renderTitle({}, openTitle(false))
+  expect(screen.getByRole("heading", { name: "無盡戰記 Endless Battle Online" })).toBeVisible()
+  expect(isShown(field("帳號"))).toBe(false)
+  expect(api.getMyCharacter).not.toHaveBeenCalled()
+
+  await setupUser().click(screen.getByText("Touch to Start"))
+
+  expect(screen.queryByText("Touch to Start")).toBeNull()
+  expect(isShown(field("帳號"))).toBe(true)
+  expect(field("帳號")).toHaveValue("")
+  expect(field("密碼")).toHaveValue("")
+})
+
+test("TitleScreen_TheButtonWaitsForBothFields", async () => {
+  const user = setupUser()
+  const { api } = renderTitle()
+
+  await user.type(field("帳號"), "ethan{Enter}")
+
+  expect(press("登入")).toBeDisabled()
+  expect(api.login).not.toHaveBeenCalled()
+
+  await user.type(field("密碼"), "abcdefgh{Enter}")
+
+  expect(api.login).toHaveBeenCalledExactlyOnceWith("ethan", "abcdefgh")
+})
+
+test("TitleScreen_WrongPassword_KeepsTheFieldsUntilOneChanges", async () => {
+  const user = setupUser()
+  const { onEnter } = renderTitle({
     login: vi.fn().mockRejectedValue(new ApiError(401, ["AUTHENTICATION_FAILED"])),
   })
-  const { onSignedIn } = renderTitle(api)
+  await signIn(user)
 
-  await user.type(ownCard().getByLabelText("帳號"), "ethan")
-  await user.type(ownCard().getByLabelText("密碼"), "wrongpass1")
-  await user.click(ownCard().getByRole("button", { name: "入城" }))
+  await vi.waitFor(() => expect(error()).toHaveTextContent("帳號或密碼錯誤"))
+  expect(field("帳號")).toHaveValue("ethan")
+  expect(field("密碼")).toHaveValue("abcdefgh")
 
-  expect(await ownCard().findByRole("alert")).toHaveTextContent("帳號或密碼錯誤")
-  expect(ownCard().getByLabelText("帳號")).toHaveValue("ethan")
-  expect(ownCard().getByLabelText("密碼")).toHaveValue("wrongpass1")
-  expect(onSignedIn).not.toHaveBeenCalled()
+  await user.type(field("密碼"), "1")
+
+  expect(error()).toBeUndefined()
+  expect(onEnter).not.toHaveBeenCalled()
 })
 
-test("TitleScreen_DisablesEnterSealUntilBothFieldsFilled", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi())
+test("TitleScreen_NoAnswer_ShowsTheGenericError", async () => {
+  renderTitle({ login: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) })
 
-  await user.type(ownCard().getByLabelText("帳號"), "ethan")
+  await signIn(setupUser())
 
-  expect(ownCard().getByRole("button", { name: "入城" })).toBeDisabled()
-
-  await user.type(ownCard().getByLabelText("密碼"), "abcdefgh")
-
-  expect(ownCard().getByRole("button", { name: "入城" })).toBeEnabled()
+  await vi.waitFor(() => expect(error()).toHaveTextContent("發生錯誤，請稍後再試"))
 })
 
-test("TitleScreen_SignsInWithEnter", async () => {
-  const user = userEvent.setup()
-  const api = makeApi()
-  const { onSignedIn } = renderTitle(api)
+// 規格「Enter while composing does not send」；第二種是 Safari：選字已經結束，只剩代碼 229
+test.each([{ isComposing: true }, { keyCode: 229 }])(
+  "TitleScreen_EnterWhileComposing_DoesNotSend (%o)",
+  (composing) => {
+    const { api } = renderTitle()
+    fireEvent.change(field("帳號"), { target: { value: "ethan" } })
+    fireEvent.change(field("密碼"), { target: { value: "abcdefgh" } })
 
-  await user.type(ownCard().getByLabelText("帳號"), "ethan")
-  await user.type(ownCard().getByLabelText("密碼"), "abcdefgh{Enter}")
+    fireEvent.keyDown(field("帳號"), { key: "Enter", ...composing })
+    expect(api.login).not.toHaveBeenCalled()
 
-  expect(api.login).toHaveBeenCalledWith("ethan", "abcdefgh")
-  await vi.waitFor(() => expect(onSignedIn).toHaveBeenCalledWith("ethan"))
+    fireEvent.keyDown(field("帳號"), { key: "Enter" })
+    expect(api.login).toHaveBeenCalledOnce()
+  },
+)
+
+test("TitleScreen_WhileSigningIn_WaitsWithDotsAndSendsOnce", async () => {
+  const user = setupUser()
+  const { api } = renderTitle({ login: vi.fn(pending) })
+  await signIn(user)
+  fireEvent.keyDown(field("密碼"), { key: "Enter" })
+  fireEvent.click(press("我要註冊"))
+
+  await advance(ActionWaitDelaySeconds * 1000)
+
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+  expect(api.login).toHaveBeenCalledOnce()
+  expect(press("登入")).toBeEnabled()
+  expect(pressBack()).toBe("blocked")
+  expect(isShown(field("帳號"))).toBe(true)
 })
 
-test("TitleScreen_ShowsAccountTakenOnBlankCard", async () => {
-  const user = userEvent.setup()
-  const api = makeApi({
-    register: vi.fn().mockRejectedValue(new ApiError(409, ["USERNAME_TAKEN"])),
-  })
-  renderTitle(api)
+test("TitleScreen_Registering_ChecksThePasswordsFirst", async () => {
+  const user = setupUser()
+  const { api } = renderTitle()
+  await user.click(press("我要註冊"))
+  await user.type(field("帳號"), "traveler")
+  await user.type(field("密碼"), "abcdefgh")
+  expect(press("註冊")).toBeDisabled()
+  await user.type(field("確認密碼"), "abcdefgx")
 
-  await fillBlank(user, "ethan", "abcdefgh")
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
+  await user.click(press("註冊"))
 
-  expect(await blankCard().findByRole("alert")).toHaveTextContent("帳號已被使用")
-  expect(api.login).not.toHaveBeenCalled()
-})
-
-test("TitleScreen_RegisterThenSignsInWithSameAccount", async () => {
-  const user = userEvent.setup()
-  const api = makeApi()
-  const { onSignedIn } = renderTitle(api)
-
-  await fillBlank(user, "newbie", "abcdefgh")
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
-
-  expect(api.register).toHaveBeenCalledWith("newbie", "abcdefgh")
-  await vi.waitFor(() => expect(api.login).toHaveBeenCalledWith("newbie", "abcdefgh"))
-  await vi.waitFor(() => expect(onSignedIn).toHaveBeenCalledWith("newbie"), {
-    timeout: 2000,
-  })
-  // 蓋上蠟封後不能再登記一次
-  expect(blankCard().getByRole("button", { name: "登記" })).toBeDisabled()
-})
-
-test("TitleScreen_TappingOwnCardBringsItBack", async () => {
-  const user = userEvent.setup()
-  const api = makeApi({
-    register: vi.fn().mockRejectedValue(new ApiError(409, ["USERNAME_TAKEN"])),
-  })
-  renderTitle(api)
-  await fillBlank(user, "ethan", "abcdefgh")
-  expect(ownCard().getByLabelText("帳號")).toBeDisabled()
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
-  await blankCard().findByRole("alert")
-
-  await user.click(screen.getByRole("button", { name: "拿回我的登記證" }))
-
-  expect(ownCard().getByLabelText("帳號")).toBeEnabled()
-  expect(blankCard().getByLabelText("帳號")).toBeDisabled()
-  expect(blankCard().queryByRole("alert")).not.toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "拿一張空白登記證" })).toBeInTheDocument()
-})
-
-test("TitleScreen_ShowsGenericErrorWhenNoApiResponse", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi({ login: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) }))
-
-  await user.type(ownCard().getByLabelText("帳號"), "ethan")
-  await user.type(ownCard().getByLabelText("密碼"), "abcdefgh")
-  await user.click(ownCard().getByRole("button", { name: "入城" }))
-
-  expect(await ownCard().findByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
-})
-
-test("TitleScreen_DisablesRegisterSealUntilAllThreeFieldsFilled", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi())
-
-  await user.click(screen.getByRole("button", { name: "拿一張空白登記證" }))
-  await user.type(blankCard().getByLabelText("帳號"), "newbie")
-  await user.type(blankCard().getByLabelText("密碼"), "abcdefgh")
-
-  expect(blankCard().getByRole("button", { name: "登記" })).toBeDisabled()
-
-  await user.type(blankCard().getByLabelText("確認密碼"), "abcdefgh")
-
-  expect(blankCard().getByRole("button", { name: "登記" })).toBeEnabled()
-})
-
-test("TitleScreen_PasswordsMustMatchBeforeRegistering", async () => {
-  const user = userEvent.setup()
-  const api = makeApi()
-  renderTitle(api)
-
-  await fillBlank(user, "newbie", "secret-one", "secret-two")
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
-
-  expect(blankCard().getByRole("alert")).toHaveTextContent("兩次密碼不一樣")
+  expect(error()).toHaveTextContent("兩次密碼不一樣")
   expect(api.register).not.toHaveBeenCalled()
 })
 
-// 帳號已經建好，再登記只會回「帳號已被使用」：換到自己的證、帳號填好、密碼留空、錯誤寫在自己的證上
-test("TitleScreen_SignInFailureAfterRegisteringSwitchesToOwnCard", async () => {
-  const user = userEvent.setup()
-  const api = makeApi({ login: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) })
-  const { onSignedIn } = renderTitle(api)
-
-  await fillBlank(user, "newcomer", "abcdefgh")
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
-
-  await vi.waitFor(() => expect(ownCard().getByLabelText("帳號")).toBeEnabled(), {
-    timeout: 3000,
+test("TitleScreen_AccountTaken_KeepsTheThreeFields", async () => {
+  const user = setupUser()
+  const { api } = renderTitle({
+    register: vi.fn().mockRejectedValue(new ApiError(409, ["USERNAME_TAKEN"])),
   })
-  expect(ownCard().getByLabelText("帳號")).toHaveValue("newcomer")
-  expect(ownCard().getByLabelText("密碼")).toHaveValue("")
-  expect(ownCard().getByRole("alert")).toHaveTextContent("發生錯誤，請稍後再試")
-  await vi.waitFor(() => expect(blankCard().getByLabelText("帳號")).toHaveValue(""), {
-    timeout: 3000,
-  })
-  expect(blankCard().getByLabelText("確認密碼")).toHaveValue("")
-  expect(blankCard().getByRole("button", { name: "登記" })).toBeDisabled()
-  expect(onSignedIn).not.toHaveBeenCalled()
+  await fillRegistration(user)
+
+  await user.click(press("註冊"))
+
+  await vi.waitFor(() => expect(error()).toHaveTextContent("帳號已被使用"))
+  expect(field("帳號")).toHaveValue("traveler")
+  expect(field("密碼")).toHaveValue("abcdefgh")
+  expect(field("確認密碼")).toHaveValue("abcdefgh")
+  expect(api.login).not.toHaveBeenCalled()
 })
 
-// 規格 device-back-key「The blank registration card」
-test("TitleScreen_DeviceBackAtTheBlankCard_BringsTheOwnCardBack", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi())
+test("TitleScreen_RegisteredButNotSignedIn_ShowsSignInWithTheAccount", async () => {
+  const user = setupUser()
+  renderTitle({ login: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")) })
+  await fillRegistration(user)
+
+  await user.click(press("註冊"))
+
+  await vi.waitFor(() => expect(error()).toHaveTextContent("發生錯誤，請稍後再試"))
+  expect(press("登入")).toBeInTheDocument()
+  expect(field("帳號")).toHaveValue("traveler")
+  expect(field("密碼")).toHaveValue("")
+})
+
+// 規格「Successful registration leads to character creation」：不停頓就讀角色，暖光蓋滿才換畫面
+test("TitleScreen_Registered_GoesToCharacterCreation", async () => {
+  const user = setupUser()
+  const { api, onCreate } = renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(null) })
+  await fillRegistration(user)
+
+  await user.click(press("註冊"))
+  await vi.waitFor(() => expect(api.getCreationOptions).toHaveBeenCalled())
+  await advance(WarmLightCoverMilliseconds)
+
+  expect(api.login).toHaveBeenCalledWith("traveler", "abcdefgh")
+  expect(onCreate).toHaveBeenCalledExactlyOnceWith({
+    jobs: makePublicJobs(),
+    options: makeCreationOptions(),
+    account: "traveler",
+  })
+})
+
+test("TitleScreen_DeviceBack_LeavesRegisteringOnly", async () => {
+  renderTitle()
   expect(pressBack()).toBe("none")
-  await user.click(screen.getByRole("button", { name: "拿一張空白登記證" }))
+
+  await setupUser().click(press("我要註冊"))
 
   expect(pressBack()).toBe("done")
+  expect(press("登入")).toBeInTheDocument()
+})
 
-  expect(ownCard().getByLabelText("帳號")).toBeEnabled()
+test("TitleScreen_SignedIn_WelcomesBackThenEnters", async () => {
+  const { onEnter } = renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(character) })
+  await signIn(setupUser())
+
+  expect(await screen.findByText("歡迎回來")).toBeInTheDocument()
+  expect(screen.getByText("收尾者")).toBeInTheDocument()
+  expect(isShown(field("帳號"))).toBe(false)
+  expect(onEnter).not.toHaveBeenCalled()
+
+  await advance(WelcomeBackMilliseconds)
+
+  expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
+})
+
+test("TitleScreen_TappingTheWelcome_EntersEarlyAndOnce", async () => {
+  const { onEnter } = renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(character) })
+  const user = setupUser()
+  await signIn(user)
+
+  await user.click(await screen.findByText("歡迎回來"))
+
+  expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
+})
+
+test("TitleScreen_LoadFails_CanBeRetried", async () => {
+  const user = setupUser()
+  let finish: (loaded: CharacterVo) => void = () => {}
+  const { api } = renderTitle({
+    getMyCharacter: vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockReturnValueOnce(new Promise((resolve) => (finish = resolve))),
+  })
+  await signIn(user)
+
+  await vi.waitFor(() => expect(error()).toHaveTextContent("讀取失敗"))
+  expect(error()).toHaveTextContent("公會那邊沒有回音……")
+  expect(document.querySelector("[data-name-plate]")).toBeNull()
+  // 規格 device-back-key「Title load failure」：交給瀏覽器
   expect(pressBack()).toBe("none")
+
+  await user.click(press("重試"))
+
+  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(isShown(press("重試"))).toBe(false)
+
+  await act(async () => finish(character))
+
+  expect(screen.getByText("歡迎回來")).toBeInTheDocument()
 })
 
-test("TitleScreen_DeviceBackWhileRegistering_IsBlocked", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi({ register: vi.fn(() => new Promise<never>(() => {})) }))
-  await fillBlank(user, "ethan", "abcdefgh")
-  await user.click(blankCard().getByRole("button", { name: "登記" }))
+test("TitleScreen_Unauthorized_ShowsSignInAgain", async () => {
+  renderTitle({ getMyCharacter: vi.fn().mockRejectedValue(new ApiError(401)) })
 
-  expect(pressBack()).toBe("blocked")
+  await signIn(setupUser())
+
+  await vi.waitFor(() => expect(field("密碼")).toHaveValue(""))
+  expect(isShown(field("帳號"))).toBe(true)
+  expect(error()).toBeUndefined()
 })
 
-// 規格 device-back-key「Title load failure」：字條只能重試，不算一層
-test("TitleScreen_DeviceBackAtTheLoadFailureNote_IsLeftToTheBrowser", () => {
-  render(<TitleScreen api={makeApi()} loading="fail" onSignedIn={vi.fn()} onRetry={vi.fn()} />)
+test("TitleScreen_AlreadySignedIn_StartsWithTheDotsOnly", () => {
+  renderTitle({}, openTitle(true))
 
-  expect(pressBack()).toBe("none")
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("heading")).toBeNull()
+  expect(screen.queryByText("Touch to Start")).toBeNull()
+  expect(isShown(field("帳號"))).toBe(false)
 })
 
-// 規格 device-back-key：送出中的證擋住，自己的登記證也一樣
-test("TitleScreen_DeviceBackWhileSigningIn_IsBlocked", async () => {
-  const user = userEvent.setup()
-  renderTitle(makeApi({ login: vi.fn(() => new Promise<never>(() => {})) }))
-  await user.type(ownCard().getByLabelText("帳號"), "ethan")
-  await user.type(ownCard().getByLabelText("密碼"), "abcdefgh{Enter}")
+test.each([new ApiError(500), new ApiError(401), new TypeError("Failed to fetch")])(
+  "TitleScreen_AlreadySignedInButNotLoaded_ShowsAnEmptySignIn (%s)",
+  async (failure) => {
+    saveAccessToken("token")
+    renderTitle({ getMyCharacter: vi.fn().mockRejectedValue(failure) }, openTitle(true))
 
-  expect(pressBack()).toBe("blocked")
+    await vi.waitFor(() => expect(isShown(field("帳號"))).toBe(true))
+    expect(readAccessToken()).toBeNull()
+    expect(field("帳號")).toHaveValue("")
+    expect(error()).toBeUndefined()
+    expect(screen.queryByText("Touch to Start")).toBeNull()
+  },
+)
+
+// 已登入過、還沒有角色：帳號名稱向伺服器問，離開建立角色時才填得出來；問不到不擋
+test.each([
+  [vi.fn().mockResolvedValue({ accountId: 1, username: "traveler" }), "traveler"],
+  [vi.fn().mockRejectedValue(new ApiError(500)), ""],
+])("TitleScreen_AlreadySignedInWithoutACharacter_KnowsTheAccount", async (getAccount, account) => {
+  const { onCreate } = renderTitle(
+    { getMyCharacter: vi.fn().mockResolvedValue(null), getAccount },
+    openTitle(true),
+  )
+
+  await vi.waitFor(() =>
+    expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ account })),
+  )
 })

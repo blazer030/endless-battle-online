@@ -1,0 +1,31 @@
+.warm-light {
+  position: absolute;
+  inset: 0;
+  z-index: 95;
+  pointer-events: none;
+  background: radial-gradient(
+    120% 80% at 50% 42%,
+    var(--color-tertiary-50) 35%,
+    var(--color-tertiary-100)
+  );
+}
+
+.warm-light[data-phase="covering"] {
+  animation: warm-light-cover var(--duration) ease-in backwards;
+}
+
+.warm-light[data-phase="fading"] {
+  animation: warm-light-fade var(--duration) ease-out forwards;
+}
+
+@keyframes warm-light-cover {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes warm-light-fade {
+  to {
+    opacity: 0;
+  }
+}

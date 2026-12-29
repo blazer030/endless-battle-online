@@ -52,6 +52,9 @@ const sharedArt = import.meta.glob<string>(
 const firstArt = (category: Parameters<typeof contentArtKeys>[0], keys: readonly string[]) =>
   keys.flatMap((key) => contentArtCandidates(category, key).slice(0, 1))
 
+// 建立角色跟勳章所是同一間大廳、同一位接待員
+export const creationImages = (): string[] => urlsOf(honourArt)
+
 // 城鎮：只載目前時段的全景，其他三張用不到
 export const townImages = (time: TimeOfDay): string[] =>
   Object.entries(townArt)

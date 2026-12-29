@@ -1,293 +1,229 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react"
+import { useEffect, useEffectEvent, useState, type CSSProperties } from "react"
+import { clearAccessToken } from "../../api/authStorage"
 import { ApiError, type ApiClient } from "../../api/client"
+import type { CharacterVo } from "../../game/character"
+import type { CreationOptionsVo } from "../../game/creationOptions"
 import { errorTextOf, GenericErrorText } from "../../game/errorText"
-import cardBlank from "../../assets/title/card-blank.webp"
-import cardSealed from "../../assets/title/card-sealed.webp"
+import type { JobVo } from "../../game/jobBook"
+import { timeOfDay } from "../../game/timeOfDay"
 import {
-  InkDotsDelaySeconds,
-  RegisterCardReturnMilliseconds,
-  RegisterSealSettleMilliseconds,
+  isLoadingCharacter,
+  loaded,
+  loadFailed,
+  refused,
+  registeredWithoutSignIn,
+  retryLoading,
+  returnToTitle,
+  send,
+  signedIn,
+  start,
+  switchSide,
+  typeInto,
+  type TitleState,
+} from "../../game/titleScreen"
+import {
+  TouchToStartPulseMilliseconds,
+  WarmLightCoverMilliseconds,
+  WelcomeBackMilliseconds,
 } from "../../motion/timings"
+import { ActionWait } from "../feedback/ActionWait"
+import { LoadingDots } from "../feedback/WaitDots"
+import { useActionFeedback } from "../feedback/useActionFeedback"
+import { plainButton } from "../kit/classes"
+import { TalkLayer } from "../kit/TalkLayer"
 import { useBackStep } from "../stage/backStep"
-import { InkDots } from "./InkDots"
-import { Seal } from "./Seal"
-import { TitleBackdrop } from "./TitleBackdrop"
-import "../feedback/Paper.css"
+import { preloadImages } from "../stage/preloadImages"
+import { creationImages, townImages } from "../stage/screenImages"
+import { TitlePanel } from "./TitlePanel"
+import { TitleSign, TownView, WelcomeBack } from "./TitleScene"
+import { WarmLight } from "./WarmLight"
 import "./TitleScreen.css"
 
-export type TitleApi = Pick<ApiClient, "login" | "register">
+export type TitleApi = Pick<
+  ApiClient,
+  "login" | "register" | "getMyCharacter" | "getPublicJobs" | "getCreationOptions" | "getAccount"
+>
 
-// 讀角色：wait 等待中、fail 讀不到（字條＋重試）；null 是平常的標題
-export type TitleLoading = null | "wait" | "fail"
-
-// 桌上正在用哪張證：login 自己那張、reg 空白證
-type SignInRoute = "login" | "reg"
+// 建立角色要用的東西，先讀好才換畫面
+export type CreationStart = {
+  jobs: readonly JobVo[]
+  options: CreationOptionsVo
+  // 離開時填回登入面板的帳號
+  account: string
+}
 
 type Props = {
   api: TitleApi
-  // 自己那張登記證預先填好的帳號（例如剛註冊完離開建角）
-  initialAccount?: string
-  loading: TitleLoading
-  onSignedIn: (account: string) => void
-  onRetry: () => void
+  initial: TitleState
+  // 歡迎回來之後
+  onEnter: (character: CharacterVo) => void
+  // 沒有角色
+  onCreate: (creation: CreationStart) => void
 }
-
-// confirmation 只有空白證（註冊）用
-type Card = { user: string; pass: string; confirmation: string; error: string | null }
-
-const emptyCard: Card = { user: "", pass: "", confirmation: "", error: null }
-
-const passwordMismatch = "兩次密碼不一樣"
 
 // 文字依回應的第一個原因代碼；連不上（不是 ApiError）時用通用句
-const errorText = (error: unknown) =>
+const textOf = (error: unknown) =>
   error instanceof ApiError ? errorTextOf(error.reasons) : GenericErrorText
 
-const onEnter = (action: () => void) => (event: KeyboardEvent) => {
-  if (event.key === "Enter") action()
+const loadCreation = async (api: TitleApi, username: string): Promise<CreationStart> => {
+  const [jobs, options, account] = await Promise.all([
+    api.getPublicJobs(),
+    api.getCreationOptions(),
+    // 打開網頁時已經登入過，帳號沒有經過輸入；問不到就空著，不擋建立角色
+    username ||
+      api.getAccount().then(
+        (known) => known.username,
+        () => "",
+      ),
+  ])
+  return { jobs, options, account }
 }
 
-// 標題：桌上自己那張登記證（入城＝登入）與一疊空白證（登記＝註冊）；讀角色時登記證收下桌，看不到也點不到
-export const TitleScreen = ({ api, initialAccount = "", loading, onSignedIn, onRetry }: Props) => {
-  const [mode, setMode] = useState<SignInRoute>("login")
-  const [own, setOwn] = useState<Card>({ ...emptyCard, user: initialAccount })
-  const [blank, setBlank] = useState<Card>(emptyCard)
-  const [busy, setBusy] = useState(false)
-  const [sealed, setSealed] = useState(false)
-  const settleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+// 標題：Touch to Start、登入與註冊的面板、讀角色、歡迎回來
+export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
+  const [state, setState] = useState(initial)
+  const [creation, setCreation] = useState<CreationStart | null>(null)
+  const feedback = useActionFeedback()
+  const { place, character } = state
+  const isOpening = place === "opening"
+  const isLoading = isLoadingCharacter(state)
 
-  useEffect(() => () => clearTimeout(settleTimer.current), [])
-
-  const isRegistering = mode === "reg"
-  const isLocked = busy || loading !== null
-
-  const login = async () => {
-    if (isLocked || own.user === "" || own.pass === "") return
-    setBusy(true)
-    setOwn((card) => ({ ...card, error: null }))
-    try {
-      await api.login(own.user, own.pass)
-      setBusy(false)
-      onSignedIn(own.user)
-    } catch (error) {
-      setBusy(false)
-      setOwn((card) => ({ ...card, error: errorText(error) }))
-    }
-  }
-
-  // 註冊後用同一組帳密登入；成功就蓋上蠟封，停一下再讀角色
-  const register = async () => {
-    if (isLocked || sealed || blank.user === "" || blank.pass === "" || blank.confirmation === "")
-      return
-    const { user, pass, confirmation } = blank
-    if (pass !== confirmation) {
-      setBlank((card) => ({ ...card, error: passwordMismatch }))
-      return
-    }
-    setBusy(true)
-    setBlank((card) => ({ ...card, error: null }))
-    try {
-      await api.register(user, pass)
-    } catch (error) {
-      setBusy(false)
-      setBlank((card) => ({ ...card, error: errorText(error) }))
-      return
+  const attempt = async (sent: TitleState): Promise<(current: TitleState) => TitleState> => {
+    const isRegistering = sent.side === "register"
+    const { username, password } = isRegistering ? sent.registration : sent.signIn
+    if (isRegistering) {
+      try {
+        await api.register(username, password)
+      } catch (error) {
+        return (current) => refused(current, textOf(error))
+      }
     }
     try {
-      await api.login(user, pass)
+      await api.login(username, password)
     } catch (error) {
-      // 帳號已經建好，再登記只會回「帳號已被使用」：蓋好蠟封後換到自己那張證、帳號填好，空白證清空放回那疊
-      setBusy(false)
-      setSealed(true)
-      settleTimer.current = setTimeout(() => {
-        setMode("login")
-        setOwn({ ...emptyCard, user, error: errorText(error) })
-        settleTimer.current = setTimeout(() => {
-          setSealed(false)
-          setBlank(emptyCard)
-        }, RegisterCardReturnMilliseconds)
-      }, RegisterSealSettleMilliseconds)
+      const failed = isRegistering ? registeredWithoutSignIn : refused
+      return (current) => failed(current, textOf(error))
+    }
+    return signedIn
+  }
+
+  const submit = async () => {
+    const next = send(state)
+    setState(next)
+    if (next === state || !next.isSending) return
+    const answer = await feedback.run(() => attempt(next))
+    if (answer.ok) setState(answer.value)
+  }
+
+  const load = useEffectEvent(async () => {
+    const found = await api.getMyCharacter()
+    if (found !== null) return { found, needed: null }
+    return { found, needed: await loadCreation(api, state.signIn.username) }
+  })
+  const fail = useEffectEvent((error: unknown) => {
+    // 打開網頁時讀不到，不論原因都先當成登入失敗：清 token、回登入面板
+    if (isOpening) {
+      clearAccessToken()
+      setState(returnToTitle())
       return
     }
-    setBusy(false)
-    setSealed(true)
-    setOwn({ ...emptyCard, user })
-    settleTimer.current = setTimeout(() => onSignedIn(user), RegisterSealSettleMilliseconds)
-  }
+    // 401 已由 client 清掉 token；其他失敗（斷線、5xx）讓玩家重試
+    const isUnauthorized = error instanceof ApiError && error.status === 401
+    setState(isUnauthorized ? returnToTitle(state.signIn.username) : loadFailed(state))
+  })
+  useEffect(() => {
+    if (!isLoading) return
+    let isCurrent = true
+    load().then(
+      ({ found, needed }) => {
+        if (!isCurrent) return
+        setCreation(needed)
+        setState((current) => loaded(current, found))
+      },
+      (error: unknown) => {
+        if (isCurrent) fail(error)
+      },
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [isLoading])
 
-  const pick = (next: SignInRoute) => {
-    if (isLocked || sealed) return
-    setMode(next)
-    setOwn((card) => ({ ...card, error: null }))
-    setBlank((card) => ({ ...card, error: null }))
-  }
+  const enter = useEffectEvent(() => {
+    if (character !== null) onEnter(character)
+  })
+  useEffect(() => {
+    if (place !== "welcome") return
+    // 停留的這段時間先把城鎮的圖載好，進城時不會一張張冒出來
+    void preloadImages(townImages(timeOfDay(new Date().getHours())))
+    const timer = setTimeout(() => enter(), WelcomeBackMilliseconds)
+    return () => clearTimeout(timer)
+  }, [place])
 
-  // 讀角色與讀取失敗時兩張證都收下桌了，不算一層
+  const create = useEffectEvent(() => {
+    if (creation !== null) onCreate(creation)
+  })
+  useEffect(() => {
+    if (place !== "leaving") return
+    void preloadImages(creationImages())
+    const timer = setTimeout(() => create(), WarmLightCoverMilliseconds)
+    return () => clearTimeout(timer)
+  }, [place])
+
   useBackStep(
-    loading !== null
-      ? null
-      : busy || sealed
-        ? "blocked"
-        : isRegistering
-          ? () => pick("login")
-          : null,
+    place === "form" && state.side === "register" ? () => setState(switchSide(state)) : null,
   )
 
-  const rootClass = [
-    "title",
-    isRegistering && "title--reg",
-    busy && "title--busy",
-    sealed && "title--sealed",
-    loading !== null && "title--loading",
-    loading === "wait" && "title--waiting",
-  ]
-    .filter(Boolean)
-    .join(" ")
+  // 打開網頁時已經登入過的不出現招牌，除非讀不到、回到登入面板
+  const [hasSign, setHasSign] = useState(!isOpening)
+  if (!hasSign && place === "form") setHasSign(true)
 
   return (
-    <div
-      className={rootClass}
-      style={{ "--ink-dots-delay": `${InkDotsDelaySeconds}s` } as CSSProperties}
-    >
-      <TitleBackdrop />
-      <div className="title-stack" aria-hidden="true">
-        <i />
-        <i />
-      </div>
-
-      <section
-        className="title-card title-card--own"
-        aria-label="我的冒險者登記證"
-        aria-hidden={loading !== null || undefined}
-        inert={loading !== null}
+    <section className="absolute inset-0 overflow-clip" aria-label="標題">
+      <TalkLayer
+        open={place === "failed"}
+        // 沒有退一步可走：裝置的返回鍵交給瀏覽器
+        isMenu
+        result={
+          state.loadFailureCount > 0
+            ? { kind: "failure", text: "讀取失敗", serial: state.loadFailureCount }
+            : undefined
+        }
+        line="公會那邊沒有回音……"
+        options={[
+          { label: "重試", kind: "primary", onSelect: () => setState(retryLoading(state)) },
+        ]}
       >
-        <img className="title-paper" src={cardSealed} alt="" />
-        <div className="title-card-inside">
-          <h2>冒險者登記證</h2>
-          <div className="title-card-english">Adventurer's Registry</div>
-          <hr />
-          <label className="title-field">
-            <span>帳號</span>
-            <input
-              type="text"
-              value={own.user}
-              maxLength={32}
-              autoComplete="username"
-              disabled={isRegistering || isLocked}
-              onChange={(event) => setOwn({ ...own, user: event.target.value, error: null })}
-              onKeyDown={onEnter(() => void login())}
-            />
-          </label>
-          <label className="title-field">
-            <span>密碼</span>
-            <input
-              type="password"
-              value={own.pass}
-              autoComplete="current-password"
-              disabled={isRegistering || isLocked}
-              onChange={(event) => setOwn({ ...own, pass: event.target.value, error: null })}
-              onKeyDown={onEnter(() => void login())}
-            />
-          </label>
-          {own.error !== null && (
-            <p className="title-error" role="alert">
-              {own.error}
-            </p>
-          )}
-          <Seal
-            label="入城"
-            disabled={own.user === "" || own.pass === "" || busy}
-            onClick={() => void login()}
-          />
-        </div>
-        {isRegistering && !isLocked && !sealed && (
-          <button
-            type="button"
-            className="title-pick"
-            aria-label="拿回我的登記證"
-            onClick={() => pick("login")}
-          />
-        )}
-      </section>
-
-      <section
-        className="title-card title-card--blank"
-        aria-label="空白登記證"
-        aria-hidden={loading !== null || undefined}
-        inert={loading !== null}
-      >
-        <img className="title-paper" src={cardBlank} alt="" />
-        <img className="title-paper title-wax" src={cardSealed} alt="" />
-        <div className="title-card-inside">
-          <h2>冒險者登記證</h2>
-          <div className="title-card-english">Adventurer's Registry</div>
-          <hr />
-          <label className="title-field">
-            <span>帳號</span>
-            <input
-              type="text"
-              value={blank.user}
-              maxLength={32}
-              autoComplete="username"
-              disabled={!isRegistering || isLocked || sealed}
-              onChange={(event) => setBlank({ ...blank, user: event.target.value, error: null })}
-              onKeyDown={onEnter(() => void register())}
-            />
-          </label>
-          <label className="title-field">
-            <span>密碼</span>
-            <input
-              type="password"
-              value={blank.pass}
-              autoComplete="new-password"
-              disabled={!isRegistering || isLocked || sealed}
-              onChange={(event) => setBlank({ ...blank, pass: event.target.value, error: null })}
-              onKeyDown={onEnter(() => void register())}
-            />
-          </label>
-          <label className="title-field title-field--confirm">
-            <span>確認密碼</span>
-            <input
-              type="password"
-              value={blank.confirmation}
-              autoComplete="new-password"
-              disabled={!isRegistering || isLocked || sealed}
-              onChange={(event) =>
-                setBlank({ ...blank, confirmation: event.target.value, error: null })
-              }
-              onKeyDown={onEnter(() => void register())}
-            />
-          </label>
-          {blank.error !== null && (
-            <p className="title-error" role="alert">
-              {blank.error}
-            </p>
-          )}
-          <Seal
-            label="登記"
-            disabled={
-              blank.user === "" || blank.pass === "" || blank.confirmation === "" || busy || sealed
-            }
-            onClick={() => void register()}
-          />
-        </div>
-        {!isRegistering && !isLocked && (
-          <button
-            type="button"
-            className="title-pick"
-            aria-label="拿一張空白登記證"
-            onClick={() => pick("reg")}
-          />
-        )}
-      </section>
-
-      <InkDots className="title-wait" />
-      {loading === "fail" && (
-        <section className="title-fail paper-formal" role="alert" aria-label="讀取失敗">
-          <p>公會那邊沒有回音……</p>
-          <Seal label="重試" className="seal--glow" onClick={onRetry} />
-        </section>
+        <TownView
+          near={isLoading || place === "welcome" || place === "leaving"}
+          talking={place === "failed"}
+        />
+        {hasSign && <TitleSign shown={place !== "welcome" && place !== "leaving"} />}
+        <TitlePanel
+          state={state}
+          onType={(field, text) => setState(typeInto(state, field, text))}
+          onSend={() => void submit()}
+          onSwitchSide={() => setState(switchSide(state))}
+        />
+      </TalkLayer>
+      {place === "start" && (
+        <button
+          type="button"
+          className={`${plainButton} title-start absolute inset-0 bg-transparent`}
+          style={{ "--pulse": `${TouchToStartPulseMilliseconds}ms` } as CSSProperties}
+          onClick={() => setState(start(state))}
+        >
+          <span>Touch to Start</span>
+        </button>
       )}
-    </div>
+      {place === "welcome" && character !== null && (
+        <div className="absolute inset-0 cursor-pointer" onClick={() => onEnter(character)}>
+          <WelcomeBack name={character.name} />
+        </div>
+      )}
+      {isLoading && <LoadingDots immediately={isOpening} />}
+      {place === "leaving" && <WarmLight phase="covering" />}
+      <ActionWait feedback={feedback} />
+    </section>
   )
 }

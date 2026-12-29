@@ -1,0 +1,126 @@
+.title-town {
+  position: absolute;
+  inset: 0;
+  background: url("../../assets/title/sky-dawn.webp") center 100% / cover no-repeat;
+  transition: transform var(--approach) ease-in;
+}
+
+.title-town[data-time="day"] {
+  background-image: url("../../assets/title/sky-day.webp");
+}
+
+.title-town[data-time="dusk"] {
+  background-image: url("../../assets/title/sky-dusk.webp");
+}
+
+.title-town[data-time="night"] {
+  background-image: url("../../assets/title/sky-night.webp");
+}
+
+.title-town[data-near] {
+  transform: scale(1.06);
+}
+
+/* 招牌：貼上緣，遊戲名用字體 */
+.title-sign {
+  position: absolute;
+  left: 50%;
+  top: -34px;
+  width: 300px;
+  height: 223px;
+  margin: 0 0 0 -150px;
+  padding-top: 58px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: url("../../assets/title/sign.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 6px 8px --alpha(var(--color-secondary-900) / 40%));
+  transform-origin: 50% 0;
+  animation: title-swing 7s ease-in-out infinite;
+  transition:
+    opacity var(--fade),
+    translate var(--fade);
+}
+
+.title-sign[data-hidden] {
+  opacity: 0;
+  translate: 0 -24px;
+}
+
+.title-sign b {
+  font: 900 46px/1 var(--font-serif);
+  letter-spacing: 0.12em;
+  text-indent: 0.12em;
+  color: var(--color-secondary-900);
+  text-shadow: 0 1px 0 --alpha(var(--color-secondary-50) / 60%);
+}
+
+.title-sign small {
+  margin-top: 12px;
+  font: 400 23px/1 var(--font-script);
+  color: var(--color-secondary-800);
+}
+
+@keyframes title-swing {
+  0%,
+  100% {
+    transform: rotate(-1.1deg);
+  }
+  50% {
+    transform: rotate(1.1deg);
+  }
+}
+
+.title-welcome {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(rgb(var(--glow-rgb) / 0.5), rgb(var(--glow-rgb) / 0.78));
+  color: var(--color-secondary-800);
+  text-shadow: 0 1px 0 rgb(var(--glow-rgb) / 0.8);
+  transition: opacity var(--fade);
+}
+
+/* 進城時墊在城鎮底下的那一份已經在畫面上了，不再淡入 */
+:not(.game-arrival) > .title-welcome {
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.title-welcome b {
+  font: 900 26px/1.3 var(--font-serif);
+  letter-spacing: 0.3em;
+  text-indent: 0.3em;
+}
+
+.title-welcome span {
+  font: 700 22px/1.4 var(--font-serif);
+  color: var(--color-secondary-700);
+}
+
+.title-welcome[data-time="night"] {
+  background: linear-gradient(rgb(var(--night-rgb) / 0.35), rgb(var(--night-rgb) / 0.62));
+  text-shadow: 0 1px 3px rgb(var(--night-rgb) / 0.8);
+}
+
+.title-welcome[data-time="night"],
+.title-welcome[data-time="night"] span {
+  color: var(--color-secondary-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-town[data-near] {
+    transform: none;
+  }
+
+  .title-sign {
+    animation: none;
+  }
+}

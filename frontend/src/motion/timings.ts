@@ -303,3 +303,15 @@ export const RebirthCeremonyMilliseconds = 3_400
 export const RebirthDialogueMilliseconds = 2_470
 export const RebirthCountdownStartMilliseconds = 450
 export const RebirthCountdownMilliseconds = 1_250
+
+// 標題：城鎮推近多久；招牌、面板淡出淡入；面板換成註冊時長高；歡迎回來蓋上淡色；Touch to Start 一明一暗的一半
+export const TitleApproachMilliseconds = 1_400
+export const TitleFadeMilliseconds = 300
+export const TitlePanelGrowMilliseconds = 200
+export const WelcomeFadeMilliseconds = 600
+export const TouchToStartPulseMilliseconds = 1_800
+// 「歡迎回來」停留多久再進城；點一下提早
+export const WelcomeBackMilliseconds = 2_400
+// 換畫面的暖光：蓋滿多久、退掉多久
+export const WarmLightCoverMilliseconds = 500
+export const WarmLightFadeMilliseconds = 800

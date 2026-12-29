@@ -1,6 +1,6 @@
 import { useBackStep } from "../stage/backStep"
-import { InkDots } from "../title/InkDots"
 import type { ActionFeedback } from "./useActionFeedback"
+import { WaitPlate } from "./WaitDots"
 import "./ActionWait.css"
 
 type Props = { feedback: Pick<ActionFeedback, "phase"> }
@@ -12,11 +12,7 @@ export const ActionWait = ({ feedback: { phase } }: Props) => {
   const showDots = phase === "dots" || phase === "leaving"
   return (
     <div className={`action-wait${phase === "leaving" ? " action-wait--leaving" : ""}`}>
-      {showDots && (
-        <div className="action-wait__plate">
-          <InkDots className="action-wait__dots" label="等待中" />
-        </div>
-      )}
+      {showDots && <WaitPlate label="等待中" />}
     </div>
   )
 }

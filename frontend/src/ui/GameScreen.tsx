@@ -6,7 +6,7 @@ import type { SourceTarget } from "../game/itemSources"
 import { KeptOfflineReport } from "../game/keptOfflineReport"
 import { MissionAttention } from "../game/missionAttention"
 import type { TownFacility, TownSegment } from "../game/town"
-import { RevealMilliseconds } from "../motion/timings"
+import { RevealMilliseconds, WarmLightFadeMilliseconds } from "../motion/timings"
 import { AdventureMap } from "./adventure/AdventureMap"
 import { AdventureScreen } from "./adventure/AdventureScreen"
 import { StageFrame } from "./stage/StageFrame"
@@ -49,6 +49,7 @@ import { HonourScreen } from "./honour/HonourScreen"
 import { MissionsScreen } from "./missions/MissionsScreen"
 import { ShopScreen } from "./shop/ShopScreen"
 import { TempleScreen } from "./temple/TempleScreen"
+import { WarmLight } from "./title/WarmLight"
 import { TownScreen } from "./town/TownScreen"
 
 // 每個畫面從城鎮展開：旅館、商店街與鐵舖從市集的名牌，同伴、角色、背包與冒險從城門口，勳章所、任務板與神殿從公會前；收回後城鎮停在原本的段落
@@ -83,22 +84,28 @@ type Props = {
   api: ApiClient
   initialCharacter: CharacterVo
   onSignOut: () => void
-  // 進城的過場（歡迎回來、踏上旅途）：墊在城鎮底下，城鎮從舞台正中間圓形展開蓋過它
+  // 歡迎回來的畫面：墊在城鎮底下，城鎮從舞台正中間圓形展開蓋過它
   arrival?: ReactNode
+  // 剛建立角色：城鎮一開始就在，蓋滿的暖光退掉露出來
+  isLit?: boolean
 }
 
 // 進城時城鎮的圓心在舞台正中間
 const arrivalReveal = { "--ox": "50%", "--oy": "50%" } as CSSProperties
 
 // 進遊戲後先在城鎮（不連線）；「出發」打開冒險頁開始掛機，收回城鎮時冒險頁卸載、輪詢停止
-export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props) => {
+export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = false }: Props) => {
   const [character, setCharacter] = useState(initialCharacter)
-  const [arriving, setArriving] = useState(arrival !== undefined)
+  const [arriving, setArriving] = useState(arrival !== undefined || isLit)
+  const isRevealing = arriving && !isLit
   useEffect(() => {
     if (!arriving) return
-    const timer = setTimeout(() => setArriving(false), RevealMilliseconds)
+    const timer = setTimeout(
+      () => setArriving(false),
+      isLit ? WarmLightFadeMilliseconds : RevealMilliseconds,
+    )
     return () => clearTimeout(timer)
-  }, [arriving])
+  }, [arriving, isLit])
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
   // 在城鎮時先把旅館、同伴、勳章所、任務板、神殿、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬；店內的大圖最後載
@@ -194,13 +201,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
   }
   return (
     <StageFrame>
-      {arriving && <div className="game-arrival">{arrival}</div>}
+      {isRevealing && <div className="game-arrival">{arrival}</div>}
       {showTown && (
         // 進城展開時套圓形展開的樣式；展開完只拿掉樣式，城鎮不重新掛載
         <div
           inert={view.name === "revealed"}
-          className={arriving ? "reveal-layer" : undefined}
-          style={arriving ? arrivalReveal : undefined}
+          className={isRevealing ? "reveal-layer" : undefined}
+          style={isRevealing ? arrivalReveal : undefined}
         >
           <TownScreen
             api={api}
@@ -334,6 +341,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival }: Props)
           )}
         </RevealLayer>
       )}
+      {arriving && isLit && <WarmLight phase="fading" />}
     </StageFrame>
   )
 }

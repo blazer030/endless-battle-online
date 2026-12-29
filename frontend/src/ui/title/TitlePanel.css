@@ -1,0 +1,123 @@
+/* 毛玻璃面板：在招牌到舞台底之間置中，內容長高時一起重新置中 */
+.title-panel {
+  position: absolute;
+  inset: 188px 16px 0;
+  height: fit-content;
+  margin: auto 0;
+  border-radius: 10px;
+  background: --alpha(var(--color-secondary-50) / 34%);
+  backdrop-filter: blur(14px) saturate(1.25);
+  box-shadow:
+    inset 0 0 0 1px --alpha(var(--color-secondary-50) / 55%),
+    0 2px 6px --alpha(var(--color-black) / 20%),
+    0 12px 32px --alpha(var(--color-black) / 38%);
+  color: var(--color-secondary-900);
+  transition:
+    opacity var(--fade),
+    visibility var(--fade);
+}
+
+.title-panel[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.title-field {
+  position: relative;
+  display: block;
+}
+
+.title-field + .title-field,
+.title-confirmation .title-field {
+  margin-top: 10px;
+}
+
+.title-field span {
+  position: absolute;
+  left: 12px;
+  top: 9px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--color-secondary-700);
+  pointer-events: none;
+}
+
+.title-field input {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin: 0;
+  padding: 22px 12px 4px;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: var(--color-secondary-50);
+  color: var(--color-secondary-900);
+  caret-color: var(--color-primary-600);
+  font: 500 16px/28px var(--font-ui);
+}
+
+.title-field input:focus {
+  box-shadow: inset 0 0 0 2px var(--color-primary-600);
+}
+
+/* 瀏覽器自動填入時會換掉底色與字色：用內陰影蓋回來 */
+.title-field input:autofill {
+  -webkit-text-fill-color: var(--color-secondary-900);
+  box-shadow: inset 0 0 0 54px var(--color-secondary-50);
+}
+
+.title-field input:autofill:focus {
+  box-shadow:
+    inset 0 0 0 2px var(--color-primary-600),
+    inset 0 0 0 54px var(--color-secondary-50);
+}
+
+/* 只有註冊時展開 */
+.title-confirmation {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition:
+    grid-template-rows var(--grow) ease-out,
+    visibility var(--grow);
+}
+
+.title-confirmation[inert] {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.title-confirmation > div {
+  overflow: hidden;
+}
+
+.title-error {
+  height: 32px;
+  margin: 0;
+  padding: 0 14px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 32px;
+  text-align: center;
+  color: var(--color-error-800);
+}
+
+.title-error[data-shaking="once"] {
+  animation: kit-shake var(--shake) ease-out;
+}
+
+.title-error[data-shaking="again"] {
+  animation: kit-shake-again var(--shake) ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-error[data-shaking] {
+    animation: none;
+  }
+
+  .title-confirmation {
+    transition: none;
+  }
+}
