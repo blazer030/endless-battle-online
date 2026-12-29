@@ -1,5 +1,6 @@
-import type { CSSProperties } from "react"
+import { useRef, type CSSProperties } from "react"
 import { WarmLightCoverMilliseconds, WarmLightFadeMilliseconds } from "../../motion/timings"
+import { useShortenedMotion } from "../useShortenedMotion"
 import "./WarmLight.css"
 
 type Props = {
@@ -18,18 +19,23 @@ export const WarmLight = ({
   duration = covering ? WarmLightCoverMilliseconds : WarmLightFadeMilliseconds,
   delay = 0,
   behind = false,
-}: Props) => (
-  <div
-    className="warm-light"
-    style={
-      {
-        "--duration": `${duration}ms`,
-        "--delay": `${delay}ms`,
-        "--before": covering ? 0 : 1,
-      } as CSSProperties
-    }
-    data-covering={covering ? "" : undefined}
-    data-behind={behind ? "" : undefined}
-    aria-hidden="true"
-  />
-)
+}: Props) => {
+  const element = useRef<HTMLDivElement>(null)
+  useShortenedMotion(element, duration + delay)
+  return (
+    <div
+      ref={element}
+      className="warm-light"
+      style={
+        {
+          "--duration": `${duration}ms`,
+          "--delay": `${delay}ms`,
+          "--before": covering ? 0 : 1,
+        } as CSSProperties
+      }
+      data-covering={covering ? "" : undefined}
+      data-behind={behind ? "" : undefined}
+      aria-hidden="true"
+    />
+  )
+}

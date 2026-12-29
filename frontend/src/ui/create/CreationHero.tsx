@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import { useRef, type CSSProperties } from "react"
 import {
   DepartureCutWalkMilliseconds,
   DepartureDelayMilliseconds,
@@ -6,6 +6,7 @@ import {
 } from "../../motion/timings"
 import { headAlignedLeft } from "../../render/portraitPoints"
 import { ContentImage } from "../ContentImage"
+import { useShortenedMotion } from "../useShortenedMotion"
 import "./CreationHero.css"
 
 const StandingSize = 600
@@ -32,8 +33,13 @@ export const CreationHero = ({ portraitKey, jobName, stageHeight, departed, cut 
   const size = Math.min(LargestDepartedSize, stageHeight - DepartedRestHeight)
   const right = StageMiddle - size / 2 - left
   const down = StandingAboveBottom - DepartedBottom - size
+  const walk = cut ? DepartureCutWalkMilliseconds : DepartureWalkMilliseconds
+  const delay = cut ? 0 : DepartureDelayMilliseconds
+  const element = useRef<HTMLDivElement>(null)
+  useShortenedMotion(element, walk + delay)
   return (
     <div
+      ref={element}
       className="creation-hero"
       style={
         {
@@ -42,8 +48,8 @@ export const CreationHero = ({ portraitKey, jobName, stageHeight, departed, cut 
           width: StandingSize,
           height: StandingSize,
           "--departed": `translate(${right}px, ${down}px) scale(${size / StandingSize})`,
-          "--walk": `${cut ? DepartureCutWalkMilliseconds : DepartureWalkMilliseconds}ms`,
-          "--delay": `${cut ? 0 : DepartureDelayMilliseconds}ms`,
+          "--walk": `${walk}ms`,
+          "--delay": `${delay}ms`,
         } as CSSProperties
       }
       data-departed={departed ? "" : undefined}
