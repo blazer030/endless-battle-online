@@ -1,29 +1,26 @@
 import { useState } from "react"
-import type { ItemSources as Sources } from "../../game/forge"
-import {
-  sourceLines,
-  type SourceAction,
-  type SourceEntry,
-  type SourceTarget,
+import type {
+  SourceAction,
+  SourceDestination,
+  SourceEntry,
+  SourceLine,
 } from "../../game/itemSources"
 import { flatFaces, plainButton, sans } from "../kit/classes"
 
 type Props = {
-  itemId: string
   name: string
-  sources: Sources
-  onOpen: (target: SourceTarget) => void
-  onRecipe: (recipeId: string) => void
+  // expanded：地點全部列出
+  linesOf: (expanded: boolean) => readonly SourceLine[]
+  onOpen: (destination: SourceDestination) => void
 }
 
-// 材料與精鍊石的取得方式，一種一行；看起來 28 高的小鈕，可按範圍 36
-export const ItemSources = ({ itemId, name, sources, onOpen, onRecipe }: Props) => {
+// 材料、精鍊石與委託目標的取得方式，一種一行；看起來 28 高的小鈕，可按範圍 36
+export const SourceLines = ({ name, linesOf, onOpen }: Props) => {
   const [expanded, setExpanded] = useState(false)
-  const lines = sourceLines(itemId, sources, expanded)
+  const lines = linesOf(expanded)
 
   const go = (target: SourceAction) => {
     if (target.kind === "expand") setExpanded(true)
-    else if (target.kind === "recipe") onRecipe(target.recipeId)
     else onOpen(target)
   }
   const entry = ({ text, level, after, target }: SourceEntry, index: number) => (

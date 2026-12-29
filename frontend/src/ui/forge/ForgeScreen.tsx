@@ -4,7 +4,7 @@ import { ApiError } from "../../api/client"
 import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { HoleRow } from "../../game/forgeEquipment"
-import type { ItemSources as Sources } from "../../game/forge"
+import type { ItemSources } from "../../game/forge"
 import {
   backLabel,
   existingPlaces,
@@ -25,18 +25,18 @@ import {
   type ForgeStep,
 } from "../../game/forgeTalk"
 import { bagSlotsOf, type InventoryVo, type ItemCategory } from "../../game/inventory"
-import type { SourceTarget } from "../../game/itemSources"
+import { sourceLines, type SourceTarget } from "../../game/itemSources"
 import { ActionWait } from "../feedback/ActionWait"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { reloadCharacter } from "../feedback/reloadCharacter"
 import { useActionFeedback } from "../feedback/useActionFeedback"
+import { SourceLines } from "../items/SourceLines"
 import { BackButton } from "../kit/BackButton"
 import { MoneyPill } from "../kit/MoneyPill"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
 import { PutAway } from "../stage/PutAway"
 import { EquipmentListPanel, HolePage, RefinePage, SocketPage } from "./EquipmentPanels"
-import { ItemSources } from "./ItemSources"
 import { SmithTalk } from "./SmithTalk"
 import { canSpeak, type Talk } from "./smithSpeech"
 import { RecipePage, SynthesisListPanel } from "./SynthesisPanels"
@@ -251,14 +251,14 @@ export const ForgeScreen = ({
   }: {
     itemId: string
     name: string
-    sources: Sources
+    sources: ItemSources
   }) => (
-    <ItemSources
-      itemId={itemId}
+    <SourceLines
       name={name}
-      sources={sources}
-      onOpen={onOpenSource}
-      onRecipe={(recipeId) => open({ kind: "recipe", recipeId })}
+      linesOf={(expanded) => sourceLines(itemId, sources, expanded)}
+      onOpen={(destination) =>
+        destination.kind === "recipe" ? open(destination) : onOpenSource(destination)
+      }
     />
   )
 

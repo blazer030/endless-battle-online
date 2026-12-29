@@ -1,4 +1,4 @@
-import type { DropPlace, ItemSources } from "./forge"
+import type { ItemSources } from "./forge"
 import { formatNumber } from "./format"
 
 // 材料與精鍊石的取得方式怎麼列，以及點了要去哪裡（規格 forge-screen「Sources of materials and refine stones」）
@@ -9,22 +9,10 @@ export type SourceTarget =
   | { readonly kind: "shop"; readonly level: number; readonly itemId: string }
   | { readonly kind: "honour"; readonly exchangeId: string }
 
-const MaxListedDrops = 4
-const FoldedDrops = 3
-
-type DropList = { readonly shown: readonly DropPlace[]; readonly moreText: string | null }
-
-// 超過 4 個地點先列 3 個，其餘收成一顆按鈕，按了全部列出
-const dropList = (drops: readonly DropPlace[], expanded: boolean): DropList =>
-  expanded || drops.length <= MaxListedDrops
-    ? { shown: drops, moreText: null }
-    : { shown: drops.slice(0, FoldedDrops), moreText: `其他 ${drops.length - FoldedDrops} 處` }
-
 // 按了會去哪裡：外面的地方、換到那張配方、就地展開，或只是文字
-export type SourceAction =
-  | SourceTarget
-  | { readonly kind: "recipe"; readonly recipeId: string }
-  | { readonly kind: "expand" }
+export type SourceDestination =
+  SourceTarget | { readonly kind: "recipe"; readonly recipeId: string }
+export type SourceAction = SourceDestination | { readonly kind: "expand" }
 
 export type SourceEntry = {
   readonly text: string
@@ -36,25 +24,41 @@ export type SourceEntry = {
 }
 export type SourceLine = { readonly label: string; readonly entries: readonly SourceEntry[] }
 
+const MaxListedPlaces = 4
+const FoldedPlaces = 3
+
+// 超過 4 個地點先列 3 個，其餘收成一顆按鈕，按了全部列出
+export const placeLine = (
+  label: string,
+  places: readonly SourceEntry[],
+  expanded: boolean,
+): SourceLine => ({
+  label,
+  entries:
+    expanded || places.length <= MaxListedPlaces
+      ? places
+      : [
+          ...places.slice(0, FoldedPlaces),
+          { text: `其他 ${places.length - FoldedPlaces} 處`, target: { kind: "expand" } },
+        ],
+})
+
 // 一種取得方式一行，沒有的不列
 export const sourceLines = (
   itemId: string,
   { drops, shop, honour, recipeIds, boxes }: ItemSources,
   expanded: boolean,
 ): SourceLine[] => {
-  const { shown, moreText } = dropList(drops, expanded)
   const lines: SourceLine[] = [
-    {
-      label: "掉落",
-      entries: [
-        ...shown.map(({ placeId, placeName, subPlace, recommendedMinimum }): SourceEntry => ({
-          text: placeName,
-          level: `Lv ${recommendedMinimum}`,
-          target: { kind: "place", placeId, subPlace },
-        })),
-        ...(moreText === null ? [] : [{ text: moreText, target: { kind: "expand" } } as const]),
-      ],
-    },
+    placeLine(
+      "掉落",
+      drops.map(({ placeId, placeName, subPlace, recommendedMinimum }) => ({
+        text: placeName,
+        level: `Lv ${recommendedMinimum}`,
+        target: { kind: "place", placeId, subPlace },
+      })),
+      expanded,
+    ),
     {
       label: "商店",
       entries:

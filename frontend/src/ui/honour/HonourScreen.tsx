@@ -14,6 +14,7 @@ import {
   type HonourTabId,
   type HonourTalk,
 } from "../../game/honourTalk"
+import { ClerkTalk, type Speech } from "../clerk/ClerkTalk"
 import { ActionWait } from "../feedback/ActionWait"
 import { createAnswerOrder } from "../feedback/answerOrder"
 import { LoadingStatus } from "../feedback/LoadingStatus"
@@ -23,7 +24,6 @@ import { useLoad } from "../feedback/useLoad"
 import { BackButton } from "../kit/BackButton"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
-import { ClerkTalk, type Speech } from "./ClerkTalk"
 import { ExchangeCard } from "./ExchangeCard"
 import { ExchangePanel, type ListView } from "./ExchangePanel"
 import { RepeatCard } from "./RepeatCard"
@@ -131,7 +131,7 @@ export const HonourScreen = ({
     }
   }
 
-  const speechOf = (): Speech | null => {
+  const speechOf = (): Speech<HonourAction> | null => {
     if (hasFailed)
       return {
         talk: loadFailureTalk(backLabel),
@@ -161,7 +161,10 @@ export const HonourScreen = ({
   const speech = speechOf()
   const isGreeting = step?.kind === "greeting" && !hasFailed
   // 說完之後內容留著，淡出的過程才不會變空
-  const [lastSpeech, setLastSpeech] = useState<Speech>({ talk: greetingTalk(null), serial: 0 })
+  const [lastSpeech, setLastSpeech] = useState<Speech<HonourAction>>({
+    talk: greetingTalk(null),
+    serial: 0,
+  })
 
   // 離開後不再送請求；離開後才回來的角色也不交上去，可能比外面的舊
   const alive = useRef(true)
