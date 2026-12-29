@@ -251,6 +251,20 @@ test("CreateScreen_WhileCreating_WaitsWithDotsAndSendsOnce", async () => {
   expect(press("出發")).toBeEnabled()
 })
 
+// 等待層只擋點擊，鍵盤要另外擋
+test("CreateScreen_WhileCreating_TheCardIgnoresTheKeyboard", async () => {
+  const { user } = await depart({ createCharacter: vi.fn<CreateApi["createCharacter"]>(pending) })
+
+  for (const name of [/^名字/, /^職業/]) {
+    row(name).focus()
+    await user.keyboard("{Enter}")
+  }
+
+  expect(press("出發")).toBeEnabled()
+  expect(screen.queryByRole("textbox", { name: "名字" })).toBeNull()
+  expect(isShown(jobPanel())).toBe(false)
+})
+
 // 規格「The departure ends on the closing line」
 test("CreateScreen_Departing_EndsOnTheClosingLineThenEnters", async () => {
   const character = makeCharacter({ name: "收尾者" })

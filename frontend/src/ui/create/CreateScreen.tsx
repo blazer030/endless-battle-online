@@ -276,7 +276,7 @@ export const CreateScreen = ({ api, jobs, options, onCreated, onLeave }: Props) 
           rows={cardRows(state, options, jobs)}
           stats={isConfirming ? startingCells(chosenJob) : null}
           leaving={isWalking}
-          onRevisit={(question) => setState(revisit(state, question))}
+          onRevisit={(question) => feedback.unlessBusy(() => setState(revisit(state, question)))()}
         />
       )}
       {(isWalking || phase === "arriving") && (
