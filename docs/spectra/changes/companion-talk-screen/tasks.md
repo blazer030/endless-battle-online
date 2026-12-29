@@ -9,18 +9,18 @@
 
 ## 2. 純資料與共用元件
 
-- [ ] 2.1 [after: 1.6] 寵物清單的篩選與排序（companions-screen「Pet list」）：`src/game` 新的純函式——攜帶中置頂、篩選全部／普通／稀有與哪些停用、三種排序的第一個方向與反向、同分時的順序；照規格的情境與例子表寫測試。
-- [ ] 2.2 [after: 2.1] 餵寵物的選取（companions-screen「Feeding pets to a pet」）：純資料——勾選與取消、改篩選後保留、合計經驗、前後等級與經驗（沿用 `pets.ts` 現有的升級預覽）、夠升到最高等級時其他不能選、攜帶中排最後不能選、送出失敗保留與成功清空。規格的「Selecting several pets」「Enough to reach the highest level」先寫成測試。
-- [ ] 2.3 同伴頁的頁面流程（companions-screen「Enter and leave the companions screen」「Opening on the mercenary contract」「Keepers speak load failures」）：純資料——目前在哪一頁、從哪裡來（同伴、背包、任務板、勳章所）、每一頁返回鈕的字與去處、讀取失敗時離開選項的字。
-- [ ] 2.4 新的共用元件（design「Design Source」的尺寸表、「Implementation Contract」的前端）：可勾選的寵物列（頭像、名字、等級、物種、標籤、勾選圓圈、停用）、選取合計列、果實列、稀有度標籤的顏色；放 `ui/kit` 並補 Storybook。互動（點列勾選、停用不反應）寫測試，樣式不寫。
+- [x] 2.1 [after: 1.6] 寵物清單的篩選與排序（companions-screen「Pet list」）：`src/game` 新的純函式——攜帶中置頂、篩選全部／普通／稀有與哪些停用、三種排序的第一個方向與反向、同分時的順序；照規格的情境與例子表寫測試。
+- [x] 2.2 [after: 2.1] 餵寵物的選取（companions-screen「Feeding pets to a pet」）：純資料——勾選與取消、改篩選後保留、合計經驗、前後等級與經驗（沿用 `pets.ts` 現有的升級預覽）、夠升到最高等級時其他不能選、攜帶中排最後不能選、送出失敗保留與成功清空。規格的「Selecting several pets」「Enough to reach the highest level」先寫成測試。
+- [x] 2.3 同伴頁的頁面流程（companions-screen「Enter and leave the companions screen」「Opening on the mercenary contract」「Keepers speak load failures」）：純資料——目前在哪一頁、從哪裡來（同伴、背包、任務板、勳章所）、每一頁返回鈕的字與去處、讀取失敗時離開選項的字。
+- [x] 2.4 新的共用元件（design「Design Source」的尺寸表、「Implementation Contract」的前端）：可勾選的寵物列（頭像、名字、等級、物種、標籤、勾選圓圈、停用）、選取合計列、果實列、稀有度標籤的顏色；放 `ui/kit` 並補 Storybook。互動（點列勾選、停用不反應）寫測試，樣式不寫。
 
 ## 3. 獸欄
 
-- [ ] 3.1 [after: 2.3, 2.4] 入口與米菈招呼（companions-screen「Companions entrance」「Mira's greeting」「Companions pages use the talk layout」；design「使用者定的」的原稿兩項、「主 session 定的（列給使用者，可以改）」的入口讀不到與米菈台詞）：兩張卡與狀態、讀不到時不顯示狀態仍可進；米菈三種招呼與點了之後去哪；獸欄讀取失敗由米菈說。
-- [ ] 3.2 [after: 2.1, 3.1] 寵物清單（companions-screen「Pet list」）：標題與 `n / 50`、每列的內容與稀有度標籤、篩選列與排序選單、空清單的兩種文字、點列進資訊頁、返回。
-- [ ] 3.3 [after: 3.2] 寵物資訊與動作（companions-screen「Pet information」「Keepers speak results」「Companion actions use the shared waiting」）：三條量條、餵養／能力／戰鬥數值、攜帶與放回、改名、放生（含放生最後一隻）、各種結果與失敗的台詞、失敗後回到原本的問題並保留輸入。
-- [ ] 3.4 [after: 3.3] 餵果實（companions-screen「Feeding fruits」）：四列、價格只在表頭、停用條件與 10 秒倒數、吃飽時不送出只說話、成功用浮字不開對話、`TOO_SOON` 與錢不夠的台詞。
-- [ ] 3.5 [after: 2.2, 3.3] 餵寵物多選（companions-screen「Feeding pets to a pet」；design「使用者定的」的多選、不做全選、不另外提醒，「設計 session 定、跟整頁一起定案的（照做）」的預設排序與升到 150 回資訊頁）：候選清單與自己的篩選排序、勾選與合計列、單隻與多隻的確認卡、送出一次請求、結果後留在本頁或回資訊頁、失敗保留選取；`餵寵物` 的停用條件。舊的單隻吸收呼叫與 `AbsorbConfirmPopup` 在這一步之後不再被引用。
+- [x] 3.1 [after: 2.3, 2.4] 入口與米菈招呼（companions-screen「Companions entrance」「Mira's greeting」「Companions pages use the talk layout」；design「使用者定的」的原稿兩項、「主 session 定的（列給使用者，可以改）」的入口讀不到與米菈台詞）：兩張卡與狀態、讀不到時不顯示狀態仍可進；米菈三種招呼與點了之後去哪；獸欄讀取失敗由米菈說。
+- [x] 3.2 [after: 2.1, 3.1] 寵物清單（companions-screen「Pet list」）：標題與 `n / 50`、每列的內容與稀有度標籤、篩選列與排序選單、空清單的兩種文字、點列進資訊頁、返回。
+- [x] 3.3 [after: 3.2] 寵物資訊與動作（companions-screen「Pet information」「Keepers speak results」「Companion actions use the shared waiting」）：三條量條、餵養／能力／戰鬥數值、攜帶與放回、改名、放生（含放生最後一隻）、各種結果與失敗的台詞、失敗後回到原本的問題並保留輸入。
+- [x] 3.4 [after: 3.3] 餵果實（companions-screen「Feeding fruits」）：四列、價格只在表頭、停用條件與 10 秒倒數、吃飽時不送出只說話、成功用浮字不開對話、`TOO_SOON` 與錢不夠的台詞。
+- [x] 3.5 [after: 2.2, 3.3] 餵寵物多選（companions-screen「Feeding pets to a pet」；design「使用者定的」的多選、不做全選、不另外提醒，「設計 session 定、跟整頁一起定案的（照做）」的預設排序與升到 150 回資訊頁）：候選清單與自己的篩選排序、勾選與合計列、單隻與多隻的確認卡、送出一次請求、結果後留在本頁或回資訊頁、失敗保留選取；`餵寵物` 的停用條件。舊的單隻吸收呼叫與 `AbsorbConfirmPopup` 在這一步之後不再被引用。
 
 ## 4. 傭兵所
 

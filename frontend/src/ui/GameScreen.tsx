@@ -232,8 +232,8 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              onBackToHonour={view.from === "honour" ? backToHonour : undefined}
-              onBack={close}
+              origin={view.from === "honour" ? "honour" : "town"}
+              onBack={view.from === "honour" ? backToHonour : close}
             />
           ) : view.facility === "honour" ? (
             <HonourScreen

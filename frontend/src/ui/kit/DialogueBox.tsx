@@ -35,6 +35,8 @@ type Speech = {
   wideOptions?: boolean
   // 內容多的資料卡：寬 236，可以高一點
   wideCard?: boolean
+  // 卡片自己排內距、自己捲，上面才能固定；寬高照舊
+  cardScrollsInside?: boolean
   // 整份報告：寬 252，再高一點；卡片自己排內距、自己捲，上面才能固定
   reportCard?: boolean
 }
@@ -107,11 +109,11 @@ const useShake = (result: Result | undefined) => {
 // 資料卡：這一欄的高是舞台高 − 158，所以最高是舞台高 − 334、寬的 − 312、報告 − 236
 const scrolling = "[scrollbar-width:none] overflow-y-auto px-[12px] py-[10px]"
 const cardLooks = {
-  regular: { column: "w-[208px]", card: `max-h-[calc(100%-176px)] ${scrolling}` },
-  wide: { column: "w-[236px]", card: `max-h-[calc(100%-154px)] ${scrolling}` },
+  regular: { column: "w-[208px]", card: "max-h-[calc(100%-176px)]" },
+  wide: { column: "w-[236px]", card: "max-h-[calc(100%-154px)]" },
   report: {
     column: "w-[252px]",
-    card: "flex max-h-[calc(100%-78px)] flex-col overflow-hidden",
+    card: "max-h-[calc(100%-78px)]",
   },
 }
 
@@ -131,6 +133,7 @@ export const DialogueBox = ({
   card,
   wideOptions = false,
   wideCard = false,
+  cardScrollsInside = false,
   reportCard = false,
   options,
   input,
@@ -171,7 +174,7 @@ export const DialogueBox = ({
         {hasCard && (
           <div
             key={cardKey}
-            className={`${look.card} rounded-[10px] bg-black/86 ${sans} text-secondary-50`}
+            className={`${look.card} ${reportCard || cardScrollsInside ? "flex flex-col overflow-hidden" : scrolling} rounded-[10px] bg-black/86 ${sans} text-secondary-50`}
             data-testid="talk-card"
             data-wide={wideCard ? "" : undefined}
           >

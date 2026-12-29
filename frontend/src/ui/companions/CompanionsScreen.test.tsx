@@ -1,192 +1,170 @@
-import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { ApiClient } from "../../api/client"
+import { makeMercenaryOverview, makePet, makePets } from "../../test/fixtures"
 import { PollIntervalMilliseconds } from "../../motion/timings"
-import { makeCharacter, makeMercenaryOverview, makePets } from "../../test/fixtures"
-import { StageContext } from "../stage/stageContext"
-import { CompanionsScreen } from "./CompanionsScreen"
-import { createCompanionsApi } from "./testing"
-
-const flush = () =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-
-const renderCompanions = async (api = createCompanionsApi(), onBack = vi.fn()) => {
-  render(
-    <StageContext value={{ height: 624, scale: 1 }}>
-      <CompanionsScreen
-        api={api}
-        character={makeCharacter({ money: 1000 })}
-        onCharacterChange={vi.fn()}
-        onBack={onBack}
-      />
-    </StageContext>,
-  )
-  await flush()
-  return { api, onBack }
-}
-
-const door = (name: "獸欄" | "傭兵所") =>
-  screen.getByRole("button", { name: new RegExp(`^${name}`) })
+import {
+  click,
+  isPanelShown,
+  pressBackground,
+  renderCompanions,
+  shown,
+  speech,
+  wait,
+} from "./companionsScreenTesting"
+import { createCompanionsApi, fighting } from "./testing"
 
 beforeEach(() => {
-  vi.useFakeTimers({ shouldAdvanceTime: false })
+  vi.useFakeTimers()
 })
-
 afterEach(() => {
   vi.useRealTimers()
 })
 
-// 規格 companions-screen：Entrance with a carried pet and a fighting mercenary
-test("EntranceShowsTheKeepersLinesAndChips", async () => {
-  await renderCompanions()
+const unreachable = () => new TypeError("Failed to fetch")
 
-  expect(screen.getByTestId("mira-line")).toHaveTextContent(
-    "小風今天也很有精神喔！要來看看牠們嗎？",
+// 規格 companions-screen「Entrance statuses」
+test("Entrance_ShowsTheStatuses", async () => {
+  const pets = Array.from({ length: 36 }, (_, index) =>
+    makePet({ id: index + 1, name: index === 0 ? "小風" : "夜影", carried: index === 0 }),
   )
-  expect(door("獸欄")).toHaveTextContent("寵物 2 / 50・小風 攜帶中")
-  expect(screen.getByTestId("barton-line")).toHaveTextContent(
-    "葛雷還在迷霧森林幹活，契約我幫你顧著。",
-  )
-  expect(door("傭兵所")).toHaveTextContent("葛雷・戰鬥中")
+  await renderCompanions({ api: createCompanionsApi(makePets(pets)) })
+
+  expect(isPanelShown("同伴")).toBe(true)
+  expect(shown("button", "獸欄")).toHaveAccessibleDescription("寵物 36 / 50・小風 攜帶中")
+  expect(shown("button", "傭兵所")).toHaveAccessibleDescription("葛雷・戰鬥中")
+  expect(speech()).toBe("")
 })
 
-test("EntranceWithoutPetsOrContract", async () => {
-  await renderCompanions(
-    createCompanionsApi(makePets([]), makeMercenaryOverview({ contract: null })),
-  )
-
-  expect(screen.getByTestId("mira-line")).toHaveTextContent(
-    "獸欄空蕩蕩的……抓到寵物就帶來給我照顧吧！",
-  )
-  expect(door("獸欄")).toHaveTextContent("寵物 0 / 50")
-  expect(screen.getByTestId("barton-line")).toHaveTextContent("想找人手？名冊上的傢伙個個都能打。")
-  expect(door("傭兵所")).toHaveTextContent("沒有契約")
-})
-
-// 規格 companions-screen：Back from the stable／Back from the entrance
-test("DoorOpensTheStableAndBackReturns", async () => {
-  const { onBack } = await renderCompanions()
-
-  fireEvent.click(door("獸欄"))
-  await flush()
-  expect(screen.getByRole("region", { name: "獸欄" })).toBeInTheDocument()
-
-  fireEvent.click(screen.getByRole("button", { name: "同伴" }))
-  expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
-  expect(door("傭兵所")).toBeInTheDocument()
-
-  fireEvent.click(screen.getByRole("button", { name: "城門" }))
-  expect(onBack).toHaveBeenCalledTimes(1)
-})
-
-// 回入口時重讀；讀到之前不留上一次的台詞與小籤（剛在傭兵所簽了約，不能還說「沒有契約」）
-test("ReturningClearsTheOldLinesUntilReloaded", async () => {
-  const api = createCompanionsApi(makePets([]), makeMercenaryOverview({ contract: null }))
-  await renderCompanions(api)
-  fireEvent.click(door("傭兵所"))
-  await flush()
-  vi.mocked(api.getMercenaries).mockReturnValueOnce(new Promise(() => {}))
-
-  fireEvent.click(screen.getByRole("button", { name: "同伴" }))
-  await flush()
-
-  expect(screen.getByTestId("barton-line")).toHaveTextContent(/^$/)
-  expect(door("傭兵所")).not.toHaveTextContent("沒有契約")
-})
-
-const closePopup = () =>
-  act(async () => {
-    await vi.advanceTimersByTimeAsync(150)
+test("Entrance_WithoutPetsOrContract", async () => {
+  await renderCompanions({
+    api: createCompanionsApi(makePets([]), makeMercenaryOverview({ contract: null })),
   })
 
-// 規格 companions-screen：Companions load failure（入口）——共用的讀取失敗彈窗，背後維持讀取中
-test("a failed load at the entrance shows the load failure popup", async () => {
-  const api = createCompanionsApi()
-  vi.mocked(api.getMercenaries).mockRejectedValue(new TypeError("Failed to fetch"))
-  const { onBack } = await renderCompanions(api)
-
-  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
-  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
-  expect(screen.queryByTestId("mira-line")).not.toBeInTheDocument()
-  expect(screen.queryByTestId("barton-line")).not.toBeInTheDocument()
-  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-  expect(door("獸欄")).not.toHaveTextContent("寵物")
-
-  fireEvent.click(screen.getByRole("button", { name: "回城鎮" }))
-  await closePopup()
-  expect(onBack).toHaveBeenCalledTimes(1)
+  expect(shown("button", "獸欄")).toHaveAccessibleDescription("寵物 0 / 50")
+  expect(shown("button", "傭兵所")).toHaveAccessibleDescription("沒有契約")
 })
 
-test("the doors do not respond until a load succeeds", async () => {
-  const api = createCompanionsApi()
-  vi.mocked(api.getMercenaries).mockReturnValueOnce(new Promise(() => {}))
-  await renderCompanions(api)
+test("Entrance_RestingMercenary", async () => {
+  const contract = { ...fighting, fighting: false, placeId: null, placeName: null }
+  await renderCompanions({
+    api: createCompanionsApi(undefined, makeMercenaryOverview({ contract })),
+  })
 
-  expect(door("獸欄")).toBeDisabled()
-  expect(door("傭兵所")).toBeDisabled()
-  fireEvent.click(door("獸欄"))
-  await flush()
-  expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
+  expect(shown("button", "傭兵所")).toHaveAccessibleDescription("葛雷・休息中")
 })
 
-test("the doors stay disabled behind the load failure popup", async () => {
+// 規格「A status that could not be loaded」（獸欄那一半）
+test("Entrance_StatusThatCouldNotBeLoaded_LeavesTheCardOpen", async () => {
   const api = createCompanionsApi()
-  vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
-  await renderCompanions(api)
+  vi.mocked(api.getPets).mockRejectedValueOnce(unreachable())
+  await renderCompanions({ api })
 
-  expect(door("獸欄")).toBeDisabled()
-  expect(door("傭兵所")).toBeDisabled()
+  expect(shown("button", "獸欄")).not.toHaveAccessibleDescription()
+  expect(shown("button", "傭兵所")).toHaveAccessibleDescription("葛雷・戰鬥中")
+  expect(speech()).toBe("")
+
+  await click("獸欄")
+  expect(api.getPets).toHaveBeenCalledTimes(2)
+  expect(speech()).toContain("小風今天也很有精神喔！")
 })
 
-// 規格 companions-screen：Retry at the entrance
-test("EntranceRetryRestoresTheGreetings", async () => {
-  const api = createCompanionsApi()
-  vi.mocked(api.getMercenaries).mockRejectedValueOnce(new TypeError("Failed to fetch"))
-  await renderCompanions(api)
+// 規格「Back from the entrance」
+test("Entrance_Back_Leaves", async () => {
+  const { onBack } = await renderCompanions()
 
-  fireEvent.click(screen.getByRole("button", { name: "再試一次" }))
-  await closePopup()
-  await flush()
-
-  expect(screen.getByTestId("mira-line")).toHaveTextContent(
-    "小風今天也很有精神喔！要來看看牠們嗎？",
-  )
-  expect(screen.getByTestId("barton-line")).toHaveTextContent(
-    "葛雷還在迷霧森林幹活，契約我幫你顧著。",
-  )
-  expect(door("傭兵所")).toHaveTextContent("葛雷・戰鬥中")
-  expect(door("傭兵所")).toBeEnabled()
-  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
+  await click("城門")
+  expect(onBack).toHaveBeenCalledOnce()
 })
 
-// 規格 companions-screen：Enter and leave（不呼叫冒險推進）
+// 規格「Greeting with a carried pet」「Back from the pet list」
+test("Stable_GreetsThenShowsTheListAndBackReturns", async () => {
+  const { api } = await renderCompanions()
+
+  await click("獸欄")
+  expect(speech()).toBe("小風今天也很有精神喔！\n要來看看牠們嗎？")
+  expect(isPanelShown("寵物")).toBe(false)
+  await pressBackground()
+  expect(speech()).toBe("")
+  expect(isPanelShown("寵物")).toBe(true)
+
+  await click("同伴")
+  expect(isPanelShown("寵物")).toBe(false)
+  expect(isPanelShown("同伴")).toBe(true)
+  // 入口重讀，狀態才是最新的
+  expect(api.getMercenaries).toHaveBeenCalledTimes(2)
+})
+
+test("Stable_GreetingBack_ReturnsToTheEntrance", async () => {
+  await renderCompanions()
+
+  await click("獸欄")
+  await click("同伴")
+  expect(speech()).toBe("")
+  expect(isPanelShown("同伴")).toBe(true)
+})
+
+// 規格「Greeting without pets」
+test("Stable_WithoutPets_GreetsThenReturnsToTheEntrance", async () => {
+  await renderCompanions({ api: createCompanionsApi(makePets([])) })
+
+  await click("獸欄")
+  expect(speech()).toBe("獸欄空蕩蕩的……\n孵出寵物就帶來給我照顧吧！")
+  await click("繼續")
+  expect(isPanelShown("寵物")).toBe(false)
+  expect(isPanelShown("同伴")).toBe(true)
+})
+
+// 規格「The pet list opened from the bag」「The pet list opened from the missions screen」
+test.each([
+  ["bag", "背包"],
+  ["missions", "任務"],
+] as const)("Stable_OpenedFrom_%s_ShowsTheListAtOnce", async (origin, label) => {
+  const { onBack } = await renderCompanions({ origin })
+
+  expect(speech()).toBe("")
+  expect(isPanelShown("寵物")).toBe(true)
+  await click(label)
+  expect(onBack).toHaveBeenCalledOnce()
+})
+
+// 規格「Retry succeeds」；再試又失敗時再說一次
+test("Stable_LoadFailure_IsSpokenAndRetried", async () => {
+  const api = createCompanionsApi()
+  await renderCompanions({ api })
+  vi.mocked(api.getPets).mockRejectedValueOnce(unreachable()).mockRejectedValueOnce(unreachable())
+
+  await click("獸欄")
+  expect(speech()).toBe("讀取失敗咦，名冊放到哪去了……\n再等我一下喔。")
+  await click("再試一次")
+  expect(speech()).toContain("讀取失敗")
+  await click("再試一次")
+  expect(speech()).toBe("小風今天也很有精神喔！\n要來看看牠們嗎？")
+})
+
+test("Stable_LoadFailure_LeavesToTheEntrance", async () => {
+  const api = createCompanionsApi()
+  await renderCompanions({ api })
+  vi.mocked(api.getPets).mockRejectedValueOnce(unreachable())
+
+  await click("獸欄")
+  await click("回同伴")
+  expect(speech()).toBe("")
+  expect(shown("button", "獸欄")).toHaveAccessibleDescription(/^寵物 2/)
+})
+
+// 規格「Leaving a stable opened from the bag」
+test("Stable_OpenedFromTheBag_LoadFailureLeavesToTheBag", async () => {
+  const api = createCompanionsApi()
+  vi.mocked(api.getPets).mockRejectedValue(unreachable())
+  const { onBack } = await renderCompanions({ api, origin: "bag" })
+
+  await click("回背包")
+  expect(onBack).toHaveBeenCalledOnce()
+})
+
+// 規格「Enter and leave the companions screen」：不呼叫冒險推進
 test("MakesNoAdventureRequests", async () => {
   const { api } = await renderCompanions()
 
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(PollIntervalMilliseconds * 5)
-  })
-
-  expect((api as unknown as Pick<ApiClient, "advance">).advance).not.toHaveBeenCalled()
-})
-
-// 規格 companions-screen：獸欄頁讀不到時按「關閉」回到入口
-test("關閉 on the stable's load failure popup returns to the entrance", async () => {
-  const api = createCompanionsApi()
-  await renderCompanions(api)
-  vi.mocked(api.getPets).mockRejectedValueOnce(new TypeError("Failed to fetch"))
-
-  fireEvent.click(door("獸欄"))
-  await flush()
-  expect(screen.getByRole("alertdialog", { name: "讀取失敗" })).toBeInTheDocument()
-
-  fireEvent.click(screen.getByRole("button", { name: "關閉" }))
-  await closePopup()
-  await flush()
-
-  expect(screen.queryByRole("region", { name: "獸欄" })).not.toBeInTheDocument()
-  expect(screen.queryByRole("alertdialog", { name: "讀取失敗" })).not.toBeInTheDocument()
-  expect(door("獸欄")).toHaveTextContent("寵物 2 / 50")
+  await wait(PollIntervalMilliseconds * 5)
+  expect(api.advance).not.toHaveBeenCalled()
 })

@@ -1324,9 +1324,11 @@ test("GameScreen_DeviceBackInTheTown_DoesNothing", async () => {
 // 展開與收回的動畫中不動；讀取失敗彈窗在動畫中才出現也一樣
 test("GameScreen_DeviceBackDuringAReveal_DoesNothing", async () => {
   const api = createApi()
-  vi.mocked(api.getPets).mockRejectedValue(new Error("offline"))
+  vi.mocked(api.getMissions).mockRejectedValue(new Error("offline"))
   renderGame(api)
-  click("同伴")
+  click("市集")
+  click("公會前")
+  click("任務板")
   await settled()
   expect(screen.getByRole("alertdialog")).toBeInTheDocument()
 
@@ -1334,7 +1336,7 @@ test("GameScreen_DeviceBackDuringAReveal_DoesNothing", async () => {
   await revealed()
   expect(screen.getByRole("alertdialog")).toBeInTheDocument()
 
-  click("城門")
+  click("公會前")
   expect(pressBack()).toBe("blocked")
   await revealed()
   expect(pressBack()).toBe("none")

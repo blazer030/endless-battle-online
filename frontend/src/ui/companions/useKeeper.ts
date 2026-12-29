@@ -1,0 +1,87 @@
+import { useEffect, useRef, useState } from "react"
+import { ApiError } from "../../api/client"
+import type { CharacterVo } from "../../game/character"
+import type { KeeperLines } from "../../game/companionsTalk"
+import { createAnswerOrder } from "../feedback/answerOrder"
+import { reloadCharacter } from "../feedback/reloadCharacter"
+import { useActionFeedback } from "../feedback/useActionFeedback"
+import type { CompanionsApi } from "./CompanionsScreen"
+
+type Options = {
+  api: Pick<CompanionsApi, "getMyCharacter">
+  onCharacterChange: (character: CharacterVo) => void
+}
+
+type Send<Value> = {
+  request: () => Promise<Value>
+  // 成功：換上新資料；要說話就回傳結果
+  onSuccess: (value: Value) => KeeperLines | null
+  // 沒成功說什麼；reasons 沒連到伺服器時是 null
+  failureTalk: (reasons: readonly string[] | null) => KeeperLines
+  // false：失敗後回到頁面，不回到剛才的問題
+  keepsQuestion?: boolean
+}
+
+// 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
+// 結果蓋在問題上面：失敗時問題與填的東西都留著，點掉結果就回到問題；成功時問題收掉
+export const useKeeper = <Question>({ api, onCharacterChange }: Options) => {
+  const [question, setQuestion] = useState<Question | null>(null)
+  const [result, setResult] = useState<{ talk: KeeperLines; serial: number } | null>(null)
+  const feedback = useActionFeedback()
+  const [sendCharacterRead] = useState(createAnswerOrder)
+  const serial = useRef(0)
+  // 離開後才回來的不說話，角色也不交上去（可能比外面的舊）
+  const alive = useRef(true)
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+    }
+  }, [])
+
+  const say = (talk: KeeperLines) => {
+    serial.current += 1
+    setResult({ talk, serial: serial.current })
+  }
+
+  const changeCharacter = (character: CharacterVo) => {
+    if (alive.current) onCharacterChange(character)
+  }
+
+  const send = async <Value>({
+    request,
+    onSuccess,
+    failureTalk,
+    keepsQuestion = true,
+  }: Send<Value>) => {
+    const answer = await feedback.run(request)
+    if (!alive.current) return
+    if (answer.ok) {
+      const talk = onSuccess(answer.value)
+      setQuestion(null)
+      if (talk !== null) say(talk)
+      return
+    }
+    const { error } = answer
+    // 登入過期時外層會回標題，不再說話
+    if (error instanceof ApiError && error.status === 401) return
+    const reasons = error instanceof ApiError ? error.reasons : null
+    if (!keepsQuestion) setQuestion(null)
+    say(failureTalk(reasons))
+    if (reasons?.includes("NOT_ENOUGH_MONEY")) {
+      const inOrder = sendCharacterRead()
+      void reloadCharacter(api, (character) => inOrder(() => changeCharacter(character)))
+    }
+  }
+
+  return {
+    question,
+    // 要問的事；null 是收回
+    ask: setQuestion,
+    result,
+    say,
+    dismissResult: () => setResult(null),
+    send,
+    feedback,
+  }
+}

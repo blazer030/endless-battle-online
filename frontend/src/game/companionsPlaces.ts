@@ -11,6 +11,22 @@ export type CompanionsPlace =
     }
   | { readonly kind: "pet" | "fruits" | "feeding"; readonly petId: number }
 
+// 三間各自一個管理人與背景
+export type CompanionsRoom = "entrance" | "stable" | "hall"
+export const companionsRoom = ({ kind }: CompanionsPlace): CompanionsRoom => {
+  switch (kind) {
+    case "entrance":
+      return "entrance"
+    case "hall":
+    case "roster":
+    case "contract":
+    case "deployment":
+      return "hall"
+    default:
+      return "stable"
+  }
+}
+
 // leave 是離開同伴頁，回到來的地方
 export type CompanionsDestination = CompanionsPlace | "leave"
 

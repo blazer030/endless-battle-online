@@ -34,3 +34,9 @@ export const fitName = (previous: string, next: string, maxLength: number) => {
   }
   return nameLength(head + tail) <= maxLength ? head + tail : previous
 }
+
+// 沒改過、空白，或選字中暫時超過上限時不能確認
+export const canRename = (value: string, current: string, maxLength: number) => {
+  const length = nameLength(value)
+  return length > 0 && length <= maxLength && value.trim() !== current
+}

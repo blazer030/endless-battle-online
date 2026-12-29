@@ -48,6 +48,10 @@ export const feedingPreview = (
   }
 }
 
+// 三位數的等級前後對照一般的卡片放不下，卡片要寬一點、字小一點
+export const hasLongLevels = ({ levelBefore, levelAfter }: FeedingPreview) =>
+  `Lv ${levelBefore}Lv ${levelAfter}`.length > 10
+
 export type FeedingRow = {
   readonly pet: Pet
   readonly selected: boolean

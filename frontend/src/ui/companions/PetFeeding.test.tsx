@@ -1,0 +1,215 @@
+import { screen, within } from "@testing-library/react"
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { makePet, makePets } from "../../test/fixtures"
+import type { Pet } from "../../game/pets"
+import {
+  allShown,
+  click,
+  isPanelShown,
+  renderCompanions,
+  shown,
+  speech,
+} from "./companionsScreenTesting"
+import { createCompanionsApi } from "./testing"
+
+beforeEach(() => {
+  vi.useFakeTimers()
+})
+afterEach(() => {
+  vi.useRealTimers()
+})
+
+const breeze = makePet({
+  id: 1,
+  name: "小風",
+  level: 10,
+  experience: 0,
+  experienceToNextLevel: 1000,
+})
+const stored = (id: number, name: string, level: number, more: Partial<Pet> = {}) =>
+  makePet({ id, name, species: "綠風蜂", level, absorbWorth: 100 * level, ...more })
+const bubble = stored(2, "泡泡", 2)
+const shell = stored(3, "阿殼", 3)
+const flame = stored(4, "阿焰", 4, { rarity: "Rare", absorbWorth: 1600 })
+
+const openFeeding = async (pet: Pet = breeze, others: Pet[] = [bubble, shell, flame]) => {
+  const api = createCompanionsApi(makePets([pet, ...others]))
+  const rendered = await renderCompanions({ api, origin: "bag" })
+  await click(`${pet.name} Lv ${pet.level}`)
+  await click("餵寵物")
+  return rendered
+}
+const rows = () => allShown("button", { name: / Lv \d+$/ })
+const rowNames = () => rows().map((row) => row.getAttribute("aria-label"))
+const summary = () => within(shown("group", "餵寵物")).getByRole("status").textContent
+const selected = () =>
+  allShown("button", { name: / Lv \d+$/, pressed: true }).map((row) =>
+    row.getAttribute("aria-label"),
+  )
+
+describe("規格 companions-screen「Feeding pets to a pet」", () => {
+  test("Feeding_ListsTheOtherPetsLowestLevelFirst", async () => {
+    await openFeeding()
+
+    expect(within(shown("region", "餵寵物")).getByRole("progressbar")).toHaveAccessibleName("經驗")
+    expect(rowNames()).toEqual(["泡泡 Lv 2", "阿殼 Lv 3", "阿焰 Lv 4"])
+    expect(shown("button", "阿焰 Lv 4")).toHaveAccessibleDescription(/稀有.*經驗\s*\+1,600/)
+    expect(summary()).toBe("已選 0 隻・經驗 +0Lv 10 → Lv 10")
+    expect(shown("button", "餵")).toBeDisabled()
+  })
+
+  // 「Selecting several pets」
+  test("Feeding_SelectingSeveral_AddsUp", async () => {
+    await openFeeding()
+
+    await click("泡泡 Lv 2")
+    await click("阿殼 Lv 3")
+    expect(summary()).toBe("已選 2 隻・經驗 +500Lv 10 → Lv 10")
+    expect(shown("button", "餵")).toBeEnabled()
+    await click("泡泡 Lv 2")
+    expect(selected()).toEqual(["阿殼 Lv 3"])
+  })
+
+  // 「The selection survives the filter」
+  test("Feeding_SelectionSurvivesTheFilter", async () => {
+    await openFeeding()
+
+    await click("泡泡 Lv 2")
+    await click("稀有")
+    expect(rowNames()).toEqual(["阿焰 Lv 4"])
+    expect(summary()).toContain("已選 1 隻")
+    await click("全部")
+    expect(selected()).toEqual(["泡泡 Lv 2"])
+  })
+
+  // 「Enough to reach the highest level」
+  test("Feeding_EnoughForTheHighestLevel_DisablesTheRest", async () => {
+    const pet = { ...breeze, level: 149 }
+    await openFeeding(pet, [stored(2, "甲", 149), stored(3, "乙", 149), stored(4, "丙", 149)])
+
+    await click("甲 Lv 149")
+    expect(summary()).toBe("已選 1 隻・經驗 +14,900Lv 149 → Lv 150 MAX")
+    expect(shown("button", "乙 Lv 149")).toBeDisabled()
+    expect(shown("button", "丙 Lv 149")).toBeDisabled()
+    await click("甲 Lv 149")
+    expect(shown("button", "乙 Lv 149")).toBeEnabled()
+  })
+
+  // 「The carried pet cannot be selected」
+  test("Feeding_TheCarriedPetIsLastAndDisabled", async () => {
+    await openFeeding(breeze, [{ ...bubble, carried: true }, flame])
+
+    expect(rowNames()).toEqual(["阿焰 Lv 4", "泡泡 Lv 2"])
+    expect(shown("button", "泡泡 Lv 2")).toBeDisabled()
+    expect(shown("button", "泡泡 Lv 2")).toHaveAccessibleDescription(/攜帶中/)
+    expect(shown("button", "泡泡 Lv 2")).not.toHaveAccessibleDescription(/經驗/)
+  })
+
+  test("Feeding_OpenedAgain_StartsOver", async () => {
+    await openFeeding()
+    await click("泡泡 Lv 2")
+    await click("普通")
+
+    await click("小風")
+    expect(isPanelShown("小風")).toBe(true)
+    await click("餵寵物")
+    expect(shown("button", "全部")).toHaveAttribute("aria-pressed", "true")
+    expect(selected()).toEqual([])
+  })
+})
+
+describe("確認與結果", () => {
+  test("Feeding_ConfirmingOne_ShowsThePet", async () => {
+    await openFeeding()
+    await click("阿焰 Lv 4")
+    await click("餵")
+
+    expect(speech()).toBe("要把阿焰餵給小風嗎？\n阿焰就不會再回來了喔。")
+    expect(screen.getByTestId("talk-card")).toHaveTextContent(
+      /阿焰Lv 4・綠風蜂.*Lv 10.*Lv 11.*小風的經驗\+1,600餵完之後600 \/ 1,100/,
+    )
+  })
+
+  // 「Confirming several pets」「After feeding」
+  test("Feeding_ConfirmingSeveral_SendsOneRequest", async () => {
+    const { api } = await openFeeding()
+    vi.mocked(api.absorbPets).mockResolvedValue(
+      makePets([{ ...breeze, level: 11, experience: 1100 }]),
+    )
+    await click("阿焰 Lv 4")
+    await click("泡泡 Lv 2")
+    await click("阿殼 Lv 3")
+    await click("餵")
+
+    expect(speech()).toBe("要把這 3 隻餵給小風嗎？\n牠們就不會再回來了喔。")
+    const list = within(screen.getByTestId("talk-card")).getByRole("list")
+    expect(within(list).getAllByRole("listitem")).toHaveLength(3)
+    expect(list).toHaveTextContent(/阿焰.*Lv 4.*稀有.*\+1,600/)
+    expect(api.absorbPets).not.toHaveBeenCalled()
+
+    await click("餵")
+    expect(api.absorbPets).toHaveBeenCalledExactlyOnceWith(1, [4, 2, 3])
+    expect(speech()).toBe("升到 Lv 11小風升級了！\n看牠多有精神。")
+    await click("繼續")
+    expect(isPanelShown("餵寵物")).toBe(true)
+    expect(shown("region", "餵寵物")).toHaveTextContent("獸欄裡沒有其他寵物")
+    expect(summary()).toContain("已選 0 隻")
+  })
+
+  test("Feeding_SameLevel_SaysTheExperience", async () => {
+    const { api } = await openFeeding()
+    vi.mocked(api.absorbPets).mockResolvedValue(makePets([{ ...breeze, experience: 500 }, flame]))
+    await click("泡泡 Lv 2")
+    await click("阿殼 Lv 3")
+    await click("餵")
+    await click("餵")
+
+    expect(speech()).toBe("經驗 +500小風又長大了一點。")
+    await click("繼續")
+    expect(rowNames()).toEqual(["阿焰 Lv 4"])
+    expect(selected()).toEqual([])
+  })
+
+  // 「Reaching the highest level」
+  test("Feeding_ReachingTheHighestLevel_ShowsThePet", async () => {
+    const pet = { ...breeze, level: 149 }
+    const { api } = await openFeeding(pet, [stored(2, "甲", 149)])
+    vi.mocked(api.absorbPets).mockResolvedValue(
+      makePets([{ ...pet, level: 150, experienceToNextLevel: 0 }]),
+    )
+    await click("甲 Lv 149")
+    await click("餵")
+    expect(screen.getByTestId("talk-card")).toHaveTextContent("餵完之後MAX")
+    await click("餵")
+
+    expect(speech()).toBe("升到 Lv 150小風已經長到最大了！\n真是了不起。")
+    await click("繼續")
+    expect(isPanelShown("小風")).toBe(true)
+  })
+
+  // 「Cancelling keeps the selection」
+  test("Feeding_Cancel_KeepsTheSelection", async () => {
+    const { api } = await openFeeding()
+    await click("泡泡 Lv 2")
+    await click("餵")
+    await click("取消")
+
+    expect(speech()).toBe("")
+    expect(selected()).toEqual(["泡泡 Lv 2"])
+    expect(api.absorbPets).not.toHaveBeenCalled()
+  })
+
+  // 「A failed feeding keeps the selection」：點掉失敗直接回餵寵物頁
+  test("Feeding_NoResponse_KeepsTheSelection", async () => {
+    const { api } = await openFeeding()
+    vi.mocked(api.absorbPets).mockRejectedValue(new TypeError("Failed to fetch"))
+    await click("泡泡 Lv 2")
+    await click("餵")
+    await click("餵")
+
+    expect(speech()).toBe("連線失敗咦，剛剛沒弄好……\n再試一次吧？")
+    await click("繼續")
+    expect(speech()).toBe("")
+    expect(selected()).toEqual(["泡泡 Lv 2"])
+  })
+})

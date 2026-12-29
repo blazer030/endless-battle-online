@@ -3,6 +3,7 @@ import {
   afterContractEnds,
   companionsBackLabel,
   companionsPlaceBehind,
+  companionsRoom,
   firstCompanionsPlace,
   loadFailureLeaveLabel,
   type CompanionsOrigin,
@@ -61,4 +62,19 @@ test.each<[CompanionsPlace["kind"], CompanionsOrigin, string]>([
 test("afterContractEnds_ShowsBartonOrTheHonourScreen", () => {
   expect(afterContractEnds("town")).toEqual({ kind: "hall" })
   expect(afterContractEnds("honour")).toBe("leave")
+})
+
+test.each([
+  [{ kind: "entrance" }, "entrance"],
+  [{ kind: "stable" }, "stable"],
+  [{ kind: "petList" }, "stable"],
+  [{ kind: "pet", petId: 1 }, "stable"],
+  [{ kind: "fruits", petId: 1 }, "stable"],
+  [{ kind: "feeding", petId: 1 }, "stable"],
+  [{ kind: "hall" }, "hall"],
+  [{ kind: "roster" }, "hall"],
+  [{ kind: "contract" }, "hall"],
+  [{ kind: "deployment" }, "hall"],
+] as const)("companionsRoom_%o_%s", (place, room) => {
+  expect(companionsRoom(place)).toBe(room)
 })

@@ -1,0 +1,30 @@
+/* 餵食冷卻的線：從右往左縮短 */
+.feed-cooldown {
+  animation: feed-cooldown var(--feed-cooldown) linear forwards;
+}
+
+@keyframes feed-cooldown {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* 餵成功時從寵物圖上浮起的字 */
+.feed-effect {
+  animation: feed-effect var(--feed-effect) ease-out forwards;
+}
+
+@keyframes feed-effect {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+  15%,
+  65% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}

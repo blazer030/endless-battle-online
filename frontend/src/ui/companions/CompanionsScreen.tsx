@@ -1,20 +1,26 @@
-import { useEffect, useState, type CSSProperties } from "react"
+import { useState } from "react"
 import type { ApiClient } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
-import { bartonGreeting, hallChip, miraGreeting, stableChip } from "../../game/companions"
-import type { MercenaryOverviewVo } from "../../game/mercenaries"
-import type { PetsVo } from "../../game/pets"
-import { CompanionsEntranceFadeSeconds } from "../../motion/timings"
-import { useStage } from "../stage/stageContext"
-import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
-import { LoadingStatus } from "../feedback/LoadingStatus"
-import { BackButton } from "./BackButton"
+import {
+  companionsBackLabel,
+  companionsRoom,
+  firstCompanionsPlace,
+  type CompanionsDestination,
+  type CompanionsOrigin,
+  type CompanionsPlace,
+  type CompanionsRoom,
+} from "../../game/companionsPlaces"
+import { defaultPetView } from "../../game/petList"
+import { timeOfDay, type TimeOfDay } from "../../game/timeOfDay"
+import { SceneBackground } from "../kit/SceneBackground"
+import dawn from "../../assets/town/panorama-dawn.webp"
+import day from "../../assets/town/panorama-day.webp"
+import dusk from "../../assets/town/panorama-dusk.webp"
+import night from "../../assets/town/panorama-night.webp"
+import { CompanionsTopBar } from "./CompanionsTopBar"
+import { Entrance } from "./Entrance"
 import { HallPage } from "./HallPage"
-import { StablePage } from "./StablePage"
-import mira from "../../assets/companions/mira.webp"
-import barton from "../../assets/companions/barton.webp"
-import "../inn/InnScreen.css"
-import "./CompanionsScreen.css"
+import { StableScreen } from "./StableScreen"
 
 export type CompanionsApi = Pick<
   ApiClient,
@@ -35,135 +41,96 @@ export type CompanionsApi = Pick<
   | "getMyCharacter"
 >
 
-type CompanionsPage = "entrance" | "stable" | "hall"
-
 type Props = {
   api: CompanionsApi
   character: CharacterVo
   onCharacterChange: (character: CharacterVo) => void
-  // 勳章所簽完傭兵來的：直接開在傭兵所，返回鍵是「勳章所」、按了呼叫這個
-  onBackToHonour?: () => void
-  // 入口按「城門」：回城鎮城門口
+  // 從哪裡來：背包、任務板直接開寵物清單，勳章所直接開契約
+  origin?: CompanionsOrigin
+  // 回到來的地方
   onBack: () => void
 }
 
-type Entrance = { pets: PetsVo; mercenaries: MercenaryOverviewVo } | "failed" | null
+const townPictures: Record<TimeOfDay, string> = { dawn, day, dusk, night }
 
-// 同伴（設計板 CompanionsFit）：入口兩扇門（米菈的獸欄、巴頓的傭兵所），點門進各頁
+// 每一間最後在哪一頁、第幾次進去；離開後留著淡出，再進去是新的一次、重新讀資料
+type Visits = Partial<
+  Record<CompanionsRoom, { readonly place: CompanionsPlace; readonly count: number }>
+>
+
+// 同伴：入口兩張卡，米菈的獸欄、巴頓的傭兵所
 export const CompanionsScreen = ({
   api,
   character,
   onCharacterChange,
-  onBackToHonour,
+  origin = "town",
   onBack,
 }: Props) => {
-  const stage = useStage()
-  const [page, setPage] = useState<CompanionsPage>(
-    onBackToHonour === undefined ? "entrance" : "hall",
-  )
-  // 從頁面回入口時淡入；第一次進來不淡入（外層已經圓形展開）
-  const [returned, setReturned] = useState(false)
-  const [entrance, setEntrance] = useState<Entrance>(null)
-  const [attempt, setAttempt] = useState(0)
+  const [place, setPlace] = useState(() => firstCompanionsPlace(origin))
+  const [visits, setVisits] = useState<Visits>(() => ({
+    [companionsRoom(place)]: { place, count: 1 },
+  }))
+  const [townPicture] = useState(() => townPictures[timeOfDay(new Date().getHours())])
+  const [petView, setPetView] = useState(defaultPetView)
+  const room = companionsRoom(place)
 
-  // 回到入口時重讀，寵物與契約才是最新的
-  useEffect(() => {
-    if (page !== "entrance") return
-    let isCurrent = true
-    Promise.all([api.getPets(), api.getMercenaries()]).then(
-      ([pets, mercenaries]) => {
-        if (isCurrent) setEntrance({ pets, mercenaries })
-      },
-      () => {
-        if (isCurrent) setEntrance("failed")
-      },
-    )
-    return () => {
-      isCurrent = false
+  const go = (destination: CompanionsDestination) => {
+    if (destination === "leave") {
+      onBack()
+      return
     }
-  }, [api, page, attempt])
-
-  const open = (target: CompanionsPage) => {
-    // 回入口時清掉上一次讀到的，重讀完成前對話框留空、不放小籤
-    if (target === "entrance") setEntrance(null)
-    setPage(target)
-    setReturned(true)
+    const next = companionsRoom(destination)
+    setPlace(destination)
+    setVisits((current) => ({
+      ...current,
+      [next]: { place: destination, count: (current[next]?.count ?? 0) + (next === room ? 0 : 1) },
+    }))
   }
 
-  const pageProps = { api, character, onCharacterChange, onBack: () => open("entrance") }
-  if (onBackToHonour !== undefined)
-    return <HallPage {...pageProps} backLabel="勳章所" onBack={onBackToHonour} />
-  if (page === "stable") return <StablePage {...pageProps} />
-  if (page === "hall") return <HallPage {...pageProps} />
-
-  const loaded = entrance !== null && entrance !== "failed" ? entrance : null
-  const failed = entrance === "failed"
-  const miraLine = loaded === null ? "" : miraGreeting(loaded.pets.pets)
-  const bartonLine = loaded === null ? "" : bartonGreeting(loaded.mercenaries.contract)
-
+  const { entrance, stable, hall } = visits
   return (
-    <div
-      className={`companions-entrance${returned ? " companions-entrance--returned" : ""}`}
-      style={
-        {
-          "--h": `${stage.height}px`,
-          "--entrance-fade": `${CompanionsEntranceFadeSeconds}s`,
-        } as CSSProperties
-      }
-    >
-      <button
-        type="button"
-        className="companions-door companions-door--stable"
-        aria-label="獸欄"
-        // 讀取成功前門不能按
-        disabled={loaded === null}
-        onClick={() => open("stable")}
-      >
-        <img className="companions-door__keeper" src={mira} alt="" />
-        {!failed && (
-          <p className="companions-door__bubble" data-testid="mira-line">
-            {miraLine}
-          </p>
-        )}
-        <span className="companions-door__sign">
-          <b>獸欄</b>
-          <small className={loaded === null ? "companions-door__chip--pending" : undefined}>
-            {loaded === null ? "\u00a0" : stableChip(loaded.pets)}
-          </small>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="companions-door companions-door--hall"
-        aria-label="傭兵所"
-        // 讀取成功前門不能按
-        disabled={loaded === null}
-        onClick={() => open("hall")}
-      >
-        <img className="companions-door__keeper" src={barton} alt="" />
-        {!failed && (
-          <p className="companions-door__bubble" data-testid="barton-line">
-            {bartonLine}
-          </p>
-        )}
-        <span className="companions-door__sign">
-          <b>傭兵所</b>
-          <small className={loaded === null ? "companions-door__chip--pending" : undefined}>
-            {loaded === null ? "\u00a0" : hallChip(loaded.mercenaries.contract)}
-          </small>
-        </span>
-      </button>
-      <i className="companions-entrance__beam" aria-hidden="true" />
-      {loaded === null && <LoadingStatus />}
-      <BackButton label="城門" onClick={onBack} />
-      {failed && (
-        <LoadFailurePopup
-          leave="town"
-          onRetry={() => {
-            setEntrance(null)
-            setAttempt((count) => count + 1)
-          }}
-          onLeave={onBack}
+    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
+      <SceneBackground
+        picture={townPicture}
+        talking={false}
+        placement="bg-[length:auto_100%] bg-left-top bg-no-repeat"
+      />
+      {room === "entrance" && (
+        <CompanionsTopBar
+          label={companionsBackLabel(place, origin)}
+          money={character.money}
+          onBack={() => go("leave")}
+        />
+      )}
+      {entrance && (
+        <Entrance
+          key={`entrance-${entrance.count}`}
+          api={api}
+          open={room === "entrance"}
+          onEnter={(kind) => go({ kind })}
+        />
+      )}
+      {stable && (
+        <StableScreen
+          key={`stable-${stable.count}`}
+          api={api}
+          character={character}
+          onCharacterChange={onCharacterChange}
+          origin={origin}
+          place={stable.place}
+          shown={room === "stable"}
+          petView={petView}
+          onPetViewChange={setPetView}
+          onGo={go}
+        />
+      )}
+      {hall && room === "hall" && (
+        <HallPage
+          api={api}
+          character={character}
+          onCharacterChange={onCharacterChange}
+          backLabel={origin === "honour" ? "勳章所" : "同伴"}
+          onBack={() => go(origin === "honour" ? "leave" : { kind: "entrance" })}
         />
       )}
     </div>

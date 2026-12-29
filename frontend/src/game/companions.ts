@@ -239,6 +239,8 @@ const bonusKeys: Record<PetBonusKind, keyof PetBonuses> = {
 export const FruitPointsFull = 100
 export const fruitPointsOf = (pet: Pet, kind: PetBonusKind) =>
   pet.bonuses[bonusKeys[kind]].fruitPoints
+// 果實加個性的總點數
+export const bonusPointsOf = (pet: Pet, kind: PetBonusKind) => pet.bonuses[bonusKeys[kind]].points
 export const fruitBonusFull = (pet: Pet, kind: PetBonusKind) =>
   fruitPointsOf(pet, kind) >= FruitPointsFull
 export const intimacyFull = (pet: Pet) => pet.intimacy >= 100
