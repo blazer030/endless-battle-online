@@ -10,7 +10,17 @@ export type EffectColors = {
   readonly part: (part: EffectPart) => string
 }
 
-export type EffectPart = "bomb" | "arrowhead" | "tooth" | "debris" | "crack" | "dust"
+export type EffectPart =
+  | "bomb"
+  | "arrowhead"
+  | "tooth"
+  | "debris"
+  | "crack"
+  | "dust"
+  | "obsidian"
+  | "amethyst"
+  | "rupture"
+  | "crimson"
 
 // 色碼都在 theme.css（--effect-…），掛上特效層時讀一次；讀過的留著，每一幀不再問樣式
 export const readEffectColors = (host: Element): EffectColors => {
@@ -21,11 +31,18 @@ export const readEffectColors = (host: Element): EffectColors => {
     known.set(name, found)
     return found
   }
-  const element = (name: EffectElement) => ({
-    core: read(`${name}-core`),
-    glow: read(`${name}-glow`),
-    deep: read(`${name}-deep`),
-  })
+  const palette = new Map<EffectElement, ElementColors>()
+  const element = (name: EffectElement) => {
+    const cached = palette.get(name)
+    if (cached) return cached
+    const colors = {
+      core: read(`${name}-core`),
+      glow: read(`${name}-glow`),
+      deep: read(`${name}-deep`),
+    }
+    palette.set(name, colors)
+    return colors
+  }
   return {
     element,
     trail: (color) => {

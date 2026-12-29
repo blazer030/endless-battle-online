@@ -16,7 +16,11 @@ import { standingMarch } from "../../game/march"
 import { monsterPose, playOnMonster, restingMonster } from "../../game/monsterPose"
 import { still } from "../../game/poseTimeline"
 import { effectFigures, effectMilliseconds } from "../../game/skillEffects"
-import { skillEffectTable, type StrikeLooks } from "../../game/skillEffectTable"
+import {
+  FallbackPhysicalLook,
+  skillEffectTable,
+  type StrikeLooks,
+} from "../../game/skillEffectTable"
 import {
   initialEffectState,
   stageEffectsForBatch,
@@ -37,6 +41,7 @@ import "./AdventureStage.css"
 type ContentSkill = {
   id: string
   name: string
+  description: string
   slotType: "Active" | "Passive"
   role: "Attack" | "Support"
   levels: {
@@ -67,7 +72,11 @@ const nameOf = (rows: readonly Named[]) => {
   const names = new Map(rows.map(({ id, name }) => [id, name]))
   return (id: string) => names.get(id) ?? id
 }
-const jobs = content<Named & { masterySkillId?: string }>("jobs", "jobs")
+type Job = Named & {
+  masterySkillId?: string
+  damage: { normalAttack: "Physical" | "Magic" | "Both" }
+}
+const jobs = content<Job>("jobs", "jobs")
 const jobName = nameOf(jobs)
 const monsterName = nameOf(content<Named>("monsters", "monsters"))
 
@@ -95,7 +104,7 @@ const monsterUsers = usersOf(
   ),
 )
 
-const Groups = ["職業", "武器", "怪物", "普攻", "輔助", "未分配（後備外觀）"] as const
+const Groups = ["角色使用", "怪物使用", "暫時無人使用"] as const
 type Group = (typeof Groups)[number]
 
 type Entry = {
@@ -113,17 +122,28 @@ type Entry = {
   kinds: readonly AttackKind[]
   hits: number
   looks: string
+  passiveOnly?: boolean
 }
 
-const groupOf = (id: string): Group =>
-  jobUsers.has(id) ? "職業" : weaponUsers.has(id) ? "武器" : "怪物"
-const casterOf = (id: string) =>
-  !jobUsers.has(id) && !weaponUsers.has(id) && monsterUsers.has(id) ? "Monster" : "Player"
+// 以技能編號查配置，避免同名的不同招式被分到同一組。武器附技與奧義都歸角色。
+const groupOf = (id: string): Group => {
+  if (jobUsers.has(id) || weaponUsers.has(id)) return "角色使用"
+  if (monsterUsers.has(id)) return "怪物使用"
+  return "暫時無人使用"
+}
 const usersText = (id: string) => {
-  const users = [jobUsers, weaponUsers, monsterUsers].flatMap((group) => group.get(id) ?? [])
-  return users.length === 0
-    ? "沒有人在用"
-    : `${users.slice(0, 2).join("、")}${users.length > 2 ? ` 等 ${users.length}` : ""}`
+  const users = [
+    ...new Set([jobUsers, weaponUsers, monsterUsers].flatMap((group) => group.get(id) ?? [])),
+  ]
+  if (users.length === 0) return "暫時無人使用"
+  const source = jobs.some(({ masterySkillId }) => masterySkillId === id)
+    ? "職業奧義"
+    : jobUsers.has(id)
+      ? "職業技能"
+      : weaponUsers.has(id)
+        ? "武器附技"
+        : "怪物"
+  return source + " · " + users.join("、")
 }
 const looksText = ({ physical, magic }: StrikeLooks) =>
   [
@@ -144,29 +164,28 @@ const kindsOf = (looks: StrikeLooks): AttackKind[] => [
   ...(looks.magic ? (["Magic"] as const) : []),
 ]
 
-const skillEntry = (
-  id: string,
-  group: Group,
-  kinds: readonly AttackKind[],
-  looks: string,
-): Entry => ({
-  key: id,
-  name: skills.get(id)?.name ?? id,
-  group,
-  by: usersText(id),
-  caster: casterOf(id),
-  jobId: jobSkills.find(({ skillId }) => skillId === id)?.jobId ?? null,
-  monsterElement: 0,
-  skillId: id,
-  role: skills.get(id)?.role ?? "Attack",
-  kinds,
-  hits: hitsOf(id),
-  looks,
-})
+const skillEntry = (id: string, kinds: readonly AttackKind[], looks: string): Entry => {
+  const group = groupOf(id)
+  const skill = skills.get(id)
+  return {
+    key: id,
+    name: skill?.name ?? id,
+    group,
+    by: usersText(id),
+    caster: group === "怪物使用" ? "Monster" : "Player",
+    jobId: jobSkills.find(({ skillId }) => skillId === id)?.jobId ?? null,
+    monsterElement: 0,
+    skillId: id,
+    role: skill?.role ?? "Attack",
+    kinds,
+    hits: hitsOf(id),
+    looks,
+    passiveOnly: skill?.slotType === "Passive" && kinds.length === 0,
+  }
+}
 
 const ElementNames = ["無", "地", "水", "火", "木", "風", "毒"]
 const normalAttack = {
-  group: "普攻",
   skillId: null,
   role: "Attack",
   kinds: ["Magic"],
@@ -176,20 +195,28 @@ const normalAttack = {
 const { attackSkills, supportSkills, jobMagicAttacks, elementMagicAttacks } = skillEffectTable
 const entries: readonly Entry[] = [
   ...Object.entries(attackSkills).map(([id, looks]) =>
-    skillEntry(id, groupOf(id), kindsOf(looks), looksText(looks)),
+    skillEntry(id, kindsOf(looks), looksText(looks)),
   ),
-  ...Object.entries(jobMagicAttacks).map(([jobId, magic]): Entry => ({
-    ...normalAttack,
-    key: jobId,
-    name: `${jobName(jobId)}的普攻`,
-    by: "法術面",
-    caster: "Player",
-    jobId,
-    monsterElement: 0,
-    looks: looksText({ magic }),
-  })),
+  ...Object.entries(jobMagicAttacks).map(([jobId, magic]): Entry => {
+    // 複合普攻要播出衝刺揮擊，法術面跟著刀鋒走。
+    const mixed = jobs.find(({ id }) => id === jobId)?.damage.normalAttack === "Both"
+    const looks = { physical: mixed ? FallbackPhysicalLook : undefined, magic }
+    return {
+      ...normalAttack,
+      group: "角色使用",
+      key: jobId,
+      name: `${jobName(jobId)}的普攻`,
+      by: mixed ? "物理＋法術" : "法術面",
+      caster: "Player",
+      jobId,
+      monsterElement: 0,
+      kinds: kindsOf(looks),
+      looks: looksText(looks),
+    }
+  }),
   ...Object.entries(elementMagicAttacks).map(([element, magic]): Entry => ({
     ...normalAttack,
+    group: "怪物使用",
     key: `element-${element}`,
     name: `怪物的普攻（${ElementNames[Number(element)]}）`,
     by: "法術面",
@@ -201,26 +228,24 @@ const entries: readonly Entry[] = [
   ...Object.entries(supportSkills).map(([id, looks]) =>
     skillEntry(
       id,
-      "輔助",
       [],
       looks.map(({ kind, element, shape }) => [kind, element, shape].join("・")).join("＋"),
     ),
   ),
-  // 主動、有人在用、表裡卻沒有的
+  // 沒有獨立動畫的被動技能也列出來，避免和真的沒有配置的招式混淆。
   ...[...skills.values()]
-    .filter(
-      ({ id, slotType }) =>
-        slotType === "Active" &&
-        !(id in attackSkills) &&
-        !(id in supportSkills) &&
-        [jobUsers, weaponUsers, monsterUsers].some((users) => users.has(id)),
-    )
-    .map(({ id }) => {
+    .filter(({ id }) => !(id in attackSkills) && !(id in supportSkills))
+    .map(({ id, slotType, role, description }) => {
+      if (slotType === "Passive") return skillEntry(id, [], description)
       const magic = strikesOf(id).some(({ source }) => source === "MagicDamage")
-      return skillEntry(id, "未分配（後備外觀）", [magic ? "Magic" : "Physical"], "後備外觀")
+      return skillEntry(id, role === "Support" ? [] : [magic ? "Magic" : "Physical"], "後備外觀")
     }),
 ]
-const inGroup = (group: Group) => entries.filter((entry) => entry.group === group)
+const grouped = Groups.map((name) => {
+  const items = entries.filter((entry) => entry.group === name)
+  const attacks = items.filter((entry) => entry.skillId === null).length
+  return { name, items, attacks, total: items.length - attacks }
+})
 
 const attackOf = ({ caster, kinds, skillId }: Entry): AttackEvent => ({
   type: "attack",
@@ -285,7 +310,11 @@ type Timed = { at: number; event: BattleEvent }
 
 // 照遊戲的節奏：施放占一個動作，連打平分下一個動作
 const timelineOf = (entry: Entry): Timed[] => {
+  if (entry.passiveOnly) return []
   const { skillId, caster, role, hits } = entry
+  // 被動追擊直接接攻擊事件，沒有獨立施放動作。
+  if (skillId && skills.get(skillId)?.slotType === "Passive")
+    return [{ at: 0, event: attackOf(entry) }]
   const casts: Timed[] = []
   if (skillId !== null) {
     const heals = (supportSkills[skillId] ?? []).find(({ kind }) => kind === "heal")
@@ -399,7 +428,7 @@ const EffectStage = ({
     height: layout.stageHeight,
   } as CSSProperties
   const caster = entry.caster === "Player" ? "hero" : "monster"
-  const named = entry.skillId !== null && elapsed < AdventureActionMilliseconds
+  const named = timeline[0]?.event.type === "skill" && elapsed < AdventureActionMilliseconds
   return (
     <div className="relative w-[390px] shrink-0 overflow-hidden" style={style}>
       <div className="adventure-picture">
@@ -478,12 +507,19 @@ type ShowcaseProps = {
   sex: "男" | "女"
 }
 
-const Showcase = ({ entry: firstKey, freezeAt, jobId, sex }: ShowcaseProps) => {
-  const [chosenKey, setChosenKey] = useState(firstKey)
+const Playback = ({
+  entry,
+  freezeAt,
+  jobId,
+  sex,
+  serial,
+  replay,
+}: Omit<ShowcaseProps, "entry"> & {
+  entry: Entry
+  serial: number
+  replay: (key: string) => void
+}) => {
   const [slow, setSlow] = useState(false)
-  const [serial, setSerial] = useState(0)
-  const entry = entries.find(({ key }) => key === chosenKey) ?? entries[0]
-  const [group, setGroup] = useState<Group>(entry.group)
   const end = Math.max(
     ...cuesOf(timelineOf(entry), jobId, { ...initialEffectState, petOnField: true }).map(
       ({ at, cue }) => at + effectMilliseconds(cue),
@@ -496,6 +532,41 @@ const Showcase = ({ entry: firstKey, freezeAt, jobId, sex }: ShowcaseProps) => {
     freezeAt ?? null,
     serial,
   )
+  return (
+    <>
+      <EffectStage
+        entry={entry}
+        hero={{ jobId: entry.jobId ?? jobId, sex: sex === "女" ? 2 : 1 }}
+        elapsed={elapsed}
+        now={now}
+      />
+      <p className="m-0 text-[15px] font-bold">
+        {entry.name}
+        <span className="ml-2 text-[13px] font-normal">
+          {entry.skillId} {entry.by}
+        </span>
+      </p>
+      <p className="m-0 text-[13px]">{entry.looks}</p>
+      <div className="flex gap-2">
+        <button type="button" className={chip(false)} onClick={() => replay(entry.key)}>
+          重播
+        </button>
+        <button type="button" className={chip(!slow)} onClick={() => setSlow(false)}>
+          正常速度
+        </button>
+        <button type="button" className={chip(slow)} onClick={() => setSlow(true)}>
+          慢動作
+        </button>
+      </div>
+    </>
+  )
+}
+
+const Showcase = ({ entry: firstKey, ...props }: ShowcaseProps) => {
+  const [chosenKey, setChosenKey] = useState(firstKey)
+  const [serial, setSerial] = useState(0)
+  const entry = entries.find(({ key }) => key === chosenKey) ?? entries[0]
+  const current = grouped.find(({ name }) => name === entry.group)!
   const replay = (key: string) => {
     setChosenKey(key)
     setSerial((count) => count + 1)
@@ -503,53 +574,50 @@ const Showcase = ({ entry: firstKey, freezeAt, jobId, sex }: ShowcaseProps) => {
   return (
     <StageContext value={{ height: StoryHeight, scale: 1 }}>
       <div className="flex gap-4 font-[family-name:var(--font-ui)] text-white">
-        <div className="flex flex-col gap-2">
-          <EffectStage
-            entry={entry}
-            hero={{ jobId: entry.jobId ?? jobId, sex: sex === "女" ? 2 : 1 }}
-            elapsed={elapsed}
-            now={now}
-          />
-          <p className="m-0 text-[15px] font-bold">
-            {entry.name}
-            <span className="ml-2 text-[13px] font-normal">{entry.by}</span>
-          </p>
-          <p className="m-0 text-[13px]">{entry.looks}</p>
-          <div className="flex gap-2">
-            <button type="button" className={chip(false)} onClick={() => replay(entry.key)}>
-              重播
-            </button>
-            <button type="button" className={chip(!slow)} onClick={() => setSlow(false)}>
-              正常速度
-            </button>
-            <button type="button" className={chip(slow)} onClick={() => setSlow(true)}>
-              慢動作
-            </button>
-          </div>
+        <div className="flex w-[390px] shrink-0 flex-col gap-2">
+          {entry.passiveOnly ? (
+            <>
+              <p className="m-0 font-bold">
+                {entry.name} · {entry.key}
+              </p>
+              <p className="m-0">{entry.by}</p>
+              <p>被動技能，沒有獨立特效。</p>
+              {entry.looks && <p>{entry.looks}</p>}
+            </>
+          ) : (
+            <Playback {...props} entry={entry} serial={serial} replay={replay} />
+          )}
         </div>
         <div className="flex max-w-[560px] flex-col gap-3">
           <div className="flex flex-wrap gap-2">
-            {Groups.map((name) => (
+            {grouped.map(({ name, items, total }) => (
               <button
                 key={name}
                 type="button"
-                className={chip(name === group)}
-                onClick={() => setGroup(name)}
+                aria-pressed={entry.group === name}
+                disabled={items.length === 0}
+                className={chip(name === entry.group)}
+                onClick={() => replay(items[0].key)}
               >
-                {name} {inGroup(name).length}
+                {name} {total} 招
               </button>
             ))}
           </div>
+          {current.attacks > 0 && (
+            <span className="text-[13px]">另有 {current.attacks} 種普攻</span>
+          )}
           <div className="flex flex-wrap content-start gap-2">
-            {inGroup(group).map(({ key, name, by }) => (
+            {current.items.map(({ key, name, by, passiveOnly }) => (
               <button
                 key={key}
                 type="button"
-                title={by}
+                title={`${key} · ${by}`}
+                aria-pressed={key === entry.key}
                 className={chip(key === entry.key)}
                 onClick={() => replay(key)}
               >
                 {name}
+                {passiveOnly && "（被動）"}
               </button>
             ))}
           </div>

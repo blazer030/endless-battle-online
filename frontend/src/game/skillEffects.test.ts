@@ -175,6 +175,29 @@ test("the monster's look is mirrored", () => {
   })
 })
 
+test("returning light ends at the caster's body instead of the projectile origin", () => {
+  const cue = {
+    ...only(attack("Player", null, ["Magic"])),
+    kind: "Magic" as const,
+    look: { ...FallbackMagicLook, element: "holy" as const, radiance: "sanctuary" as const },
+  }
+  const pose = figures()
+  expect(strikePath(cue, pose).from).toEqual({ x: pose.hero.x, y: pose.hero.body })
+})
+
+test("only breaths use the mouth position, adjusted for sprite scale and hover", () => {
+  const ordinary = only(attack("Monster", null, ["Magic"]))
+  const breath = {
+    ...ordinary,
+    kind: "Magic" as const,
+    look: { ...fire, delivery: "breath" as const },
+  }
+  const pose = figures(undefined, sheet({ breathPoint: [36, 74], hover: 20 }))
+  expect(strikePath(breath, pose).from).toEqual({ x: 304 - 18, y: -37 - 10 })
+  expect(strikePath(ordinary, pose).from).toEqual(pose.monster.casting)
+  expect(strikePath(breath, figures()).from).toEqual(figures().monster.casting)
+})
+
 // 飄浮的怪物：出手點與身體都跟著浮高 20（格內 40）；很高的怪物出手點停在 80
 test("a hovering monster casts and is hit higher up", () => {
   const hovering = figures(undefined, sheet({ hover: 40, idleHeight: 400 }))
@@ -206,6 +229,22 @@ test("a physical strike that misses has a trail and no impact", () => {
   })
   const { from, to } = strikePath(effect, figures())
   expect(from).toEqual(to)
+})
+
+test("a shield bash starts at the wielder's body and arrives with a melee hit", () => {
+  const shield: PhysicalLook = { ...chop, trails: ["shield"] }
+  const [effect] = strikeEffects(
+    { ...table, attackSkills: { bash: { physical: shield } } },
+    attack("Player", "bash", ["Physical"]),
+    attackers,
+    0,
+  )
+  expect(strikePath(effect, figures())).toEqual({
+    from: { x: 104, y: -46 },
+    to: { x: 304, y: -46 },
+    direction: 1,
+  })
+  expect(strikeStages(effect).travel).toEqual({ from: 225, to: 425 })
 })
 
 // 飛射例外：從出手點飛過去，命中的那一刻到
@@ -339,7 +378,7 @@ test.each<
 })
 
 // 規格「A `heavy` impact that hits SHALL also … shake the stage once」：命中後 160 毫秒內震動，沒打中不震
-test("only a heavy impact that hits shakes the stage", () => {
+test("a heavy impact shakes the stage only when it hits", () => {
   const heavy = attack("Player", "skill-701", ["Physical"])
   const missed = { ...heavy, parts: heavy.parts.map((part) => ({ ...part, hit: false })) }
   const during = [240, 260, 300]
@@ -350,6 +389,20 @@ test("only a heavy impact that hits shakes the stage", () => {
   expect(shakes(heavy, [0, 224, 386, 500])).toBe(false)
   expect(shakes(missed)).toBe(false)
   expect(shakes(attack("Player", null, ["Physical"]))).toBe(false)
+})
+
+test("a meteor shares the heavy hit shake window but ordinary magic stays still", () => {
+  const ordinary = only(attack("Player", null, ["Magic"]))
+  const meteor = {
+    ...ordinary,
+    kind: "Magic" as const,
+    look: { ...FallbackMagicLook, impact: "meteor" as const },
+  }
+  expect(shakeOffset(ordinary, 240)).toBe(0)
+  expect(shakeOffset(meteor, 240)).not.toBe(0)
+  expect(shakeOffset({ ...meteor, hit: false }, 240)).toBe(0)
+  expect(shakeOffset(meteor, 224)).toBe(0)
+  expect(shakeOffset(meteor, 386)).toBe(0)
 })
 
 // 壓暗：漸暗、撐到 endsAt、再恢復；接著前一段的一開始就是全暗，中間不會閃亮

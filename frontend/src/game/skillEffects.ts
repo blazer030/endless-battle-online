@@ -170,6 +170,7 @@ export type EffectFigure = {
   readonly feet: number
   readonly body: number
   readonly casting: EffectPoint
+  readonly mouth?: EffectPoint
   readonly tall: number
   readonly wide: number
 }
@@ -205,6 +206,10 @@ const figureOf = (
     x,
     feet: ground,
     body: feet - Math.min(BodyHeight, drawnHeight / 2),
+    mouth: sheet.breathPoint && {
+      x: x + facing * sheet.breathPoint[0] * scale,
+      y: feet - sheet.breathPoint[1] * scale,
+    },
     casting: { x: x + facing * casting.x, y: feet + casting.y },
     tall: Math.min(TallLimit, drawnHeight) + sheet.hover * scale,
     wide: Math.min(WideLimit, (left + right) * scale * WideShare),
@@ -255,9 +260,17 @@ export const strikePath = (effect: StrikeEffect, figures: EffectFigures): Strike
   const target = figures[effect.target]
   // 替主角擋下來的寵物已經跳到主角前面
   const to = { x: effect.target === "pet" ? PetGuardX : target.x, y: target.body }
-  const flies = effect.kind === "Magic" || effect.trail === "shot"
+  const source = figures[effect.source]
+  // 舉盾從施放者身前衝出，聖光命中後的回復光點沿反方向回到施放者身上。
+  let from = to
+  if (effect.kind === "Magic") {
+    from = effect.look.delivery === "breath" ? (source.mouth ?? source.casting) : source.casting
+    if (effect.look.radiance === "sanctuary") from = { x: source.x, y: source.body }
+  } else if (effect.trail === "shot") from = source.casting
+  else if (effect.trail === "shield" || effect.trail === "vampire")
+    from = { x: source.x, y: source.body }
   return {
-    from: flies ? figures[effect.source].casting : to,
+    from,
     to,
     direction: effect.source === "monster" ? -1 : 1,
   }
@@ -303,11 +316,12 @@ export const supportEffects = (
   })
 }
 
-// 施放時腳下光環的元素：技能的法術外觀或輔助外觀的；只有物理外觀的技能沒有光環，表裡沒有的用後備的
+// 施放時腳下光環的元素：技能的法術外觀或輔助外觀的；一般物理招式沒有光環，表裡沒有的用後備的
 export const auraElement = (table: SkillEffectTable, event: SkillEvent): EffectElement | null => {
   if (event.role === "Support")
     return (table.supportSkills[event.skillId]?.[0] ?? FallbackSupportLook).element
   const looks = table.attackSkills[event.skillId]
+  if (looks?.physical?.trails[0] === "grasp") return "dark"
   return looks === undefined ? FallbackMagicLook.element : (looks.magic?.element ?? null)
 }
 
@@ -315,6 +329,8 @@ export const auraElement = (table: SkillEffectTable, event: SkillEvent): EffectE
 export type AuraEffect = {
   readonly type: "aura"
   readonly on: "hero" | "monster"
+  readonly subtle?: true
+  readonly invocation?: "sanctuary" | "plumes" | "meteor" | "eclipse"
   readonly element: EffectElement
   readonly endsAt: number
 }
@@ -350,10 +366,13 @@ export const dimStrength = ({ continues, endsAt }: DimEffect, elapsed: number) =
 
 const between = (value: number) => Math.min(1, Math.max(0, value))
 
+export const shakesStage = (effect: StrikeEffect) =>
+  effect.hit && (effect.look.impact === "heavy" || effect.look.impact === "meteor")
+
 // 重擊打中時舞台上下震多少（舞台 px）
 export const shakeOffset = (effect: StrikeEffect, elapsed: number) => {
   const since = elapsed - StrikeImpactDelayMilliseconds
-  const shakes = effect.kind === "Physical" && effect.look.impact === "heavy" && effect.hit
-  if (!shakes || since < 0 || since >= EffectShakeMilliseconds) return 0
-  return Math.sin(since * 0.09) * EffectShakeDistance
+  if (!shakesStage(effect) || since < 0 || since >= EffectShakeMilliseconds) return 0
+  const crushing = effect.kind === "Physical" && effect.trail === "grasp" && effect.strike === 2
+  return Math.sin(since * 0.09) * EffectShakeDistance * (crushing ? 1.75 : 1)
 }

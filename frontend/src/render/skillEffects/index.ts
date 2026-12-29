@@ -7,12 +7,26 @@ import {
 import type { EffectCue } from "../../game/stageModel"
 import { Brush } from "./brush"
 import type { EffectColors } from "./colors"
+import { grasp } from "./grasp"
 import { drawMagic } from "./magic"
 import { drawPhysical } from "./physical"
 import { drawAura, drawSupport, type EffectLayerName } from "./support"
 
 export { readEffectColors, type EffectColors } from "./colors"
 export { supportProgress, type EffectLayerName } from "./support"
+
+export const drawsOn = (cue: EffectCue, layer: EffectLayerName) => {
+  switch (cue.type) {
+    case "strike":
+      return layer === "front" || (cue.kind === "Physical" && cue.trail === "grasp")
+    case "aura":
+      return layer === "back"
+    case "support":
+      return layer === "front" || (cue.look.kind !== "veil" && cue.look.kind !== "curse")
+    case "dim":
+      return false
+  }
+}
 
 type Span = { readonly from: number; readonly to: number }
 
@@ -56,25 +70,29 @@ export const drawEffect = (
 ) => {
   switch (cue.type) {
     case "strike": {
-      if (layer === "back") return
+      if (!drawsOn(cue, layer)) return
       const { from, to, direction } = strikePath(cue, figures)
-      const { travel, impact } = strikeStages(cue)
+      const { travel, impact, endsAt } = strikeStages(cue)
+      if (elapsed < 0 || elapsed >= endsAt) return
       const frame = {
         source: { x: (from.x - to.x) * direction, y: from.y },
         body: to.y,
+        elapsed,
         travel: progressIn(travel, elapsed),
         impact: progressIn(impact, elapsed),
       }
       drawAt(context, { x: to.x, y: 0 }, direction, (brush) => {
+        if (cue.kind === "Physical" && cue.trail === "grasp")
+          return grasp(brush, colors, frame, cue.strike, layer)
         if (cue.kind === "Physical") drawPhysical(brush, cue, frame, colors)
-        else drawMagic(brush, cue, { ...frame, sky, elapsed }, colors)
+        else drawMagic(brush, cue, { ...frame, sky }, colors)
       })
       return
     }
     case "support": {
       const figure = figures[cue.on]
       drawAt(context, { x: figure.x, y: figure.feet }, cue.source === "monster" ? -1 : 1, (brush) =>
-        drawSupport(brush, cue, figure, elapsed, layer, colors),
+        drawSupport(brush, cue, figures, elapsed, layer, colors),
       )
       return
     }

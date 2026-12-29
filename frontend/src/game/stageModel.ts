@@ -518,11 +518,18 @@ const heroAttackMotion = (event: AttackEvent, dominantAttackKind: AttackKind): H
   return dominantAttackKind === "Magic" ? "cast" : "strike"
 }
 
-// 整下都是魔法：怪物與寵物原地施法，其他撲上去
+// 純魔法原地施放，怪物發射弓箭或砲彈時也要留在發射點。
 const castsOnly = (event: AttackEvent) => hasKind(event, "Magic") && !hasKind(event, "Physical")
 
-const monsterAttackMotion = (event: AttackEvent): MonsterAttackMotion =>
-  castsOnly(event) ? "cast" : "lunge"
+const monsterAttackMotion = (event: AttackEvent): MonsterAttackMotion => {
+  const physical = event.skillId
+    ? skillEffectTable.attackSkills[event.skillId]?.physical
+    : undefined
+  // 半身之握在對手腳下召出巨掌，施術者留在原地。
+  return castsOnly(event) || physical?.projectile || physical?.trails[0] === "grasp"
+    ? "cast"
+    : "lunge"
+}
 
 export const petAttackMotion = (event: AttackEvent): PetAttackMotion =>
   castsOnly(event) ? "cast" : "strike"
@@ -641,6 +648,24 @@ const castEffects = (
   const strikes = { ...state.strikes, [strikeCount(event.caster, event.skillId)]: 0 }
   if (event.caster === "Pet") return { state: { ...state, strikes }, cues: support }
   const element = auraElement(table, event)
+  // 有專屬動作時只留地面反光。未觸發的治療或呼喚仍保有施放提示。
+  const attack = event.role === "Attack" ? table.attackSkills[event.skillId] : undefined
+  const magic = attack?.magic
+  const invocation =
+    attack?.physical?.trails[0] === "grasp"
+      ? "eclipse"
+      : magic?.impact === "meteor"
+        ? "meteor"
+        : magic?.radiance
+  const lighting =
+    invocation === "eclipse" ||
+    invocation === "meteor" ||
+    invocation === "sanctuary" ||
+    invocation === "plumes"
+      ? ({ invocation } as const)
+      : support.some(({ look }) => look.motion)
+        ? { subtle: true as const }
+        : {}
   const endsAt = AdventureActionMilliseconds
   const on = event.caster === "Player" ? "hero" : "monster"
   return {
@@ -651,7 +676,9 @@ const castEffects = (
     },
     cues: [
       { type: "dim", continues: false, endsAt },
-      ...(element === null ? [] : [{ type: "aura" as const, on, element, endsAt } as const]),
+      ...(element === null
+        ? []
+        : [{ type: "aura" as const, on, element, endsAt, ...lighting } as const]),
       ...support,
     ],
   }
