@@ -33,7 +33,7 @@ While a player action's request is in flight, the screen SHALL cover the stage w
 ---
 ### Requirement: Shared failure popup
 
-When a player action fails on any screen but the forge, the inn, the shop, the bag and the character screen, the screen SHALL show the failure popup: a frame on the formal paper (see "Popup papers"), a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures"). The inn screen SHALL NOT show it either; its failures are spoken by the innkeeper (see the `inn-screen` capability, "Booking results" and "Automatic rest panel"). The shop screen SHALL NOT show it either; a failed purchase is spoken by the shopkeeper (see the `shop-screen` capability, "Purchase results"). The bag screen SHALL NOT show it either; a failed action is spoken by the player's character (see the `bag-screen` capability, "Action results"). The character screen SHALL NOT show it either; a failed learning is spoken by the player's character (see the `character-screen` capability, "Learning from the skills page").
+When a player action fails on any screen but the forge, the inn, the shop, the bag, the companions screen and the character screen, the screen SHALL show the failure popup: a frame on the formal paper (see "Popup papers"), a red wax seal with a white "！", one line of red text and a light "確定" button 150 pixels wide (see "Popup button colours"). The text SHALL be `連線失敗` when the request did not reach the server or the server answered without reason codes the screen knows, and otherwise the screen's own text for the first reason code it knows; the texts of other reason codes SHALL NOT be joined to it. The popup SHALL fade in while scaling from 0.92 to 1 over 0.22 seconds and fade out over 0.15 seconds. Pressing "確定" or anywhere outside the popup SHALL close it, and the screen SHALL keep the state it had before the action. The forge screen SHALL NOT show the failure popup; its failures are spoken by the smith (see the `forge-screen` capability, "Waiting and failures"). The inn screen SHALL NOT show it either; its failures are spoken by the innkeeper (see the `inn-screen` capability, "Booking results" and "Automatic rest panel"). The shop screen SHALL NOT show it either; a failed purchase is spoken by the shopkeeper (see the `shop-screen` capability, "Purchase results"). The bag screen SHALL NOT show it either; a failed action is spoken by the player's character (see the `bag-screen` capability, "Action results"). The companions screen SHALL NOT show it either; a failed action is spoken by its keeper (see the `companions-screen` capability, "Keepers speak results"). The character screen SHALL NOT show it either; a failed learning is spoken by the player's character (see the `character-screen` capability, "Learning from the skills page").
 
 #### Scenario: Connection failure
 
@@ -77,86 +77,155 @@ When a player action fails on any screen but the forge, the inn, the shop, the b
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
@@ -358,7 +427,7 @@ tests:
 ---
 ### Requirement: Loading and failures are announced
 
-On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge, the inn, the bag, the honour screen and the character screen a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge, inn, bag, honour and character screens a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown, except on the character screen's stat detail page, whose failed load is announced by the load failure popup. On the shop screen a failure result of the dialogue box SHALL be announced the same way, the failed load of a shop's goods included, while a failed load of the character or the inventory SHALL be announced by the load failure popup. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
+On the inn, companions, honour, missions, character, bag, shop and forge screens, an NPC line marked failed SHALL be announced as an alert (`role="alert"`) and other NPC lines SHALL stay polite status messages; on every one of these screens but the forge, the inn, the bag, the companions screen, the honour screen and the character screen a load failure SHALL be announced by the load failure popup, an alert dialog (`role="alertdialog"`) named `讀取失敗`, and SHALL NOT also be announced by a line in the page. On the forge, inn, bag, companions, honour and character screens a failure result of the dialogue box, a load failure included, SHALL be announced as an alert (`role="alert"`) and no alert dialog SHALL be shown, except on the character screen's stat detail page, whose failed load is announced by the load failure popup. On the shop screen a failure result of the dialogue box SHALL be announced the same way, the failed load of a shop's goods included, while a failed load of the character or the inventory SHALL be announced by the load failure popup. While a screen, a shop's goods or a page is loading, it SHALL expose exactly one status (`role="status"`) named `讀取中`, which is not visible and is removed when loading ends.
 
 #### Scenario: Loading is announced
 
@@ -397,86 +466,155 @@ On the inn, companions, honour, missions, character, bag, shop and forge screens
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
@@ -494,7 +632,7 @@ tests:
 ---
 ### Requirement: Popup button colours
 
-On the new-design screens, a popup button that changes the game state (for example 確定餵食) SHALL be red: `--seal-red` background and `--paper` text. A button that only closes, goes back or acknowledges (確定, 取消, 關閉) SHALL be light: `--paper` background, `--ink` text and a thin `--umber` border. The failure popup and a result popup with one button SHALL show a light "確定" 150 pixels wide. A popup with two buttons SHALL put the light button on the left and the single red button on the right, both the same width.
+On the new-design screens, a popup button that changes the game state SHALL be red: `--seal-red` background and `--paper` text. A button that only closes, goes back or acknowledges (確定, 取消, 關閉) SHALL be light: `--paper` background, `--ink` text and a thin `--umber` border. The failure popup and a result popup with one button SHALL show a light "確定" 150 pixels wide. A popup with two buttons SHALL put the light button on the left and the single red button on the right, both the same width.
 
 #### Scenario: Popups with one button use a light 確定
 
@@ -503,97 +641,166 @@ On the new-design screens, a popup button that changes the game state (for examp
 
 #### Scenario: The red button is on the right
 
-- **WHEN** the stable's feeding confirmation opens
-- **THEN** the light "取消" is on the left and the red "確定餵食" is on the right
+- **WHEN** a popup with a closing button and a button that changes the game state opens
+- **THEN** the light button is on the left and the red button is on the right
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
 ### Requirement: Disabled controls look
 
-On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals, the red companions buttons, and coloured picture cells such as the stable's fruits) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn, shop, bag, temple and character screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
+On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its own text and icons included, and SHALL use the default cursor and no press feedback. Coloured controls (red seals and coloured picture cells) SHALL also be greyscaled at 0.85. All other controls (light buttons, text buttons, back buttons, close buttons, quantity steppers, option buttons, mode switches, list rows and check rows) SHALL NOT be greyscaled. A disabled control SHALL NOT change its background or text colour to show it is disabled. A short note telling why a control is disabled (for example "Lv 2 起") SHALL NOT be faded with it. The forge, inn, shop, bag, temple, companions and character screens are built from UI kit components, whose disabled look is described by the `ui-kit` capability; this requirement does not apply to them.
 
 #### Scenario: Disabled levels
 
@@ -604,105 +811,169 @@ On the new-design screens a disabled control SHALL be drawn at 0.45 opacity, its
 
 | Control | Opacity | Greyscale |
 | --- | --- | --- |
-| stable fruit | 0.45 | 0.85 |
-| companions red button | 0.45 | 0.85 |
+| a red seal | 0.45 | 0.85 |
 | a light popup button | 0.45 | none |
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
 ### Requirement: Shared load failure popup
 
-When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the inn, the bag, the honour screen and the character screen, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen"). The bag screen SHALL NOT show it; its load failure is spoken by the player's character (see the `bag-screen` capability, "Loading the bag screen"). The honour screen SHALL NOT show it; its load failure is spoken by Lise (see the `honour-screen` capability, "Loading the honour screen"). The character screen SHALL NOT show it; its load failure is spoken by the player's character (see the `character-screen` capability, "Loading and load failure"); its stat detail page, which is reachable only with the `debug` parameter, is the one exception and SHALL show this popup with `關閉` when its breakdown fails to load.
+When loading the data a screen, a page or a sheet needs fails on any screen but the forge, the inn, the bag, the companions screen, the honour screen and the character screen, the screen SHALL show the load failure popup instead of any failure layout of its own: the frame, red wax seal and red text of the failure popup (see "Shared failure popup") with the text `讀取失敗`, and two light buttons side by side, each 120 pixels wide (see "Popup button colours"). The right button SHALL read `再試一次`; pressing it SHALL close the popup and send the failed load again, and when that load fails the popup SHALL be shown again. The left button SHALL read `回城鎮` when the failed load is the one a screen makes on opening, and pressing it SHALL leave the screen for the town the same way the screen's own back control does; it SHALL read `關閉` when the failed load belongs to a page or sheet opened inside a screen, and pressing it SHALL close the popup and return to where that page or sheet was opened from. Pressing outside the popup SHALL NOT close it. While the popup is shown, and after `再試一次` until the load answers, what lies behind it SHALL look the way it does while loading. The text SHALL be the same for every screen and every cause; no NPC SHALL speak a line for a load failure, and an NPC speech bubble SHALL be hidden while the popup is shown. The forge screen SHALL NOT show this popup; its load failure is spoken by the smith (see the `forge-screen` capability, "Loading the forge screen"). The inn screen SHALL NOT show it either; its load failure is spoken by the innkeeper (see the `inn-screen` capability, "Inn load failure"). The shop screen SHALL show it only when the character or the inventory fails to load; a failed load of a shop's goods is spoken by the shopkeeper (see the `shop-screen` capability, "Loading the shop screen"). The bag screen SHALL NOT show it; its load failure is spoken by the player's character (see the `bag-screen` capability, "Loading the bag screen"). The companions screen SHALL NOT show it; its load failures are spoken by its keepers (see the `companions-screen` capability, "Keepers speak load failures"). The honour screen SHALL NOT show it; its load failure is spoken by Lise (see the `honour-screen` capability, "Loading the honour screen"). The character screen SHALL NOT show it; its load failure is spoken by the player's character (see the `character-screen` capability, "Loading and load failure"); its stat detail page, which is reachable only with the `debug` parameter, is the one exception and SHALL show this popup with `關閉` when its breakdown fails to load.
 
 | Screen | Failed load | Left button | Left button leads to |
 | --- | --- | --- | --- |
-| companions | pets or mercenaries at the entrance | 回城鎮 | town |
-| companions | pets on the stable page | 關閉 | the entrance |
-| companions | mercenaries on the hall page | 關閉 | the entrance; the honour screen when the hall was opened by the honour screen's `去派遣` |
-| companions | place list of the deploy sheet | 關閉 | the hall page with the deploy sheet closed |
 | missions | the mission board | 回城鎮 | town |
 | shop | character or inventory | 回城鎮 | town |
 | character | the breakdown of the stat detail page | 關閉 | the abilities page |
@@ -725,8 +996,8 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 #### Scenario: Closing a failed part
 
-- **WHEN** the pets fail to load on the companions' stable page and the player presses `關閉`
-- **THEN** the popup closes and the companions entrance is shown
+- **WHEN** the world list fails to load on the adventure screen's map and the player presses `關閉`
+- **THEN** the popup closes and the adventure screen is shown with the map closed
 
 #### Scenario: The honour screen does not use the popup
 
@@ -740,86 +1011,155 @@ When loading the data a screen, a page or a sheet needs fails on any screen but 
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
@@ -837,11 +1177,11 @@ On the new-design screens every popup and system note SHALL be drawn on one of t
 | Paper | Used for |
 | ----- | -------- |
 | Certificate paper (single line frame with gold corner flourishes) | Popups that report a success or a gain: the level-up popup (升級) and the 離開期間 summary. |
-| Formal paper (double line frame, no flourishes) | Every other popup: action failures, the shared load failure popup, confirmations such as 餵寵物, the title screen's load failure note, and the character creation answer box. |
+| Formal paper (double line frame, no flourishes) | Every other popup: action failures, the shared load failure popup, confirmations, the title screen's load failure note, and the character creation answer box. |
 
 A popup that reports a failure SHALL NOT use the certificate paper. A new popup SHALL use the certificate paper only when it reports a success or a gain, and the formal paper otherwise. The formal paper SHALL be the default of the shared popup.
 
-Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip), the pet detail, and the mercenary roster note and contract.
+Papers that belong to the game world SHALL keep the torn-edge parchment and are not popups under this rule: the mission slips, notes and piles of the mission board (including a completed mission's slip).
 
 Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice frame over a sheet colour that fills the whole box, so that no seam shows between the slices at any stage scale, including a stage scaled up to 1.1 times. The corner flourishes of the certificate paper SHALL NOT be covered by the popup's title, seal or buttons.
 
@@ -852,7 +1192,7 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 #### Scenario: A confirmation
 
-- **WHEN** the stable's feeding confirmation is shown
+- **WHEN** a confirmation popup is shown
 - **THEN** the popup is on the formal paper
 
 #### Scenario: A failure never gets the flourishes
@@ -867,86 +1207,155 @@ Both popup papers SHALL be opaque, straight-edged and drawn as a nine-slice fram
 
 
 <!-- @trace
-source: character-talk-screen
-updated: 2026-12-28
+source: companion-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/character/tier-shield-selected.webp
-  - frontend/src/ui/character/CharacterSummary.tsx
-  - frontend/src/ui/character/RegistrationCard.tsx
   - frontend/src/motion/timings.ts
-  - frontend/src/assets/character/room.webp
-  - frontend/src/game/characterSkills.ts
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/game/characterScreen.ts
-  - frontend/src/game/journalSlide.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/character/SkillsPage.tsx
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/character/characterScreenTesting.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/character/useJournalSlide.ts
-  - frontend/src/ui/character/SkillCard.tsx
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/TopBar.tsx
-  - frontend/src/ui/skills/SkillInformation.css
-  - frontend/src/ui/character/usePanelSlide.ts
-  - frontend/src/ui/character/CharacterScreen.css
-  - frontend/src/ui/character/AbilitiesPage.tsx
-  - frontend/src/ui/character/SkillCard.css
-  - frontend/src/ui/skills/SkillInformation.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/character/tier-shield.webp
+  - frontend/src/ui/inn/InnScreen.css
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/ui/character/panelBox.ts
-  - frontend/src/game/panelSlide.ts
-  - frontend/src/assets/character/level-pip.webp
-  - frontend/src/game/characterStage.ts
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/ui/character/CharacterPortrait.tsx
-  - frontend/src/ui/character/LearnedPopup.tsx
-  - frontend/src/ui/skills/SkillPicture.tsx
-  - frontend/src/ui/character/CharacterTalkLayer.tsx
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/assets/character/guild-hall.webp
-  - frontend/src/assets/character/job-button.webp
+  - backend/EndlessBattle.Tests/Application/PetServiceTests.cs
+  - frontend/src/ui/kit/FruitRow.tsx
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/ui/feedback/answerOrder.ts
+  - frontend/src/ui/bag/bagScreenTesting.tsx
+  - frontend/src/assets/inn/counter-edge.webp
+  - frontend/src/ui/kit/icons.tsx
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/ui/companions/GradePicture.tsx
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/companions/RenameField.tsx
   - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/assets/character/journal.webp
-  - frontend/src/game/jobTiers.ts
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/town.ts
-  - frontend/src/ui/kit/ProgressBar.stories.tsx
-  - frontend/src/assets/character/level-pip-lit.webp
-  - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/kit/ChevronIcon.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/character/CharacterPanel.tsx
-  - frontend/src/ui/character/JobListPanel.tsx
-  - frontend/src/assets/character/tab.webp
-  - frontend/src/game/characterTalk.ts
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/game/companionsTalk.ts
+  - frontend/src/ui/companions/KeeperTalk.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - frontend/src/ui/companions/useKeeper.ts
+  - frontend/src/api/client.ts
+  - frontend/src/assets/companions/pet-silhouette.webp
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - backend/EndlessBattle.Application/Pets/IPetRepository.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CompanionRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - frontend/src/ui/companions/PetFruitsPanel.css
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/companions/StablePage.tsx
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/ui/bag/BagScreen.tsx
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - frontend/src/ui/companions/NameInput.tsx
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/ui/BackButton.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/companions/companionsScreenTesting.tsx
+  - frontend/src/ui/kit/SectionHeading.tsx
+  - backend/EndlessBattle.Tests/Support/InMemoryPetRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/companions/CompanionsScreen.css
+  - frontend/src/ui/kit/SortControl.tsx
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - frontend/src/game/petFeeding.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/game/companionsPlaces.ts
+  - backend/EndlessBattle.Domain/Pets/PetCapture.cs
+  - frontend/src/ui/character/CharacterScreen.tsx
+  - frontend/src/ui/companions/CompanionsTopBar.tsx
+  - frontend/src/ui/GameScreen.tsx
+  - frontend/src/game/inventory.ts
+  - frontend/src/assets/companions/stall-gate.webp
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - frontend/src/game/petList.ts
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - frontend/src/ui/bag/SortButton.tsx
+  - frontend/src/ui/companions/HallScreen.tsx
+  - frontend/src/game/pets.ts
+  - frontend/src/ui/companions/BackButton.tsx
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/companions/PetListPanel.tsx
+  - frontend/src/assets/inn/door-plate.webp
+  - frontend/src/ui/companions/KeeperSay.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/character/StatDetailPage.tsx
+  - frontend/src/ui/kit/PetRow.tsx
+  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/kit/Pets.stories.tsx
+  - frontend/src/assets/companions/name-plate.webp
+  - frontend/src/ui/companions/HallPage.tsx
+  - frontend/src/ui/kit/RarityTag.tsx
+  - frontend/src/ui/companions/useKeeperPage.ts
+  - frontend/src/ui/companions/AbsorbConfirmPopup.tsx
+  - frontend/src/ui/kit/SegmentedControl.tsx
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/companions/DeploymentPanel.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
+  - frontend/src/ui/companions/RosterPanel.tsx
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/companions/PetFilterBar.tsx
+  - frontend/src/game/names.ts
+  - frontend/src/ui/companions/Entrance.tsx
+  - frontend/src/ui/companions/PenButton.tsx
+  - frontend/src/game/bag.ts
+  - frontend/src/game/infoGuidePage.ts
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - frontend/src/ui/BackButton.css
+  - frontend/src/ui/kit/SelectionBar.tsx
+  - docs/art/README.md
+  - frontend/src/ui/theme.css
+  - frontend/src/game/bagTalk.ts
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
 tests:
-  - frontend/src/game/panelSlide.test.ts
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/game/characterStage.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/kit/ProgressBar.test.tsx
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/characterTalk.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/journalSlide.test.ts
-  - frontend/src/ui/character/CharacterScreen.test.tsx
+  - frontend/src/ui/companions/KeeperSay.test.tsx
+  - frontend/src/game/names.test.ts
+  - frontend/src/game/missions.test.ts
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/companions/RenameField.test.tsx
+  - frontend/src/game/bagTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/petList.test.ts
+  - frontend/src/ui/kit/SelectionBar.test.tsx
+  - frontend/src/ui/kit/PetRow.test.tsx
+  - frontend/src/api/client.test.ts
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/bag/BagActions.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/game/companions.test.ts
   - frontend/src/ui/GameScreen.test.tsx
+  - frontend/src/ui/companions/PetList.test.tsx
+  - frontend/src/ui/bag/BagEntrance.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/ui/companions/StablePage.test.tsx
+  - frontend/src/ui/companions/HallPage.test.tsx
+  - frontend/src/game/companionsTalk.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/game/pets.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/bag/BagUse.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/ui/companions/PetFruits.test.tsx
+  - frontend/src/ui/kit/FruitRow.test.tsx
+  - frontend/src/game/inventory.test.ts
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/ui/companions/NameInput.test.tsx
+  - frontend/src/ui/companions/BackButton.test.tsx
+  - frontend/src/ui/companions/Hall.test.tsx
+  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - frontend/src/ui/companions/CompanionsBackKey.test.tsx
+  - frontend/src/ui/BackButton.test.tsx
 -->
 
 ---
