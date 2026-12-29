@@ -2890,18 +2890,18 @@ public class JsonGameContentTests
     private static string WithPetReward(string monsterId, int level) =>
         ReplaceOnce(ValidMissionList, PetRewardField, $"{PetRewardField}, \"pet\": {{ \"monsterId\": \"{monsterId}\", \"level\": {level} }}");
 
-    // 每日任務的報酬池也可以有寵物；level 是寵物等級 1～200
+    // 每日任務的報酬池也可以有寵物；level 是寵物等級 1～150
     [Fact]
     public void Missions_AcceptPetReward()
     {
         var missions = ReplaceOnce(
-            WithPetReward("sprite", 200),
+            WithPetReward("sprite", 150),
             "\"dailyRewards\": [{ \"money\": 100,",
             "\"dailyRewards\": [{ \"money\": 0, \"pet\": { \"monsterId\": \"puff\", \"level\": 1 } }, { \"money\": 100,");
 
         var content = WithMissionContent(missions, MissionMonsters, JsonGameContent.Load);
 
-        Assert.Equal(new PetReward("sprite", 200), content.GetMission("hunt").Rewards.Pet);
+        Assert.Equal(new PetReward("sprite", 150), content.GetMission("hunt").Rewards.Pet);
         Assert.Equal(new PetReward("puff", 1), content.GetMission("daily").DailyRewards[0].Pet);
     }
 
@@ -2916,10 +2916,10 @@ public class JsonGameContentTests
         Assert.Contains("ghost-monster", MissionRejection(WithPetReward("ghost-monster", 1)));
     }
 
-    // 規格 pets「A level outside the range is refused」：0、201、530 都載入失敗並指出任務
+    // 規格 pets「A level outside the range is refused」：0、151、530 都載入失敗並指出任務
     [Theory]
     [InlineData(0)]
-    [InlineData(201)]
+    [InlineData(151)]
     [InlineData(530)]
     public void Pet_reward_level_outside_range_is_refused(int level)
     {

@@ -38,10 +38,10 @@ public class PetAbsorbTests
     [InlineData("stored pet A", "not the character's", "PET_UNKNOWN")]
     [InlineData("stored pet A", "the same pet A", "SAME_PET")]
     [InlineData("stored pet A", "the carried pet", "PET_CARRIED")]
-    [InlineData("level 200 pet", "stored pet B", "MAX_LEVEL")]
+    [InlineData("level 150 pet", "stored pet B", "MAX_LEVEL")]
     public void Absorbing_is_refused(string absorbing, string absorbed, string reason)
     {
-        var pets = new[] { Stored(1), Stored(2), Stored(3) with { Carried = true }, Stored(4, level: 200) };
+        var pets = new[] { Stored(1), Stored(2), Stored(3) with { Carried = true }, Stored(4, level: 150) };
         long IdOf(string pet) => pet switch
         {
             "not the character's" => 99,

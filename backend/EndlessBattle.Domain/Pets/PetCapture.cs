@@ -27,12 +27,12 @@ public static class PetCapture
     public const int HatchedIntimacy = 0;
     public const int MissionIntimacy = 30;
 
-    // 等級與起始親密度由呼叫端決定，這裡只擲個性 rand(1,4)；任務的寵物獎勵也用這個
+    // 等級與起始親密度由呼叫端決定，等級超過寵物上限時給上限；這裡只擲個性 rand(1,4)；任務的寵物獎勵也用這個
     public static CapturedPet NewPet(MonsterDefinition monster, int level, int intimacy, DateTimeOffset at, IRandomSource random)
     {
         var personality = (PetPersonality)PhpRandom.Between(random, 1, PersonalityCount);
         // 預設名字是怪物名，截到名字上限（以字碼計，與 CanRename 一致）
         var name = string.Concat(monster.Name.EnumerateRunes().Take(PetRules.NameMaxLength));
-        return new CapturedPet(monster.Id, name, personality, level, intimacy, at);
+        return new CapturedPet(monster.Id, name, personality, Math.Min(level, PetRules.MaximumLevel), intimacy, at);
     }
 }

@@ -50,7 +50,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 規格 pet-growth「Growth values of a pet」：Lv 8、冷酷、Uncommon 物種（測試狼遇敵率 30）、300 經驗、香氣 40 點 →
-    // 下一級 800、最高 200、被餵掉值 100 × 8 × 2 = 1600、魔法傷害加成 140（果實 40）、其他三項 0；果實選單每顆有加成種類與點數
+    // 下一級 800、最高 150、被餵掉值 100 × 8 × 2 = 1600、魔法傷害加成 140（果實 40）、其他三項 0；果實選單每顆有加成種類與點數
     [Fact]
     public async Task Listing_carries_growth_values()
     {
@@ -67,7 +67,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
 
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
         Assert.Equal(
-            (8, 300, 800, 200, 1600),
+            (8, 300, 800, 150, 1600),
             (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32(),
                 pet.GetProperty("maxLevel").GetInt32(), pet.GetProperty("absorbWorth").GetInt32()));
         var bonuses = pet.GetProperty("bonuses");
@@ -82,18 +82,18 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
             foods.Select(food => (food.GetProperty("id").GetString(), food.GetProperty("bonus").GetString(), food.GetProperty("points").GetInt32())));
     }
 
-    // Lv 200 沒有下一級：所需 0、經驗 0
+    // Lv 150 沒有下一級：所需 0、經驗 0
     [Fact]
-    public async Task Next_level_experience_is_0_at_level_200()
+    public async Task Next_level_experience_is_0_at_level_150()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        await GivePetAsync(factory, client, TestPets.Create() with { Level = 200 });
+        await GivePetAsync(factory, client, TestPets.Create() with { Level = 150 });
 
         var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
 
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
-        Assert.Equal((200, 0, 0), (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32()));
+        Assert.Equal((150, 0, 0), (pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32(), pet.GetProperty("experienceToNextLevel").GetInt32()));
     }
 
     // 規格 pet-combat「A pet's abilities come from its species, level and intimacy」：加成的乘法不會溢位。
@@ -177,7 +177,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("stored pet A", "not the character's", "PET_UNKNOWN")]
     [InlineData("stored pet A", "the same pet A", "SAME_PET")]
     [InlineData("stored pet A", "the carried pet", "PET_CARRIED")]
-    [InlineData("level 200 pet", "stored pet B", "MAX_LEVEL")]
+    [InlineData("level 150 pet", "stored pet B", "MAX_LEVEL")]
     public async Task Absorbing_is_refused(string absorbing, string absorbed, string reason)
     {
         await using var factory = new EndlessBattleApiFactory(database);
@@ -188,7 +188,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
             ["stored pet A"] = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false)),
             ["stored pet B"] = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false)),
             ["the carried pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丙")),
-            ["level 200 pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丁", carried: false) with { Level = 200 }),
+            ["level 150 pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丁", carried: false) with { Level = 150 }),
             ["not the character's"] = await GivePetAsync(factory, stranger, TestPets.Create(name: "戊")),
         };
         ids["stored pet"] = ids["stored pet A"];

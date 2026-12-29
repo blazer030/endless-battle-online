@@ -159,6 +159,18 @@ public class ConsumableUseTests
         Assert.Equal(fromAmountOne, hatched);
     }
 
+    // 規格 pets「A roll above the highest level」：遭遇列 160–180 → 等級 150
+    [Fact]
+    public void Hatching_above_the_highest_pet_level_gives_a_level_150_pet()
+    {
+        EggEncounter[] rows = [new(Monster("dragon"), 160, 180)];
+
+        var outcome = ConsumableUse.Apply(
+            Full(Hero) with { EggEncounters = rows }, Usable(ConsumableKind.PetEgg, 280), Now, new ScriptedRandom(0.0, 0.0, 0.0, 0.5, 0.3));
+
+        Assert.Equal(150, outcome.Pet!.Level);
+    }
+
     // Lv1（exp 0／1000）加 20000 → 立刻升級，剩下的經驗小於下一級所需
     [Fact]
     public void ExperienceCapsule_LevelsUpImmediately()

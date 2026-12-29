@@ -4,7 +4,7 @@ using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Domain.Pets;
 
-// 規格 pet-growth「Pet levels and the experience they need」：升下一級要 100 × 目前等級，多的留著、可以連升；到 200 時經驗歸 0、多的丟掉
+// 規格 pet-growth「Pet levels and the experience they need」：升下一級要 100 × 目前等級，多的留著、可以連升；到 150 時經驗歸 0、多的丟掉
 public class PetGrowthTests
 {
     private static Pet At(int level, int experience) => TestPets.Create() with { Level = level, Experience = experience };
@@ -22,17 +22,17 @@ public class PetGrowthTests
     [InlineData(2, 200)]
     [InlineData(10, 1000)]
     [InlineData(50, 5000)]
-    [InlineData(199, 19900)]
+    [InlineData(149, 14900)]
     public void Experience_needed_for_the_next_level(int level, int needed)
     {
         Assert.Equal(needed, PetGrowth.ExperienceToNextLevel(level));
     }
 
-    // Lv 200 已經沒有下一級
+    // Lv 150 已經沒有下一級
     [Fact]
-    public void Nothing_is_needed_at_level_200()
+    public void Nothing_is_needed_at_level_150()
     {
-        Assert.Equal(0, PetGrowth.ExperienceToNextLevel(200));
+        Assert.Equal(0, PetGrowth.ExperienceToNextLevel(150));
     }
 
     // 規格「Gaining a level keeps the remainder」：Lv 2、150 經驗再得 100 → Lv 3、50
@@ -53,13 +53,13 @@ public class PetGrowthTests
         Assert.Equal((5, 0), (grown.Level, grown.Experience));
     }
 
-    // 規格「Reaching level 200 discards the rest」：Lv 199、0 經驗得 50000 → Lv 200、0
+    // 規格「Reaching level 150 discards the rest」：Lv 149、0 經驗得 50000 → Lv 150、0
     [Fact]
-    public void Reaching_level_200_discards_the_rest()
+    public void Reaching_level_150_discards_the_rest()
     {
-        var grown = PetGrowth.Gain(At(199, 0), 50000);
+        var grown = PetGrowth.Gain(At(149, 0), 50000);
 
-        Assert.Equal((200, 0), (grown.Level, grown.Experience));
+        Assert.Equal((150, 0), (grown.Level, grown.Experience));
     }
 
     // 不夠升級時只累積經驗，其他欄位不變
@@ -77,7 +77,7 @@ public class PetGrowthTests
     [InlineData(5, MonsterRarity.Common, 500)]
     [InlineData(5, MonsterRarity.Uncommon, 1000)]
     [InlineData(30, MonsterRarity.Rare, 12000)]
-    [InlineData(200, MonsterRarity.Legendary, 200000)]
+    [InlineData(150, MonsterRarity.Legendary, 150000)]
     public void Worth_is_100_times_level_times_the_rarity_multiplier(int level, MonsterRarity rarity, int worth)
     {
         Assert.Equal(worth, PetGrowth.Worth(At(level, 0), Species(rarity)));
