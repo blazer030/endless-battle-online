@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import type { ApiClient } from "../api/client"
+import { ApiError, type ApiClient } from "../api/client"
 import { RecipeVo, SynthesisVo, type ItemSources } from "../game/forge"
 import { RevealMilliseconds } from "../motion/timings"
 import {
@@ -52,6 +52,14 @@ const recipe = RecipeVo.create({
   successRate: 100,
   costPerAttempt: 1000,
   requiredMission: null,
+})
+
+const ore = makeItem({
+  inventoryId: 61,
+  itemId: "ore",
+  name: "鐵礦",
+  category: "Material",
+  quantity: 1,
 })
 
 const boardWith = (owned: number) =>
@@ -205,13 +213,6 @@ test("the honour hall opens on the exchange and returns", async () => {
 
 // 「Back from a recipe」；forge-screen「Back returns to the missions screen」
 test("synthesising at the recipe and coming back shows the same mission", async () => {
-  const ore = makeItem({
-    inventoryId: 61,
-    itemId: "ore",
-    name: "鐵礦",
-    category: "Material",
-    quantity: 1,
-  })
   const api = createApi({
     getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({ bag: [ore] })),
     synthesize: vi.fn().mockResolvedValue(
@@ -257,4 +258,39 @@ test("asking right after coming back shows the count of the board that arrives",
   await settle()
 
   expect(screen.getByTestId("talk-card")).toHaveTextContent("1 / 1")
+})
+
+// 缺陷：鐵舖重讀的角色在離開之後才到，不能蓋掉現在的
+test("a character the forge read late does not replace the current one", async () => {
+  let arrive = () => {}
+  const getMyCharacter = vi
+    .fn()
+    .mockResolvedValueOnce(character)
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = () => resolve({ ...character, money: 1 })
+      }),
+    )
+  const api = createApi({
+    getMyCharacter,
+    getInventory: vi.fn().mockResolvedValue(forgeInventoryWith({ bag: [ore] })),
+    synthesize: vi.fn().mockRejectedValue(new ApiError(409, ["NOT_ENOUGH_MONEY"])),
+  })
+  await openMissionPage(api)
+  await press("配方", missionPage())
+  await press("合成", shown("region", "獠牙"))
+  await pressShown("合成")
+  await settle(1000)
+  await pressShown("繼續")
+  await pressShown("取消")
+  await pressShown("任務板")
+
+  arrive()
+  await settle()
+  await pressShown("任務板")
+  await pressShown("公會前")
+  await settle(RevealMilliseconds)
+
+  expect(getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(screen.getByLabelText("金錢")).toHaveTextContent("100,000")
 })

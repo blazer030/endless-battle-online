@@ -164,6 +164,21 @@ export const ForgeScreen = ({
     onCharacterChange(character)
   }
 
+  // 第幾次待在這裡：離開（去別的地方或關掉）之後才讀到的角色可能比外層的舊，不套用
+  const stay = useRef(0)
+  useEffect(
+    () => () => {
+      stay.current += 1
+    },
+    [away],
+  )
+  const rereadCharacter = () => {
+    const started = stay.current
+    void reloadCharacter(api, (character) => {
+      if (stay.current === started) changeCharacter(character)
+    })
+  }
+
   useEffect(() => {
     let isCurrent = true
     loadAll(api).then(
@@ -223,7 +238,7 @@ export const ForgeScreen = ({
         // 連續次數從頭算
         back: from.kind === "outcome" ? { ...from, attempt: 1 } : from,
       }))
-      if (reasons?.includes("NOT_ENOUGH_MONEY")) void reloadCharacter(api, changeCharacter)
+      if (reasons?.includes("NOT_ENOUGH_MONEY")) rereadCharacter()
       return
     }
     completedActions.current += 1
@@ -237,7 +252,7 @@ export const ForgeScreen = ({
       step.kind === "remove" &&
       data.inventory.equipment.some(({ item }) => item.inventoryId === step.inventoryId)
     )
-      void reloadCharacter(api, changeCharacter)
+      rereadCharacter()
     showResult((serial) => ({ kind: "outcome", outcome, serial, attempt }))
   }
 

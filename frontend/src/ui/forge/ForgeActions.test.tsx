@@ -382,6 +382,30 @@ test("錢不夠：重讀角色，點掉後數量還是 3", async () => {
   expect(shown("slider", "數量")).toHaveAttribute("aria-valuenow", "3")
 })
 
+// 缺陷：去了別的地方才回來的角色比較舊，不能再交給外層
+test("錢不夠時重讀的角色在離開之後才到：不再套用", async () => {
+  const getMyCharacter = vi.fn().mockResolvedValueOnce(smithy)
+  let arrive = () => {}
+  getMyCharacter.mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = () => resolve(makeCharacter({ money: 1 }))
+    }),
+  )
+  const { onCharacterChange, setAway } = await openSynthesis(5, {
+    getMyCharacter,
+    synthesize: rejectedWith("NOT_ENOUGH_MONEY"),
+  })
+  clickInPanel("合成")
+  await clickAndWait("合成")
+  expect(getMyCharacter).toHaveBeenCalledTimes(2)
+  const changes = onCharacterChange.mock.calls.length
+
+  setAway(true)
+  await act(async () => arrive())
+
+  expect(onCharacterChange).toHaveBeenCalledTimes(changes)
+})
+
 test("重新進入清單前，入口又是選單，不留上一次說的", async () => {
   await openRefine([redStone])
   click("紅精鍊石LV2")
