@@ -409,8 +409,7 @@ export const drawSupport = (
   const figure = figures[effect.on]
   const caster = figures[effect.source]
   const facing = effect.source === "monster" ? -1 : 1
-  const origin =
-    (motion === "frost" || motion === "devour") && caster.mouth ? caster.mouth : caster.casting
+  const origin = motion === "frost" || motion === "devour" ? caster.breath : caster.casting
   const frame: SupportFrame = {
     tall: figure.tall,
     wide: figure.wide,

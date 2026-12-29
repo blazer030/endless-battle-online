@@ -466,14 +466,40 @@ test("the shield closes the gap before contact and the sight converges on the ta
   expect(hit.lineTo.mock.calls.length).toBeGreaterThan(miss.lineTo.mock.calls.length)
 })
 
-test("frost travels from the mouth towards the target and leaves the ice at their feet", () => {
+test.each(["frost", "devour"] as const)(
+  "%s runs between the caster's breath point and the target",
+  (motion) => {
+    const at = (x: number) => {
+      const ctx = canvas()
+      drawEffect(
+        ctx as unknown as CanvasRenderingContext2D,
+        {
+          type: "support",
+          on: "hero",
+          source: "monster",
+          look: { kind: "curse", motion, element: "ice", shape: "flake" },
+        },
+        {
+          figures: { ...figures, monster: { ...figures.monster, breath: { x, y: -76 } } },
+          colors: readEffectColors(document.body),
+          sky: -294,
+          elapsed: 0.28 * EffectSupportMilliseconds,
+          layer: "front",
+        },
+      )
+      return ctx.translate.mock.calls
+    }
+    expect(at(168)).not.toEqual(at(122))
+  },
+)
+
+test("frost travels from the breath point towards the target and leaves the ice at their feet", () => {
   const colors = readEffectColors(document.body)
-  const paint = (progress: number, mouthX?: number, layer: "front" | "back" = "front") => {
+  const paint = (progress: number, breathX: number, layer: "front" | "back" = "front") => {
     const ctx = canvas()
     const monster = {
       ...figures.monster,
-      casting: { x: 168, y: -76 },
-      mouth: mouthX === undefined ? undefined : { x: mouthX, y: -76 },
+      breath: { x: breathX, y: -76 },
     }
     drawEffect(
       ctx as unknown as CanvasRenderingContext2D,
@@ -495,10 +521,9 @@ test("frost travels from the mouth towards the target and leaves the ice at thei
   }
   const plume = paint(0.28, 168)
   expect(plume.scale).toHaveBeenCalledWith(-1, 1)
-  // 從右往左吹，鏡射前的霧團位於負 x。沒有嘴部資料時退回出手點。
+  // 從右往左吹，鏡射前的霧團位於負 x。
   const path = plume.translate.mock.calls
   expect(path.some(([x]) => x < -110)).toBe(true)
-  expect(path).toEqual(paint(0.28).translate.mock.calls)
   expect(path).not.toEqual(paint(0.28, 122).translate.mock.calls)
   const ice = paint(0.88, 168)
   expect(ice.drawImage).toHaveBeenCalled()
