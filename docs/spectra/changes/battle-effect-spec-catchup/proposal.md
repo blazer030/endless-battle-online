@@ -11,6 +11,7 @@
   - 舞台震動：`meteor` 命中也震；`grasp` 第三擊震 1.75 倍。
   - 輔助外觀可以有自己的動作。
   - 施法光環：`grasp` 有暗屬性光環；隕石、聖域、羽翼、巨掌用該技能自己的開場圖形取代光環；有動作的輔助技只留地面柔光。
+  - 部分物理軌跡在命中前先起手（衝刺、瞄準、巨掌升起），命中效果仍在命中那一刻才出現；`grasp` 的手掌畫在後層、手指畫在前層。
   - 連擊跳字：依命中時間排序、命中前一個推擠時長開始推；多行時暴擊字縮小、放不下時整欄縮小。
 - 行為變更（要改程式）：
   - 怪物與寵物的吐息改從固定位置出發（身體中線前方 30、畫出高度的 0.6），所有戰鬥圖一致；拿掉通用怪物圖 json 手寫的 `breathPoint` 與型別欄位。
@@ -37,6 +38,6 @@
 
 - Affected specs: `adventure-screen`
 - Affected code:
-  - Modified: frontend/src/game/skillEffects.ts, frontend/src/game/skillEffects.test.ts, frontend/src/game/battleSprites.ts, frontend/src/game/damagePushes.ts, frontend/src/ui/adventure/AdventureStage.tsx, frontend/src/assets/adventure/generic-monster-battle-sprite.json
+  - Modified: frontend/src/game/skillEffects.ts, frontend/src/game/skillEffects.test.ts, frontend/src/game/battleSprites.ts, frontend/src/game/damagePushes.ts, frontend/src/render/skillEffects/support.ts, frontend/src/ui/adventure/AdventureStage.tsx, frontend/src/assets/adventure/generic-monster-battle-sprite.json
   - New: (none)
   - Removed: (none)

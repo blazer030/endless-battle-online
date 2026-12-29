@@ -85,7 +85,7 @@ A look SHALL run from its source to its target. The target point SHALL be the bo
 
 Looks played by the monster SHALL be the mirror image, left to right, of the same look played by the hero or the pet; there SHALL be one drawing per look.
 
-A strike lands 225 milliseconds after its attack event, as "Hero poses" says. The delivery of a magic look SHALL travel from the event to that moment and its impact SHALL begin at that moment; the trail and the impact of a physical look SHALL begin at that moment, except a `shot` trail, which SHALL fly from the attacker's casting point starting 75 milliseconds after the event and reach the target at that moment. An impact SHALL be over 320 milliseconds after it begins. When no part of a kind hits, the look of that kind SHALL play without its impact. A `heavy` impact that hits SHALL also crack the ground under the target. A `heavy` or a `meteor` impact that hits SHALL shake the stage once, and the third strike of a cast whose trail is `grasp` SHALL shake it 1.75 times as far; the shake SHALL be skipped when the player prefers reduced motion.
+A strike lands 225 milliseconds after its attack event, as "Hero poses" says. The delivery of a magic look SHALL travel from the event to that moment and its impact SHALL begin at that moment; the impact of a physical look SHALL begin at that moment and its trail SHALL reach the target at that moment. A `shot` trail SHALL fly from the attacker's casting point starting 75 milliseconds after the event. A trail MAY draw a wind-up before the strike lands — the approach of `fist`, `ram`, `shield` and the monster weapons (`spear`, `stinger`, `shadow`, `skitter`, `scimitar`, `tail`, `silence`, `gauntlet`), the aiming of `snipe`, the opening of `finalHour`, `vampire` and `grasp` — and SHALL NOT show any impact before that moment; the other trails SHALL begin at that moment. An impact SHALL be over 320 milliseconds after it begins. When no part of a kind hits, the look of that kind SHALL play without its impact. A `heavy` impact that hits SHALL also crack the ground under the target. A `heavy` or a `meteor` impact that hits SHALL shake the stage once, and the third strike of a cast whose trail is `grasp` SHALL shake it 1.75 times as far; the shake SHALL be skipped when the player prefers reduced motion.
 
 A new strike SHALL NOT cut short the looks still playing.
 
@@ -102,7 +102,7 @@ A new strike SHALL NOT cut short the looks still playing.
 #### Scenario: A physical strike that misses
 
 - **WHEN** an attack event with one physical part that does not hit is played
-- **THEN** the trail plays at 225 milliseconds and no impact, no crack and no shake follow
+- **THEN** the trail reaches the target at 225 milliseconds and no impact, no crack and no shake follow
 
 #### Scenario: A breath starts from the same fixed point on every monster
 
@@ -127,7 +127,7 @@ A new strike SHALL NOT cut short the looks still playing.
 
 ### Requirement: Support skill looks
 
-A skill event cast as an action (not `lasting`, not `triggered`) whose `role` is `Support` SHALL play the support looks the table gives for its `skillId`: each one a kind — `heal`, `power`, `ward`, `veil`, `curse` — with an element and a shape, and optionally a motion of its own that the table names; a skill MAY have two. A motion SHALL change only how the look is drawn, not whom it is drawn on, when it begins or how long it lasts. The motions `frost` and `devour` are drawn from the caster towards the look's target: cast by a monster or a pet they SHALL start from the caster's fixed breath point (the one "Where and when a strike's look plays" gives a `breath` delivery), and cast by the hero from the hero's casting point. They SHALL begin with the event and last one action (0.5 seconds), and MAY fade into the next action. Each look SHALL be drawn on:
+A skill event cast as an action (not `lasting`, not `triggered`) whose `role` is `Support` SHALL play the support looks the table gives for its `skillId`: each one a kind — `heal`, `power`, `ward`, `veil`, `curse` — with an element and a shape, and optionally a motion of its own that the table names; a skill MAY have two. A motion SHALL change only how the look is drawn, not whom it is drawn on, when it begins or how long it lasts. The motions `frost` and `devour` are drawn between the caster and the look's target: cast by a monster or a pet their end at the caster SHALL be the caster's fixed breath point (the one "Where and when a strike's look plays" gives a `breath` delivery), and cast by the hero the hero's casting point. They SHALL begin with the event and last one action (0.5 seconds), and MAY fade into the next action. Each look SHALL be drawn on:
 
 | Kind | Drawn on |
 | --- | --- |
@@ -225,3 +225,21 @@ The damage numbers of one damage cue form a group on its target (the monster, th
 | 1 | 0 |
 | 1, 1 | 1 |
 | 2, 1, 2 | 3 |
+
+### Requirement: Skill effects are drawn on a layer over the stage
+
+The stage SHALL draw the effects of strikes and skills on two layers of their own: a front layer above the battle sprites and below the damage numbers, the skill names and every plate, and a back layer behind the battle sprites and above the background. The back layer SHALL hold only the parts of support looks that belong behind the figure (the glow of `heal` and `power`, the rising lines of `power` and the backing of `ward`), the casting aura and the part of a `grasp` trail that closes behind its target (the palm; the fingers are on the front layer); everything else SHALL be on the front layer. Neither layer SHALL receive presses or draw outside the stage, and both SHALL be empty while no effect is playing, between fights, while the hero rests and after the screen is left. The effects SHALL be drawn by code from parts (no image per skill). The adventure screen SHALL still create no Pixi `Application`.
+
+Which effect an event plays, where it starts and ends, and when each of its stages begins SHALL be computed without React, the DOM or a canvas, so it can be tested as data.
+
+When the events handed to the stage together leave the fight (the wait between fights, a rest, a meeting with a travelling NPC or an escape), the effects of the events before that one SHALL NOT play, any effect still playing SHALL be removed from both layers at once, and a darkening still showing SHALL fade back from that moment. A defeat does not leave the fight: the strike that arrives with it plays to its end.
+
+#### Scenario: Nothing is drawn between fights
+
+- **WHEN** the last effect of a fight has finished and the hero marches
+- **THEN** the effect layer shows nothing
+
+#### Scenario: A fight and the wait after it arrive together
+
+- **WHEN** the tab returns from the background and the stage is handed, in one batch, the last strikes of a fight followed by the wait after it
+- **THEN** no effect of that fight plays and both layers are empty

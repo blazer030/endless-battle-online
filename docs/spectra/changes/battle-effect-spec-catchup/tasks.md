@@ -15,3 +15,8 @@
 
 - [x] 4.1 [after: 3.1] `./scripts/check.sh` exit code 0（背景跑、不接會蓋掉 exit code 的指令）。
 - [x] 4.2 [after: 4.1] 用 Storybook「戰鬥 → 技能特效 → 全部技能」看吐息：高、矮、會懸浮的怪物各挑一隻播一招 `breath` 送法的技能，慢動作截圖放到共用筆記資料夾，回報位置看起來合不合理；要調數字就調並回報最後的兩個數字。
+
+## 5. 驗證後補上的
+
+- [ ] 5.1 送法的測試要測到送法本身（adventure-screen「Which look a strike plays」；/spectra-verify 發現）：`frontend/src/render/skillEffects/light.test.ts` 列五種送法的那條測試取樣在命中後，畫到的主要是命中效果，刪掉 `rise` 的畫法仍會過。改成在命中前取樣（例如 `StrikeImpactDelayMilliseconds - 60`），五種送法（`shoot`、`fall`、`rise`、`onTarget`、`breath`）各自有畫面，且畫出來的路徑互不相同。只改測試；測試不過代表畫法有缺，停下回報。
+- [ ] 5.2 [after: 5.1] 物理軌跡的起手與 `grasp` 的前後層（「Where and when a strike's look plays」「Skill effects are drawn on a layer over the stage」）：確認現有測試涵蓋「起手的軌跡在命中前有畫面、命中前沒有命中效果」與「`grasp` 手掌在後層、手指在前層」，回報測試名稱；缺的補上。
