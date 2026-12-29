@@ -185,17 +185,39 @@ test("returning light ends at the caster's body instead of the projectile origin
   expect(strikePath(cue, pose).from).toEqual({ x: pose.hero.x, y: pose.hero.body })
 })
 
-test("only breaths use the mouth position, adjusted for sprite scale and hover", () => {
-  const ordinary = only(attack("Monster", null, ["Magic"]))
-  const breath = {
-    ...ordinary,
-    kind: "Magic" as const,
-    look: { ...fire, delivery: "breath" as const },
-  }
-  const pose = figures(undefined, sheet({ breathPoint: [36, 74], hover: 20 }))
-  expect(strikePath(breath, pose).from).toEqual({ x: 304 - 18, y: -37 - 10 })
-  expect(strikePath(ordinary, pose).from).toEqual(pose.monster.casting)
-  expect(strikePath(breath, figures()).from).toEqual(figures().monster.casting)
+const breathOf = (attacker: CombatSide, radiance?: MagicLook["radiance"]) => ({
+  ...only(attack(attacker, null, ["Magic"])),
+  kind: "Magic" as const,
+  look: { ...fire, delivery: "breath" as const, radiance },
+})
+
+// 規格「A breath starts from the same fixed point on every monster」：圖照 0.5 畫，
+// 前方 18、畫出高度的 0.6，高度最多算到 150
+test.each([
+  ["100 high", sheet({ idleHeight: 200 }), -60],
+  ["200 high", sheet({ idleHeight: 400 }), -90],
+])("a breath starts from the same fixed point on every monster: %s", (_, monster, y) => {
+  expect(strikePath(breathOf("Monster"), figures(undefined, monster)).from).toEqual({ x: 286, y })
+})
+
+test("a breath rises with the monster's hover", () => {
+  const hovering = figures(undefined, sheet({ hover: 40 }))
+  expect(strikePath(breathOf("Monster"), hovering).from).toEqual({ x: 286, y: -80 })
+})
+
+// 寵物照 0.36 畫：站在 x 44、腳底在地面線上 6，圖高 72
+test("a pet's breath starts from the point worked out the same way", () => {
+  const { x, y } = strikePath(breathOf("Pet"), figures()).from
+  expect(x).toBe(44 + 18)
+  expect(y).toBeCloseTo(-6 - 43.2)
+})
+
+test("the hero's breath starts from the casting point", () => {
+  expect(strikePath(breathOf("Player"), figures()).from).toEqual({ x: 104 + 58, y: -103 })
+})
+
+test("a sanctuary starts from the caster's body even as a breath", () => {
+  expect(strikePath(breathOf("Monster", "sanctuary"), figures()).from).toEqual({ x: 304, y: -46 })
 })
 
 // 飄浮的怪物：出手點與身體都跟著浮高 20（格內 40）；很高的怪物出手點停在 80

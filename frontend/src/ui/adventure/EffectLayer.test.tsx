@@ -63,7 +63,15 @@ test("the front canvas clears once and stops scheduling frames while the aura co
   const canvas = vi
     .spyOn(HTMLCanvasElement.prototype, "getContext")
     .mockReturnValue(context as unknown as CanvasRenderingContext2D)
-  const figure = { x: 0, feet: 0, body: -42, casting: { x: 0, y: -60 }, tall: 80, wide: 30 }
+  const figure = {
+    x: 0,
+    feet: 0,
+    body: -42,
+    casting: { x: 0, y: -60 },
+    breath: { x: 0, y: -60 },
+    tall: 80,
+    wide: 30,
+  }
   const figures = { hero: figure, monster: figure, pet: figure }
   const layer = (...cues: EffectCue[]) => (
     <EffectLayer
@@ -92,7 +100,15 @@ test("the back canvas scales for light and grips, restoring sharpness for shield
   vi.stubGlobal("devicePixelRatio", 3)
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
   try {
-    const figure = { x: 0, feet: 0, body: -42, casting: { x: 0, y: -60 }, tall: 80, wide: 30 }
+    const figure = {
+      x: 0,
+      feet: 0,
+      body: -42,
+      casting: { x: 0, y: -60 },
+      breath: { x: 0, y: -60 },
+      tall: 80,
+      wide: 30,
+    }
     const figures = { hero: figure, monster: figure, pet: figure }
     const curse: EffectCue = {
       type: "support",
@@ -147,7 +163,15 @@ test("a crowded front layer reduces its backing resolution without changing stag
   vi.stubGlobal("devicePixelRatio", 3)
   const getContext = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
   try {
-    const figure = { x: 0, feet: 0, body: -42, casting: { x: 0, y: -60 }, tall: 80, wide: 30 }
+    const figure = {
+      x: 0,
+      feet: 0,
+      body: -42,
+      casting: { x: 0, y: -60 },
+      breath: { x: 0, y: -60 },
+      tall: 80,
+      wide: 30,
+    }
     const figures = { hero: figure, monster: figure, pet: figure }
     const layer = (...cues: EffectCue[]) => (
       <EffectLayer

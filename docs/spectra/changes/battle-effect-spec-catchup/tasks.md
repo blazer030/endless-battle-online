@@ -1,6 +1,6 @@
 ## 1. 吐息改用固定位置
 
-- [ ] 1.1 怪物與寵物的吐息起點（adventure-screen「Where and when a strike's look plays」的情境「A breath starts from the same fixed point on every monster」；design「主 session 定的（列給使用者，可以改）」「Implementation Contract」）：先在 `frontend/src/game/skillEffects.test.ts` 把現有的「only breaths use the mouth position…」改成規格例子的失敗測試——站在 x 304、畫出高度 100 與 200、不懸浮的怪物，`strikePath` 的 `from` 分別是 (286, 腳上 60) 與 (286, 腳上 90)；再加懸浮時跟著升高、寵物同樣算法、主角的吐息仍回施法點、`sanctuary` 仍從身體出發四條。再改 `strikePath` 讓它們通過。
+- [x] 1.1 怪物與寵物的吐息起點（adventure-screen「Where and when a strike's look plays」的情境「A breath starts from the same fixed point on every monster」；design「主 session 定的（列給使用者，可以改）」「Implementation Contract」）：先在 `frontend/src/game/skillEffects.test.ts` 把現有的「only breaths use the mouth position…」改成規格例子的失敗測試——站在 x 304、畫出高度 100 與 200、不懸浮的怪物，`strikePath` 的 `from` 分別是 (286, 腳上 60) 與 (286, 腳上 90)；再加懸浮時跟著升高、寵物同樣算法、主角的吐息仍回施法點、`sanctuary` 仍從身體出發四條。再改 `strikePath` 讓它們通過。
 - [ ] 1.2 [after: 1.1] 拿掉嘴巴位置的資料（結構性，行為不變，單獨 commit）：`SpriteSheet.breathPoint`、`EffectFigure.mouth` 與 `figureOf` 裡的計算刪掉，`frontend/src/assets/adventure/generic-monster-battle-sprite.json` 的 `breathPoint` 刪掉；完成後 `grep -rn "breathPoint\|mouth" frontend/src` 沒有結果，前端測試全過。
 
 ## 2. 跳字的排序與最大推擠搬進 src/game

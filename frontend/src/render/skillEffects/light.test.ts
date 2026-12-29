@@ -16,7 +16,15 @@ import { crescent } from "./motifs"
 import { lion } from "./lion"
 import { fireBreath } from "./fire"
 
-const figure = { x: 0, feet: 0, body: -40, casting: { x: 20, y: -64 }, tall: 80, wide: 35 }
+const figure = {
+  x: 0,
+  feet: 0,
+  body: -40,
+  casting: { x: 20, y: -64 },
+  breath: { x: 20, y: -64 },
+  tall: 80,
+  wide: 35,
+}
 const figures = { hero: figure, pet: figure, monster: { ...figure, x: 200 } }
 const punch: StrikeEffect = {
   type: "strike",

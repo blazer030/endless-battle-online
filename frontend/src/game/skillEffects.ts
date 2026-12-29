@@ -164,12 +164,13 @@ export const strikeStages = (effect: StrikeEffect): StrikeStages => {
 // 舞台座標：x 從舞台左緣起，y 從地面線起、往上是負的
 export type EffectPoint = { readonly x: number; readonly y: number }
 
-// 特效眼中的一個人：站位、腳底、身體中央、出手點，以及身高與半寬（護罩與光點照它的大小）
+// 特效眼中的一個人：站位、腳底、身體中央、出手點、吐息從哪裡噴出，以及身高與半寬（護罩與光點照它的大小）
 export type EffectFigure = {
   readonly x: number
   readonly feet: number
   readonly body: number
   readonly casting: EffectPoint
+  readonly breath: EffectPoint
   readonly mouth?: EffectPoint
   readonly tall: number
   readonly wide: number
@@ -182,6 +183,9 @@ const BodyHeight = 46
 const CastingReach = 34
 const CastingShare = 0.63
 const CastingHeightLimit = 80
+// 怪物與寵物的吐息起點：不管哪一張圖都是身體前方多遠、在圖高的幾成；圖高最多算到 TallLimit
+const BreathReach = 18
+const BreathShare = 0.6
 // 輔助特效照圖的大小，最大到哪裡
 const TallLimit = 150
 const WideShare = 0.66
@@ -202,6 +206,12 @@ const figureOf = (
     x: CastingReach,
     y: 0 - Math.min(CastingHeightLimit, drawnHeight * CastingShare),
   }
+  const at = ({ x: forward, y }: EffectPoint) => ({ x: x + facing * forward, y: feet + y })
+  // 主角的吐息從出手點噴出
+  const breath = castingPoint ?? {
+    x: BreathReach,
+    y: 0 - Math.min(TallLimit, drawnHeight) * BreathShare,
+  }
   return {
     x,
     feet: ground,
@@ -210,7 +220,8 @@ const figureOf = (
       x: x + facing * sheet.breathPoint[0] * scale,
       y: feet - sheet.breathPoint[1] * scale,
     },
-    casting: { x: x + facing * casting.x, y: feet + casting.y },
+    casting: at(casting),
+    breath: at(breath),
     tall: Math.min(TallLimit, drawnHeight) + sheet.hover * scale,
     wide: Math.min(WideLimit, (left + right) * scale * WideShare),
   }
@@ -264,7 +275,7 @@ export const strikePath = (effect: StrikeEffect, figures: EffectFigures): Strike
   // 舉盾從施放者身前衝出，聖光命中後的回復光點沿反方向回到施放者身上。
   let from = to
   if (effect.kind === "Magic") {
-    from = effect.look.delivery === "breath" ? (source.mouth ?? source.casting) : source.casting
+    from = effect.look.delivery === "breath" ? source.breath : source.casting
     if (effect.look.radiance === "sanctuary") from = { x: source.x, y: source.body }
   } else if (effect.trail === "shot") from = source.casting
   else if (effect.trail === "shield" || effect.trail === "vampire")
