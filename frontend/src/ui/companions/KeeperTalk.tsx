@@ -11,7 +11,6 @@ export type KeeperSpeech = KeeperLines & {
   // 第幾次的結果：換了才算新的一次
   readonly serial?: number
   readonly card?: ReactNode
-  readonly wideCard?: boolean
   readonly cardScrollsInside?: boolean
   // 打招呼：後面沒有東西要壓暗。menu 是有選項的招呼，返回鍵歸上面的返回鈕
   readonly greeting?: "advance" | "menu"
@@ -39,14 +38,13 @@ export const KeeperTalk = ({ keeper, speech, children }: Props) => {
   const [kept, setKept] = useState(speech ?? nothing)
   if (speech !== null && speech !== kept) setKept(speech)
   const { line, result, serial = 0, greeting, options, onAdvance } = kept
-  const { card, wideCard, cardScrollsInside } = kept
+  const { card, cardScrollsInside } = kept
   const { name, portrait } = keepers[keeper]
   const spoken = {
     name,
     line,
     result: result && { ...result, serial },
     card,
-    wideCard,
     cardScrollsInside,
   }
   return (

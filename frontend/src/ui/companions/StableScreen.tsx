@@ -25,7 +25,6 @@ import { canRename, PetNameMaxLength } from "../../game/names"
 import {
   defaultFeedingView,
   feedingPreview,
-  hasLongLevels,
   toggleFedPet,
   type FeedingPreview,
 } from "../../game/petFeeding"
@@ -206,7 +205,6 @@ export const StableScreen = ({
         return {
           line: feedingQuestionLine(pet.name, preview.fed),
           card: <FeedingCard pet={pet} preview={preview} />,
-          wideCard: hasLongLevels(preview),
           cardScrollsInside: preview.fed.length > 1,
           options: [
             { label: "餵", kind: "danger", onSelect: () => void feedPets(pet, preview) },
