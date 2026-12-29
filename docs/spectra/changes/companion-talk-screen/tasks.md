@@ -60,5 +60,5 @@
 - [x] 9.2 選取被拿掉就不再回來、沒有選取時收掉餵食的問題（companions-screen「Keepers speak results」）：重讀後不能餵的寵物從選取裡真的拿掉（現在只是顯示時濾掉，之後又能餵時會自己回到選取）；餵食的確認開著時若重讀讓選取變成 0 隻，問題收掉，不留下「要把這 0 隻餵給…」與可按的「餵」。各先寫一條失敗測試。
 - [x] 9.3 任務交付寵物的測試要真的在滿欄下跑：`MissionServiceTests.Complete_PetDeliveryFreesRoomForPetReward` 還是放 10 隻，上限改成 50 後已經不是滿欄；改成放到 `PetRules.MaxPets` 隻，並確認把「先移除交付的寵物」拿掉時這條會失敗。只改測試。
 - [x] 9.4 `PetFeeding.test.tsx` 的 `Feeding_ConfirmingSeveral_SendsOneRequest`：假回應（Lv 11、經驗 1,100）跟選的三隻合計 2,100 經驗對不上，改成與成長規則一致的結果（Lv 12），斷言跟著改。只改測試。
-- [ ] 9.5 [after: 9.1, 9.2, 9.3, 9.4] `./scripts/check.sh` 通過。
+- [x] 9.5 [after: 9.1, 9.2, 9.3, 9.4] `./scripts/check.sh` 通過。
 
