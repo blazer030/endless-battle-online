@@ -127,7 +127,7 @@ A new strike SHALL NOT cut short the looks still playing.
 
 ### Requirement: Support skill looks
 
-A skill event cast as an action (not `lasting`, not `triggered`) whose `role` is `Support` SHALL play the support looks the table gives for its `skillId`: each one a kind — `heal`, `power`, `ward`, `veil`, `curse` — with an element and a shape, and optionally a motion of its own that the table names; a skill MAY have two. A motion SHALL change only how the look is drawn, not whom it is drawn on, when it begins or how long it lasts. They SHALL begin with the event and last one action (0.5 seconds), and MAY fade into the next action. Each look SHALL be drawn on:
+A skill event cast as an action (not `lasting`, not `triggered`) whose `role` is `Support` SHALL play the support looks the table gives for its `skillId`: each one a kind — `heal`, `power`, `ward`, `veil`, `curse` — with an element and a shape, and optionally a motion of its own that the table names; a skill MAY have two. A motion SHALL change only how the look is drawn, not whom it is drawn on, when it begins or how long it lasts. The motions `frost` and `devour` are drawn from the caster towards the look's target: cast by a monster or a pet they SHALL start from the caster's fixed breath point (the one "Where and when a strike's look plays" gives a `breath` delivery), and cast by the hero from the hero's casting point. They SHALL begin with the event and last one action (0.5 seconds), and MAY fade into the next action. Each look SHALL be drawn on:
 
 | Kind | Drawn on |
 | --- | --- |
