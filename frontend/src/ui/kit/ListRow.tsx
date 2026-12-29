@@ -115,7 +115,7 @@ export const ListRow = ({
           <b id={`${id}-name`} className={`${serif} text-[16px] leading-[1.5] font-bold`}>
             {name}
           </b>
-          <span id={`${id}-state`} className="flex flex-1 items-center gap-[8px]">
+          <span id={`${id}-state`} className="flex flex-[1_0_auto] items-center gap-[8px]">
             {status}
             {level !== undefined && (
               <span
