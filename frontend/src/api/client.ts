@@ -155,7 +155,7 @@ export type ApiClient = {
   releasePet: (petId: number) => Promise<PetsVo>
   renamePet: (petId: number, name: string) => Promise<PetsVo>
   feedPet: (petId: number, foodId: string) => Promise<PetFeedVo>
-  absorbPet: (petId: number, absorbedPetId: number) => Promise<PetsVo>
+  absorbPets: (petId: number, absorbedPetIds: readonly number[]) => Promise<PetsVo>
   getMercenaries: () => Promise<MercenaryOverviewVo>
   hireMercenary: (mercenaryId: string) => Promise<MercenaryHireVo>
   deployMercenary: (placeId: number) => Promise<MercenaryOverviewVo>
@@ -402,8 +402,8 @@ export const createApiClient = (options: {
       PetFeedConverter.toVo(
         await requestJson<unknown>("/api/pets/feed", "POST", { petId, foodId }),
       ),
-    absorbPet: (petId, absorbedPetId) =>
-      requestPets("/api/pets/absorb", "POST", { petId, absorbedPetId }),
+    absorbPets: (petId, absorbedPetIds) =>
+      requestPets("/api/pets/absorb", "POST", { petId, absorbedPetIds }),
     getMercenaries: () => requestMercenaries("/api/mercenaries", "GET"),
     hireMercenary: async (mercenaryId) =>
       MercenaryHireConverter.toVo(

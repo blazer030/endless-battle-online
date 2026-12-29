@@ -11,7 +11,7 @@ using EndlessBattle.Domain.Pets;
 
 namespace EndlessBattle.Application.Pets;
 
-// Abilities 是物種在寵物等級乘親密度比例與加成的戰鬥員狀態；物種已從內容檔移除時沒有能力、登場率 0、被餵掉的值以 Common 計。
+// Abilities 是物種在寵物等級乘親密度比例與加成的戰鬥員狀態；物種已從內容檔移除時沒有能力、登場率 0、稀有度以 Common 計。
 // Bonuses 是四項加成的總點數（果實＋個性），果實點數在 Pet.FruitPoints
 public sealed record PetView(
     Pet Pet,
@@ -21,7 +21,8 @@ public sealed record PetView(
     double ActivationPercent,
     int ExperienceToNextLevel,
     int AbsorbWorth,
-    PetBonusPoints Bonuses);
+    PetBonusPoints Bonuses,
+    MonsterRarity Rarity);
 
 public sealed record PetOverview(IReadOnlyList<PetView> Pets, int MaxPets, IReadOnlyList<PetFood> Foods);
 
@@ -100,18 +101,22 @@ public sealed class PetService(
             return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
-    // 餵寵物：同一次儲存裡刪掉被餵掉的、寫回吃的那隻；不花錢、不看飽腹
-    public Task<PetOverview> AbsorbAsync(long accountId, long petId, long absorbedPetId, CancellationToken cancellationToken) =>
+    // 餵寵物：同一次儲存裡刪掉全部被餵掉的、寫回吃的那隻；不花錢、不看飽腹
+    public Task<PetOverview> AbsorbAsync(
+        long accountId, long petId, IReadOnlyCollection<long> absorbedPetIds, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {
             var character = await FindCharacterAsync(accountId, cancellationToken);
             var owned = await pets.ListAsync(character.Id, cancellationToken);
-            Check(PetGrowth.CanAbsorb(owned, petId, absorbedPetId), "無法餵寵物");
+            Check(PetGrowth.CanAbsorb(owned, petId, absorbedPetIds), "無法餵寵物");
 
-            var absorbedSpecies = content.AllMonsters.FirstOrDefault(monster => monster.Id == owned.Single(pet => pet.Id == absorbedPetId).MonsterId);
-            var after = PetGrowth.Absorb(owned, petId, absorbedPetId, absorbedSpecies?.Rarity ?? MonsterRarity.Common);
+            var after = PetGrowth.Absorb(owned, petId, absorbedPetIds, pet => RarityOf(FindSpecies(pet)));
             await characters.UpdateAsync(character, cancellationToken);
-            await pets.RemoveAsync(character.Id, absorbedPetId, cancellationToken);
+            foreach (var absorbedPetId in absorbedPetIds.Distinct())
+            {
+                await pets.RemoveAsync(character.Id, absorbedPetId, cancellationToken);
+            }
+
             await pets.UpdateAsync(character.Id, after.Single(pet => pet.Id == petId), cancellationToken);
             return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
@@ -137,7 +142,7 @@ public sealed class PetService(
         var views = (await pets.ListAsync(character.Id, cancellationToken))
             .Select(pet =>
             {
-                var species = content.AllMonsters.FirstOrDefault(monster => monster.Id == pet.MonsterId);
+                var species = FindSpecies(pet);
                 var carried = species is null ? null : new CarriedPet(pet, species);
                 return new PetView(
                     pet,
@@ -146,12 +151,17 @@ public sealed class PetService(
                     carried?.State(),
                     carried?.EntryPercent(hero) ?? 0,
                     PetGrowth.ExperienceToNextLevel(pet.Level),
-                    PetGrowth.Worth(pet, species?.Rarity ?? MonsterRarity.Common),
-                    PetBonuses.Total(pet));
+                    PetGrowth.Worth(pet, RarityOf(species)),
+                    PetBonuses.Total(pet),
+                    RarityOf(species));
             })
             .ToList();
         return new PetOverview(views, PetRules.MaxPets, PetCare.Foods);
     }
+
+    private MonsterDefinition? FindSpecies(Pet pet) => content.AllMonsters.FirstOrDefault(monster => monster.Id == pet.MonsterId);
+
+    private static MonsterRarity RarityOf(MonsterDefinition? species) => species?.Rarity ?? MonsterRarity.Common;
 
     private static Pet FindPet(IReadOnlyList<Pet> owned, long petId) =>
         owned.FirstOrDefault(pet => pet.Id == petId) ?? throw new InputValidationException("沒有這隻寵物", [ErrorCodes.PetUnknown]);

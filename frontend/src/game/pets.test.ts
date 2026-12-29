@@ -28,25 +28,25 @@ describe("fruitEffect", () => {
   })
 })
 
-// 規格 pet-growth「Pet levels and the experience they need」：升下一級要 100 × 目前等級，多的留著、可以連升；到 200 經驗歸 0
+// 規格 pet-growth「Pet levels and the experience they need」：升下一級要 100 × 目前等級，多的留著、可以連升；到 150 經驗歸 0
 describe("levelAfterAbsorbing", () => {
   it("keeps the remainder after a level", () => {
-    expect(levelAfterAbsorbing({ level: 2, experience: 150, maxLevel: 200 }, 100)).toEqual({
+    expect(levelAfterAbsorbing({ level: 2, experience: 150, maxLevel: 150 }, 100)).toEqual({
       level: 3,
       experience: 50,
     })
   })
 
   it("rises several levels from one pet", () => {
-    expect(levelAfterAbsorbing({ level: 1, experience: 0, maxLevel: 200 }, 1000)).toEqual({
+    expect(levelAfterAbsorbing({ level: 1, experience: 0, maxLevel: 150 }, 1000)).toEqual({
       level: 5,
       experience: 0,
     })
   })
 
-  it("discards the rest at level 200", () => {
-    expect(levelAfterAbsorbing({ level: 199, experience: 0, maxLevel: 200 }, 50000)).toEqual({
-      level: 200,
+  it("discards the rest at level 150", () => {
+    expect(levelAfterAbsorbing({ level: 149, experience: 0, maxLevel: 150 }, 50000)).toEqual({
+      level: 150,
       experience: 0,
     })
   })
@@ -60,7 +60,7 @@ describe("levelAfterAbsorbing", () => {
   })
 
   it("only adds experience below the next level", () => {
-    expect(levelAfterAbsorbing({ level: 5, experience: 100, maxLevel: 200 }, 299)).toEqual({
+    expect(levelAfterAbsorbing({ level: 5, experience: 100, maxLevel: 150 }, 299)).toEqual({
       level: 5,
       experience: 399,
     })

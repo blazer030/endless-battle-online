@@ -107,7 +107,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   releasePet: vi.fn(),
   renamePet: vi.fn(),
   feedPet: vi.fn(),
-  absorbPet: vi.fn(),
+  absorbPets: vi.fn(),
   getMercenaries: vi.fn(),
   hireMercenary: vi.fn(),
   deployMercenary: vi.fn(),

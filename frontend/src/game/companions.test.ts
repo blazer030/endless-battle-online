@@ -130,7 +130,7 @@ test("Greetings_ForACarriedPetAndAFightingMercenary", () => {
   const pets = [makePet({ id: 1, name: "小風", carried: true }), makePet({ id: 2, name: "夜影" })]
 
   expect(miraGreeting(pets)).toBe("小風今天也很有精神喔！要來看看牠們嗎？")
-  expect(stableChip(makePets(pets))).toBe("寵物 2 / 10・小風 攜帶中")
+  expect(stableChip(makePets(pets))).toBe("寵物 2 / 50・小風 攜帶中")
   expect(bartonGreeting(contract())).toBe("葛雷還在迷霧森林幹活，契約我幫你顧著。")
   expect(hallChip(contract())).toBe("葛雷・戰鬥中")
 })
@@ -142,7 +142,7 @@ test("StableChip_UsesTheServerLimit", () => {
 
 test("Greetings_WithoutPetsOrContract", () => {
   expect(miraGreeting([])).toBe("獸欄空蕩蕩的……抓到寵物就帶來給我照顧吧！")
-  expect(stableChip(makePets([]))).toBe("寵物 0 / 10")
+  expect(stableChip(makePets([]))).toBe("寵物 0 / 50")
   expect(miraGreeting([makePet({ name: "夜影" })])).toBe("孩子們都在欄裡等你呢，今天要帶誰出門？")
   expect(bartonGreeting(null)).toBe("想找人手？名冊上的傢伙個個都能打。")
   expect(hallChip(null)).toBe("沒有契約")
@@ -301,9 +301,9 @@ test("experienceBar_ShowsExperienceAgainstTheNextLevel", () => {
   expect(activationText(32.4)).toBe("32.4%")
 })
 
-// 規格 companions-screen「Experience at the highest level」：Lv 200 → 滿、MAX
-test("experienceBar_IsFullAndMaxAtLevel200", () => {
-  expect(experienceBar(makePet({ level: 200, experience: 0, experienceToNextLevel: 0 }))).toEqual({
+// 規格 companions-screen「Experience at the highest level」：Lv 150 → 滿、MAX
+test("experienceBar_IsFullAndMaxAtLevel150", () => {
+  expect(experienceBar(makePet({ level: 150, experience: 0, experienceToNextLevel: 0 }))).toEqual({
     ratio: 1,
     text: "MAX",
     max: true,
@@ -325,7 +325,7 @@ test.each([
   [1, 0, 1000, "經驗 +1,000", 5, "0 / 500"],
   [12, 340, 1600, "經驗 +1,600", 13, "740 / 1,300"],
   [12, 340, 6000, "經驗 +6,000", 16, "940 / 1,600"],
-  [199, 0, 50_000, "經驗 +50,000", 200, "MAX"],
+  [149, 0, 50_000, "經驗 +50,000", 150, "MAX"],
 ])("absorbPreview_Lv%i_%i_eats_%i", (level, experience, worth, worthText, after, barText) => {
   const preview = absorbPreview(
     makePet({ level, experience, experienceToNextLevel: 100 * level }),
@@ -336,14 +336,14 @@ test.each([
   expect(preview.experience.text).toBe(barText)
 })
 
-// 規格 companions-screen：Nothing to feed——Lv 200、只有一隻、另一隻攜帶中
+// 規格 companions-screen：Nothing to feed——Lv 150、只有一隻、另一隻攜帶中
 test("canAbsorbAny_NeedsAnotherUncarriedPetBelowTheTopLevel", () => {
   const eater = makePet({ id: 1, level: 12 })
   const other = makePet({ id: 2 })
   expect(canAbsorbAny([eater, other], eater)).toBe(true)
   expect(canAbsorbAny([eater], eater)).toBe(false)
   expect(canAbsorbAny([eater, { ...other, carried: true }], eater)).toBe(false)
-  expect(canAbsorbAny([{ ...eater, level: 200 }, other], { ...eater, level: 200 })).toBe(false)
+  expect(canAbsorbAny([{ ...eater, level: 150 }, other], { ...eater, level: 150 })).toBe(false)
 })
 
 // 規格 companions-screen「Stable」：選中的格在可視範圍外時捲進來；捲到某一格的起點（捲動吸附點），整格看得到

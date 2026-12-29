@@ -10,6 +10,7 @@ import {
   type HonourMercenaryDetail,
   type HonourRequirement,
 } from "../game/honour"
+import { monsterRarities } from "../game/infoMonsters"
 import { consumableKinds, itemCategoryIds } from "../game/inventory"
 import {
   MercenaryHireVo,
@@ -94,6 +95,7 @@ const toPet = (value: unknown, path: string): Pet => {
     ),
     magicResistance: parseNullableNumber(dto.magicResistance, `${path}.magicResistance`),
     statusResistance: parseNullableNumber(dto.statusResistance, `${path}.statusResistance`),
+    rarity: parseOneOf(dto.rarity, monsterRarities, `${path}.rarity`),
   }
 }
 

@@ -860,14 +860,14 @@ public sealed record MissionCompleteResponse(
     LevelUpReportResponse? LevelUp);
 
 // carry、store、release 只看 PetId；rename 另看 Name；feed 另看 FoodId
-// absorb 用 PetId（吃的那隻）與 AbsorbedPetId（被餵掉的那隻）
-public sealed record PetRequest(long? PetId, string? Name, string? FoodId, long? AbsorbedPetId = null);
+// absorb 用 PetId（吃的那隻）與 AbsorbedPetIds（被餵掉的，至少一隻，重複的 id 算一次）
+public sealed record PetRequest(long? PetId, string? Name, string? FoodId, IReadOnlyList<long>? AbsorbedPetIds = null);
 
 public sealed record PetsResponse(IReadOnlyList<PetResponse> Pets, int MaxPets, IReadOnlyList<PetFoodResponse> Foods);
 
 // Species 是怪物名；Age 只顯示；NextFeedAt 之前餵食會被拒絕（TOO_SOON）；
 // ActivationPercent 是對主人目前能力的登場率（%，一位小數，最多 60）；
-// ExperienceToNextLevel 在最高等級時是 0；AbsorbWorth 是被餵掉時給的經驗；能力欄位在物種已移除時為 null
+// ExperienceToNextLevel 在最高等級時是 0；AbsorbWorth 是被餵掉時給的經驗；能力欄位在物種已移除時為 null，稀有度則是 Common
 public sealed record PetResponse(
     long Id,
     string MonsterId,
@@ -904,7 +904,8 @@ public sealed record PetResponse(
     int? PhysicalCriticalResistance,
     int? MagicCriticalResistance,
     int? MagicResistance,
-    int? StatusResistance);
+    int? StatusResistance,
+    MonsterRarity Rarity);
 
 // 四項加成；Points 是總點數（果實＋個性，1 點 0.1%），FruitPoints 是其中果實的部分（最多 100）
 public sealed record PetBonusesResponse(PetBonusResponse PhysicalDamage, PetBonusResponse MagicDamage, PetBonusResponse HealthPoints, PetBonusResponse Entry);

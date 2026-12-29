@@ -143,12 +143,48 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false));
         var eaten = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false));
 
-        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetId = eaten }, CancellationToken));
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetIds = new[] { eaten } }, CancellationToken));
 
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
         Assert.Equal((eater, 2, 0), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
         var stored = Assert.Single(await StoredPetsAsync(factory, client));
         Assert.Equal((eater, 2, 0), (stored.Id, stored.Level, stored.Experience));
+    }
+
+    // 規格 pet-growth「Several pets in one feeding」：Lv 1 一次吃 Lv 1 與 Lv 2 的 Common（100＋200）→ Lv 3、0，兩隻都不在了
+    [Fact]
+    public async Task Absorbing_several_pets_at_once()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false));
+        var first = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false));
+        var second = await GivePetAsync(factory, client, TestPets.Create(name: "丙", carried: false) with { Level = 2 });
+
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetIds = new[] { first, second } }, CancellationToken));
+
+        var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
+        Assert.Equal((eater, 3, 0), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
+        Assert.Equal([eater], (await StoredPetsAsync(factory, client)).Select(stored => stored.Id));
+    }
+
+    // 沒有被餵的 id（沒給或空清單）是無效請求，寵物不變
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Absorbing_without_any_absorbed_id_is_invalid(bool sendsEmptyList)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var eater = await GivePetAsync(factory, client, TestPets.Create());
+        var before = await StoredPetsAsync(factory, client);
+
+        var response = await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetIds = sendsEmptyList ? Array.Empty<long>() : null }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(["REQUEST_INVALID"], problem.GetProperty("reasons").EnumerateArray().Select(code => code.GetString()));
+        Assert.Equal(before, await StoredPetsAsync(factory, client));
     }
 
     // 規格 pet-growth「Absorbing removes the other pet and gives its worth」：值看被吃的那隻的物種。
@@ -164,19 +200,19 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", monsterId: eaterSpecies, carried: false));
         var eaten = await GivePetAsync(factory, client, TestPets.Create(name: "乙", monsterId: eatenSpecies, carried: false));
 
-        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetId = eaten }, CancellationToken));
+        var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetIds = new[] { eaten } }, CancellationToken));
 
         var pet = Assert.Single(body.GetProperty("pets").EnumerateArray());
         Assert.Equal((eater, level, experience), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
     }
 
-    // 規格 pet-growth「Absorbing a pet is refused in four cases」的 refusals 表逐列：回 400 與第一個原因，兩隻都不變。
+    // 規格 pet-growth「Absorbing a pet is refused in four cases」的 refusals 表逐列：回 400 與第一個原因，一隻都不變。
     // 「not the character's」用另一個角色的寵物
     [Theory]
     [InlineData("not the character's", "stored pet", "PET_UNKNOWN")]
-    [InlineData("stored pet A", "not the character's", "PET_UNKNOWN")]
+    [InlineData("stored pet A", "stored pet B, not the character's", "PET_UNKNOWN")]
     [InlineData("stored pet A", "the same pet A", "SAME_PET")]
-    [InlineData("stored pet A", "the carried pet", "PET_CARRIED")]
+    [InlineData("stored pet A", "stored pet B, the carried pet", "PET_CARRIED")]
     [InlineData("level 150 pet", "stored pet B", "MAX_LEVEL")]
     public async Task Absorbing_is_refused(string absorbing, string absorbed, string reason)
     {
@@ -195,7 +231,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         ids["the same pet A"] = ids["stored pet A"];
         var before = await StoredPetsAsync(factory, client);
 
-        var response = await client.PostAsJsonAsync("/api/pets/absorb", new { petId = ids[absorbing], absorbedPetId = ids[absorbed] }, CancellationToken);
+        var response = await client.PostAsJsonAsync("/api/pets/absorb", new { petId = ids[absorbing], absorbedPetIds = absorbed.Split(", ").Select(name => ids[name]) }, CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
@@ -306,6 +342,20 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
 
         var renamed = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/rename", new { petId = id, name = "阿鵺" }, CancellationToken));
         Assert.Equal("monster-476", renamed.GetProperty("pets")[0].GetProperty("species").GetString());
+    }
+
+    // 規格 pets「Rarity of a listed pet」：物種是 Rare 的回 Rare，物種已不在內容的回 Common
+    [Fact]
+    public async Task Listing_reports_the_rarity_of_each_species()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "test-decimal-beast", carried: false));
+        await GivePetAsync(factory, client, TestPets.Create(monsterId: "monster-476", carried: false));
+
+        var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
+
+        Assert.Equal(["Rare", "Common"], body.GetProperty("pets").EnumerateArray().Select(pet => pet.GetProperty("rarity").GetString()));
     }
 
     [Fact]

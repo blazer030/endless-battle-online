@@ -4204,8 +4204,7 @@ export interface components {
             petId: null | number;
             name: null | string;
             foodId: null | string;
-            /** Format: int64 */
-            absorbedPetId?: null | number;
+            absorbedPetIds?: null | number[];
         };
         PetResponse: {
             /** Format: int64 */
@@ -4274,6 +4273,7 @@ export interface components {
             magicResistance: null | number;
             /** Format: int32 */
             statusResistance: null | number;
+            rarity: components["schemas"]["MonsterRarity"];
         };
         PetsResponse: {
             pets: components["schemas"]["PetResponse"][];

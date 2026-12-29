@@ -449,7 +449,7 @@ export const makePet = (overrides: Partial<Pet> = {}): Pet => ({
   activationPercent: 1.2,
   experience: 50,
   experienceToNextLevel: 100,
-  maxLevel: 200,
+  maxLevel: 150,
   absorbWorth: 100,
   bonuses: {
     physicalDamage: { points: 100, fruitPoints: 0 },
@@ -467,6 +467,7 @@ export const makePet = (overrides: Partial<Pet> = {}): Pet => ({
   magicCriticalResistance: 7,
   magicResistance: 8,
   statusResistance: 9,
+  rarity: "Common",
   ...overrides,
 })
 
@@ -474,7 +475,7 @@ export const makePet = (overrides: Partial<Pet> = {}): Pet => ({
 export const makePets = (pets: Pet[] = [], overrides: Partial<PetsVo> = {}): PetsVo =>
   PetsVo.create({
     pets,
-    maxPets: 10,
+    maxPets: 50,
     foods: [
       {
         id: "fruit-vigor-small",

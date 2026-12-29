@@ -1,4 +1,5 @@
 import type { CharacterVo } from "./character"
+import type { MonsterRarity } from "./infoMonsters"
 
 // 牧場的資料（來自 /api/pets），由 api/companionData.ts 轉換
 export const petPersonalities = ["Aggressive", "Cold", "Ironwall", "Desperate"] as const
@@ -57,6 +58,7 @@ export type Pet = {
   readonly magicCriticalResistance: number | null
   readonly magicResistance: number | null
   readonly statusResistance: number | null
+  readonly rarity: MonsterRarity
 }
 
 // 果實加親密度，也在 bonus 那一項加 points 點

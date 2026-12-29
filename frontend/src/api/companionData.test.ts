@@ -54,6 +54,13 @@ test("PetsConverter_RejectsAnUnknownPersonality", () => {
   expect(parseFailure(() => PetsConverter.toVo(dto)).path).toBe("pets.pets[0].personality")
 })
 
+test("PetsConverter_RejectsAnUnknownRarity", () => {
+  const dto = asDto(petsDto)
+  ;(dto.pets as Record<string, unknown>[])[0].rarity = "Mythic"
+
+  expect(parseFailure(() => PetsConverter.toVo(dto)).path).toBe("pets.pets[0].rarity")
+})
+
 test("PetsConverter_MissingNextFeedTimeNamesThePath", () => {
   const dto = asDto(petsDto)
   delete (dto.pets as Record<string, unknown>[])[0].nextFeedAt
@@ -99,7 +106,7 @@ test("PetsConverter_ConvertsGrowthValuesAndBonuses", () => {
     level: 8,
     experience: 300,
     experienceToNextLevel: 800,
-    maxLevel: 200,
+    maxLevel: 150,
     absorbWorth: 1600,
     bonuses: { magicDamage: { points: 140, fruitPoints: 40 } },
     strength: 3,

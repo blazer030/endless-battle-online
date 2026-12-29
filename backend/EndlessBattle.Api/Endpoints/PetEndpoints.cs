@@ -33,8 +33,7 @@ public static class PetEndpoints
 
         pets.MapPost("/absorb", async (PetRequest request, ClaimsPrincipal user, PetService service, IGameContent content, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(
-                await service.AbsorbAsync(
-                    user.GetAccountId(), PetIdOf(request), request.AbsorbedPetId ?? throw RequestErrors.Invalid("缺少被餵掉的寵物 id"), cancellationToken),
+                await service.AbsorbAsync(user.GetAccountId(), PetIdOf(request), AbsorbedPetIdsOf(request), cancellationToken),
                 content)));
 
         pets.MapPost("/feed", async (
@@ -52,6 +51,9 @@ public static class PetEndpoints
     }
 
     private static long PetIdOf(PetRequest request) => request.PetId ?? throw RequestErrors.Invalid("缺少寵物 id");
+
+    private static IReadOnlyList<long> AbsorbedPetIdsOf(PetRequest request) =>
+        request.AbsorbedPetIds is { Count: > 0 } ids ? ids : throw RequestErrors.Invalid("缺少被餵掉的寵物 id");
 
     // 內容檔移除的怪物以 id 代替物種名
     private static PetsResponse ToResponse(PetOverview overview, IGameContent content) => new(
@@ -95,7 +97,8 @@ public static class PetEndpoints
             view.Abilities?.PhysicalCriticalResistance,
             view.Abilities?.MagicCriticalResistance,
             view.Abilities?.MagicResistance,
-            view.Abilities?.StatusResistance)).ToList(),
+            view.Abilities?.StatusResistance,
+            view.Rarity)).ToList(),
         overview.MaxPets,
         overview.Foods.Select(food => new PetFoodResponse(food.Id, food.Name, food.Intimacy, food.Cost, food.Bonus, food.Points)).ToList());
 }

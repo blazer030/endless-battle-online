@@ -35,22 +35,23 @@ public static class PetGrowth
         return pet with { Level = level, Experience = level >= PetRules.MaximumLevel ? 0 : (int)total };
     }
 
-    // 餵寵物（規格 pet-growth「Absorbing a pet is refused in four cases」）：照順序只回第一個原因；攜帶中的可以吃別隻，但不能被吃
-    public static IReadOnlyList<string> CanAbsorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId)
+    // 餵寵物，一次一隻或多隻（規格 pet-growth「Absorbing a pet is refused in four cases」）：照順序只回第一個原因，
+    // 有一隻不行就整筆不行；攜帶中的可以吃別隻，但不能被吃
+    public static IReadOnlyList<string> CanAbsorb(IReadOnlyList<Pet> pets, long petId, IReadOnlyCollection<long> absorbedPetIds)
     {
         var pet = pets.FirstOrDefault(candidate => candidate.Id == petId);
-        var absorbed = pets.FirstOrDefault(candidate => candidate.Id == absorbedPetId);
-        if (pet is null || absorbed is null)
+        var absorbed = pets.Where(candidate => absorbedPetIds.Contains(candidate.Id)).ToList();
+        if (pet is null || absorbed.Count < absorbedPetIds.Distinct().Count())
         {
             return [ErrorCodes.PetUnknown];
         }
 
-        if (petId == absorbedPetId)
+        if (absorbed.Contains(pet))
         {
             return [ErrorCodes.SamePet];
         }
 
-        if (absorbed.Carried)
+        if (absorbed.Any(candidate => candidate.Carried))
         {
             return [ErrorCodes.PetCarried];
         }
@@ -58,15 +59,13 @@ public static class PetGrowth
         return pet.Level >= PetRules.MaximumLevel ? [ErrorCodes.MaxLevel] : [];
     }
 
-    // 被餵掉的從清單移除，吃的那隻得到它的價值；其他寵物與吃的那隻的親密度、加成、個性都不變。先用 CanAbsorb 檢查
-    public static IReadOnlyList<Pet> Absorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId, MonsterDefinition absorbedSpecies) =>
-        Absorb(pets, petId, absorbedPetId, absorbedSpecies.Rarity);
-
-    public static IReadOnlyList<Pet> Absorb(IReadOnlyList<Pet> pets, long petId, long absorbedPetId, MonsterRarity absorbedRarity)
+    // 被餵掉的從清單移除，吃的那隻得到牠們價值的總和；其他寵物與吃的那隻的親密度、加成、個性都不變。先用 CanAbsorb 檢查
+    public static IReadOnlyList<Pet> Absorb(
+        IReadOnlyList<Pet> pets, long petId, IReadOnlyCollection<long> absorbedPetIds, Func<Pet, MonsterRarity> rarityOf)
     {
-        var worth = Worth(pets.Single(pet => pet.Id == absorbedPetId), absorbedRarity);
+        var worth = pets.Where(pet => absorbedPetIds.Contains(pet.Id)).Sum(pet => Worth(pet, rarityOf(pet)));
         return pets
-            .Where(pet => pet.Id != absorbedPetId)
+            .Where(pet => !absorbedPetIds.Contains(pet.Id))
             .Select(pet => pet.Id == petId ? Gain(pet, worth) : pet)
             .ToList();
     }

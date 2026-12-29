@@ -334,7 +334,7 @@ export const StablePage = ({ api, character, onCharacterChange, onBack }: Props)
     const preview = absorbPreview(target, absorbed)
     setPage("details")
     return perform(
-      () => api.absorbPet(target.id, absorbed.id),
+      () => api.absorbPets(target.id, [absorbed.id]),
       (result) => {
         setView(result)
         setNow(new Date())

@@ -8038,12 +8038,15 @@
               "string"
             ]
           },
-          "absorbedPetId": {
+          "absorbedPetIds": {
             "type": [
               "null",
-              "integer"
+              "array"
             ],
-            "format": "int64"
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         }
       },
@@ -8084,7 +8087,8 @@
           "physicalCriticalResistance",
           "magicCriticalResistance",
           "magicResistance",
-          "statusResistance"
+          "statusResistance",
+          "rarity"
         ],
         "type": "object",
         "properties": {
@@ -8282,6 +8286,9 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "rarity": {
+            "$ref": "#/components/schemas/MonsterRarity"
           }
         }
       },

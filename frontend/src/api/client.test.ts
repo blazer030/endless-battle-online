@@ -544,7 +544,7 @@ test("companionCalls_UseTheirEndpoints", async () => {
   await client.releasePet(3)
   await client.renamePet(3, "小黏")
   await client.feedPet(3, "fruit-aroma-medium")
-  await client.absorbPet(3, 4)
+  await client.absorbPets(3, [4, 5])
   await client.getMercenaries()
   await client.hireMercenary("mercenary-f")
   await client.deployMercenary(2)
@@ -566,7 +566,7 @@ test("companionCalls_UseTheirEndpoints", async () => {
     ["POST", "/api/pets/release", { petId: 3 }],
     ["POST", "/api/pets/rename", { petId: 3, name: "小黏" }],
     ["POST", "/api/pets/feed", { petId: 3, foodId: "fruit-aroma-medium" }],
-    ["POST", "/api/pets/absorb", { petId: 3, absorbedPetId: 4 }],
+    ["POST", "/api/pets/absorb", { petId: 3, absorbedPetIds: [4, 5] }],
     ["GET", "/api/mercenaries", undefined],
     ["POST", "/api/mercenaries/hire", { mercenaryId: "mercenary-f" }],
     ["POST", "/api/mercenaries/deploy", { placeId: 2 }],
