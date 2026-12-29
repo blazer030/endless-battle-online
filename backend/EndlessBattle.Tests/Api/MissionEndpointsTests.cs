@@ -183,6 +183,32 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(["shop", "honour"], (string name) => Assert.Equal(JsonValueKind.Null, sources.GetProperty(name).ValueKind));
     }
 
+    // 規格 missions「Egg places of a delivery pet」：測試寒狼在測試洞窟（2）也遇得到，遭遇列放在最前面也照地點的順序列；
+    // 測試守衛遇得到但不可孵
+    private static readonly JsonGameContent EggContent = EditedTestContent.Load(
+        ("encounters.json", file => file["encounters"]!.AsArray().Insert(0, JsonNode.Parse(
+            """{ "placeId": 2, "subPlace": 1, "monsterId": "test-wolf", "minimumLevel": 1, "maximumLevel": 1 }"""))),
+        ("monsters.json", file => file["monsters"]!.AsArray()
+            .Single(monster => monster!["id"]!.GetValue<string>() == "test-guardian")!["hatchable"] = false),
+        ("missions.json", file => file["missions"]!.AsArray().Add(JsonNode.Parse(
+            """{ "id": "test-no-egg", "giver": "村長", "title": "孵不出來的", "description": "說明", "completionMessage": "", "level": 1, "placeId": 1, "daily": false, "deliverPet": "test-guardian", "rewards": { "money": 0 } }"""))));
+
+    private static List<(int, string?)> EggPlacesOf(JsonElement mission) =>
+        mission.GetProperty("deliverPet").GetProperty("eggPlaces").EnumerateArray()
+            .Select(place => (place.GetProperty("placeId").GetInt32(), place.GetProperty("placeName").GetString())).ToList();
+
+    [Fact]
+    public async Task Missions_DeliveryPetCarriesThePlacesOfItsEggs()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = EggContent };
+        var client = await CreateCharacterAsync(factory);
+
+        var board = await ReadAsync(await client.GetAsync("/api/missions", CancellationToken));
+
+        Assert.Equal([(1, "測試平原"), (2, "測試洞窟")], EggPlacesOf(Mission(board, "available", "test-pet-delivery")));
+        Assert.Empty(EggPlacesOf(Mission(board, "available", "test-no-egg")));
+    }
+
     [Fact]
     public async Task Missions_FourthAcceptReturnsTooMany()
     {

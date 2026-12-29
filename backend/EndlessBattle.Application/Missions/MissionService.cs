@@ -10,6 +10,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Missions;
 using EndlessBattle.Domain.Pets;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Missions;
 
@@ -196,12 +197,18 @@ public sealed class MissionService(
     {
         var board = await MissionBoardReader.LoadAsync(missions, inventory, equipment, pets, skillBook, content, character, now, cancellationToken);
         var finder = await itemSources.ForAsync(character, cancellationToken);
+        var encounters = content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList();
         return board with
         {
             Sources = board.Entries
                 .SelectMany(entry => entry.Objective.Deliver.Select(item => item.ItemId))
                 .Distinct()
                 .ToDictionary(itemId => itemId, itemId => finder.Of(content.GetItem(itemId))),
+            EggPlaces = board.Entries
+                .Select(entry => entry.Objective.DeliverPet)
+                .OfType<string>()
+                .Distinct()
+                .ToDictionary(species => species, species => EggHatching.PlacesOf(species, content.AllPlaces, encounters)),
         };
     }
 

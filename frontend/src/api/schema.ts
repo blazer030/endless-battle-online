@@ -3171,6 +3171,11 @@ export interface components {
             quantity: number;
             discarded: boolean;
         };
+        EggPlaceResponse: {
+            /** Format: int32 */
+            placeId: number;
+            placeName: string;
+        };
         EquipmentRequirementResponse: {
             /** Format: int32 */
             strength: number;
@@ -4018,6 +4023,12 @@ export interface components {
             pet: null | components["schemas"]["MissionRewardPetResponse"];
             levelUp: null | components["schemas"]["LevelUpReportResponse"];
         };
+        MissionDeliverPetResponse: {
+            monsterId: string;
+            name: string;
+            carried: boolean;
+            eggPlaces: components["schemas"]["EggPlaceResponse"][];
+        };
         MissionDeliverResponse: {
             itemId: string;
             name: string;
@@ -4086,7 +4097,7 @@ export interface components {
             ready: boolean;
             /** Format: date-time */
             expiresAt: null | string;
-            deliverPet: null | components["schemas"]["MissionPetResponse"];
+            deliverPet: null | components["schemas"]["MissionDeliverPetResponse"];
             requiredSkill: null | components["schemas"]["MissionRequiredSkillResponse"];
             completionMessage: null | string;
         };

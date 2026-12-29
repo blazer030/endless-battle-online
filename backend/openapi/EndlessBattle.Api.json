@@ -4031,6 +4031,22 @@
           }
         }
       },
+      "EggPlaceResponse": {
+        "required": [
+          "placeId",
+          "placeName"
+        ],
+        "type": "object",
+        "properties": {
+          "placeId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "placeName": {
+            "type": "string"
+          }
+        }
+      },
       "EquipmentRequirementResponse": {
         "required": [
           "strength",
@@ -7309,6 +7325,32 @@
           }
         }
       },
+      "MissionDeliverPetResponse": {
+        "required": [
+          "monsterId",
+          "name",
+          "carried",
+          "eggPlaces"
+        ],
+        "type": "object",
+        "properties": {
+          "monsterId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "carried": {
+            "type": "boolean"
+          },
+          "eggPlaces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EggPlaceResponse"
+            }
+          }
+        }
+      },
       "MissionDeliverResponse": {
         "required": [
           "itemId",
@@ -7594,7 +7636,7 @@
                 "type": "null"
               },
               {
-                "$ref": "#/components/schemas/MissionPetResponse"
+                "$ref": "#/components/schemas/MissionDeliverPetResponse"
               }
             ]
           },

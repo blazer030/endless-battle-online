@@ -24,6 +24,9 @@ public sealed record MissionBoardView(
     // 交付道具 id → 去哪裡拿。只有任務板帶，冒險的結算不看、留空
     public IReadOnlyDictionary<string, ItemSources> Sources { get; init; } = new Dictionary<string, ItemSources>();
 
+    // 交付寵物的物種 → 哪些地點的蛋孵得出牠。跟 Sources 一樣只有任務板帶
+    public IReadOnlyDictionary<string, IReadOnlyList<PlaceDefinition>> EggPlaces { get; init; } = new Dictionary<string, IReadOnlyList<PlaceDefinition>>();
+
     public IEnumerable<MissionEntry> Entries => Available.Concat(Active).Concat(Completed);
 }
 

@@ -1,6 +1,7 @@
 using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Pets;
 
@@ -19,7 +20,7 @@ public static class EggHatching
 
     public static MonsterDefinition Choose(IReadOnlyList<MonsterDefinition> encountered, IRandomSource random)
     {
-        var candidates = encountered.Where(monster => monster.Hatchable).DistinctBy(monster => monster.Id).ToList();
+        var candidates = Candidates(encountered);
         if (candidates.Count == 0)
         {
             throw new InvalidOperationException("這個地點沒有可孵的怪");
@@ -41,4 +42,15 @@ public static class EggHatching
         var ofRarity = candidates.Where(monster => monster.Rarity == chosen).ToList();
         return ofRarity[random.NextInt(ofRarity.Count)];
     }
+
+    private static List<MonsterDefinition> Candidates(IEnumerable<MonsterDefinition> encountered) =>
+        encountered.Where(monster => monster.Hatchable).DistinctBy(monster => monster.Id).ToList();
+
+    // 哪些地點的蛋孵得出這個物種，照地點的順序；全域的遭遇列不屬於任何一顆蛋
+    public static IReadOnlyList<PlaceDefinition> PlacesOf(
+        string monsterId, IReadOnlyList<PlaceDefinition> places, IReadOnlyList<PlaceEncounter> encounters) =>
+        places
+            .Where(place => Candidates(encounters.Where(encounter => encounter.Row.PlaceId == place.Id).Select(encounter => encounter.Monster))
+                .Any(monster => monster.Id == monsterId))
+            .ToList();
 }

@@ -815,7 +815,7 @@ public sealed record MissionResponse(
     MissionRewardResponse Rewards,
     bool Ready,
     DateTimeOffset? ExpiresAt,
-    MissionPetResponse? DeliverPet,
+    MissionDeliverPetResponse? DeliverPet,
     MissionRequiredSkillResponse? RequiredSkill,
     string? CompletionMessage);
 
@@ -824,6 +824,11 @@ public sealed record MissionRequiredSkillResponse(string SkillId, string Name, i
 
 // 要交出的寵物物種；Carried：攜帶中的寵物是這個物種
 public sealed record MissionPetResponse(string MonsterId, string Name, bool Carried);
+
+// EggPlaces：哪些地點的寵物蛋孵得出這個物種，照世界的地點順序；孵不出來時是空清單
+public sealed record MissionDeliverPetResponse(string MonsterId, string Name, bool Carried, IReadOnlyList<EggPlaceResponse> EggPlaces);
+
+public sealed record EggPlaceResponse(int PlaceId, string PlaceName);
 
 public sealed record MissionKillResponse(string MonsterId, string MonsterName, int PlaceId, string PlaceName, int Count, int Progress);
 
