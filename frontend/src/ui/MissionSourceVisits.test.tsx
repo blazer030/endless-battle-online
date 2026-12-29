@@ -237,3 +237,24 @@ test("synthesising at the recipe and coming back shows the same mission", async 
 
   expectSamePage(api, reads)
 })
+
+// 缺陷：回來時任務板還在讀就問，確認卡停在舊的數量
+test("asking right after coming back shows the count of the board that arrives", async () => {
+  const api = createApi()
+  await openMissionPage(api)
+  await press("黑曜神廟", missionPage())
+  let arrive = () => {}
+  vi.mocked(api.getMissions).mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = () => resolve(boardWith(1))
+    }),
+  )
+  await pressShown("任務板")
+  await pressShown("放棄")
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("0 / 1")
+
+  arrive()
+  await settle()
+
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("1 / 1")
+})

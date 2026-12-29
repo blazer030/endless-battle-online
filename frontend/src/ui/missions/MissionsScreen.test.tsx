@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import { MissionCompletionVo, type Mission, type MissionDeliver } from "../../game/missions"
+import {
+  MissionCompletionVo,
+  type Mission,
+  type MissionBoardVo,
+  type MissionDeliver,
+} from "../../game/missions"
 import { pressBack } from "../../test/deviceBack"
 import {
   makeCharacter,
@@ -524,6 +529,46 @@ describe("actions", () => {
     await click("再試一次")
     expect(allShown("alert")).toHaveLength(0)
     expect(shown("button", "完成")).toBeEnabled()
+  })
+
+  // 任務板重讀還沒回來就問：問的是目前的任務板，不是按下去那時的
+  const askWhileReading = async () => {
+    let answer: (board: MissionBoardVo) => void = () => {}
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["OBJECTIVE_INCOMPLETE"]))
+    vi.mocked(api.getMissions).mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    await click("完成")
+    await pressBackground()
+    await click("放棄")
+    return async (board: MissionBoardVo) => {
+      answer(board)
+      await wait()
+    }
+  }
+
+  test("a question shows the progress of the board that arrives", async () => {
+    const arrive = await askWhileReading()
+    const [kill] = ready.kills
+
+    await arrive(
+      makeMissionBoard({ active: [{ ...ready, kills: [{ ...kill, progress: 1 }], ready: false }] }),
+    )
+
+    expect(spoken()).toContain("要放回佈告欄嗎？")
+    expect(screen.getByTestId("talk-card")).toHaveTextContent(`1 / ${kill.count}`)
+  })
+
+  test("a question about a mission that is no longer in hand goes away", async () => {
+    const arrive = await askWhileReading()
+
+    await arrive(makeMissionBoard())
+
+    expect(allShown("status")).toHaveLength(0)
+    expect(shown("heading", "進行中 0 / 3")).toBeInTheDocument()
   })
 
   // 對話框只在換了一次結果時才晃：兩種失敗接著說，也要算不同次

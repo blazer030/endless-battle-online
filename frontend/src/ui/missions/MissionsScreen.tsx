@@ -63,10 +63,13 @@ type Props = {
   onOpenSource: (destination: SourceDestination) => void
 }
 
+// 只記是哪一張：任務板可能還在重讀，內容要從目前的任務板取
+type Question = { readonly ask: "abandon" | "handOver"; readonly missionId: string }
+
 // 莉瑟正在說的事；serial 是第幾次的結果
 type Step =
   | { readonly kind: "greeting" }
-  | { readonly kind: "question"; readonly ask: "abandon" | "handOver"; readonly mission: Mission }
+  | ({ readonly kind: "question" } & Question)
   | {
       readonly kind: "answer"
       readonly talk: MissionTalk
@@ -79,6 +82,17 @@ type Step =
 // 送出後拿到的：新的任務板與莉瑟要說的
 type Done = Omit<Extract<Step, { kind: "answer" }>, "kind" | "serial"> & {
   readonly board: MissionBoardVo
+}
+
+const questionSpeech = (ask: Question["ask"], mission: Mission): Speech<MissionAction> => {
+  const species = mission.deliverPet?.name ?? ""
+  return ask === "abandon"
+    ? { talk: abandonTalk(mission), serial: 0, card: <AbandonCard mission={mission} /> }
+    : {
+        talk: handOverTalk(species),
+        serial: 0,
+        card: <HandOverCard mission={mission} species={species} />,
+      }
 }
 
 // 任務板：莉瑟打過招呼就看清單；問的、結果與讀取失敗都由莉瑟在前層說
@@ -127,18 +141,17 @@ export const MissionsScreen = ({
     }
   }, [])
 
+  const askedMission =
+    step?.kind === "question"
+      ? (board.value?.active.find(({ id }) => id === step.missionId) ?? null)
+      : null
+  // 問到一半委託已經不在手邊：不用再問
+  if (step?.kind === "question" && askedMission === null) setStep(null)
+
   const speechOf = (): Speech<MissionAction> | null => {
     if (step?.kind === "answer") return step
     if (step?.kind === "question") {
-      const { ask, mission } = step
-      const species = mission.deliverPet?.name ?? ""
-      return ask === "abandon"
-        ? { talk: abandonTalk(mission), serial: 0, card: <AbandonCard mission={mission} /> }
-        : {
-            talk: handOverTalk(species),
-            serial: 0,
-            card: <HandOverCard mission={mission} species={species} />,
-          }
+      return askedMission === null ? null : questionSpeech(step.ask, askedMission)
     }
     // 取負數，才不會跟動作結果的編號相同；相同的話對話框不會再晃一次
     if (board.failure !== null) return { talk: loadFailureTalk, serial: -board.failure }
@@ -208,9 +221,9 @@ export const MissionsScreen = ({
   const select = (action: MissionAction) => {
     switch (action) {
       case "abandon":
-        return step?.kind === "question" && void abandon(step.mission)
+        return askedMission !== null && void abandon(askedMission)
       case "handOver":
-        return step?.kind === "question" && void complete(step.mission)
+        return askedMission !== null && void complete(askedMission)
       case "stable":
         return onOpenStable()
       case "retry":
@@ -233,8 +246,11 @@ export const MissionsScreen = ({
     const mission = findMission(board.value, place.missionId)?.mission
     const page = missionPage(board.value, place.missionId, new Date())
     if (mission === undefined || page === null) return null
-    const ask = (question: "abandon" | "handOver") =>
-      unlessBusy(() => setStep({ kind: "question", ask: question, mission }))
+    const ask = (question: Question["ask"]) =>
+      unlessBusy(() => {
+        setLastSpeech(questionSpeech(question, mission))
+        setStep({ kind: "question", ask: question, missionId: mission.id })
+      })
     return (
       <MissionPage
         page={page}
