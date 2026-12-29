@@ -271,7 +271,11 @@ export const AdventureSkillPage = ({
                 type="button"
                 className={`${plainButton} relative flex min-w-0 flex-1 items-center justify-between rounded-[6px] bg-secondary-50/12 pr-[10px] pl-[12px] ${view.typed ? "h-[32px]" : "h-[36px]"} ${serif} text-[14px] leading-none font-bold text-secondary-50 transition-colors duration-100 after:absolute after:inset-x-0 after:-inset-y-[6px] hover:bg-secondary-50/20 active:bg-secondary-50/30`}
                 aria-label={`職業：${jobName}`}
-                onClick={() => setChoosingJob(true)}
+                onClick={() => {
+                  setChoosingJob(true)
+                  // 回來時技能格重新掛上，彈過的不再彈
+                  setSwapped(null)
+                }}
               >
                 {jobName}
                 <ExpandIcon />
