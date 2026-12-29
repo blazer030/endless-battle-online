@@ -81,9 +81,12 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: linear-gradient(rgb(var(--glow-rgb) / 0.5), rgb(var(--glow-rgb) / 0.78));
+  background: linear-gradient(
+    --alpha(var(--color-tertiary-50) / 50%),
+    --alpha(var(--color-tertiary-50) / 78%)
+  );
   color: var(--color-secondary-800);
-  text-shadow: 0 1px 0 rgb(var(--glow-rgb) / 0.8);
+  text-shadow: 0 1px 0 --alpha(var(--color-tertiary-50) / 80%);
   transition: opacity var(--fade);
 }
 
@@ -106,8 +109,11 @@
 }
 
 .title-welcome[data-time="night"] {
-  background: linear-gradient(rgb(var(--night-rgb) / 0.35), rgb(var(--night-rgb) / 0.62));
-  text-shadow: 0 1px 3px rgb(var(--night-rgb) / 0.8);
+  background: linear-gradient(
+    --alpha(var(--color-primary-900) / 35%),
+    --alpha(var(--color-primary-900) / 62%)
+  );
+  text-shadow: 0 1px 3px --alpha(var(--color-primary-900) / 80%);
 }
 
 .title-welcome[data-time="night"],
