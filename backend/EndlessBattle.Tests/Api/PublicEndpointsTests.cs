@@ -362,9 +362,9 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.True(burst.TryGetProperty("icon", out _));
     }
 
-    // 規格 Scenario「The creation job list is unchanged」
+    // 規格 Scenario「The creation job list is a separate endpoint」
     [Fact]
-    public async Task The_creation_job_list_is_unchanged()
+    public async Task The_creation_job_list_is_a_separate_endpoint()
     {
         await using var factory = new EndlessBattleApiFactory(database);
 
