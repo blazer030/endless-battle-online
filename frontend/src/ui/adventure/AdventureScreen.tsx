@@ -40,13 +40,10 @@ import { useBehindTalk } from "../kit/behindTalk"
 import { plainButton } from "../kit/classes"
 import { GearIcon } from "../kit/icons"
 import { TopBar } from "../kit/TopBar"
-import { useBonuses } from "../town/useBonuses"
 import { adventureLayout } from "../../game/adventureScreen"
-import { BackLayer } from "../stage/BackLayer"
 import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
 import { InkDots } from "../title/InkDots"
-import { AdventureBonuses, BonusList } from "./AdventureBonuses"
 import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
@@ -60,9 +57,9 @@ import { LocationBar } from "./LocationBar"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { MarchBackground } from "./MarchBackground"
-import { MissionList, MissionPlaque } from "./MissionPlaque"
 import { useFailureTalk } from "./useFailureTalk"
 import { useBattleLog } from "./useBattleLog"
+import { TopLists, type TopList } from "./TopLists"
 import { useMissionPlaque } from "./useMissionPlaque"
 import { heroCast, useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
@@ -102,7 +99,6 @@ type Props = {
 type Page = "map" | "settings" | { slot: SlotNumber }
 
 // 上面兩排按下去展開的清單，同時只開一個
-type List = "bonuses" | "missions"
 
 type LoopProps = {
   api: AdventureApi
@@ -256,15 +252,13 @@ export const AdventureScreen = ({
   const castSkillId = heroCast(marks)
   // 同時只開一頁：地圖、設定或選技能
   const [page, setPage] = useState<Page | null>(null)
-  const [openedList, setOpenedList] = useState<List | null>(null)
+  const [openedList, setOpenedList] = useState<TopList | null>(null)
   const openPage = (next: Page) => {
     setOpenedList(null)
     setPage(next)
   }
   // 冒險設定的藥水清單讀不到時，重讀的方法
   const [rereadPotions, setRereadPotions] = useState<(() => void) | null>(null)
-  const toggleList = (list: List) => setOpenedList((current) => (current === list ? null : list))
-  const bonuses = useBonuses(api)
   const missions = useMissionPlaque()
   // 進場與第一個 advance 可能在同一次繪製前回來，所以不看 loaded
   const missionsShown = useRef(false)
@@ -373,12 +367,6 @@ export const AdventureScreen = ({
           setSteps((current) => current.slice(1))
           setToldSteps((count) => count + 1)
         }))
-  const list =
-    openedList === "bonuses" && bonuses.length > 0
-      ? { label: "加成", rows: <BonusList rows={bonuses} /> }
-      : openedList === "missions" && missions.rows.length > 0
-        ? { label: "任務", rows: <MissionList rows={missions.rows} flash={missions.flash} /> }
-        : null
   const onMain = page === null
 
   return (
@@ -486,30 +474,7 @@ export const AdventureScreen = ({
                 onOpen={() => openPage("map")}
               />
             </div>
-            <div className="absolute inset-x-[12px] top-[58px] flex items-start gap-[8px]">
-              <AdventureBonuses
-                rows={bonuses}
-                open={openedList === "bonuses"}
-                onToggle={() => toggleList("bonuses")}
-              />
-              <MissionPlaque
-                rows={missions.rows}
-                bounce={missions.bounce}
-                flash={missions.flash}
-                open={openedList === "missions"}
-                onToggle={() => toggleList("missions")}
-              />
-            </div>
-            {list !== null && (
-              <section
-                className="absolute inset-x-[12px] top-[108px] overflow-y-auto rounded-[10px] bg-black/84 px-[10px] py-[2px] text-secondary-50 transition-opacity duration-150 [scrollbar-width:none] starting:opacity-0"
-                style={{ maxHeight: `calc(100% - 116px)` }}
-                aria-label={list.label}
-              >
-                <BackLayer onBack={() => setOpenedList(null)} />
-                {list.rows}
-              </section>
-            )}
+            <TopLists api={api} missions={missions} opened={openedList} onOpen={setOpenedList} />
           </div>
         </PutAway>
         <Capsule text={capsule.text} />
