@@ -721,7 +721,7 @@ public class MissionServiceTests
                     { DeliverPet: "test-wolf", Reward.Pet: not null });
             clock.Advance(DailyMissions.PeriodStart(period).AddHours(1) - clock.UtcNow);
             var wolf = await GivePetAsync(character, "test-wolf", carried: true);
-            for (var index = 0; index < 9; index++)
+            for (var index = 1; index < PetRules.MaxPets; index++)
             {
                 await GivePetAsync(character, "test-sprite", carried: false);
             }
@@ -730,7 +730,7 @@ public class MissionServiceTests
             var completion = await withPetReward.CompleteAsync(AccountId, "test-daily-pet", CancellationToken);
 
             var after = await PetsAsync(character);
-            Assert.Equal(10, after.Count);
+            Assert.Equal(PetRules.MaxPets, after.Count);
             Assert.DoesNotContain(after, pet => pet.Id == wolf);
             Assert.Equal(new PetReward("test-sprite", 1), completion.Pet);
         }
