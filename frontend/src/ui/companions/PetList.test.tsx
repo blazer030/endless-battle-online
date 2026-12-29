@@ -91,6 +91,24 @@ test("PetList_FilterWithNoOtherPet_IsDisabled", async () => {
   expect(shown("button", "普通")).toBeEnabled()
 })
 
+// 規格「The chosen filter stays enabled」
+test("PetList_TheChosenFilterStaysEnabled", async () => {
+  const { api } = await openList()
+  vi.mocked(api.releasePet).mockResolvedValue(makePets([breeze, bubble]))
+
+  await click("稀有")
+  await click("阿焰 Lv 40")
+  await click("放生")
+  await click("放生")
+  await click("繼續")
+
+  const rare = shown("button", "稀有")
+  expect(rare).toBeEnabled()
+  expect(rare).toHaveAttribute("aria-pressed", "true")
+  expect(rowNames()).toEqual(["小風 Lv 12"])
+  expect(shown("region", "寵物")).toHaveTextContent("沒有符合的寵物")
+})
+
 test("PetList_WithoutPets_SaysTheStableIsEmpty", async () => {
   await renderCompanions({ api: createCompanionsApi(makePets([])), origin: "bag" })
 

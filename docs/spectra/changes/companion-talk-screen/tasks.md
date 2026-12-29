@@ -47,7 +47,7 @@
 ## 8. 審查後的修正
 
 - [x] 8.1 動作失敗後重讀該頁資料（companions-screen「Keepers speak results」的「A feeding whose answer was lost」「The contract ended meanwhile」）：同伴頁任何動作失敗（被拒或沒有回應）後，在背景重讀寵物或傭兵，不出墨點、重讀失敗不說話；已不在清單上的寵物從選取拿掉，餵寵物送出的是目前還在清單上的選取；該頁的寵物或契約不見時，關掉失敗後回寵物清單或巴頓的招呼。先寫「餵食的回應遺失、再看清單」這條失敗測試。
-- [ ] 8.2 選中的篩選不停用（companions-screen「Pet list」的「The chosen filter stays enabled」）：補這個情境的測試，程式已經是這樣。
+- [x] 8.2 選中的篩選不停用（companions-screen「Pet list」的「The chosen filter stays enabled」）：補這個情境的測試，程式已經是這樣。
 - [x] 8.3 一次刪多隻寵物（pet-growth「Absorbing a pet is refused in four cases」；行為不變）：`IPetRepository` 加一次移除多隻的方法，`PetService.AbsorbAsync` 改用它，不再逐隻查詢與儲存；現有的吸收測試不改就通過。結構性變更，單獨 commit。
 - [ ] 8.4 清掉沒人引用的舊圖（design「Implementation Contract」的清理）：`frontend/src/assets/inn/counter-edge.webp`、`door-plate.webp` 刪之前再搜尋一次引用；`docs/art/README.md` 拿掉這兩張與已刪的 `pet-silhouette`、`stall-gate`、`name-plate` 的列。
 - [ ] 8.5 [after: 8.1, 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
