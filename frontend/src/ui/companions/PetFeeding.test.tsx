@@ -10,6 +10,7 @@ import {
   renderCompanions,
   shown,
   speech,
+  wait,
 } from "./companionsScreenTesting"
 import { createCompanionsApi } from "./testing"
 
@@ -247,6 +248,51 @@ describe("確認與結果", () => {
     await click("餵")
     await click("餵")
     expect(api.absorbPets).toHaveBeenLastCalledWith(breeze.id, [flame.id])
+  })
+
+  test("Feeding_APetThatLeftTheSelection_DoesNotReturnByItself", async () => {
+    const { api } = await openFeeding()
+    vi.mocked(api.absorbPets).mockRejectedValue(new ApiError(400, ["PET_CARRIED"]))
+    await click("泡泡 Lv 2")
+    await click("阿焰 Lv 4")
+    vi.mocked(api.getPets).mockResolvedValueOnce(
+      makePets([breeze, { ...bubble, carried: true }, flame]),
+    )
+    await click("餵")
+    await click("餵")
+    await click("繼續")
+    expect(selected()).toEqual(["阿焰 Lv 4"])
+
+    // 下一次重讀時泡泡又能餵了
+    vi.mocked(api.getPets).mockResolvedValue(makePets([breeze, bubble, flame]))
+    await click("餵")
+    await click("餵")
+    await click("繼續")
+    expect(rowNames()).toEqual(["泡泡 Lv 2", "阿焰 Lv 4"])
+    expect(selected()).toEqual(["阿焰 Lv 4"])
+  })
+
+  test("Feeding_NothingLeftSelected_ClosesTheQuestion", async () => {
+    const { api } = await openFeeding()
+    vi.mocked(api.absorbPets).mockRejectedValue(new TypeError("Failed to fetch"))
+    let answerReload = () => {}
+    vi.mocked(api.getPets).mockReturnValue(
+      new Promise((resolve) => {
+        answerReload = () => resolve(makePets([breeze, flame]))
+      }),
+    )
+    await click("泡泡 Lv 2")
+    await click("餵")
+    await click("餵")
+    await click("繼續")
+    // 重讀還沒回來就又按了一次「餵」
+    await click("餵")
+    expect(speech()).toContain("餵給小風嗎？")
+
+    answerReload()
+    await wait()
+    expect(speech()).toBe("")
+    expect(shown("button", "餵")).toBeDisabled()
   })
 
   test("Feeding_ReloadFailsAfterAFailure_SaysNothingMore", async () => {

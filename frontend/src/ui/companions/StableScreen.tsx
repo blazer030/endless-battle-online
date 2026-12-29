@@ -105,8 +105,13 @@ export const StableScreen = ({
   const { unlessBusy } = feedback
   // 餵寵物頁自己的篩選、排序與選了哪些；每次打開都重來
   const [feedingView, setFeedingView] = useState(defaultFeedingView)
-  const [chosen, setChosen] = useState<readonly number[]>([])
-  const selected = stillFeedable(chosen, data?.pets ?? [])
+  const [selected, setSelected] = useState<readonly number[]>([])
+  // 重讀後不能再餵的從選取裡拿掉，之後又能餵也不會自己回來；一隻都不剩就不再問要不要餵
+  const feedable = data === null ? selected : stillFeedable(selected, data.pets)
+  if (feedable.length < selected.length) {
+    setSelected(feedable)
+    if (feedable.length === 0 && question?.kind === "feeding") ask(null)
+  }
   const [effect, setEffect] = useState<FeedEffect | null>(null)
   const goBack = unlessBusy(() => onGo(companionsPlaceBehind(place, origin)))
 
@@ -170,7 +175,7 @@ export const StableScreen = ({
       request: () => api.absorbPets(pet.id, selected),
       onSuccess: (pets) => {
         accept(pets)
-        setChosen([])
+        setSelected([])
         const { level, maxLevel } = pets.pets.find(({ id }) => id === pet.id) ?? pet
         if (level >= maxLevel) onGo({ kind: "pet", petId: pet.id })
         return petResultTalk({ kind: "fed", name: pet.name, worth, levelBefore, level, maxLevel })
@@ -284,7 +289,7 @@ export const StableScreen = ({
             onRename={unlessBusy(() => ask({ kind: "rename", name: keptPet.name }))}
             onFeedPets={unlessBusy(() => {
               setFeedingView(defaultFeedingView)
-              setChosen([])
+              setSelected([])
               onGo({ kind: "feeding", petId: keptPet.id })
             })}
             onFeedFruits={unlessBusy(() => {
@@ -324,7 +329,7 @@ export const StableScreen = ({
             view={feedingView}
             selected={selected}
             onViewChange={setFeedingView}
-            onToggle={({ id }) => setChosen(toggleFedPet(selected, id))}
+            onToggle={({ id }) => setSelected(toggleFedPet(selected, id))}
             onFeed={unlessBusy(() => ask({ kind: "feeding" }))}
           />
         )}
