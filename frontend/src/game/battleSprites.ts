@@ -12,8 +12,6 @@ export type SpriteSheet = {
   readonly hover: number
   readonly idleHeight: number
   readonly frameReach: readonly FrameReach[]
-  // 施法格的吐息起點（格內 px），以腳底中線為原點，往前、往上為正。
-  readonly breathPoint?: readonly [forward: number, height: number]
 }
 
 // 站位（舞台寬 390）與縮放：主角與怪物都是同一個縮放，不依格高縮放

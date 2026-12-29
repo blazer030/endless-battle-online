@@ -171,7 +171,6 @@ export type EffectFigure = {
   readonly body: number
   readonly casting: EffectPoint
   readonly breath: EffectPoint
-  readonly mouth?: EffectPoint
   readonly tall: number
   readonly wide: number
 }
@@ -216,10 +215,6 @@ const figureOf = (
     x,
     feet: ground,
     body: feet - Math.min(BodyHeight, drawnHeight / 2),
-    mouth: sheet.breathPoint && {
-      x: x + facing * sheet.breathPoint[0] * scale,
-      y: feet - sheet.breathPoint[1] * scale,
-    },
     casting: at(casting),
     breath: at(breath),
     tall: Math.min(TallLimit, drawnHeight) + sheet.hover * scale,
