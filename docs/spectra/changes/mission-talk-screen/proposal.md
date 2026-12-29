@@ -12,7 +12,7 @@
 - 手邊小卡：圖、名稱、第一個還沒達成的目標與進度、總進度條；每日委託有「每日」小標籤；全部達成整張變綠並寫「可交付」（有交付物或寵物）或「達成」。
 - 清單的一列：目標的圖、名稱、Lv、第一個目標（多的寫「＋N 項」）、報酬標籤。今天完成的每日委託留在原位變淡並標「完成」。
 - 詳情頁：標題區（圖、名稱、Lv、委託者、每日標籤與「N 小時後重置」、接取條件的外框標籤）、委託內容、目標、報酬；底列依狀態是「手邊 N / 上限」＋「接取」，或「放棄」＋「交付／完成」；完成的詳情沒有底列。
-- 目標下面列去哪裡拿：擊敗目標寫「出沒 [地點]」；交付道具照鐵舖材料的來源列（掉落地點、商店、勳章所、合成）；交付寵物寫「寵物蛋 [地點]」。地點可以按，打開那個地點的地圖。
+- 目標下面列去哪裡拿：擊敗目標寫「出沒 [地點]」；交付道具照鐵舖材料的來源列（掉落地點、商店、勳章所、合成、寶盒）；交付寵物寫「寵物蛋 [地點]」。來源都可以按：地點開那個地點的地圖，商店與勳章所直接開那一項的確認，合成開鐵舖的那張配方頁；返回鈕寫「任務板」，回來是同一張委託的詳情。
 - 接取、放棄、交付／完成由莉瑟回話；放棄先問一次，要交出寵物的交付也先問一次。**說完回清單**（現行是單子留在畫面上）。失敗時說完留在詳情頁。
 - 完成的回話帶一張卡片：委託者的話與報酬；技能獎勵已經學會時那一列寫淡色「已經學會」；有升級時莉瑟說完再出現現有的升級彈窗。
 - **獸欄已滿**（`PETS_FULL`）改成莉瑟的對話選項「去獸欄」「先不要」；從獸欄回來直接到清單、不再招呼；同伴頁那邊的返回鈕從「任務」改成「任務板」。
@@ -41,7 +41,6 @@
 - 不新增任務內容：`backend/content/missions.json` 維持 0 個，改版後玩家看到的是空的清單與上面那句招呼。
 - 不改任務規則（`docs/spectra/specs/missions/` 只加兩個資料欄位）、每日任務的抽選與重置。
 - 不動城鎮名牌的紅點與冒險頁的任務掛牌；掛牌上的「可交」「達成」用字不改。
-- 商店、勳章所、合成的來源只寫出來、不做成按鈕（主 session 定，見 design）；只有地點能按。
 - 不產新圖。
 
 ## Capabilities
@@ -57,11 +56,14 @@
 - `action-feedback`: 任務板的讀取失敗不再用共用彈窗；彈窗用紙的條文拿掉任務板的單子。
 - `companions-screen`: 從任務板開的寵物清單，返回鈕寫「任務板」、讀取失敗的選項寫「回任務板」。
 - `adventure-screen`: 任務板可以開某個地點的地圖，返回鈕寫「任務板」。
+- `shop-screen`: 「從鐵舖來」的到達方式任務板也能用，返回鈕寫「任務板」。
+- `honour-screen`: 同上，含讀取失敗的選項「回任務板」。
+- `forge-screen`: 任務板可以直接開某張配方頁，返回鈕寫「任務板」。
 
 ## Impact
 
-- Affected specs: `missions-screen`、`missions`、`action-feedback`、`companions-screen`、`adventure-screen`
+- Affected specs: `missions-screen`、`missions`、`action-feedback`、`companions-screen`、`adventure-screen`、`shop-screen`、`honour-screen`、`forge-screen`
 - Affected code:
   - New: `frontend/src/game/missionTalk.ts`（與測試）、`frontend/src/ui/missions/` 下新畫面的元件、`frontend/src/assets/missions/board-wall.webp`
-  - Modified: `backend/EndlessBattle.Application/Missions/`（任務板的組裝）、`backend/EndlessBattle.Api/Endpoints/Contracts.cs`、`backend/EndlessBattle.Tests/`（任務板的測試）、`backend/openapi/EndlessBattle.Api.json`、`frontend/src/api/schema.ts`（產生檔，用 pnpm generate:api）、`frontend/src/api/client.ts` 與任務的轉換、`frontend/src/game/missions.ts`、`frontend/src/game/missions.test.ts`、`frontend/src/ui/missions/MissionsScreen.tsx`、`frontend/src/ui/missions/MissionsScreen.test.tsx`、`frontend/src/ui/missions/testing.ts`、`frontend/src/ui/GameScreen.tsx`、`frontend/src/ui/GameScreen.test.tsx`、`frontend/src/ui/companions/`（返回鈕的字）、`frontend/src/ui/adventure/`（地圖的返回鈕）、`frontend/src/ui/kit/StatusTag.tsx`、`frontend/src/ui/stage/screenImages.ts`、`frontend/src/motion/timings.ts`、`docs/art/README.md`
+  - Modified: `backend/EndlessBattle.Application/Missions/`（任務板的組裝）、`backend/EndlessBattle.Api/Endpoints/Contracts.cs`、`backend/EndlessBattle.Tests/`（任務板的測試）、`backend/openapi/EndlessBattle.Api.json`、`frontend/src/api/schema.ts`（產生檔，用 pnpm generate:api）、`frontend/src/api/client.ts` 與任務的轉換、`frontend/src/game/missions.ts`、`frontend/src/game/missions.test.ts`、`frontend/src/ui/missions/MissionsScreen.tsx`、`frontend/src/ui/missions/MissionsScreen.test.tsx`、`frontend/src/ui/missions/testing.ts`、`frontend/src/ui/GameScreen.tsx`、`frontend/src/ui/GameScreen.test.tsx`、`frontend/src/ui/companions/`（返回鈕的字）、`frontend/src/ui/adventure/`（地圖的返回鈕）、`frontend/src/ui/shop/`、`frontend/src/ui/honour/`、`frontend/src/ui/forge/`（從任務板來的到達與回程）、`frontend/src/ui/kit/StatusTag.tsx`、`frontend/src/ui/stage/screenImages.ts`、`frontend/src/motion/timings.ts`、`docs/art/README.md`
   - Removed: `frontend/src/ui/missions/MissionBoard.tsx`、`frontend/src/ui/missions/MissionHand.tsx`、`frontend/src/ui/missions/MissionSheet.tsx`、`frontend/src/ui/missions/LiseSay.tsx`、`frontend/src/ui/missions/LiseSay.test.tsx`、`frontend/src/ui/missions/MissionsScreen.css`、`frontend/src/assets/missions/` 下只給舊畫面用的圖（刪之前查有沒有別頁用）

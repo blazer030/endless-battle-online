@@ -150,12 +150,19 @@ Under each objective of a mission's page that is not a completed view, the page 
 | Objective | Label | Entries |
 | --- | --- | --- |
 | kill target | `出沒` | a button `<place name>` for the target's place |
-| delivery item | `掉落`, `商店`, `兌換`, `合成`, `開出` | the same labels, order and entries as "Sources of materials and refine stones" of the `forge-screen` capability lists an item's `sources` (a drop place reads `<place name>` and `Lv <recommendedMinimum>`), with one difference: only drop places are buttons; the shop's `Lv <level>`, `勳章所`, `配方` (`配方1`, `配方2` and so on) and a refine box's name are drawn as text that cannot be pressed |
+| delivery item | `掉落`, `商店`, `兌換`, `合成`, `開出` | the same labels, order and entries as "Sources of materials and refine stones" of the `forge-screen` capability lists an item's `sources` (a drop place reads `<place name>` and `Lv <recommendedMinimum>`), buttons included |
 | delivery pet | `寵物蛋` | a button `<place name>` for each of the pet's `eggPlaces` |
 
 With more than 4 drop places or egg places the first 3 SHALL be shown with a button `其他 N 處`, and pressing it SHALL show every place without leaving the page. An item with no source SHALL show `目前沒有取得方式`; a pet with no egg place and a required skill SHALL show no line. An objective that is already met SHALL list its sources all the same. The buttons of a kill target's place and of an egg place SHALL show the place's name only.
 
-Pressing a place button SHALL open the map for that place as "Map opened from another screen" of the `adventure-screen` capability describes. Closing the map without moving SHALL show the same mission's page again with the board loaded again; after `前往` the adventure screen SHALL be shown and the missions screen SHALL NOT come back.
+Pressing a source button SHALL take the player straight to that source without showing the town in between:
+
+- a place SHALL open the map for that place as "Map opened from another screen" of the `adventure-screen` capability describes;
+- the shop SHALL open the shop screen as "Arriving from the forge" of the `shop-screen` capability describes, for that shop level and item;
+- the honour hall SHALL open the honour screen as "Arriving from the forge" of the `honour-screen` capability describes, for that exchange; a refine box's button SHALL do the same for the exchange that gives the box;
+- a recipe SHALL open the forge as "Arriving from the missions screen" of the `forge-screen` capability describes, for that recipe.
+
+When the player comes back from any of them, the missions screen SHALL show the same mission's page again scrolled where it was, without the greeting, SHALL load the board again and SHALL show the new owned counts once it arrives. After `前往` on the map the adventure screen SHALL be shown and the missions screen SHALL NOT come back.
 
 #### Scenario: Egg places of a pet objective
 
@@ -167,7 +174,18 @@ Pressing a place button SHALL open the map for that place as "Map opened from an
 
 - **GIVEN** a delivery item dropped at 黑暗沼澤 and sold by the shop at Lv 2 for 1,200
 - **WHEN** the player opens the mission's page
-- **THEN** the objective lists `掉落` with the button `黑暗沼澤` and `商店` with `Lv 2` and `1,200 金錢`, and `Lv 2` cannot be pressed
+- **THEN** the objective lists `掉落` with the button `黑暗沼澤` and `商店` with the button `Lv 2` followed by `1,200 金錢`
+
+#### Scenario: Back from the shop
+
+- **GIVEN** an active mission's page showing a delivery item as `0 / 1`
+- **WHEN** the player presses the item's shop button, buys one and presses the shop's back control `任務板`
+- **THEN** the same mission's page is shown, no greeting is spoken and the item reads `1 / 1`
+
+#### Scenario: Back from a recipe
+
+- **WHEN** the player presses `配方` under a delivery item and then `任務板` on the forge's recipe page
+- **THEN** the same mission's page is shown and the board was requested again
 
 #### Scenario: An item nobody gives
 
