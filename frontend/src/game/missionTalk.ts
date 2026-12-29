@@ -1,5 +1,5 @@
 import { formatNumber } from "./format"
-import type { ItemCategory } from "./inventory"
+import { categoryLabel, type ItemCategory } from "./inventory"
 import { placeLine, sourceLines, type SourceEntry, type SourceLine } from "./itemSources"
 import type { ItemTag } from "./itemTags"
 import {
@@ -15,6 +15,7 @@ import {
   type EggPlace,
   type Mission,
   type MissionBoardVo,
+  type MissionCompletionVo,
   type MissionDeliver,
   type MissionDeliverPet,
   type MissionKill,
@@ -34,8 +35,8 @@ export const missionBackLabel = (places: readonly MissionPlace[]) => {
   return places.at(-2)?.kind === "completed" ? "已完成" : "任務板"
 }
 
-// close 是說完往下走
-export type MissionAction = "close" | "retry" | "leave"
+// close 是說完往下走，或不做了
+export type MissionAction = "abandon" | "handOver" | "stable" | "retry" | "leave" | "close"
 
 type MissionOption = {
   readonly action: MissionAction
@@ -74,6 +75,8 @@ type Tone = "plain" | "good" | "bad"
 
 type Objective = {
   readonly picture: MissionPicture
+  // 怪物、道具或寵物的名稱
+  readonly name: string
   // 做什麼，例如「擊敗 沼原惡狼」
   readonly text: string
   // 清單上的一行，例如「擊敗 沼原惡狼 ×6」
@@ -109,6 +112,7 @@ const killObjective = (kill: MissionKill): Objective => {
   const { shortProgress, ...amount } = amounts(kill.progress, kill.count)
   return {
     picture: { kind: "monsters", id: kill.monsterId },
+    name: kill.monsterName,
     text: `擊敗 ${kill.monsterName}`,
     summary: `擊敗 ${kill.monsterName} ${amount.count}`,
     ...amount,
@@ -128,6 +132,7 @@ const deliverObjective = ({
   const { shortProgress, ...amount } = amounts(owned, quantity)
   return {
     picture: { kind: "items", id: itemId, category },
+    name,
     text: `交付 ${name}`,
     summary: `交付 ${name} ${amount.count}`,
     ...amount,
@@ -141,6 +146,7 @@ const petObjective = ({ monsterId, name, carried, eggPlaces }: MissionDeliverPet
   const progress = carried ? "攜帶中" : "未攜帶"
   return {
     picture: { kind: "monsters", id: monsterId },
+    name,
     text,
     summary: text,
     count: "寵物",
@@ -450,5 +456,151 @@ export const missionPage = (
         : { name: skillLevel(skill), amount: learnedText(skill), tone: toneOf(skill.met) },
     rewards: { values: rewardValues(rewards), goods: rewardGoods(rewards) },
     actions: actionsOf(board, mission, state),
+  }
+}
+
+export const abandonTalk = ({ kills }: Mission): MissionTalk => ({
+  line: `要放回佈告欄嗎？${kills.length > 0 ? "\n討伐的數量會重新算喔。" : ""}`,
+  options: [
+    { action: "abandon", label: "放棄", kind: "danger" },
+    { action: "close", label: "取消" },
+  ],
+})
+
+export const handOverTalk = (species: string): MissionTalk => ({
+  line: `要把${species}交給委託者嗎？\n交出去就不會回來了喔。`,
+  options: [
+    { action: "handOver", label: "交出去", kind: "danger" },
+    { action: "close", label: "取消" },
+  ],
+})
+
+// after 是說完回到哪裡：清單，或同一張委託
+export type MissionAnswer = MissionTalk & { readonly after: "panel" | "page" }
+
+const success = (text: string, line: string): MissionAnswer => ({
+  line,
+  result: { kind: "success", text },
+  options: [],
+  after: "panel",
+})
+
+export const acceptedAnswer = (mission: Mission) =>
+  success("接下委託", `「${displayTitle(mission)}」就拜託您了，\n路上小心！`)
+export const abandonedAnswer = success("放棄委託", "好的，這張先放回佈告欄囉。")
+export const completedAnswer = success("完成委託", "辛苦了！\n委託者的謝禮已經幫您收好了。")
+
+const failure = (text: string, line: string): MissionAnswer => ({
+  line,
+  result: { kind: "failure", text },
+  options: [],
+  after: "page",
+})
+
+const notSent = failure("沒有送出", "咦，剛剛沒送出去……\n再試一次吧？")
+
+// 報酬道具都同一分類時說那一類，否則說背包（後端只回 BAG_FULL，不知道是哪一件放不下）
+const fullCategory = ({ rewards }: Mission) => {
+  const [first, ...rest] = new Set(rewards.items.map(({ category }) => category))
+  return first !== undefined && rest.length === 0 ? categoryLabel(first) : "背包"
+}
+
+// 有好幾個原因時說最前面的
+const refusals: readonly [string, (mission: Mission, activeLimit: number) => MissionAnswer][] = [
+  ["ITEMS_MISSING", () => failure("東西不夠", "交付的東西\n好像還差一點呢……")],
+  ["OBJECTIVE_INCOMPLETE", () => failure("還沒達成", "討伐的數量\n好像還差一點呢……")],
+  [
+    "PET_MISSING",
+    ({ deliverPet }) =>
+      failure("沒帶寵物", `咦，您身邊\n沒有帶著${deliverPet?.name ?? "寵物"}呢……`),
+  ],
+  [
+    "SKILL_TOO_LOW",
+    ({ requiredSkill }) =>
+      failure(
+        "技能等級不足",
+        requiredSkill === null
+          ? "技能等級好像還不夠呢……"
+          : `${requiredSkill.name}要練到 Lv${requiredSkill.level} 才行喔。`,
+      ),
+  ],
+  [
+    "BAG_FULL",
+    (mission) =>
+      failure("背包滿了", `哎呀，${fullCategory(mission)}的格子已經滿了……\n先整理一下再來吧。`),
+  ],
+  [
+    "PETS_FULL",
+    () => ({
+      ...failure("獸欄已滿", "獸欄已經住滿了，\n新夥伴沒地方住呢……"),
+      options: [
+        { action: "stable", label: "去獸欄", kind: "primary" },
+        { action: "close", label: "先不要" },
+      ],
+    }),
+  ],
+  ["TOO_MANY", (_, activeLimit) => failure("手邊已滿", `您手邊已經有 ${activeLimit} 張委託了喔。`)],
+  ["MISSION_NOT_ACTIVE", () => failure("委託不在手邊", "這張委託\n已經不在您手上了呢……")],
+]
+
+// reasons 為 null 表示沒連到伺服器
+export const failureAnswer = (
+  mission: Mission,
+  activeLimit: number,
+  reasons: readonly string[] | null,
+): MissionAnswer => {
+  const refusal = refusals.find(([reason]) => reasons?.includes(reason))
+  return refusal === undefined ? notSent : refusal[1](mission, activeLimit)
+}
+
+export const loadFailureTalk: MissionTalk = {
+  line: "咦，委託單找不到了……\n我再找找看喔。",
+  result: { kind: "failure", text: "讀取失敗" },
+  options: [
+    { action: "retry", label: "再試一次", kind: "primary" },
+    { action: "leave", label: "回公會前" },
+  ],
+}
+
+// 對話旁邊那張卡的一行；faded 是這次沒有拿到的
+export type CardLine = {
+  readonly name: string
+  readonly value: string
+  readonly tone: "plain" | "good" | "faded"
+}
+
+// 放棄的確認卡：每個目標目前的進度
+export const abandonCard = (mission: Mission): CardLine[] => {
+  const { requiredSkill: skill } = mission
+  return [
+    ...itemObjectives(mission).map(({ name, progress, met }) => ({ name, value: progress, met })),
+    ...(skill === null
+      ? []
+      : [{ name: skillLevel(skill), value: learnedText(skill), met: skill.met }]),
+  ].map(({ met, ...line }) => ({ ...line, tone: met ? "good" : "plain" }))
+}
+
+const skillLine = ({ skill, skillGranted }: MissionCompletionVo): CardLine[] => {
+  if (skill === null) return []
+  return skillGranted
+    ? [{ name: "技能", value: skillLevel(skill), tone: "plain" }]
+    : [{ name: skillLevel(skill), value: "已經學會", tone: "faded" }]
+}
+
+// 完成的卡片：委託者的話（沒有是 null）與這次的報酬
+export const completionCard = (completion: MissionCompletionVo) => {
+  const { completionMessage, experience, money, items, pet } = completion
+  const plain = (name: string, value: string): CardLine => ({ name, value, tone: "plain" })
+  const goodsLines = (goods: Pick<MissionReward, "items" | "pet">) =>
+    rewardGoods(goods).map(({ name, amount }) => plain(name, amount))
+  return {
+    words: completionMessage === "" ? null : completionMessage,
+    lines: [
+      plain("經驗", formatNumber(experience)),
+      ...(money > 0 ? [plain("金錢", formatNumber(money))] : []),
+      ...goodsLines({ items, pet: null }),
+      ...skillLine(completion),
+      ...goodsLines({ items: [], pet }),
+    ],
   }
 }

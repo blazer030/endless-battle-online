@@ -1,6 +1,15 @@
 import { describe, expect, test } from "vitest"
-import { makeMission, makeMissionBoard, noSources } from "../test/fixtures"
+import { makeCharacter, makeMission, makeMissionBoard, noSources } from "../test/fixtures"
 import {
+  abandonCard,
+  abandonedAnswer,
+  abandonTalk,
+  acceptedAnswer,
+  completedAnswer,
+  completionCard,
+  failureAnswer,
+  handOverTalk,
+  loadFailureTalk,
   handCards,
   missionPage,
   dailyEmptyText,
@@ -10,7 +19,7 @@ import {
   missionTabs,
   type MissionPlace,
 } from "./missionTalk"
-import type { Mission, MissionDeliver } from "./missions"
+import { MissionCompletionVo, type Mission, type MissionDeliver } from "./missions"
 
 const kill = (monsterName: string, count: number, progress = 0) => ({
   monsterId: `monster-${monsterName}`,
@@ -440,5 +449,183 @@ describe("where objectives come from", () => {
     expect(textsOf(false)).toEqual([["寵物蛋", "地點1", "地點2", "地點3", "其他 2 處"]])
     expect(textsOf(true)).toEqual([["寵物蛋", "地點1", "地點2", "地點3", "地點4", "地點5"]])
     expect(linesOf({ deliverPet: pet() })).toBeNull()
+  })
+})
+
+// 規格 missions-screen「Accept, abandon and complete are answered by Lise」
+describe("what Lise asks", () => {
+  test("abandoning warns about the count only with a kill target", () => {
+    const options = [
+      { action: "abandon", label: "放棄", kind: "danger" },
+      { action: "close", label: "取消" },
+    ]
+
+    expect(abandonTalk(regular("a", { kills: [kill("泥蟾", 1)] }))).toEqual({
+      line: "要放回佈告欄嗎？\n討伐的數量會重新算喔。",
+      options,
+    })
+    expect(abandonTalk(regular("a", { kills: [], deliverPet: pet() }))).toEqual({
+      line: "要放回佈告欄嗎？",
+      options,
+    })
+  })
+
+  test("the card of abandoning lists every objective and its progress", () => {
+    const mission = regular("a", {
+      kills: [kill("泥蟾", 10, 4)],
+      deliver: [deliver("木材", 3, 3)],
+      deliverPet: pet(),
+      requiredSkill: skill(2),
+    })
+
+    expect(abandonCard(mission)).toEqual([
+      { name: "泥蟾", value: "4 / 10", tone: "plain" },
+      { name: "木材", value: "3 / 3", tone: "good" },
+      { name: "草原飛兔", value: "未攜帶", tone: "plain" },
+      { name: "爆氣 Lv3", value: "目前 Lv2", tone: "plain" },
+    ])
+  })
+
+  test("handing over a pet asks with its species", () => {
+    expect(handOverTalk("草原飛兔")).toEqual({
+      line: "要把草原飛兔交給委託者嗎？\n交出去就不會回來了喔。",
+      options: [
+        { action: "handOver", label: "交出去", kind: "danger" },
+        { action: "close", label: "取消" },
+      ],
+    })
+  })
+})
+
+describe("what Lise answers", () => {
+  const mission = daily("a", {
+    title: "[每日]巡邏",
+    deliverPet: pet(),
+    requiredSkill: skill(2),
+    rewards: {
+      ...makeMission().rewards,
+      items: [{ itemId: "ore", name: "鐵礦石", quantity: 2, category: "Material" }],
+    },
+  })
+  const success = (text: string, line: string) => ({
+    line,
+    result: { kind: "success", text },
+    options: [],
+    after: "panel",
+  })
+  const failure = (text: string, line: string) => ({
+    line,
+    result: { kind: "failure", text },
+    options: [],
+    after: "page",
+  })
+
+  test("a success goes back to the panel", () => {
+    expect(acceptedAnswer(mission)).toEqual(success("接下委託", "「巡邏」就拜託您了，\n路上小心！"))
+    expect(abandonedAnswer).toEqual(success("放棄委託", "好的，這張先放回佈告欄囉。"))
+    expect(completedAnswer).toEqual(success("完成委託", "辛苦了！\n委託者的謝禮已經幫您收好了。"))
+  })
+
+  test.each([
+    ["ITEMS_MISSING", "東西不夠", "交付的東西\n好像還差一點呢……"],
+    ["OBJECTIVE_INCOMPLETE", "還沒達成", "討伐的數量\n好像還差一點呢……"],
+    ["PET_MISSING", "沒帶寵物", "咦，您身邊\n沒有帶著草原飛兔呢……"],
+    ["SKILL_TOO_LOW", "技能等級不足", "爆氣要練到 Lv3 才行喔。"],
+    ["BAG_FULL", "背包滿了", "哎呀，材料的格子已經滿了……\n先整理一下再來吧。"],
+    ["TOO_MANY", "手邊已滿", "您手邊已經有 3 張委託了喔。"],
+    ["MISSION_NOT_ACTIVE", "委託不在手邊", "這張委託\n已經不在您手上了呢……"],
+    ["SOMETHING_ELSE", "沒有送出", "咦，剛剛沒送出去……\n再試一次吧？"],
+  ])("a refusal goes back to the page: %s", (reason, text, line) => {
+    expect(failureAnswer(mission, 3, [reason])).toEqual(failure(text, line))
+  })
+
+  test("no response is spoken as not sent", () => {
+    expect(failureAnswer(mission, 3, null).result?.text).toBe("沒有送出")
+  })
+
+  test("of several reasons the first of the table is spoken", () => {
+    const reasons = ["TOO_MANY", "PET_MISSING", "ITEMS_MISSING"]
+
+    expect(failureAnswer(mission, 3, reasons).result?.text).toBe("東西不夠")
+  })
+
+  test("a full bag is named as the bag when the rewards are of several categories", () => {
+    const items = [
+      ...mission.rewards.items,
+      { itemId: "stone", name: "攻擊魔石", quantity: 1, category: "Stone" as const },
+    ]
+    const mixed = { ...mission, rewards: { ...mission.rewards, items } }
+
+    expect(failureAnswer(mixed, 3, ["BAG_FULL"]).line).toContain("哎呀，背包的格子已經滿了……")
+  })
+
+  // 規格 missions-screen「Stable full on completion」
+  test("a full stable offers to go there", () => {
+    expect(failureAnswer(mission, 3, ["PETS_FULL"])).toEqual({
+      line: "獸欄已經住滿了，\n新夥伴沒地方住呢……",
+      result: { kind: "failure", text: "獸欄已滿" },
+      options: [
+        { action: "stable", label: "去獸欄", kind: "primary" },
+        { action: "close", label: "先不要" },
+      ],
+      after: "page",
+    })
+  })
+
+  // 規格 missions-screen「Loading the missions screen」
+  test("a failed load can be tried again or left", () => {
+    expect(loadFailureTalk).toEqual({
+      line: "咦，委託單找不到了……\n我再找找看喔。",
+      result: { kind: "failure", text: "讀取失敗" },
+      options: [
+        { action: "retry", label: "再試一次", kind: "primary" },
+        { action: "leave", label: "回公會前" },
+      ],
+    })
+  })
+})
+
+test("the completion card lists the rewards of this completion", () => {
+  const completion = {
+    board: makeMissionBoard(),
+    character: makeCharacter(),
+    completionMessage: "",
+    experience: 500,
+    money: 0,
+    items: [{ itemId: "flower", name: "月光花", quantity: 2, category: "Material" as const }],
+    skill: { skillId: "s", name: "連擊", level: 1 },
+    skillGranted: false,
+    levelsGained: 0,
+    pet: null,
+    levelUp: null,
+  }
+
+  expect(completionCard(MissionCompletionVo.create(completion))).toEqual({
+    words: null,
+    lines: [
+      { name: "經驗", value: "500", tone: "plain" },
+      { name: "月光花", value: "×2", tone: "plain" },
+      { name: "連擊 Lv1", value: "已經學會", tone: "faded" },
+    ],
+  })
+  expect(
+    completionCard(
+      MissionCompletionVo.create({
+        ...completion,
+        completionMessage: "謝謝你。",
+        money: 1200,
+        items: [],
+        skillGranted: true,
+        pet: { monsterId: "m", name: "綠風蜂", level: 5 },
+      }),
+    ),
+  ).toEqual({
+    words: "謝謝你。",
+    lines: [
+      { name: "經驗", value: "500", tone: "plain" },
+      { name: "金錢", value: "1,200", tone: "plain" },
+      { name: "技能", value: "連擊 Lv1", tone: "plain" },
+      { name: "綠風蜂", value: "寵物 Lv 5", tone: "plain" },
+    ],
   })
 })
