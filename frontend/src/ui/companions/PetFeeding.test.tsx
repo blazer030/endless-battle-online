@@ -136,7 +136,7 @@ describe("確認與結果", () => {
   test("Feeding_ConfirmingSeveral_SendsOneRequest", async () => {
     const { api } = await openFeeding()
     vi.mocked(api.absorbPets).mockResolvedValue(
-      makePets([{ ...breeze, level: 11, experience: 1100 }]),
+      makePets([{ ...breeze, level: 12, experience: 0, experienceToNextLevel: 1200 }]),
     )
     await click("阿焰 Lv 4")
     await click("泡泡 Lv 2")
@@ -151,7 +151,7 @@ describe("確認與結果", () => {
 
     await click("餵")
     expect(api.absorbPets).toHaveBeenCalledExactlyOnceWith(1, [4, 2, 3])
-    expect(speech()).toBe("升到 Lv 11小風升級了！\n看牠多有精神。")
+    expect(speech()).toBe("升到 Lv 12小風升級了！\n看牠多有精神。")
     await click("繼續")
     expect(isPanelShown("餵寵物")).toBe(true)
     expect(shown("region", "餵寵物")).toHaveTextContent("獸欄裡沒有其他寵物")
