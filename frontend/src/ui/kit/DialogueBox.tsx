@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type CSSProperties, type MouseEvent, type ReactNode } from "react"
 import {
   DialogueMarkerMilliseconds,
   DialogueShakeMilliseconds,
@@ -25,12 +25,14 @@ type Option = {
 }
 
 type Speech = {
-  // 說話的人
-  name: string
+  // 說話的人；沒有人說的話不給，就沒有名牌
+  name?: string
   // 最多兩行
   line: string
   // 對話框上方的資料卡；選項跟它同寬，放在它與對話框之間
   card?: ReactNode
+  // 沒有資料卡時選項也跟資料卡一樣寬
+  wideOptions?: boolean
   // 內容多的資料卡：寬 236，可以高一點
   wideCard?: boolean
   // 整份報告：寬 252，再高一點；卡片自己排內距、自己捲，上面才能固定
@@ -47,12 +49,14 @@ type Subject = { name: string; note: string }
 // 台詞上面那一行：結果或主題，只能有一個
 type Heading = { result?: Result; subject?: undefined } | { result?: undefined; subject: Subject }
 
-// 有選項時只能選，沒有選項時點哪裡都往下
+// 有選項或輸入區時只能在裡面操作，都沒有時點哪裡都往下
 export type DialogueBoxProps = Speech &
   Heading &
   (
-    | { options: readonly Option[]; onAdvance?: undefined }
-    | { options?: undefined; onAdvance: () => void }
+    | { options: readonly Option[]; input?: undefined; onAdvance?: undefined }
+    // 輸入區：放在選項的位置、跟對話框同寬
+    | { options?: undefined; input: ReactNode; onAdvance?: undefined }
+    | { options?: undefined; input?: undefined; onAdvance: () => void }
   )
 
 const resultColors: Record<ResultKind, string> = {
@@ -111,6 +115,11 @@ const cardLooks = {
   },
 }
 
+// 按輸入區以外的地方不搶走輸入框的 focus，手機的鍵盤才不會收掉
+const keepFocus = (event: MouseEvent) => {
+  if (!(event.target as Element).closest("[data-input-area]")) event.preventDefault()
+}
+
 // 前層收起時各部分往外退的位移；整層由 TalkLayer 的 data-closed 控制
 const moving = "transition-[translate] duration-(--move) ease-out motion-reduce:transition-none"
 
@@ -120,9 +129,11 @@ export const DialogueBox = ({
   result,
   subject,
   card,
+  wideOptions = false,
   wideCard = false,
   reportCard = false,
   options,
+  input,
   onAdvance,
   cardKey,
   spreadOptions = false,
@@ -138,7 +149,7 @@ export const DialogueBox = ({
   const cardColumn = `bottom-[158px] gap-[10px] ${look.column}`
   const optionsPlace = spreadOptions
     ? "bottom-[164px] left-[16px] grid auto-cols-fr grid-flow-col gap-[12px]"
-    : `top-0 flex flex-col justify-end ${hasCard ? cardColumn : "bottom-[164px] w-[150px] gap-[12px]"}`
+    : `top-0 flex flex-col justify-end ${hasCard || wideOptions ? cardColumn : "bottom-[164px] w-[150px] gap-[12px]"}`
   return (
     <div
       className={`absolute inset-0 ${onAdvance ? "cursor-pointer" : ""}`}
@@ -151,6 +162,7 @@ export const DialogueBox = ({
         } as CSSProperties
       }
       onClick={onAdvance}
+      onMouseDown={input === undefined ? undefined : keepFocus}
     >
       {/* 沒有選項時只是看不見，不拿掉：下次出現才有位移的起點 */}
       <div
@@ -179,18 +191,29 @@ export const DialogueBox = ({
             ),
           )}
       </div>
+      {input !== undefined && (
+        <div
+          className={`absolute inset-x-[16px] bottom-[174px] grid gap-[10px] rounded-[10px] bg-black/86 p-[12px] ${sans} text-secondary-50 ${moving} motion-safe:group-data-closed/talk:translate-x-[16px] motion-safe:starting:translate-x-[16px]`}
+          data-input-area
+        >
+          {input}
+        </div>
+      )}
       <div
         className={`absolute inset-x-[8px] bottom-[8px] ${moving} motion-safe:group-data-closed/talk:translate-y-[18px] motion-safe:starting:translate-y-[18px]`}
       >
         <div
-          className={`kit-dialogue kit-grain relative h-[134px] rounded-[18px] px-[24px] pt-[24px] ${sans} text-secondary-900 [--face:var(--color-tertiary-50)] [--grain-width:230px]`}
+          className={`kit-dialogue kit-grain relative h-[134px] rounded-[18px] px-[24px] ${name === undefined ? "pt-[28px]" : "pt-[24px]"} ${sans} text-secondary-900 [--face:var(--color-tertiary-50)] [--grain-width:230px]`}
           data-shaking={shake}
         >
-          <span
-            className={`kit-cut absolute top-[-17px] left-[18px] isolate px-[20px] ${serif} text-[14px] leading-[30px] font-bold tracking-[.06em] [--cut:6px] [--edge:var(--color-tertiary-900)] [--face:var(--color-tertiary-300)]`}
-          >
-            {name}
-          </span>
+          {name !== undefined && (
+            <span
+              className={`kit-cut absolute top-[-17px] left-[18px] isolate px-[20px] ${serif} text-[14px] leading-[30px] font-bold tracking-[.06em] [--cut:6px] [--edge:var(--color-tertiary-900)] [--face:var(--color-tertiary-300)]`}
+              data-name-plate
+            >
+              {name}
+            </span>
+          )}
           <div role={result?.kind === "failure" ? "alert" : "status"}>
             {result && (
               <div

@@ -221,3 +221,55 @@ test("DialogueBox_WithALoneMarkedOption_GivesItAWholeRow", () => {
   expect(optionRows()).toEqual([["取消"]])
   expect(document.querySelector("[data-option-pair]")).toBeNull()
 })
+
+// 規格 ui-kit「A line nobody says」
+test("DialogueBox_WithoutASpeaker_ShowsNoNamePlateButKeepsTheRest", async () => {
+  const retry = vi.fn()
+  const { container, rerender } = render(
+    <DialogueBox
+      result={{ kind: "failure", text: "讀取失敗", serial: 1 }}
+      line="沒有回音……"
+      options={[{ label: "重試", kind: "primary", onSelect: retry }]}
+    />,
+  )
+
+  expect(container.querySelector("[data-name-plate]")).toBeNull()
+  expect(screen.getByRole("alert")).toHaveTextContent("讀取失敗沒有回音……")
+  await userEvent.click(screen.getByRole("button", { name: "重試" }))
+  expect(retry).toHaveBeenCalledTimes(1)
+
+  rerender(<DialogueBox name="葛雷" line="沒有回音……" onAdvance={vi.fn()} />)
+  expect(container.querySelector("[data-name-plate]")).toHaveTextContent("葛雷")
+})
+
+// 規格 ui-kit「Pressing the background keeps the input」；輸入區跟選項一樣只能在裡面操作
+test("DialogueBox_WithAnInputArea_KeepsTheFocusWhenTheBackgroundIsPressed", async () => {
+  const accept = vi.fn()
+  const { container } = render(
+    <DialogueBox
+      name="葛雷"
+      line="要刻什麼名字？"
+      input={
+        <>
+          <input aria-label="名字" />
+          <button type="button" onClick={accept}>
+            就這樣
+          </button>
+        </>
+      }
+    />,
+  )
+  const input = screen.getByRole("textbox", { name: "名字" })
+  await userEvent.click(input)
+
+  await userEvent.click(container.firstElementChild!)
+  expect(input).toHaveFocus()
+  await userEvent.click(screen.getByText("要刻什麼名字？"))
+  expect(input).toHaveFocus()
+  expect(screen.queryByRole("button", { name: "繼續" })).toBeNull()
+
+  await userEvent.type(input, "斬鐵")
+  expect(input).toHaveValue("斬鐵")
+  await userEvent.click(screen.getByRole("button", { name: "就這樣" }))
+  expect(accept).toHaveBeenCalledTimes(1)
+})

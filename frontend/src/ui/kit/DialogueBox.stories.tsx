@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { Button } from "./Button"
 import { DialogueBox, type DialogueBoxProps } from "./DialogueBox"
 import { StoryStage } from "./StoryStage"
 
@@ -81,4 +82,24 @@ export const Warning = story("提醒", {
   result: { kind: "warning", text: "魔石可能會碎", serial: 1 },
   line: "拆下來的石頭\n大多保不住，要拆嗎？",
   onAdvance,
+})
+export const Nobody = story("沒有名牌", {
+  result: { kind: "failure", text: "讀取失敗", serial: 1 },
+  line: "公會那邊沒有回音……",
+  options: [{ label: "重試", kind: "primary", onSelect }],
+})
+export const Asking = story("輸入區", {
+  name: "葛雷",
+  line: "要刻什麼名字？",
+  input: (
+    <>
+      <input
+        className="box-border h-[44px] w-full rounded-[6px] border-0 px-[12px] text-[16px]"
+        aria-label="名字"
+      />
+      <Button kind="primary" onClick={onSelect}>
+        就這樣
+      </Button>
+    </>
+  ),
 })
