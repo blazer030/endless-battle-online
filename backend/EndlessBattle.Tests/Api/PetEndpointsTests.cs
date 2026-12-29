@@ -218,7 +218,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
 
         var body = await ReadOkAsync(await client.GetAsync("/api/pets", CancellationToken));
 
-        Assert.Equal(10, body.GetProperty("maxPets").GetInt32());
+        Assert.Equal(50, body.GetProperty("maxPets").GetInt32());
         var foods = body.GetProperty("foods").EnumerateArray().ToList();
         Assert.Equal(8, foods.Count);
         Assert.Equal(

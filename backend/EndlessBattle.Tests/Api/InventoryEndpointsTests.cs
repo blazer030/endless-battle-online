@@ -264,7 +264,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((1, 1), (used.GetProperty("proficiencyLevelBefore").GetInt32(), used.GetProperty("proficiencyLevelAfter").GetInt32()));
     }
 
-    // 規格 region-eggs「A full stable」：已有 10 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 10 隻
+    // 規格 region-eggs「A full stable」：已有 50 隻寵物時用蛋 → 400 PETS_FULL，蛋還在、仍是 50 隻
     [Fact]
     public async Task Use_EggWithAFullStableIsRefused()
     {
@@ -273,7 +273,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         var egg = await GiveAsync(characterId, "test-pet-egg");
         using var scope = factory.Services.CreateScope();
         var pets = scope.ServiceProvider.GetRequiredService<IPetRepository>();
-        for (var index = 0; index < 10; index++)
+        for (var index = 0; index < 50; index++)
         {
             await pets.AddAsync(characterId, TestPets.Create(carried: false), CancellationToken);
         }
@@ -283,7 +283,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["PETS_FULL"], await ReasonsOf400Async(response));
         await using var context = database.CreateDbContext();
         Assert.Equal(1, await context.CharacterInventories.Where(row => row.Id == egg).Select(row => row.Quantity).SingleAsync(CancellationToken));
-        Assert.Equal(10, (await pets.ListAsync(characterId, CancellationToken)).Count);
+        Assert.Equal(50, (await pets.ListAsync(characterId, CancellationToken)).Count);
     }
 
     // 規格 region-eggs「An egg reports what hatched」：回應帶存進獸欄那隻的物種、名字、等級與個性，以及物種的稀有度，沒有 petName

@@ -694,7 +694,7 @@ public class MissionServiceTests
         Assert.Empty(log);
     }
 
-    // 交寵物的每日任務若也送寵物，以交出後的寵物數判斷：10 隻（滿）交出 1 隻，還放得下獎勵（規格 missions「Completing a mission」）
+    // 交寵物的每日任務若也送寵物，以交出後的寵物數判斷：滿的時候交出 1 隻，還放得下獎勵（規格 missions「Completing a mission」）
     [Fact]
     public async Task Complete_PetDeliveryFreesRoomForPetReward()
     {

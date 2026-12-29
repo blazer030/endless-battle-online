@@ -116,14 +116,14 @@ public class ConsumableUseTests
         Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: PetRules.MaxPets - 1), egg));
     }
 
-    // 規格 pets「Pet listing」：上限 10 隻——已有 9 隻還能孵第十隻，10 隻時第十一隻被拒絕
+    // 規格 pets「Pet listing」：上限 50 隻——已有 49 隻還能孵第五十隻，50 隻時第五十一隻被拒絕
     [Fact]
-    public void The_tenth_pet_is_kept_and_the_eleventh_is_refused()
+    public void The_fiftieth_pet_is_kept_and_the_fifty_first_is_refused()
     {
         var egg = Usable(ConsumableKind.PetEgg, 280);
 
-        Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: 9), egg));
-        Assert.Equal(["PETS_FULL"], ConsumableUse.CanUse(Full(Hero, petCount: 10), egg));
+        Assert.Empty(ConsumableUse.CanUse(Full(Hero, petCount: 49), egg));
+        Assert.Equal(["PETS_FULL"], ConsumableUse.CanUse(Full(Hero, petCount: 50), egg));
     }
 
     // EggEncounters 是蛋的地點的遭遇列。物種照孵化規則：任務怪不算，候選都是 Common，稀有度擲 rand(1,70)、⌊2 × 0.5⌋ = 1 → 第二隻；
