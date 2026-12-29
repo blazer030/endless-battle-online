@@ -1,11 +1,11 @@
 ## 1. 後端規則
 
-- [ ] 1.1 寵物上限 50（pets「Pet listing」的「The stable holds fifty pets」；region-eggs「A full stable refuses hatching」）：`PetRules.MaxPets` 改 50；孵蛋與任務獎勵在第 50 隻收得下、第 51 隻回 `PETS_FULL`；`GET /api/pets` 回的上限是 50。先把現有用到上限的測試跑過一次確認都是引用常數，再改。
-- [ ] 1.2 寵物等級上限 150（pet-growth「Pet levels and the experience they need」「Pet listing carries growth values」；design「Implementation Contract」的後端）：`PetRules.MaximumLevel` 改成自己的 150、不再等於怪物上限；Lv 149 拿到再多經驗也停在 Lv 150、經驗 0；`maxLevel` 回 150、Lv 150 的下一級所需是 0。怪物等級上限仍是 200（`MonsterLevelTests` 不改就通過）。
-- [ ] 1.3 [after: 1.2] 拿到寵物時等級不超過 150（pets「A pet's level and starting intimacy are set when it is obtained」；design「主 session 定的」第一項）：`PetCapture.NewPet` 把等級壓在上限內（遇敵列 160–180 的蛋孵出 Lv 150）；任務內容的 `rewards.pet.level` 151 載入失敗並指出任務。測試用 TestContent 與假資料，不讀正式內容。
-- [ ] 1.4 [after: 1.2] 一次餵多隻（pet-growth「A pet gains experience only by absorbing another pet」「Absorbing a pet is refused in four cases」）：`PetGrowth.CanAbsorb`／`Absorb` 收多隻，照規格的拒絕順序與例子表逐列寫測試（含重複 id 算一次、一隻不行整筆不動）；`PetService.AbsorbAsync` 一次移除全部被餵的並存回吃的那隻；`POST /api/pets/absorb` 的請求改成 `absorbedPetIds`，沒有 id 回無效請求。先寫 API 層級的測試（Lv 1 一次吃 Lv 1 與 Lv 2 的普通寵物後是 Lv 3、兩隻都不在了）。
-- [ ] 1.5 清單回稀有度（pets「Pet listing」的「Rarity of a listed pet」）：`GET /api/pets` 每隻多回 `rarity`，物種不在內容時是 `Common`。
-- [ ] 1.6 [after: 1.4, 1.5] `dotnet build` 重產 OpenAPI、`pnpm generate:api` 重產 `frontend/src/api/schema.ts`；`frontend/src/game/pets.ts` 的轉換加上稀有度與多隻的吸收請求，舊的單隻呼叫先保留到 3.4 換掉（這一步結束前後端都能 build、測試全綠）。
+- [x] 1.1 寵物上限 50（pets「Pet listing」的「The stable holds fifty pets」；region-eggs「A full stable refuses hatching」）：`PetRules.MaxPets` 改 50；孵蛋與任務獎勵在第 50 隻收得下、第 51 隻回 `PETS_FULL`；`GET /api/pets` 回的上限是 50。先把現有用到上限的測試跑過一次確認都是引用常數，再改。
+- [x] 1.2 寵物等級上限 150（pet-growth「Pet levels and the experience they need」「Pet listing carries growth values」；design「Implementation Contract」的後端）：`PetRules.MaximumLevel` 改成自己的 150、不再等於怪物上限；Lv 149 拿到再多經驗也停在 Lv 150、經驗 0；`maxLevel` 回 150、Lv 150 的下一級所需是 0。怪物等級上限仍是 200（`MonsterLevelTests` 不改就通過）。
+- [x] 1.3 [after: 1.2] 拿到寵物時等級不超過 150（pets「A pet's level and starting intimacy are set when it is obtained」；design「主 session 定的」第一項）：`PetCapture.NewPet` 把等級壓在上限內（遇敵列 160–180 的蛋孵出 Lv 150）；任務內容的 `rewards.pet.level` 151 載入失敗並指出任務。測試用 TestContent 與假資料，不讀正式內容。
+- [x] 1.4 [after: 1.2] 一次餵多隻（pet-growth「A pet gains experience only by absorbing another pet」「Absorbing a pet is refused in four cases」）：`PetGrowth.CanAbsorb`／`Absorb` 收多隻，照規格的拒絕順序與例子表逐列寫測試（含重複 id 算一次、一隻不行整筆不動）；`PetService.AbsorbAsync` 一次移除全部被餵的並存回吃的那隻；`POST /api/pets/absorb` 的請求改成 `absorbedPetIds`，沒有 id 回無效請求。先寫 API 層級的測試（Lv 1 一次吃 Lv 1 與 Lv 2 的普通寵物後是 Lv 3、兩隻都不在了）。
+- [x] 1.5 清單回稀有度（pets「Pet listing」的「Rarity of a listed pet」）：`GET /api/pets` 每隻多回 `rarity`，物種不在內容時是 `Common`。
+- [x] 1.6 [after: 1.4, 1.5] `dotnet build` 重產 OpenAPI、`pnpm generate:api` 重產 `frontend/src/api/schema.ts`；`frontend/src/game/pets.ts` 的轉換加上稀有度與多隻的吸收請求，舊的單隻呼叫先保留到 3.4 換掉（這一步結束前後端都能 build、測試全綠）。
 
 ## 2. 純資料與共用元件
 
