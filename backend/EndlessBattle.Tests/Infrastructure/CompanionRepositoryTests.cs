@@ -83,6 +83,25 @@ public class CompanionRepositoryTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
+    public async Task Pets_RemoveManyScopedToCharacter()
+    {
+        var characterId = await CreateCharacterAsync();
+        var otherId = await CreateCharacterAsync();
+        var first = await AddPetAsync(characterId, NewPet("甲"));
+        var kept = await AddPetAsync(characterId, NewPet("乙"));
+        var third = await AddPetAsync(characterId, NewPet("丙"));
+        var others = await AddPetAsync(otherId, NewPet("別人"));
+
+        await using (var context = database.CreateDbContext())
+        {
+            await new PetRepository(context).RemoveManyAsync(characterId, [first, third, third, others, -1], CancellationToken);
+        }
+
+        Assert.Equal(kept, Assert.Single(await ListPetsAsync(characterId)).Id);
+        Assert.Equal(others, Assert.Single(await ListPetsAsync(otherId)).Id);
+    }
+
+    [Fact]
     public async Task Mercenary_RoundTripAndRejectSecond()
     {
         var characterId = await CreateCharacterAsync();

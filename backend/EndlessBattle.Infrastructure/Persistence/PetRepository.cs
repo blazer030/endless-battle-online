@@ -56,6 +56,15 @@ public sealed class PetRepository(EndlessBattleDbContext context) : IPetReposito
         await context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task RemoveManyAsync(long characterId, IReadOnlyCollection<long> petIds, CancellationToken cancellationToken)
+    {
+        var rows = await context.CharacterPets
+            .Where(row => row.CharacterId == characterId && petIds.Contains(row.Id))
+            .ToListAsync(cancellationToken);
+        context.CharacterPets.RemoveRange(rows);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
     private Task<CharacterPet?> FindAsync(long characterId, long petId, CancellationToken cancellationToken) =>
         context.CharacterPets.SingleOrDefaultAsync(row => row.CharacterId == characterId && row.Id == petId, cancellationToken);
 

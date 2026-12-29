@@ -112,11 +112,7 @@ public sealed class PetService(
 
             var after = PetGrowth.Absorb(owned, petId, absorbedPetIds, pet => RarityOf(FindSpecies(pet)));
             await characters.UpdateAsync(character, cancellationToken);
-            foreach (var absorbedPetId in absorbedPetIds.Distinct())
-            {
-                await pets.RemoveAsync(character.Id, absorbedPetId, cancellationToken);
-            }
-
+            await pets.RemoveManyAsync(character.Id, absorbedPetIds, cancellationToken);
             await pets.UpdateAsync(character.Id, after.Single(pet => pet.Id == petId), cancellationToken);
             return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);

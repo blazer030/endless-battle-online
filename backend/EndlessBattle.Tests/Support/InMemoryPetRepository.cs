@@ -48,6 +48,14 @@ public sealed class InMemoryPetRepository(List<string>? log = null) : IPetReposi
         return Task.CompletedTask;
     }
 
+    public async Task RemoveManyAsync(long characterId, IReadOnlyCollection<long> petIds, CancellationToken cancellationToken)
+    {
+        foreach (var petId in petIds)
+        {
+            await RemoveAsync(characterId, petId, cancellationToken);
+        }
+    }
+
     public Action Snapshot()
     {
         var saved = new Dictionary<long, (long CharacterId, Pet Pet)>(rows);
