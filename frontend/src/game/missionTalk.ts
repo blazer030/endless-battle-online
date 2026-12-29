@@ -588,8 +588,15 @@ export const loadFailureTalk: MissionTalk = {
 export type CardLine = {
   readonly name: string
   readonly value: string
-  readonly tone: "plain" | "good" | "faded"
+  readonly tone: "plain" | "good" | "bad" | "faded"
 }
+
+// 對話旁邊那張卡最上面：是哪一張委託
+export const cardHeading = (mission: Mission) => ({
+  picture: pictureOf(mission),
+  title: displayTitle(mission),
+  giver: mission.giver,
+})
 
 // 放棄的確認卡：每個目標目前的進度
 export const abandonCard = (mission: Mission): CardLine[] => {

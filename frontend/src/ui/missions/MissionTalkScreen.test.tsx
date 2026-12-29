@@ -1,9 +1,15 @@
 import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
-import type { MissionDeliver } from "../../game/missions"
+import { MissionCompletionVo, type Mission, type MissionDeliver } from "../../game/missions"
 import { pressBack } from "../../test/deviceBack"
-import { makeMission, makeMissionBoard, noSources } from "../../test/fixtures"
+import {
+  makeCharacter,
+  makeLevelUpReport,
+  makeMission,
+  makeMissionBoard,
+  noSources,
+} from "../../test/fixtures"
 import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
 import { renderMissions, renderPanel, spoken } from "./missionScreenTesting"
 import { createMissionsApi, daily, regular } from "./testing"
@@ -331,5 +337,230 @@ describe("completed list", () => {
     expect(onBack).not.toHaveBeenCalled()
     pressBack()
     expect(onBack).toHaveBeenCalledTimes(1)
+  })
+})
+
+const makePet = (carried: boolean) => ({
+  monsterId: "monster-1",
+  name: "草原飛兔",
+  carried,
+  eggPlaces: [],
+})
+const cardLines = (name: string) =>
+  within(shown("list", name))
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent)
+
+// 規格 missions-screen「Accept, abandon and complete are answered by Lise」
+describe("actions", () => {
+  const hunt = regular("mission-1", 5, { title: "討伐沼原惡狼" })
+  const ready = { ...hunt, ready: true }
+  const completion = (overrides: Partial<Parameters<typeof MissionCompletionVo.create>[0]> = {}) =>
+    MissionCompletionVo.create({
+      board: makeMissionBoard({ completed: [hunt] }),
+      character: makeCharacter({ level: 50 }),
+      completionMessage: "",
+      experience: 500,
+      money: 0,
+      items: [],
+      skill: null,
+      skillGranted: false,
+      levelsGained: 0,
+      pet: null,
+      levelUp: null,
+      ...overrides,
+    })
+  // 手邊只有這一張、詳情開著
+  const openActive = async (mission: Mission) => {
+    const api = createMissionsApi(makeMissionBoard({ active: [mission] }))
+    const rendered = await renderPanel({ api })
+    await pressCard()
+    return rendered
+  }
+
+  test("accepting returns to the panel", async () => {
+    const api = createMissionsApi(makeMissionBoard({ available: [hunt, regular("mission-2")] }))
+    vi.mocked(api.acceptMission).mockResolvedValue(
+      makeMissionBoard({ active: [hunt], available: [regular("mission-2")] }),
+    )
+    await renderPanel({ api })
+    await pressRow("討伐沼原惡狼")
+
+    await click("接取")
+    expect(api.acceptMission).toHaveBeenCalledWith("mission-1")
+    expect(spoken()).toBe("接下委託「討伐沼原惡狼」就拜託您了，\n路上小心！")
+    expect(allShown("button", { name: "公會前" })).toHaveLength(0)
+
+    await pressBackground()
+    expect(within(cards()[0]).getByText("討伐沼原惡狼")).toBeInTheDocument()
+    expect(rowsShown()).toHaveLength(1)
+  })
+
+  test("the panel shows the tab the mission belongs to", async () => {
+    const board = { available: [daily("mission-9", 50)], active: [ready] }
+    const api = createMissionsApi(makeMissionBoard(board))
+    vi.mocked(api.completeMission).mockResolvedValue(
+      completion({ board: makeMissionBoard({ available: board.available }) }),
+    )
+    await renderPanel({ api })
+    expect(shown("tab", /每日/)).toHaveAttribute("aria-selected", "true")
+    await pressCard()
+
+    await click("完成")
+    await pressBackground()
+
+    expect(shown("tab", "一般")).toHaveAttribute("aria-selected", "true")
+  })
+
+  test("abandoning asks first", async () => {
+    const { api } = await openActive({
+      ...hunt,
+      kills: [{ ...hunt.kills[0], monsterName: "沼原惡狼", count: 6, progress: 2 }],
+    })
+    vi.mocked(api.abandonMission).mockResolvedValue(makeMissionBoard({ available: [hunt] }))
+
+    await click("放棄")
+    expect(spoken()).toBe("要放回佈告欄嗎？\n討伐的數量會重新算喔。")
+    expect(cardLines("目標")).toEqual(["沼原惡狼 2 / 6"])
+    await pressBackground()
+    expect(shown("button", "取消")).toBeInTheDocument()
+
+    await click("取消")
+    expect(api.abandonMission).not.toHaveBeenCalled()
+    expect(shown("region", "討伐沼原惡狼")).toBeInTheDocument()
+
+    await click("放棄")
+    await click("放棄")
+    expect(api.abandonMission).toHaveBeenCalledWith("mission-1")
+    expect(spoken()).toBe("放棄委託好的，這張先放回佈告欄囉。")
+  })
+
+  test("handing over a pet asks first", async () => {
+    const { api } = await openActive({ ...ready, kills: [], deliverPet: makePet(true) })
+    vi.mocked(api.completeMission).mockResolvedValue(completion())
+
+    await click("交付")
+    expect(spoken()).toBe("要把草原飛兔交給委託者嗎？\n交出去就不會回來了喔。")
+    await click("取消")
+    expect(shown("button", "交付")).toBeInTheDocument()
+    expect(api.completeMission).not.toHaveBeenCalled()
+
+    await click("交付")
+    await click("交出去")
+    expect(api.completeMission).toHaveBeenCalledWith("mission-1")
+  })
+
+  test("the completed result lists the rewards and hands back the character", async () => {
+    const { api, onCharacterChange } = await openActive(ready)
+    const character = makeCharacter({ level: 50 })
+    vi.mocked(api.completeMission).mockResolvedValue(
+      completion({
+        character,
+        completionMessage: "謝謝你。",
+        items: [{ itemId: "flower", name: "月光花", quantity: 2, category: "Material" }],
+        skill: { skillId: "s", name: "連擊", level: 1 },
+      }),
+    )
+
+    await click("完成")
+
+    expect(spoken()).toBe("完成委託辛苦了！\n委託者的謝禮已經幫您收好了。")
+    expect(screen.getByText("謝謝你。")).toBeInTheDocument()
+    expect(cardLines("報酬")).toEqual(["經驗 500", "月光花 ×2", "連擊 Lv1 已經學會"])
+    expect(onCharacterChange).toHaveBeenCalledWith(character)
+  })
+
+  test("the level-up popup waits until the result is dismissed", async () => {
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission).mockResolvedValue(
+      completion({ levelsGained: 1, levelUp: makeLevelUpReport() }),
+    )
+
+    await click("完成")
+    expect(screen.queryByRole("dialog", { name: "升級" })).toBeNull()
+
+    await pressBackground()
+    expect(screen.getByRole("dialog", { name: "升級" })).toBeInTheDocument()
+    expect(shown("heading", "進行中 0 / 3")).toBeInTheDocument()
+  })
+
+  test("a full bag names the category and stays on the page", async () => {
+    const items = [{ itemId: "ore", name: "鐵礦石", quantity: 2, category: "Material" as const }]
+    const { api } = await openActive({ ...ready, rewards: { ...ready.rewards, items } })
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["BAG_FULL"]))
+
+    await click("完成")
+    expect(spoken("alert")).toBe("背包滿了哎呀，材料的格子已經滿了……\n先整理一下再來吧。")
+    expect(api.getMissions).toHaveBeenCalledTimes(2)
+
+    await pressBackground()
+    expect(shown("button", "完成")).toBeEnabled()
+  })
+
+  test("no response is spoken without reading the board again", async () => {
+    const api = createMissionsApi(makeMissionBoard({ available: [hunt] }))
+    vi.mocked(api.acceptMission).mockRejectedValue(new TypeError("offline"))
+    await renderPanel({ api })
+    await pressRow("討伐沼原惡狼")
+
+    await click("接取")
+    expect(spoken("alert")).toBe("沒有送出咦，剛剛沒送出去……\n再試一次吧？")
+    expect(api.getMissions).toHaveBeenCalledTimes(1)
+
+    await pressBackground()
+    expect(shown("button", "接取")).toBeEnabled()
+  })
+
+  test("a board that cannot be read after a refusal is spoken after the refusal", async () => {
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["OBJECTIVE_INCOMPLETE"]))
+    vi.mocked(api.getMissions).mockRejectedValueOnce(new ApiError(500, []))
+
+    await click("完成")
+    expect(spoken("alert")).toContain("還沒達成")
+    await pressBackground()
+    expect(spoken("alert")).toContain("讀取失敗")
+
+    await click("再試一次")
+    expect(allShown("alert")).toHaveLength(0)
+    expect(shown("button", "完成")).toBeEnabled()
+  })
+
+  test("a mission that is no longer in hand leaves its page", async () => {
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["MISSION_NOT_ACTIVE"]))
+    vi.mocked(api.getMissions).mockResolvedValue(makeMissionBoard())
+
+    await click("完成")
+    expect(spoken("alert")).toContain("委託不在手邊")
+    await pressBackground()
+
+    expect(shown("heading", "進行中 0 / 3")).toBeInTheDocument()
+  })
+
+  test("an expired login says nothing", async () => {
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(401, []))
+
+    await click("完成")
+
+    expect(allShown("alert")).toHaveLength(0)
+    expect(api.getMissions).toHaveBeenCalledTimes(1)
+  })
+
+  test("a slow request keeps the page and shows the shared waiting", async () => {
+    const { api } = await openActive(ready)
+    let answer: (value: MissionCompletionVo) => void = () => {}
+    vi.mocked(api.completeMission).mockReturnValue(new Promise((resolve) => (answer = resolve)))
+
+    await click("完成")
+    await wait(450)
+    expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+    await click("完成")
+    expect(api.completeMission).toHaveBeenCalledTimes(1)
+
+    answer(completion())
+    await wait(1000)
+    expect(spoken()).toContain("完成委託")
   })
 })
