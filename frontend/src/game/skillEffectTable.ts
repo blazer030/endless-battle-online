@@ -123,7 +123,7 @@ export type SupportLook = {
 // 離腳底多遠（舞台 px，往右、往下為正）
 export type CastingPoint = { readonly x: number; readonly y: number }
 
-// 戰鬥圖施法格上吐息出來的地方（多半是嘴巴）離腳底中線多遠（格內 px）
+// 戰鬥圖施法格上的嘴巴離腳底中線多遠（格內 px）
 export type BreathPoint = { readonly forward: number; readonly up: number }
 
 export type SkillEffectTable = {
@@ -136,7 +136,7 @@ export type SkillEffectTable = {
   readonly castingPoints: Readonly<
     Record<string, { readonly male: CastingPoint; readonly female: CastingPoint }>
   >
-  // 會吐息的怪物（孵成寵物也用）從這裡噴出；沒列的用 skillEffects.ts 的固定點
+  // 會吐息的怪物（孵成寵物也用）從嘴巴噴出；沒列的用 skillEffects.ts 的固定點
   readonly breathPoints: Readonly<Record<string, BreathPoint>>
 }
 
@@ -819,8 +819,6 @@ export const skillEffectTable: SkillEffectTable = {
     "monster-1116": { forward: 88, up: 132 },
     // 熔核火蜥
     "monster-1141": { forward: 95, up: 145 },
-    // 煉獄術士：從頭上舉的火球噴出，不是嘴巴
-    "monster-1171": { forward: 80, up: 361 },
   },
   castingPoints: {
     // 術士
