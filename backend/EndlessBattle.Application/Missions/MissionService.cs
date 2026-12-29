@@ -196,20 +196,37 @@ public sealed class MissionService(
     private async Task<MissionBoardView> BoardAsync(Character character, DateTimeOffset now, CancellationToken cancellationToken)
     {
         var board = await MissionBoardReader.LoadAsync(missions, inventory, equipment, pets, skillBook, content, character, now, cancellationToken);
-        var finder = await itemSources.ForAsync(character, cancellationToken);
-        var encounters = content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList();
         return board with
         {
-            Sources = board.Entries
-                .SelectMany(entry => entry.Objective.Deliver.Select(item => item.ItemId))
-                .Distinct()
-                .ToDictionary(itemId => itemId, itemId => finder.Of(content.GetItem(itemId))),
-            EggPlaces = board.Entries
-                .Select(entry => entry.Objective.DeliverPet)
-                .OfType<string>()
-                .Distinct()
-                .ToDictionary(species => species, species => EggHatching.PlacesOf(species, content.AllPlaces, encounters)),
+            Sources = await SourcesAsync(board, character, cancellationToken),
+            EggPlaces = EggPlaces(board),
         };
+    }
+
+    // 城鎮每次顯示都會讀任務板：沒有要交付的就不讀星數、不整理遭遇
+    private async Task<IReadOnlyDictionary<string, ItemSources>> SourcesAsync(
+        MissionBoardView board, Character character, CancellationToken cancellationToken)
+    {
+        var itemIds = board.Entries.SelectMany(entry => entry.Objective.Deliver.Select(item => item.ItemId)).Distinct().ToList();
+        if (itemIds.Count == 0)
+        {
+            return new Dictionary<string, ItemSources>();
+        }
+
+        var finder = await itemSources.ForAsync(character, cancellationToken);
+        return itemIds.ToDictionary(itemId => itemId, itemId => finder.Of(content.GetItem(itemId)));
+    }
+
+    private IReadOnlyDictionary<string, IReadOnlyList<PlaceDefinition>> EggPlaces(MissionBoardView board)
+    {
+        var allSpecies = board.Entries.Select(entry => entry.Objective.DeliverPet).OfType<string>().Distinct().ToList();
+        if (allSpecies.Count == 0)
+        {
+            return new Dictionary<string, IReadOnlyList<PlaceDefinition>>();
+        }
+
+        var encounters = content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList();
+        return allSpecies.ToDictionary(species => species, species => EggHatching.PlacesOf(species, content.AllPlaces, encounters));
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
