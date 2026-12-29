@@ -174,6 +174,26 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(JsonValueKind.String, advancedBurst.GetProperty("description").ValueKind);
     }
 
+    // 規格 public-game-data「A skill carries its slot type」：值和 GET /api/jobs 同一個技能的相同
+    [Fact]
+    public async Task PublicJobs_SkillsCarryTheirSlotType()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.CreateCharacterAsync(ApiClientExtensions.ValidCharacterBody(ApiClientExtensions.NewUsername()[..12]))).EnsureSuccessStatusCode();
+
+        async Task<List<(string?, string?)>> SlotTypesAsync(string path) =>
+            (await client.GetFromJsonAsync<JsonElement>(path, CancellationToken)).EnumerateArray()
+                .SelectMany(job => job.GetProperty("skills").EnumerateArray())
+                .Select(skill => (skill.GetProperty("id").GetString(), skill.GetProperty("slotType").GetString()))
+                .ToList();
+        var slotTypes = await SlotTypesAsync("/api/public/jobs");
+
+        Assert.Contains(("burst", "Active"), slotTypes);
+        Assert.Contains(slotTypes, skill => skill.Item2 == "Passive");
+        Assert.Equal(await SlotTypesAsync("/api/jobs"), slotTypes);
+    }
+
     // 職業介紹冊顯示的技能描述照內容帶出
     [Fact]
     public async Task PublicJobs_SkillsCarryTheirDescriptions()
@@ -357,7 +377,7 @@ public class PublicEndpointsTests(MySqlDatabaseFixture database)
             ],
             job.EnumerateObject().Select(field => field.Name)));
         Assert.Equal(
-            ["id", "name", "description", "maxLevel", "prerequisite", "levels"],
+            ["id", "name", "description", "slotType", "maxLevel", "prerequisite", "levels"],
             jobs[0].GetProperty("skills")[0].EnumerateObject().Select(field => field.Name));
     }
 

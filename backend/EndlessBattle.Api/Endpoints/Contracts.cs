@@ -1034,6 +1034,7 @@ public sealed record JobSkillResponse(
     string Id,
     string Name,
     string Description,
+    SkillType SlotType,
     int MaxLevel,
     SkillPrerequisiteResponse? Prerequisite,
     IReadOnlyList<SkillLevelSummaryResponse> Levels);

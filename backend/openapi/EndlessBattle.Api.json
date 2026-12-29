@@ -6526,6 +6526,7 @@
           "id",
           "name",
           "description",
+          "slotType",
           "maxLevel",
           "prerequisite",
           "levels"
@@ -6540,6 +6541,9 @@
           },
           "description": {
             "type": "string"
+          },
+          "slotType": {
+            "$ref": "#/components/schemas/SkillType"
           },
           "maxLevel": {
             "type": "integer",

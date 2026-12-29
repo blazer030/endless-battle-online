@@ -1,5 +1,6 @@
 // 職業介紹冊用的職業資料（來自 /api/public/jobs）
 import type { JobBonus } from "./jobBonus"
+import type { SkillType } from "./skillOverview"
 import { baseStatLabels } from "./stats"
 
 export const growthStatKeys = ["strength", "intelligence", "agility", "spirit"] as const
@@ -22,6 +23,7 @@ export type JobSkill = {
   readonly id: string
   readonly name: string
   readonly description: string
+  readonly slotType: SkillType
   readonly maxLevel: number
   // 沒有前置技能時為 null
   readonly prerequisite: SkillPrerequisite | null

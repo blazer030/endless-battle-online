@@ -26,6 +26,7 @@ public sealed record JobSkillView(
     string Id,
     string Name,
     string Description,
+    SkillType SlotType,
     int MaxLevel,
     SkillPrerequisiteView? Prerequisite,
     IReadOnlyList<SkillLevelSummaryView> Levels);
@@ -86,6 +87,7 @@ public sealed class PublicJobService(IGameContent content)
         skill.Id,
         skill.Name,
         skill.Description,
+        skill.Type,
         skill.MaxLevel,
         skill.Prerequisite is { } prerequisite
             ? new SkillPrerequisiteView(prerequisite.SkillId, content.GetSkill(prerequisite.SkillId).Name, prerequisite.Level)

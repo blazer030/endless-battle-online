@@ -3813,6 +3813,7 @@ export interface components {
             id: string;
             name: string;
             description: string;
+            slotType: components["schemas"]["SkillType"];
             /** Format: int32 */
             maxLevel: number;
             prerequisite: null | components["schemas"]["SkillPrerequisiteResponse"];

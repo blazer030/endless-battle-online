@@ -32,6 +32,7 @@ const warriorDto: JobDto = {
       id: "skill-1",
       name: "爆氣",
       description: "",
+      slotType: "Active",
       maxLevel: 2,
       prerequisite: null,
       levels: [
@@ -43,6 +44,7 @@ const warriorDto: JobDto = {
       id: "skill-61",
       name: "防禦心得",
       description: "",
+      slotType: "Passive",
       maxLevel: 1,
       prerequisite: { skillId: "skill-1", name: "爆氣", level: 3 },
       levels: [{ level: 1, summary: "常駐｜受到的物理傷害 -2%" }],
@@ -68,6 +70,7 @@ test("JobConverter_KeepsEveryFieldOfACompleteJob", () => {
   expect(job.growth.strength).toEqual({ minimum: 1, maximum: 3 })
   expect(job.growth.spirit).toEqual({ minimum: 1, maximum: 1 })
   expect(job.skills.map((skill) => skill.name)).toEqual(["爆氣", "防禦心得"])
+  expect(job.skills.map((skill) => skill.slotType)).toEqual(["Active", "Passive"])
   expect(job.skills[0].prerequisite).toBeNull()
   expect(job.skills[1].prerequisite).toEqual({ skillId: "skill-1", name: "爆氣", level: 3 })
   expect(job.skills[0].levels).toEqual([

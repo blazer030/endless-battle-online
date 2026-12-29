@@ -44,6 +44,7 @@ public static class PublicEndpoints
             skill.Id,
             skill.Name,
             skill.Description,
+            skill.SlotType,
             skill.MaxLevel,
             skill.Prerequisite is { } prerequisite ? new SkillPrerequisiteResponse(prerequisite.SkillId, prerequisite.Name, prerequisite.Level) : null,
             skill.Levels.Select(level => new SkillLevelSummaryResponse(level.Level, level.Summary)).ToList())).ToList(),

@@ -10,6 +10,7 @@ import {
   type SkillPrerequisite,
   type StatRequirement,
 } from "../game/jobBook"
+import { skillTypes } from "../game/skillOverview"
 import {
   parseArray,
   parseNullableNumber,
@@ -84,6 +85,7 @@ const toSkill = (value: unknown, path: string): JobSkill => {
     id: parseString(dto.id, `${path}.id`),
     name: parseString(dto.name, `${path}.name`),
     description: parseString(dto.description, `${path}.description`),
+    slotType: parseOneOf(dto.slotType, skillTypes, `${path}.slotType`),
     maxLevel: parseNumber(dto.maxLevel, `${path}.maxLevel`),
     prerequisite: toPrerequisite(dto.prerequisite, `${path}.prerequisite`),
     levels: parseArray(dto.levels, `${path}.levels`, (item, itemPath) => {
