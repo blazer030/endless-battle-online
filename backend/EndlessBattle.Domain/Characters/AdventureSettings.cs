@@ -17,6 +17,13 @@ public sealed record AdventureSettings(
 
     public string? ManaPotionItemId { get; init; }
 
+    // 選好之後道具從內容移除、或不再回復那一項的，讀出來當成沒選；戰鬥也是這樣算
+    public AdventureSettings WithAcceptedPotions(Func<string, ItemDefinition?> items) => this with
+    {
+        HealthPotionItemId = Accepts(items, HealthPotionItemId, PotionRules.IsHealthPotion) ? HealthPotionItemId : null,
+        ManaPotionItemId = Accepts(items, ManaPotionItemId, PotionRules.IsManaPotion) ? ManaPotionItemId : null,
+    };
+
     public IReadOnlyList<string> Validate(Func<string, ItemDefinition?> items)
     {
         var reasons = new List<string>();
@@ -27,13 +34,14 @@ public sealed record AdventureSettings(
             reasons.Add(ErrorCodes.InvalidPercent);
         }
 
-        if (!Accepts(HealthPotionItemId, PotionRules.IsHealthPotion) || !Accepts(ManaPotionItemId, PotionRules.IsManaPotion))
+        if (!Accepts(items, HealthPotionItemId, PotionRules.IsHealthPotion) || !Accepts(items, ManaPotionItemId, PotionRules.IsManaPotion))
         {
             reasons.Add(ErrorCodes.InvalidPotion);
         }
 
         return reasons;
-
-        bool Accepts(string? itemId, Func<ItemDefinition, bool> isKind) => itemId is null || (items(itemId) is { } item && isKind(item));
     }
+
+    private static bool Accepts(Func<string, ItemDefinition?> items, string? itemId, Func<ItemDefinition, bool> isKind) =>
+        itemId is null || (items(itemId) is { } item && isKind(item));
 }

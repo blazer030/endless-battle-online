@@ -86,6 +86,7 @@ public static class CharacterEndpoints
         var derived = DerivedStats.From(character, job, levelBonuses, equipment);
         var vitals = CombatBridge.ToCombatant(character, job, levelBonuses, equipment);
         var place = content.GetPlace(character.PlaceId);
+        var settings = character.Settings.WithAcceptedPotions(content.FindItem);
         return new CharacterResponse(
             character.Name,
             character.Level,
@@ -117,13 +118,13 @@ public static class CharacterEndpoints
             jobProficiency.Select(row => new JobProficiencyResponse(
                 row.JobId, ProficiencyLevel.Of(row.Proficiency, content.GetJob(row.JobId).ProficiencyLevelCosts).Points)).ToList(),
             new AdventureSettingsResponse(
-                character.Settings.PotionHealthPointsPercent,
-                character.Settings.PotionManaPointsPercent,
-                character.Settings.RestHealthPointsPercent,
-                character.Settings.RestManaPointsPercent,
-                character.Settings.EscapeHealthPointsPercent,
-                character.Settings.HealthPotionItemId,
-                character.Settings.ManaPotionItemId));
+                settings.PotionHealthPointsPercent,
+                settings.PotionManaPointsPercent,
+                settings.RestHealthPointsPercent,
+                settings.RestManaPointsPercent,
+                settings.EscapeHealthPointsPercent,
+                settings.HealthPotionItemId,
+                settings.ManaPotionItemId));
     }
 
     public static BuffResponse ToResponse(BuffView buff) =>

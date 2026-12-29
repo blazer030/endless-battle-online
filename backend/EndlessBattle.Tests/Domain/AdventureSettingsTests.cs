@@ -65,4 +65,17 @@ public class AdventureSettingsTests
 
         Assert.Equal(accepted ? [] : ["INVALID_POTION"], settings.Validate(ItemOf));
     }
+
+    // 選好之後道具從內容移除，或不再回復那一項：只把那一種當成沒選，其他照舊
+    [Theory]
+    [InlineData("health", "mana", "health", "mana")]
+    [InlineData("unknown", "mana", null, "mana")]
+    [InlineData("both", "health", "both", null)]
+    [InlineData(null, null, null, null)]
+    public void A_choice_that_is_no_longer_accepted_reads_as_not_chosen(string? health, string? mana, string? readHealth, string? readMana)
+    {
+        var settings = new AdventureSettings(30, 25, 20, -1, 10) { HealthPotionItemId = health, ManaPotionItemId = mana };
+
+        Assert.Equal(settings with { HealthPotionItemId = readHealth, ManaPotionItemId = readMana }, settings.WithAcceptedPotions(ItemOf));
+    }
 }

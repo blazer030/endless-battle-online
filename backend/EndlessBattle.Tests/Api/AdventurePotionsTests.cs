@@ -36,6 +36,24 @@ public class AdventurePotionsTests(MySqlDatabaseFixture database)
         Assert.Equal((character.Version, character.LastSettledAt), (after.Version, after.LastSettledAt));
     }
 
+    // 選好的藥水後來從內容移除（removed-potion）、或不再回 SP（test-large-supply 只回 HP）：讀出來是沒選，原樣送回去存得了
+    [Fact]
+    public async Task Choices_no_longer_accepted_are_not_chosen_and_the_settings_can_be_saved()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientAsync(factory);
+        await ChangeAsync(factory, client, character => character with
+        {
+            Settings = AdventureSettings.Default with { HealthPotionItemId = "removed-potion", ManaPotionItemId = "test-large-supply" },
+        });
+
+        var settings = (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("settings");
+        var response = await client.PutAsJsonAsync("/api/characters/me/settings", settings, CancellationToken);
+
+        Assert.Equal((null, null), (settings.GetProperty("healthPotionItemId").GetString(), settings.GetProperty("manaPotionItemId").GetString()));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
     [Fact]
     public async Task Without_a_character_it_is_not_found()
     {
