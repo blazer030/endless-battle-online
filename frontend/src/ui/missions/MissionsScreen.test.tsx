@@ -20,6 +20,7 @@ const renderMissions = async (
 ) => {
   const onBack = options.onBack ?? vi.fn()
   const onCharacterChange = options.onCharacterChange ?? vi.fn()
+  const onOpenStable = vi.fn()
   render(
     <StageContext value={{ height: 624, scale: 1 }}>
       <MissionsScreen
@@ -27,11 +28,12 @@ const renderMissions = async (
         character={makeCharacter({ level: options.level ?? 150 })}
         onCharacterChange={onCharacterChange}
         onBack={onBack}
+        onOpenStable={onOpenStable}
       />
     </StageContext>,
   )
   await flush()
-  return { api, onBack, onCharacterChange }
+  return { api, onBack, onCharacterChange, onOpenStable }
 }
 
 const board = () => screen.getByRole("region", { name: "佈告欄" })
@@ -706,6 +708,28 @@ test("BagFullNamesTheCategory", async () => {
   expect(liseSays()).toHaveTextContent("哎呀，材料的格子已經滿了……")
   expect(liseSays()).toHaveAttribute("data-failed", "true")
   expect(screen.getByRole("dialog", { name: "製作漁網" })).toBeInTheDocument()
+})
+
+// 規格 A full stable offers the way to it：按鈕跟著那一句出現、消失
+test("PetsFullOffersTheStable", async () => {
+  const pet = regular("mission-99", 20, { title: "護送小狗", ready: true, kills: [], deliver: [] })
+  const api = createMissionsApi(lv150Board({ active: [pet] }))
+  vi.mocked(api.completeMission).mockRejectedValue(new ApiError(400, ["PETS_FULL"]))
+  const { onOpenStable } = await renderMissions(api)
+
+  fireEvent.click(seal(openHand(/^護送小狗/)))
+  await flush()
+  expect(liseSays()).toHaveTextContent("獸欄已經住滿了，新夥伴沒地方住呢……")
+  expect(screen.getByRole("button", { name: "去獸欄" })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "放棄" }))
+  expect(screen.queryByRole("button", { name: "去獸欄" })).not.toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole("button", { name: "取消" }))
+  fireEvent.click(seal(screen.getByRole("dialog", { name: "護送小狗" })))
+  await flush()
+  fireEvent.click(screen.getByRole("button", { name: "去獸欄" }))
+  expect(onOpenStable).toHaveBeenCalledOnce()
 })
 
 test("FailureReloadsTheBoard", async () => {

@@ -13,7 +13,9 @@ import {
   itemCardTalk,
   levelUpTalk,
   loadFailureTalk,
+  isStableFull,
   saleTalk,
+  stableFullTalk,
 } from "./bagTalk"
 import { BuffVo } from "./buffs"
 import type { BaseStats } from "./character"
@@ -226,12 +228,26 @@ describe("actionResultTalk", () => {
     const later = "我等一下再試試看吧。"
 
     expect(actionFailureTalk(["BAG_FULL"])).toEqual(failure("背包已滿", "我得先騰出一些位置。"))
-    expect(actionFailureTalk(["PETS_FULL"])).toEqual(failure("獸欄已滿，放不下新的寵物了", later))
     expect(actionFailureTalk(null)).toEqual(failure("連線失敗", later))
     expect(actionFailureTalk(["SOMETHING_NEW"])).toEqual(failure("連線失敗", later))
     expect(batchSaleFailureTalk(["INVALID_QUANTITY"])).toEqual(failure("道具數量已變動", later))
     expect(batchSaleFailureTalk(null)).toEqual(failure("連線失敗", later))
   })
+})
+
+// 規格 bag-screen「A full stable offers the way to it」
+test("獸欄已滿：去獸欄或先不要", () => {
+  expect(stableFullTalk).toEqual({
+    line: "牠沒地方住了，\n我得先去獸欄整理一下。",
+    result: { kind: "failure", text: "獸欄已滿" },
+    options: [
+      { action: "stable", label: "去獸欄", kind: "primary" },
+      { action: "close", label: "先不要", kind: "secondary" },
+    ],
+  })
+  expect(isStableFull(["PETS_FULL"])).toBe(true)
+  expect(isStableFull(["BAG_FULL"])).toBe(false)
+  expect(isStableFull(null)).toBe(false)
 })
 
 // 規格「Question before equipment becomes inactive」

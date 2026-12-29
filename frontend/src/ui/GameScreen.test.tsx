@@ -1197,6 +1197,73 @@ test("GameScreen_DeviceBackWhileWaiting_KeepsTheConfirmationUntilTheResult", asy
   expect(shown("button", "去派遣")).toBeInTheDocument()
 })
 
+// 規格 companions-screen「Opening from the bag」：獸欄已滿的「去獸欄」
+const openStableFromBag = async () => {
+  const egg = makeBagItem({
+    name: "草原蛋",
+    category: "Consumable",
+    consumable: "PetEgg",
+    quantity: 2,
+  })
+  const api = {
+    ...bagApi(),
+    getInventory: vi.fn().mockResolvedValue(bagWith([egg])),
+    useItem: vi.fn().mockRejectedValue(new ApiError(409, ["PETS_FULL"])),
+  } as unknown as ApiClient
+  renderGame(api)
+  await openBag()
+  await clickAndSettle("背包")
+  fireEvent.click(shown("tab", /^道具/))
+  await clickAndSettle("草原蛋")
+  await clickAndSettle("使用")
+  await clickAndSettle("去獸欄")
+  return api
+}
+test("GameScreen_StableOpenedFromTheBag_ReturnsToTheEggs", async () => {
+  const api = await openStableFromBag()
+
+  expect(shown("region", /^寵物/)).toBeInTheDocument()
+  await clickAndSettle("背包")
+
+  expect(shown("tab", /^道具/)).toHaveAttribute("aria-selected", "true")
+  expect(shown("button", "草原蛋")).toHaveTextContent("×2")
+  expect(api.getInventory).toHaveBeenCalledTimes(2)
+})
+// 規格 device-back-key「A stable opened from the bag」
+test("GameScreen_DeviceBackAtTheStableOpenedFromTheBag_ShowsTheBag", async () => {
+  await openStableFromBag()
+
+  await goBackByDevice()
+
+  expect(shown("tab", /^道具/)).toHaveAttribute("aria-selected", "true")
+})
+
+// 規格 missions-screen「A full stable offers the way to it」
+test("GameScreen_StableOpenedFromTheMissions_ReturnsToTheBoardLoadedAgain", async () => {
+  const pet = regular("mission-99", 20, { title: "護送小狗", ready: true, kills: [], deliver: [] })
+  const api = createApi()
+  vi.mocked(api.getMissions).mockResolvedValue(lv150Board({ active: [pet] }))
+  vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["PETS_FULL"]))
+  renderGame(api)
+  click("市集")
+  click("公會前")
+  click("任務板")
+  await revealed()
+  fireEvent.click(screen.getByRole("button", { name: /^護送小狗/ }))
+  fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: /^(交付|完成)$/ }))
+  await settled()
+  await clickAndSettle("去獸欄")
+  const reads = vi.mocked(api.getMissions).mock.calls.length
+
+  await clickAndSettle("任務")
+
+  expect(api.getMissions).toHaveBeenCalledTimes(reads + 1)
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  expect(screen.getByRole("button", { name: /^護送小狗/ })).toBeInTheDocument()
+  await goBackByDevice()
+  expect(segmentOf()).toBe("2")
+})
+
 const openInn = async () => {
   click("市集")
   click("旅館")

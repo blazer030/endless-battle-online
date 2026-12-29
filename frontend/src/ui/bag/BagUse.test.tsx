@@ -308,7 +308,7 @@ describe("孵蛋", () => {
     expect(pages()).toEqual(["背包"])
   })
 
-  test("孵到一半獸欄滿了：寵物收掉、說失敗，點掉回背包頁", async () => {
+  test("孵到一半獸欄滿了：寵物收掉、說失敗，「先不要」回背包頁", async () => {
     await use(
       eggs(3),
       vi
@@ -318,9 +318,14 @@ describe("孵蛋", () => {
     )
     await click("再孵一個")
 
-    expect(spoken()).toMatchObject({ result: "獸欄已滿，放不下新的寵物了", kind: "failure" })
+    expect(spoken()).toMatchObject({
+      result: "獸欄已滿",
+      kind: "failure",
+      line: "牠沒地方住了，／我得先去獸欄整理一下。",
+    })
+    expect(options()).toEqual(["去獸欄", "先不要"])
     expect(gained()).toEqual([])
-    await pressBackground()
+    await click("先不要")
     expect(isSpeaking()).toBe(false)
     expect(pages()).toEqual(["背包"])
     expect(cell("中央平原的蛋")).toHaveTextContent("×2")

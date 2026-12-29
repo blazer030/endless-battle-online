@@ -30,8 +30,8 @@
 
 ## 5. 背包與任務板
 
-- [ ] 5.1 [after: 3.2] 背包「獸欄已滿」（bag-screen「A full stable offers the way to it」「Hatching an egg」「Action results」；companions-screen「Enter and leave the companions screen」）：第一次使用與「再孵一個」被 `PETS_FULL` 拒絕時主角說「獸欄已滿」與兩個選項、點背景沒有反應、「先不要」回背包、「去獸欄」直接開寵物清單（返回鈕「背包」、讀取失敗「回背包」）、回來停在蛋的分類並重新讀背包與角色。`GameScreen` 加這個入口。
-- [ ] 5.2 [after: 5.1] 任務板「去獸欄」（missions-screen「Lise speaks feedback and errors」）：`PETS_FULL` 時莉瑟那一句旁邊多一顆「去獸欄」、下一個動作時跟著那一句消失；點了開寵物清單（返回鈕「任務」、讀取失敗「回任務」），回來任務板重新讀、不開單子、獎勵沒有領。
+- [x] 5.1 [after: 3.2] 背包「獸欄已滿」（bag-screen「A full stable offers the way to it」「Hatching an egg」「Action results」；companions-screen「Enter and leave the companions screen」）：第一次使用與「再孵一個」被 `PETS_FULL` 拒絕時主角說「獸欄已滿」與兩個選項、點背景沒有反應、「先不要」回背包、「去獸欄」直接開寵物清單（返回鈕「背包」、讀取失敗「回背包」）、回來停在蛋的分類並重新讀背包與角色。`GameScreen` 加這個入口。
+- [x] 5.2 [after: 5.1] 任務板「去獸欄」（missions-screen「Lise speaks feedback and errors」）：`PETS_FULL` 時莉瑟那一句旁邊多一顆「去獸欄」、下一個動作時跟著那一句消失；點了開寵物清單（返回鈕「任務」、讀取失敗「回任務」），回來任務板重新讀、不開單子、獎勵沒有領。
 
 ## 6. 返回鍵與清理
 

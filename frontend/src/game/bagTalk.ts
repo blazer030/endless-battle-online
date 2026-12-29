@@ -209,6 +209,18 @@ export const actionFailureTalk = (reasons: readonly string[] | null) =>
     ? failure(failureText(reasons), "我得先騰出一些位置。")
     : failure(failureText(reasons))
 
+// 蛋孵不出來是因為獸欄住滿了：可以直接過去整理
+export const isStableFull = (reasons: readonly string[] | null) =>
+  firstKnownReason(reasons) === "PETS_FULL"
+
+export const stableFullTalk: Talk<"stable" | "close"> = {
+  ...failure(failureText(["PETS_FULL"]), "牠沒地方住了，\n我得先去獸欄整理一下。"),
+  options: [
+    { action: "stable", label: "去獸欄", kind: "primary" },
+    { action: "close", label: "先不要", kind: "secondary" },
+  ],
+}
+
 export const batchSaleFailureTalk = (reasons: readonly string[] | null) =>
   isStaleSale(reasons) ? failure(batchSaleFailureText(reasons)) : actionFailureTalk(reasons)
 

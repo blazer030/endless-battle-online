@@ -11,6 +11,7 @@ import {
   levelUpTalk,
   loadFailureTalk,
   saleTalk,
+  stableFullTalk,
   type BagOption,
   type BagTalk,
   type CardOrigin,
@@ -116,6 +117,7 @@ export type BagStep =
   | ExpansionStep
   | BoxStep
   | HatchStep
+  | { readonly kind: "stableFull"; readonly serial: number }
   | { readonly kind: "levelUp"; readonly report: LevelUpReport; readonly serial: number }
 
 export type BagStepActions = {
@@ -130,6 +132,7 @@ export type BagStepActions = {
   readonly chooseOnBatchSale: (action: "sell" | "cancel") => void
   readonly chooseOnExpansion: (action: "expand" | "cancel", expansion: ExpansionStep) => void
   readonly chooseOnGained: (action: "again" | "close", step: BoxStep | HatchStep) => void
+  readonly chooseOnStableFull: (action: "stable" | "close") => void
   // 說完了：接著說 next，沒有就收起
   readonly proceed: (next: BagStep | null) => void
 }
@@ -316,6 +319,8 @@ const dialogueOf = (props: Props): Dialogue => {
         },
       ])
     }
+    case "stableFull":
+      return choice(name, stableFullTalk, actions.chooseOnStableFull, step.serial)
     case "levelUp":
       return {
         ...speech(name, levelUpTalk(step.report), step.serial),

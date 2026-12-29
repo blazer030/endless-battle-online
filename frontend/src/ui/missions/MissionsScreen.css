@@ -856,8 +856,16 @@
 }
 
 /* 莉瑟傳話：委託單裡、印章那排上方 */
-.missions-sheet .keeper-say {
+.missions-sheet__say {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 8px;
+}
+
+.missions-sheet__say .missions-sheet__ink {
+  flex: 0 0 auto;
 }
 
 .missions-sheet .keeper-say p {

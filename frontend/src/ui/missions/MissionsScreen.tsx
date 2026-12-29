@@ -43,6 +43,8 @@ type Props = {
   onCharacterChange: (character: CharacterVo) => void
   // 「公會前」：回城鎮公會前
   onBack: () => void
+  // 獸欄滿了領不到寵物時「去獸欄」
+  onOpenStable: () => void
 }
 
 type Board = MissionBoardVo | "failed" | null
@@ -54,7 +56,13 @@ const findMission = (board: MissionBoardVo, id: string): Mission | undefined =>
   [...board.available, ...board.active, ...board.completed].find((mission) => mission.id === id)
 
 // 任務板（設計板 MissionsFit）：公會牆上的佈告欄（每日／一般兩頁）＋櫃檯上手邊的三張；點一張拉近成委託單
-export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Props) => {
+export const MissionsScreen = ({
+  api,
+  character,
+  onCharacterChange,
+  onBack,
+  onOpenStable,
+}: Props) => {
   const stage = useStage()
   const [board, setBoard] = useState<Board>(null)
   const [attempt, setAttempt] = useState(0)
@@ -281,6 +289,7 @@ export const MissionsScreen = ({ api, character, onCharacterChange, onBack }: Pr
               void abandon(sheetMission)
             },
           }}
+          onOpenStable={unlessBusy(onOpenStable)}
           onClose={unlessBusy(closeSheet)}
         />
       )}

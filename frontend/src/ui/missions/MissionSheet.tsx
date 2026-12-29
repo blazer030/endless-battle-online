@@ -100,6 +100,7 @@ type SheetProps = {
   result: MissionCompletionVo | null
   say: LiseLine | null
   actions: SheetActions
+  onOpenStable: () => void
   onClose: () => void
 }
 
@@ -111,6 +112,7 @@ export const MissionSheet = ({
   result,
   say,
   actions,
+  onOpenStable,
   onClose,
 }: SheetProps) => {
   const accepted = view === "active"
@@ -203,8 +205,13 @@ export const MissionSheet = ({
         )}
       </div>
       {say !== null && (
-        <div data-testid="lise-say" data-failed={say.failed}>
-          <KeeperSay line={{ keeper: "lise", ...say }} />
+        <div className="missions-sheet__say" data-testid="lise-say" data-failed={say.failed}>
+          <KeeperSay line={{ keeper: "lise", text: say.text, failed: say.failed }} />
+          {say.offersStable && (
+            <button type="button" className="missions-sheet__ink" onClick={onOpenStable}>
+              去獸欄
+            </button>
+          )}
         </div>
       )}
       {view !== "done" && (

@@ -32,6 +32,8 @@ import "./stage/RevealLayer.css"
 import "./GameScreen.css"
 import { innRevealOrigin } from "../game/inn"
 import { companionsRevealOrigin } from "../game/companions"
+import type { CompanionsOrigin } from "../game/companionsPlaces"
+import type { ItemCategory } from "../game/inventory"
 import { honourRevealOrigin } from "../game/honour"
 import { missionsRevealOrigin } from "../game/missions"
 import { templeRevealOrigin } from "../game/rebirth"
@@ -76,9 +78,13 @@ type View =
       facility: TownFacility
       phase: RevealPhase
       opening: number
-      // 從另一頁直接換過來的：勳章所簽完傭兵「去派遣」到同伴頁與回來、角色頁「轉職」到神殿；從城鎮打開是 null
+      // 從另一頁直接換過來的：勳章所簽完傭兵「去派遣」、背包與任務板「去獸欄」到同伴頁與回來、角色頁「轉職」到神殿；從城鎮打開是 null
       from: TownFacility | null
     }
+
+// 同伴頁從哪裡打開，就回到那裡
+const companionsOriginOf = (from: TownFacility | null): CompanionsOrigin =>
+  from === "honour" || from === "bag" || from === "missions" ? from : "town"
 
 type Props = {
   api: ApiClient
@@ -160,7 +166,13 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
     setForgeSource(null)
     show("companions", "open", "honour")
   }
-  const backToHonour = () => show("honour", "open", "companions")
+  // 獸欄滿了的「去獸欄」：直接換成寵物清單，回來時背包停在蛋的分類、任務板重讀
+  const [eggCategory, setEggCategory] = useState<ItemCategory | null>(null)
+  const openStableFromBag = (category: ItemCategory) => {
+    setEggCategory(category)
+    show("companions", "open", "bag")
+  }
+  const openStableFromMissions = () => show("companions", "open", "missions")
   // 角色頁的「轉職」：直接換成神殿的職業列表，回來時角色頁重讀
   const openJobs = () => show("temple", "open", "character")
   const backToCharacter = () => show("character", "open")
@@ -194,6 +206,12 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
   const showTown = view.name === "town" || view.phase !== "open"
   const close = () => {
     if (view.name === "revealed") setView({ ...view, phase: "closing" })
+  }
+  const leaveCompanions = () => {
+    if (view.name !== "revealed") return
+    const origin = companionsOriginOf(view.from)
+    if (origin === "town") close()
+    else show(origin, "open", "companions")
   }
   // 離開後才回來的角色：之後又打開過別的畫面就不收，免得蓋掉比較新的
   const setLatestCharacter = (latest: CharacterVo) => {
@@ -232,8 +250,8 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               api={api}
               character={character}
               onCharacterChange={setCharacter}
-              origin={view.from === "honour" ? "honour" : "town"}
-              onBack={view.from === "honour" ? backToHonour : close}
+              origin={companionsOriginOf(view.from)}
+              onBack={leaveCompanions}
             />
           ) : view.facility === "honour" ? (
             <HonourScreen
@@ -303,6 +321,8 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               onCharacterChange={setLatestCharacter}
               onAdventureSettled={keepOffline}
               onBack={close}
+              onOpenStable={openStableFromBag}
+              returnCategory={view.from === "companions" ? eggCategory : null}
             />
           ) : view.facility === "adventure" ? (
             <AdventureScreen
@@ -337,6 +357,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               character={character}
               onCharacterChange={setCharacter}
               onBack={close}
+              onOpenStable={openStableFromMissions}
             />
           )}
         </RevealLayer>

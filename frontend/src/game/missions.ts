@@ -527,7 +527,12 @@ export type LiseEvent =
   | { kind: "refused"; reasons: readonly string[]; mission: Mission; activeLimit: number }
   | { kind: "failed" }
 
-export type LiseLine = { readonly text: string; readonly failed: boolean }
+export type LiseLine = {
+  readonly text: string
+  readonly failed: boolean
+  // 獸欄滿了：旁邊放「去獸欄」
+  readonly offersStable?: true
+}
 
 const sentFailed: LiseLine = { text: "咦，剛剛沒送出去……再試一次吧？", failed: true }
 
@@ -568,7 +573,11 @@ export const liseLine = (event: LiseEvent): LiseLine => {
       const line = refusalLines.find(([reason]) => event.reasons.includes(reason))
       return line === undefined
         ? sentFailed
-        : { text: line[1](event.mission, event.activeLimit), failed: true }
+        : {
+            text: line[1](event.mission, event.activeLimit),
+            failed: true,
+            ...(line[0] === "PETS_FULL" && { offersStable: true }),
+          }
     }
   }
 }

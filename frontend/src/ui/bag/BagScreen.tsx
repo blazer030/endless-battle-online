@@ -19,6 +19,7 @@ import {
   actionFailureTalk,
   actionResultTalk,
   batchSaleFailureTalk,
+  isStableFull,
   type ActionOutcome,
   type BagTalk,
   type ItemCardAction,
@@ -86,6 +87,10 @@ type Props = {
   // 使用道具前先結算了冒險：把那份報告交出去，進冒險頁時再顯示
   onAdventureSettled?: (report: AdventureOfflineVo) => void
   onBack: () => void
+  // 獸欄已滿時「去獸欄」，帶著蛋的分類
+  onOpenStable: (category: ItemCategory) => void
+  // 從獸欄回來：直接停在這個分類；null 是從入口進來
+  returnCategory?: ItemCategory | null
   // 每個分類的排序記在本機；測試可換掉
   storage?: SortStorage
 }
@@ -128,11 +133,15 @@ export const BagScreen = ({
   onCharacterChange,
   onAdventureSettled,
   onBack,
+  onOpenStable,
+  returnCategory = null,
   storage = browserStorage,
 }: Props) => {
   const [data, setData] = useState<BagData | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  const [place, setPlace] = useState<BagPlace>({ kind: "entrance" })
+  const [place, setPlace] = useState<BagPlace>({
+    kind: returnCategory === null ? "entrance" : "bag",
+  })
   // 從入口進去過幾次
   const [visit, setVisit] = useState(0)
   // 換裝清單的部位與第幾次打開；收起後留著，淡出的過程才不會換成別的
@@ -140,7 +149,7 @@ export const BagScreen = ({
     slot: "Weapon",
     visit: 0,
   })
-  const [category, setCategory] = useState<ItemCategory>("Weapon")
+  const [category, setCategory] = useState<ItemCategory>(returnCategory ?? "Weapon")
   const [preferences, setPreferences] = useState<SortPreferences>(() =>
     readSortPreferences(storage),
   )
@@ -234,14 +243,16 @@ export const BagScreen = ({
     return answer
   }
 
-  // 失敗由主角說原因，點掉之後回到 retry
+  // 失敗由主角說原因，點掉之後回到 retry；獸欄滿了改問要不要過去
   const sendOrExplain = async <Answer extends { readonly inventory: InventoryVo }>(
     request: () => Promise<Answer>,
     retry: BagStep | null,
   ) => {
     const answer = await send(request)
     if (answer.ok) return answer.value
-    say(actionFailureTalk(reasonsOf(answer.error)), retry)
+    const reasons = reasonsOf(answer.error)
+    if (isStableFull(reasons)) setStep({ kind: "stableFull", serial: nextSerial() })
+    else say(actionFailureTalk(reasons), retry)
     return null
   }
 
@@ -473,6 +484,11 @@ export const BagScreen = ({
           chooseOnGained: (action, { next }) =>
             unlessBusy(() => {
               if (action === "again" && next !== null) void consume(next, null)
+              else setStep(null)
+            })(),
+          chooseOnStableFull: (action) =>
+            unlessBusy(() => {
+              if (action === "stable") onOpenStable(category)
               else setStep(null)
             })(),
           proceed: setStep,

@@ -3,7 +3,7 @@ import { expect, vi } from "vitest"
 import type { CharacterVo } from "../../game/character"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { SortStorage } from "../../game/bag"
-import type { InventoryVo } from "../../game/inventory"
+import type { InventoryVo, ItemCategory } from "../../game/inventory"
 import { allShown, click, shown, wait } from "../../test/talkScreen"
 import { StageContext } from "../stage/stageContext"
 import { BagScreen, type BagScreenApi } from "./BagScreen"
@@ -25,6 +25,8 @@ type Options = {
   api?: Partial<BagScreenApi>
   storage?: SortStorage
   onAdventureSettled?: (report: AdventureOfflineVo) => void
+  // 從獸欄回來時停在哪個分類
+  returnCategory?: ItemCategory
 }
 
 export const renderBag = async ({
@@ -33,6 +35,7 @@ export const renderBag = async ({
   api: overrides = {},
   storage = memoryStorage(),
   onAdventureSettled,
+  returnCategory,
 }: Options = {}) => {
   const api = createBagApi({
     ...(inventory && { getInventory: vi.fn().mockResolvedValue(inventory) }),
@@ -41,6 +44,7 @@ export const renderBag = async ({
   })
   const onBack = vi.fn()
   const onCharacterChange = vi.fn()
+  const onOpenStable = vi.fn()
   const { unmount } = render(
     <StageContext value={{ height: 624, scale: 1 }}>
       <BagScreen
@@ -49,12 +53,14 @@ export const renderBag = async ({
         onCharacterChange={onCharacterChange}
         onAdventureSettled={onAdventureSettled}
         onBack={onBack}
+        onOpenStable={onOpenStable}
+        returnCategory={returnCategory}
         storage={storage}
       />
     </StageContext>,
   )
   await wait()
-  return { api, onBack, onCharacterChange, unmount }
+  return { api, onBack, onCharacterChange, onOpenStable, unmount }
 }
 
 export const topBar = () => screen.getByTestId("bag-top-bar")

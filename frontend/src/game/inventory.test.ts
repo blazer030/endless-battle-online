@@ -298,7 +298,7 @@ describe("isUsable", () => {
 })
 
 test("獸欄已滿的錯誤文案", () => {
-  expect(reasonText("PETS_FULL")).toBe("獸欄已滿，放不下新的寵物了")
+  expect(reasonText("PETS_FULL")).toBe("獸欄已滿")
 })
 
 // 背包詳情與商店購買卡的差值基準：同部位身上那件；失效的本來就沒有加成，當成沒穿

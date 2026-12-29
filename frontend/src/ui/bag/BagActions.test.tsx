@@ -10,6 +10,7 @@ import {
   backButton,
   cardHeading,
   cardRows,
+  cell,
   cellNames,
   chooseCategory,
   click,
@@ -258,7 +259,8 @@ describe("失敗", () => {
     expect(cellNames()).toContain("經驗膠囊")
   })
 
-  test("獸欄滿了，蛋還在", async () => {
+  // 規格「A full stable offers the way to it」
+  describe("獸欄已滿", () => {
     const egg = makeItem({
       inventoryId: 70,
       name: "草原蛋",
@@ -266,16 +268,43 @@ describe("失敗", () => {
       consumable: "PetEgg",
       quantity: 2,
     })
-    await openCell("草原蛋", "道具", {
-      inventory: bagWith([egg]),
-      api: { useItem: refused("PETS_FULL") },
-    })
-    await click("使用")
-    expect(spoken()).toMatchObject({ kind: "failure", line: "我等一下再試試看吧。" })
-    expect(spoken().result).not.toBe("連線失敗")
+    const useEgg = async () => {
+      const opened = await openCell("草原蛋", "道具", {
+        inventory: bagWith([egg]),
+        api: { useItem: refused("PETS_FULL") },
+      })
+      await click("使用")
+      return opened
+    }
 
-    await pressBackground()
-    expect(cardHeading()).toEqual(["草原蛋", "道具・持有 2"])
+    // 「The background does not dismiss it」「Not now」
+    test("點背景沒有反應，「先不要」回背包頁，蛋還在", async () => {
+      const { api, onOpenStable } = await useEgg()
+      expect(spoken()).toMatchObject({
+        result: "獸欄已滿",
+        kind: "failure",
+        line: "牠沒地方住了，／我得先去獸欄整理一下。",
+        alert: true,
+      })
+      expect(options()).toEqual(["去獸欄", "先不要"])
+
+      await pressBackground()
+      expect(options()).toEqual(["去獸欄", "先不要"])
+
+      await click("先不要")
+      expect(isSpeaking()).toBe(false)
+      expect(pages()).toEqual(["背包"])
+      expect(cell("草原蛋")).toHaveTextContent("×2")
+      expect(api.useItem).toHaveBeenCalledOnce()
+      expect(onOpenStable).not.toHaveBeenCalled()
+    })
+
+    test("「去獸欄」帶著蛋的分類離開", async () => {
+      const { onOpenStable } = await useEgg()
+
+      await click("去獸欄")
+      expect(onOpenStable).toHaveBeenCalledExactlyOnceWith("Consumable")
+    })
   })
 
   test("沒連到伺服器：連線失敗", async () => {

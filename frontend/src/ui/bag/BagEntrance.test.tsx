@@ -10,6 +10,7 @@ import {
   renderBag,
   shown,
   spoken,
+  tab,
   topBar,
   wait,
   openBag,
@@ -132,4 +133,18 @@ test("重試又失敗再說一次；「回城鎮」離開", async () => {
 
   await click("回城鎮")
   expect(onBack).toHaveBeenCalledOnce()
+})
+
+// 規格「A full stable offers the way to it」：從獸欄回來
+test("從獸欄回來：不經過入口，停在蛋的分類，重新讀背包與角色", async () => {
+  const { api, onCharacterChange } = await renderBag({ returnCategory: "Consumable" })
+
+  expect(isSpeaking()).toBe(false)
+  expect(pages()).toEqual(["背包"])
+  expect(tab("道具")).toHaveAttribute("aria-selected", "true")
+  expect(api.getInventory).toHaveBeenCalledOnce()
+  expect(onCharacterChange).toHaveBeenCalledOnce()
+
+  await goBack()
+  expect(spoken().line).toBe(entranceLine)
 })
