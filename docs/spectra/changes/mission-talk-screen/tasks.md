@@ -22,7 +22,7 @@
 
 ## 4. 接線與清理
 
-- [ ] 4.1 [after: 3.5, 3.7] 換上新畫面並刪掉舊的（design「舊素材只清任務板自己的」；action-feedback「Popup papers」「Shared load failure popup」）：`GameScreen.tsx` 用新畫面（圓形展開、收回、不送冒險請求的現有測試通過）；刪掉 `MissionBoard.tsx`、`MissionHand.tsx`、`MissionSheet.tsx`、`LiseSay.tsx`（與測試）、`MissionsScreen.css`，以及 `missions.ts` 裡只給舊畫面用的函式和它們的測試（城鎮紅點 `needsAttention` 與 `missionPlaque.ts` 用到的留著）；背景用 `tools/assets` 的 `design` 指令從 `.design-work/work/shopbg/final/mission.webp` 轉進 `frontend/src/assets/missions/board-wall.webp`（不上傳 R2、不動內容圖清單）；舊圖逐張確認沒有別處引用後刪掉；`screenImages.ts` 的任務板預載與 `docs/art/README.md` 的素材表跟著改。完成時：`cd frontend && pnpm check` 通過，在 `frontend/src` 搜尋舊元件名稱與舊圖檔名沒有結果。
+- [x] 4.1 [after: 3.5, 3.7] 換上新畫面並刪掉舊的（design「舊素材只清任務板自己的」；action-feedback「Popup papers」「Shared load failure popup」）：`GameScreen.tsx` 用新畫面（圓形展開、收回、不送冒險請求的現有測試通過）；刪掉 `MissionBoard.tsx`、`MissionHand.tsx`、`MissionSheet.tsx`、`LiseSay.tsx`（與測試）、`MissionsScreen.css`，以及 `missions.ts` 裡只給舊畫面用的函式和它們的測試（城鎮紅點 `needsAttention` 與 `missionPlaque.ts` 用到的留著）；背景用 `tools/assets` 的 `design` 指令從 `.design-work/work/shopbg/final/mission.webp` 轉進 `frontend/src/assets/missions/board-wall.webp`（不上傳 R2、不動內容圖清單）；舊圖逐張確認沒有別處引用後刪掉；`screenImages.ts` 的任務板預載與 `docs/art/README.md` 的素材表跟著改。完成時：`cd frontend && pnpm check` 通過，在 `frontend/src` 搜尋舊元件名稱與舊圖檔名沒有結果。
 
 ## 5. 驗證
 

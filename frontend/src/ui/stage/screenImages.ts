@@ -30,12 +30,7 @@ const honourArt = import.meta.glob<string>(
   { eager: true, import: "default" },
 )
 const missionsArt = import.meta.glob<string>(
-  [
-    "../../assets/missions/*.webp",
-    "../../assets/title/desk-edge.webp",
-    "../../assets/title/clerk.webp",
-    "../../assets/title/book-page.webp",
-  ],
+  ["../../assets/missions/*.webp", "../../assets/title/clerk.webp"],
   { eager: true, import: "default" },
 )
 const bagArt = import.meta.glob<string>("../../assets/bag/*.webp", {
@@ -72,12 +67,8 @@ export const companionsImages = (): string[] => urlsOf(companionsArt)
 // 勳章所：大廳、莉瑟與五枚勳章（道具佔位圖是很小的 SVG，不預載）
 export const honourImages = (): string[] => [...urlsOf(honourArt), ...firstArt("items", MedalKeys)]
 
-// 任務板：公會內牆、佈告欄、紅圖釘；單子紙、黃銅圖釘、關閉、櫃檯沿用旅館，木條、重置紙條、莉瑟沿用標題
-export const missionsImages = (): string[] => [
-  ...urlsOf(missionsArt),
-  ...urlsOf(innArt).filter((url) => /(parchment|pin|close|counter-wood)/.test(url)),
-  ...urlsOf(sharedArt),
-]
+// 任務板：佈告欄的牆與莉瑟
+export const missionsImages = (): string[] => urlsOf(missionsArt)
 
 // 角色頁：現職的滿版背景（立繪打開時才載）
 export const characterImages = (jobId: string): string[] => firstArt("job-backgrounds", [jobId])

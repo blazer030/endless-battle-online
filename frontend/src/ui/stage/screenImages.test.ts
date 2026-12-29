@@ -43,19 +43,12 @@ test("HonourImages_IncludeArtAndTheFiveMedals", () => {
   }
 })
 
-// 任務板：公會內牆、佈告欄木框與軟木、紅圖釘、單子紙、莉瑟
-test("MissionsImages_IncludeTheBoardArt", () => {
+// 任務板：背景與莉瑟；舊版的單子紙、圖釘與印章不用了
+test("MissionsImages_OnlyWhatTheScreenShows", () => {
   const urls = missionsImages()
 
-  for (const name of [
-    "guild-wall",
-    "board-frame",
-    "cork",
-    "pin-red",
-    "parchment",
-    "clerk",
-    "seal",
-  ]) {
+  expect(urls).toHaveLength(2)
+  for (const name of ["board-wall", "clerk"]) {
     expect(urls.some((url) => url.includes(name))).toBe(true)
   }
 })

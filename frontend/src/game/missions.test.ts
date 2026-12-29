@@ -1,27 +1,19 @@
 import { describe, expect, it } from "vitest"
-import { makeCharacter, makeMission, makeMissionBoard, noSources } from "../test/fixtures"
+import { makeMission, makeMissionBoard, noSources } from "../test/fixtures"
 import {
   actionLabel,
   completedRegular,
-  completionRows,
   dailyNotes,
   displayTitle,
-  handSlip,
-  kindLabel,
-  liseLine,
-  missionsLayout,
   needsAttention,
   missionsRevealOrigin,
-  objectiveRows,
+  missionStamp,
   openingPage,
   pageCounts,
   regularNotes,
-  requirementText,
   resetHours,
-  rewardRows,
   MaxActiveMissions,
   progressRatio,
-  MissionCompletionVo,
 } from "./missions"
 
 describe("MaxActiveMissions", () => {
@@ -204,26 +196,12 @@ const deliver = (name: string, quantity: number, owned: number) => ({
 const dailyMission = (id: string, level: number) =>
   makeMission({ id, level, daily: true, title: `[每日]${id}` })
 
-describe("Kind label and title", () => {
+describe("displayTitle", () => {
   it.each([
-    [makeMission({ title: "[每日]討伐任務", daily: true }), "討伐任務", "討伐"],
-    [
-      makeMission({ title: "製作漁網", kills: [], deliver: [deliver("蜘蛛絲", 1, 0)] }),
-      "製作漁網",
-      "交付",
-    ],
-    [
-      makeMission({
-        title: "協尋寵物",
-        kills: [],
-        deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false, eggPlaces: [] },
-      }),
-      "協尋寵物",
-      "寵物",
-    ],
-  ])("%#", (mission, title, kind) => {
+    [makeMission({ title: "[每日]討伐任務", daily: true }), "討伐任務"],
+    [makeMission({ title: "製作漁網" }), "製作漁網"],
+  ])("%#", (mission, title) => {
     expect(displayTitle(mission)).toBe(title)
-    expect(kindLabel(mission)).toBe(kind)
   })
 })
 
@@ -300,7 +278,7 @@ describe("Reset hours", () => {
   })
 })
 
-describe("objectives and hand slips", () => {
+describe("stamp and progress", () => {
   const skillMission = (learnedLevel: number | null) =>
     makeMission({
       kills: [kill(3, 3)],
@@ -308,48 +286,6 @@ describe("objectives and hand slips", () => {
       requiredSkill: { skillId: "skill-414", name: "施毒", level: 3, met: false, learnedLevel },
       ready: false,
     })
-
-  it("lists every objective with its progress", () => {
-    const mission = makeMission({
-      kills: [kill(3, 1)],
-      deliver: [deliver("蜘蛛絲", 3, 5)],
-      deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false, eggPlaces: [] },
-      requiredSkill: { skillId: "skill-414", name: "施毒", level: 2, met: false, learnedLevel: 1 },
-    })
-
-    expect(objectiveRows(mission, true)).toMatchObject([
-      { text: "擊敗 史萊姆", sub: "中央平原", amount: "1 / 3", met: false, short: false },
-      { text: "交付 蜘蛛絲", amount: "3 / 3", met: true, short: false, category: "Material" },
-      { text: "交付寵物 飛兔", sub: null, amount: "未攜帶", met: false, short: true },
-      { text: "技能 施毒 Lv2", amount: "目前 Lv1", met: false, short: true },
-    ])
-    expect(objectiveRows(mission, false).map((row) => [row.amount, row.sub])).toEqual([
-      ["×3", "中央平原"],
-      ["×3", null],
-      ["", "需攜帶"],
-      ["目前 Lv1", null],
-    ])
-    expect(objectiveRows(skillMission(null), true)[2].amount).toBe("未學會")
-  })
-
-  it("hand slip shows the first objective and how many more", () => {
-    const slip = handSlip(
-      makeMission({
-        title: "[每日]紅蓮與奔雷",
-        daily: true,
-        kills: [],
-        deliver: [
-          deliver("火", 3, 2),
-          deliver("雷", 3, 0),
-          deliver("風", 1, 0),
-          deliver("土", 1, 0),
-        ],
-      }),
-    )
-
-    expect(slip).toMatchObject({ title: "紅蓮與奔雷", daily: true, more: 3, stamp: null })
-    expect(slip.first).toMatchObject({ text: "交付 火", amount: "2 / 3" })
-  })
 
   it.each([
     ["kills only", makeMission({ kills: [kill(3, 3)], ready: true }), "達成"],
@@ -360,7 +296,7 @@ describe("objectives and hand slips", () => {
     ],
     ["only the skill is missing", skillMission(2), null],
   ])("stamp: %s", (_name, mission, stamp) => {
-    expect(handSlip(mission).stamp).toBe(stamp)
+    expect(missionStamp(mission)).toBe(stamp)
   })
 
   // 規格 Progress bar
@@ -384,203 +320,18 @@ describe("objectives and hand slips", () => {
       5 / 6,
     ],
   ])("ratio: %s", (_name, mission, ratio) => {
-    expect(handSlip(mission).ratio).toBe(ratio)
+    expect(progressRatio(mission)).toBe(ratio)
   })
 })
 
-describe("sheet text", () => {
-  it("joins the conditions of an available mission", () => {
-    const mission = makeMission({
-      level: 5500,
-      requirements: {
-        jobId: "job-6",
-        sex: 2,
-        birth: 1,
-        prerequisiteId: "mission-1",
-        prerequisiteTitle: "製作漁網",
-        jobName: "戰士",
-        sexName: "女",
-        birthName: "中央大陸",
-      },
-    })
-
-    expect(requirementText(mission)).toBe(
-      "Lv 5,500・限 戰士・限 女性・限 中央大陸出身・需先完成「製作漁網」",
-    )
-    expect(requirementText(makeMission({ level: 20 }))).toBe("Lv 20")
-  })
-
-  it("lists the rewards", () => {
-    expect(
-      rewardRows({
-        experience: 3800,
-        money: 15000,
-        items: [{ itemId: "item-342", name: "白色布料", quantity: 1, category: "Material" }],
-        skill: { skillId: "s", name: "施毒", level: 1 },
-        pet: { monsterId: "m", name: "飛兔", level: 2 },
-      }),
-    ).toEqual([
-      { text: "經驗 3,800", icon: null, category: null, itemId: null },
-      { text: "15,000", icon: "coin", category: null, itemId: null },
-      { text: "白色布料 ×1", icon: null, category: "Material", itemId: "item-342" },
-      { text: "技能 施毒 Lv1", icon: null, category: null, itemId: null },
-      { text: "寵物 飛兔 Lv2", icon: null, category: null, itemId: null },
-    ])
-    expect(
-      rewardRows({ experience: 190, money: 0, items: [], skill: null, pet: null }),
-    ).toHaveLength(1)
-  })
-
-  const completion = (overrides: Partial<Parameters<typeof MissionCompletionVo.create>[0]> = {}) =>
-    MissionCompletionVo.create({
-      board: makeMissionBoard(),
-      character: makeCharacter({ level: 50 }),
-      completionMessage: "",
-      experience: 9500,
-      money: 0,
-      items: [],
-      skill: null,
-      skillGranted: false,
-      levelsGained: 0,
-      pet: null,
-      levelUp: null,
-      ...overrides,
-    })
-
-  it("lists what the completion gave", () => {
-    expect(
-      completionRows(
-        completion({
-          money: 300,
-          items: [{ itemId: "item-342", name: "白色布料", quantity: 2, category: "Material" }],
-          skill: { skillId: "s", name: "施毒", level: 1 },
-          skillGranted: true,
-          pet: { monsterId: "m", name: "飛兔", level: 2 },
-          levelsGained: 1,
-        }),
-      ),
-    ).toEqual([
-      {
-        text: "獲得經驗 9,500、金錢 300",
-        icon: "coin",
-        category: null,
-        itemId: null,
-        kind: "normal",
-      },
-      {
-        text: "獲得 白色布料 ×2",
-        icon: null,
-        category: "Material",
-        itemId: "item-342",
-        kind: "normal",
-      },
-      { text: "學會了 施毒 Lv1", icon: null, category: null, itemId: null, kind: "normal" },
-      { text: "獲得寵物 飛兔 Lv2", icon: null, category: null, itemId: null, kind: "normal" },
-      { text: "升到 Lv50", icon: null, category: null, itemId: null, kind: "level" },
-    ])
-  })
-
-  it("says when a known skill was not learned and leaves out money it did not give", () => {
-    expect(
-      completionRows(
-        completion({ skill: { skillId: "s", name: "施毒", level: 1 }, skillGranted: false }),
-      ),
-    ).toEqual([
-      { text: "獲得經驗 9,500", icon: null, category: null, itemId: null, kind: "normal" },
-      {
-        text: "已經學會施毒，這次沒有學到",
-        icon: null,
-        category: null,
-        itemId: null,
-        kind: "missed",
-      },
-    ])
-  })
-})
-
-// 規格 Lise speaks feedback and errors
-describe("liseLine", () => {
-  const mission = makeMission({
-    title: "[每日]討伐任務",
-    deliverPet: { monsterId: "m", name: "飛兔", carried: false, eggPlaces: [] },
-    requiredSkill: { skillId: "s", name: "施毒", level: 3, met: false, learnedLevel: 2 },
-    rewards: {
-      experience: 1,
-      money: 0,
-      items: [{ itemId: "a", name: "白色布料", quantity: 1, category: "Material" }],
-      skill: null,
-      pet: null,
-    },
-  })
-  const refused = (...reasons: string[]) =>
-    liseLine({ kind: "refused", reasons, mission, activeLimit: 3 })
-
+// 規格 Enter and leave the missions screen：圓心是名牌中心
+describe("missionsRevealOrigin", () => {
   it.each([
-    [liseLine({ kind: "accepted", mission }), "「討伐任務」就拜託您了，路上小心！", false],
-    [liseLine({ kind: "abandoned" }), "好的，這張先放回佈告欄囉。", false],
-    [refused("ITEMS_MISSING"), "交付的東西好像還差一點呢……", true],
-    [refused("OBJECTIVE_INCOMPLETE"), "討伐的數量好像還差一點呢……", true],
-    [refused("PET_MISSING"), "咦，您身邊沒有帶著飛兔呢……", true],
-    [refused("SKILL_TOO_LOW"), "施毒要練到 Lv3 才行喔。", true],
-    [refused("BAG_FULL"), "哎呀，材料的格子已經滿了……", true],
-    [refused("TOO_MANY"), "您手邊已經有 3 張委託了喔。", true],
-    [
-      liseLine({ kind: "refused", reasons: ["TOO_MANY"], mission, activeLimit: 4 }),
-      "您手邊已經有 4 張委託了喔。",
-      true,
-    ],
-    [refused("MISSION_NOT_ACTIVE"), "這張委託已經不在您手上了呢……", true],
-    [refused("LEVEL_TOO_LOW"), "咦，剛剛沒送出去……再試一次吧？", true],
-    [liseLine({ kind: "failed" }), "咦，剛剛沒送出去……再試一次吧？", true],
-    [refused("PETS_FULL", "BAG_FULL"), "哎呀，材料的格子已經滿了……", true],
-  ])("%#", (line, text, failed) => {
-    expect(line).toEqual({ text, failed })
-  })
-
-  // 「A full stable offers the way to it」
-  it("offers the stable only when the stable is what is full", () => {
-    expect(refused("PETS_FULL")).toEqual({
-      text: "獸欄已經住滿了，新夥伴沒地方住呢……",
-      failed: true,
-      offersStable: true,
-    })
-    expect(refused("PETS_FULL", "BAG_FULL").offersStable).toBeUndefined()
-  })
-
-  it("says the bag when reward items are of several categories", () => {
-    const mixed = makeMission({
-      rewards: {
-        experience: 1,
-        money: 0,
-        items: [
-          { itemId: "a", name: "白色布料", quantity: 1, category: "Material" },
-          { itemId: "b", name: "藥水", quantity: 1, category: "Consumable" },
-        ],
-        skill: null,
-        pet: null,
-      },
-    })
-    expect(
-      liseLine({ kind: "refused", reasons: ["BAG_FULL"], mission: mixed, activeLimit: 3 }).text,
-    ).toBe("哎呀，背包的格子已經滿了……")
-  })
-})
-
-// 規格 Layout at the extremes
-describe("Mission board layout follows the stage height", () => {
-  it.each([
-    [624, 394, 85, 488, 128, 8, 133, 435],
-    [683, 435, 98, 529, 143, 11, 109, 474],
-    [720, 460, 107, 554, 153, 13, 94, 499],
-    [780, 502, 112, 596, 168, 16, 69, 539],
-  ])("H %i", (height, boardHeight, rowHeight, handTop, handHeight, handMargin, x, y) => {
-    expect(missionsLayout(height)).toEqual({
-      boardHeight,
-      rowHeight,
-      handTop,
-      handHeight,
-      handMargin,
-    })
+    [624, 133, 435],
+    [683, 109, 474],
+    [720, 94, 499],
+    [780, 69, 539],
+  ])("H %i", (height, x, y) => {
     expect(missionsRevealOrigin(height)).toEqual({ x, y })
   })
 })

@@ -153,11 +153,11 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | --- | --- | --- |
 | `sign` | 招牌（600） | `a02aafe6` |
 | `sky-dawn`、`sky-day`、`sky-dusk`、`sky-night` | 標題的城鎮遠景，依時段換（972，原圖 848） | `e6eb4eb9`、`815cd4a2`、`67e2bf51`、`6a33dc7e` |
-| `desk-edge` | 任務板的木條（216） | `d137517f` |
-| `seal` | 紅印章：同伴頁、任務板、失敗彈窗（128） | `759746ed` |
+| `desk-edge` | 舊任務板的木條，現在沒有畫面用（216） | `d137517f` |
+| `seal` | 紅印章：失敗彈窗（128） | `759746ed` |
 | `bubble` | 同伴頁的對話框（432） | `b97d9abd` |
-| `clerk` | 接待員莉瑟，全身圖；建角顯示高 740、勳章所 720，任務板的頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
-| `book-page` | 任務板的重置紙條（780，原圖 720） | `dd89ce59` |
+| `clerk` | 接待員莉瑟，全身圖；建角顯示高 740、勳章所與任務板 720（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
+| `book-page` | 舊任務板的重置紙條，現在沒有畫面用（780，原圖 720） | `dd89ce59` |
 
 建角的公會大廳沿用 `honour/hall`。
 
@@ -215,16 +215,13 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 職業的立繪、場景與背景是內容圖（`portraits/`、`job-scenes/`、`job-backgrounds/`）。
 
-### `missions/`：任務板（設計板 MissionsFit）
+### `missions/`：任務板（設計板 MissionTalk）
 
-| 檔名 | 用途 | blob id |
+| 檔名 | 用途 | 原始檔 |
 | --- | --- | --- |
-| `guild-wall` | 公會內牆背景（720） | `82726833` |
-| `board-frame` | 佈告欄木框（九宮格，四角取原圖 150px 顯示 30px，不縮，731） | `eb177ca7` |
-| `cork` | 佈告欄軟木，另鋪一整塊避免九宮格接縫（562） | `cc3ffb99` |
-| `pin-red` | 每日委託的紅圖釘（64，原圖 435） | `ad435803` |
+| `board-wall` | 整個舞台的佈告欄牆面背景（正方形母檔（1254），頁面用 CSS 裁；品質 75） | `.design-work/work/shopbg/raw/mission.png` |
 
-單子紙、標題紙、委託單沿用 `inn/parchment`；一般委託的黃銅圖釘、關閉鈕、櫃檯沿用 `inn/pin`、`inn/close`、`inn/counter-wood`；木條沿用 `title/desk-edge`；重置紙條沿用 `title/book-page`；「完」章、「達成／可交」章與紅印章沿用 `title/seal`；莉瑟頭像沿用 `title/clerk`；金錢圖示沿用 `town/purse`；道具用 `placeholders/items/` 的分類佔位圖。
+莉瑟沿用 `title/clerk`；技能圖示、道具與怪物圖是內容圖。
 
 ### `character/`：角色頁（設計板 CharacterFit）
 
