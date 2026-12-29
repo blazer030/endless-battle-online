@@ -1,29 +1,19 @@
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 import type { MasteryCard } from "../../game/jobPages"
 import type { SkillInformation as Information } from "../../game/skillInformation"
 import type { TempleSkillCard } from "../../game/templeJobs"
-import { number, plainButton, sans, serif } from "../kit/classes"
+import { number, plainButton, sans } from "../kit/classes"
 import { LevelSlider } from "../kit/LevelSlider"
 import { RequirementTag } from "../kit/RequirementTag"
 import { StatTag } from "../kit/StatTag"
-import { StatusTag } from "../kit/StatusTag"
+import { SkillHeading } from "../jobs/JobIntroduction"
+import { SkillRow, skillRowClass } from "../jobs/SkillRow"
 import { SkillInformation } from "../skills/SkillInformation"
 import { SkillPicture } from "../skills/SkillPicture"
 
-type Skill = Pick<MasteryCard, "id" | "name" | "icon" | "slotType" | "typeLabel" | "description">
-
-const SkillHeading = ({ skill, status }: { skill: Skill; status: string }) => (
-  <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-    <span className="flex items-center gap-[8px]">
-      <b className={`${serif} text-[16px] leading-[1.5] font-bold`}>{skill.name}</b>
-      <StatusTag kind={skill.slotType === "Active" ? "plain" : "muted"}>
-        {skill.typeLabel}
-      </StatusTag>
-      <span className="ml-auto text-[14px] leading-[1.4] font-medium whitespace-nowrap tabular-nums">
-        {status}
-      </span>
-    </span>
-    <span className="text-[13px] leading-[1.5] text-secondary-200">{skill.description}</span>
+const Status = ({ children }: { children: string }) => (
+  <span className="ml-auto text-[14px] leading-[1.4] font-medium whitespace-nowrap tabular-nums">
+    {children}
   </span>
 )
 
@@ -46,22 +36,12 @@ const SkillEffects = ({ information }: { information: Information }) => (
   </>
 )
 
-const Row = ({ children }: { children: ReactNode }) => (
-  <li
-    className={`border-0 border-t border-solid border-secondary-50/12 first:border-t-0 ${sans} text-secondary-50`}
-  >
-    {children}
-  </li>
-)
-
-const rowClass = "flex w-full items-center gap-[10px] px-[6px] py-[10px] text-left"
-
 export const MasterySkill = ({ mastery }: { mastery: MasteryCard }) => (
   <ul className="m-0 list-none p-0">
-    <Row>
-      <div className={rowClass}>
+    <SkillRow>
+      <div className={skillRowClass}>
         <SkillPicture icon={mastery.icon ?? mastery.id} frame="mastery" grey={!mastery.mastered} />
-        <SkillHeading skill={mastery} status={mastery.statusText} />
+        <SkillHeading skill={mastery} aside={<Status>{mastery.statusText}</Status>} />
       </div>
       <div className="pr-[6px] pb-[10px] pl-[64px]">
         {!mastery.mastered && (
@@ -71,7 +51,7 @@ export const MasterySkill = ({ mastery }: { mastery: MasteryCard }) => (
         )}
         <SkillEffects information={mastery.information} />
       </div>
-    </Row>
+    </SkillRow>
   </ul>
 )
 
@@ -117,15 +97,15 @@ export const SkillList = ({ skills }: { skills: readonly TempleSkillCard[] }) =>
       {skills.map((skill) => {
         const isExpanded = skill.id === expandedId
         return (
-          <Row key={skill.id}>
+          <SkillRow key={skill.id}>
             <button
               type="button"
-              className={`${plainButton} ${rowClass} rounded-[5px] bg-transparent text-secondary-50 hover:bg-secondary-50/8 active:bg-secondary-50/12 ${sans}`}
+              className={`${plainButton} ${skillRowClass} rounded-[5px] bg-transparent text-secondary-50 hover:bg-secondary-50/8 active:bg-secondary-50/12 ${sans}`}
               aria-expanded={isExpanded}
               onClick={() => setExpandedId(isExpanded ? null : skill.id)}
             >
               <SkillPicture icon={skill.icon ?? skill.id} frame={skill.slotType} />
-              <SkillHeading skill={skill} status={skill.levelText} />
+              <SkillHeading skill={skill} aside={<Status>{skill.levelText}</Status>} />
               <svg
                 className={`flex-none fill-none stroke-secondary-200 transition-[rotate] duration-200 ${isExpanded ? "rotate-180" : ""}`}
                 strokeWidth="2"
@@ -138,7 +118,7 @@ export const SkillList = ({ skills }: { skills: readonly TempleSkillCard[] }) =>
               </svg>
             </button>
             {isExpanded && <SkillLevels skill={skill} />}
-          </Row>
+          </SkillRow>
         )
       })}
     </ul>
