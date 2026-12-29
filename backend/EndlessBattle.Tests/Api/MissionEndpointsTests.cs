@@ -183,6 +183,22 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         Assert.All(["shop", "honour"], (string name) => Assert.Equal(JsonValueKind.Null, sources.GetProperty(name).ValueKind));
     }
 
+    // 規格 missions「The board after completing carries the same fields」；接取與放棄回的看板也一樣
+    [Fact]
+    public async Task Actions_ReturnABoardWithSources()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = SourcesContent };
+        var client = await CreateCharacterAsync(factory);
+        static int Drops(JsonElement board, string list) => SourcesOf(Mission(board, list, "test-delivery")).GetProperty("drops").GetArrayLength();
+
+        Assert.Equal(2, Drops(await ReadAsync(await PostAsync(client, "accept", "test-delivery")), "active"));
+        Assert.Equal(2, Drops(await ReadAsync(await PostAsync(client, "accept", "test-hunt")), "active"));
+        await SetProgressAsync(factory, client, "test-hunt", 3);
+        var completion = await ReadAsync(await PostAsync(client, "complete", "test-hunt"));
+        Assert.Equal(2, Drops(completion.GetProperty("board"), "active"));
+        Assert.Equal(2, Drops(await ReadAsync(await PostAsync(client, "abandon", "test-delivery")), "available"));
+    }
+
     // 規格 missions「Egg places of a delivery pet」：測試寒狼在測試洞窟（2）也遇得到，遭遇列放在最前面也照地點的順序列；
     // 測試守衛遇得到但不可孵
     private static readonly JsonGameContent EggContent = EditedTestContent.Load(

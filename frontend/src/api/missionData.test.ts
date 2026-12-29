@@ -1,6 +1,6 @@
 import { expect, test } from "vitest"
 import { MissionBoardVo, MissionCompletionVo } from "../game/missions"
-import { makeCharacter, makeMission, makeMissionBoard } from "../test/fixtures"
+import { makeCharacter, makeMission, makeMissionBoard, noSources } from "../test/fixtures"
 import { MissionBoardConverter, MissionCompletionConverter } from "./missionData"
 import { ParseError } from "./parse"
 import { asApiDto } from "../test/apiDto"
@@ -11,7 +11,7 @@ const daily = makeMission({
   id: "test-daily",
   daily: true,
   expiresAt: new Date("2026-10-23T01:00:00Z"),
-  deliverPet: { monsterId: "monster-3", name: "飛兔", carried: true },
+  deliverPet: { monsterId: "monster-3", name: "飛兔", carried: true, eggPlaces: [] },
   requiredSkill: { skillId: "skill-1", name: "爆氣", level: 2, met: false, learnedLevel: null },
   rewards: {
     experience: 0,
@@ -134,7 +134,14 @@ const detailDto = () => {
   const mission = (dto.completed as Record<string, unknown>[])[0]
   mission.completionMessage = "感謝您的努力"
   mission.deliver = [
-    { itemId: "item-331", name: "蜘蛛絲", quantity: 1, owned: 0, category: "Material" },
+    {
+      itemId: "item-331",
+      name: "蜘蛛絲",
+      quantity: 1,
+      owned: 0,
+      category: "Material",
+      sources: noSources,
+    },
   ]
   mission.rewards = {
     experience: 3800,
@@ -174,6 +181,33 @@ test("MissionBoardConverter_ReadsScreenDetails", () => {
   expect(mission.rewards.items[0].category).toBe("Material")
   expect(mission.requirements).toMatchObject({ jobName: "戰士", sexName: "女", birthName: null })
   expect(mission.requiredSkill?.learnedLevel).toBe(1)
+})
+
+// 規格 missions「Board tells where delivery objectives come from」
+test("MissionBoardConverter_ReadsWhereObjectivesComeFrom", () => {
+  const { dto, mission } = detailDto()
+  const sources = {
+    drops: [
+      {
+        placeId: 3,
+        placeName: "黑暗沼澤",
+        areaId: "central",
+        subPlace: null,
+        recommendedMinimum: 20,
+      },
+    ],
+    shop: { level: 2, price: 1200 },
+    honour: null,
+    recipeIds: ["recipe-12"],
+    boxes: [],
+  }
+  const eggPlaces = [{ placeId: 1, placeName: "中央平原" }]
+  ;(mission.deliver as Record<string, unknown>[])[0].sources = sources
+  mission.deliverPet = { monsterId: "monster-3", name: "草原飛兔", carried: false, eggPlaces }
+
+  const converted = MissionBoardConverter.toVo(dto).completed[0]
+  expect(converted.deliver[0].sources).toEqual(sources)
+  expect(converted.deliverPet?.eggPlaces).toEqual(eggPlaces)
 })
 
 test("MissionBoardConverter_RejectsAnUnknownCategory", () => {

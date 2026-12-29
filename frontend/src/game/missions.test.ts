@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { makeCharacter, makeMission, makeMissionBoard } from "../test/fixtures"
+import { makeCharacter, makeMission, makeMissionBoard, noSources } from "../test/fixtures"
 import {
   actionLabel,
   completedRegular,
@@ -34,8 +34,22 @@ const delivery = makeMission({
   id: "test-delivery",
   kills: [],
   deliver: [
-    { itemId: "herb", name: "藥草", quantity: 5, owned: 7, category: "Material" },
-    { itemId: "fang", name: "狼牙", quantity: 3, owned: 1, category: "Material" },
+    {
+      itemId: "herb",
+      name: "藥草",
+      quantity: 5,
+      owned: 7,
+      category: "Material",
+      sources: noSources,
+    },
+    {
+      itemId: "fang",
+      name: "狼牙",
+      quantity: 3,
+      owned: 1,
+      category: "Material",
+      sources: noSources,
+    },
   ],
 })
 
@@ -117,8 +131,13 @@ describe("progressRatio", () => {
 
     it.each([
       ["skill not met", null, { ...skill, met: false }, 3 / 4],
-      ["pet not carried", { ...pet, carried: false }, null, 3 / 4],
-      ["pet carried and skill met", { ...pet, carried: true }, { ...skill, met: true }, 1],
+      ["pet not carried", { ...pet, carried: false, eggPlaces: [] }, null, 3 / 4],
+      [
+        "pet carried and skill met",
+        { ...pet, carried: true, eggPlaces: [] },
+        { ...skill, met: true },
+        1,
+      ],
     ])("%s", (_name, deliverPet, requiredSkill, expected) => {
       expect(progressRatio(makeMission({ kills: fullKills, deliverPet, requiredSkill }))).toBe(
         expected,
@@ -126,10 +145,12 @@ describe("progressRatio", () => {
     })
 
     it("counts a carried pet without kills", () => {
-      const carried = { ...pet, carried: true }
+      const carried = { ...pet, carried: true, eggPlaces: [] }
       expect(progressRatio(makeMission({ kills: [], deliverPet: carried }))).toBe(1)
       expect(
-        progressRatio(makeMission({ kills: [], deliverPet: { ...carried, carried: false } })),
+        progressRatio(
+          makeMission({ kills: [], deliverPet: { ...carried, carried: false, eggPlaces: [] } }),
+        ),
       ).toBe(0)
     })
   })
@@ -150,7 +171,12 @@ describe("actionLabel", () => {
     expect(
       actionLabel(
         makeMission({
-          deliverPet: { monsterId: "grass-slime", name: "草原史萊姆", carried: true },
+          deliverPet: {
+            monsterId: "grass-slime",
+            name: "草原史萊姆",
+            carried: true,
+            eggPlaces: [],
+          },
         }),
       ),
     ).toBe("交付")
@@ -173,6 +199,7 @@ const deliver = (name: string, quantity: number, owned: number) => ({
   quantity,
   owned,
   category: "Material" as const,
+  sources: noSources,
 })
 const dailyMission = (id: string, level: number) =>
   makeMission({ id, level, daily: true, title: `[每日]${id}` })
@@ -189,7 +216,7 @@ describe("Kind label and title", () => {
       makeMission({
         title: "協尋寵物",
         kills: [],
-        deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false },
+        deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false, eggPlaces: [] },
       }),
       "協尋寵物",
       "寵物",
@@ -286,7 +313,7 @@ describe("objectives and hand slips", () => {
     const mission = makeMission({
       kills: [kill(3, 1)],
       deliver: [deliver("蜘蛛絲", 3, 5)],
-      deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false },
+      deliverPet: { monsterId: "monster-1", name: "飛兔", carried: false, eggPlaces: [] },
       requiredSkill: { skillId: "skill-414", name: "施毒", level: 2, met: false, learnedLevel: 1 },
     })
 
@@ -344,7 +371,7 @@ describe("objectives and hand slips", () => {
       makeMission({
         kills: [],
         deliver: [deliver("火", 3, 2)],
-        deliverPet: { monsterId: "m", name: "飛兔", carried: false },
+        deliverPet: { monsterId: "m", name: "飛兔", carried: false, eggPlaces: [] },
       }),
       2 / 4,
     ],
@@ -475,7 +502,7 @@ describe("sheet text", () => {
 describe("liseLine", () => {
   const mission = makeMission({
     title: "[每日]討伐任務",
-    deliverPet: { monsterId: "m", name: "飛兔", carried: false },
+    deliverPet: { monsterId: "m", name: "飛兔", carried: false, eggPlaces: [] },
     requiredSkill: { skillId: "s", name: "施毒", level: 3, met: false, learnedLevel: 2 },
     rewards: {
       experience: 1,

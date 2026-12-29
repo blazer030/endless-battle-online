@@ -2,7 +2,7 @@
 
 - [x] 1.1 交付道具的取得方式（missions「Board tells where delivery objectives come from」；design「後端只加資料，放在任務板的組裝」）：先在 `EndlessBattle.Tests` 寫任務板的失敗測試（測試內容用 `TestContent/`：一個要交付道具的任務，道具在某地點掉落、商店有賣）——`GET /api/missions` 的那個交付道具帶 `sources`，掉落地點與商店等級、價格正確，沒有取得方式的道具是空清單與 null；再讓任務板的組裝用鐵舖材料同一個取得方式的計算填上。完成時：對應「Sources of a delivery item」的測試通過，現有任務板測試不用改斷言就通過。
 - [x] 1.2 [after: 1.1] 交付寵物的寵物蛋地點（同一條 Requirement）：先寫失敗測試——要交付的物種在測試內容的兩個地點遇得到且孵得出來時，`deliverPet.eggPlaces` 照世界的地點順序列出兩個地點與名稱；孵不出來的物種是空清單；哪些地點孵得出來用 Domain 的孵化候選規則，不在 Api 判斷。完成時：對應「Egg places of a delivery pet」「A species no egg can hatch」的測試通過。
-- [ ] 1.3 [after: 1.2] 三支動作 API 回的任務板也帶這兩項（「The board after completing carries the same fields」）：先寫用 Testcontainers 的 API 測試——完成一個任務後回傳的任務板裡，另一個進行中任務的交付道具帶 `sources`；再確認接取、放棄、完成都走同一個組裝。接著 dotnet build 產生 OpenAPI 文件、在 frontend 跑 pnpm generate:api 更新 `schema.ts`（產生檔不手改），前端的任務轉換（DTO→VO）加上 `sources` 與 `eggPlaces`，並有一條轉換的測試。完成時：後端測試、前端轉換測試通過，`./scripts/check-api-types-test.sh` 不需要跑（只有那兩支腳本改動才跑），OpenAPI 與 `schema.ts` 是最新的。
+- [x] 1.3 [after: 1.2] 三支動作 API 回的任務板也帶這兩項（「The board after completing carries the same fields」）：先寫用 Testcontainers 的 API 測試——完成一個任務後回傳的任務板裡，另一個進行中任務的交付道具帶 `sources`；再確認接取、放棄、完成都走同一個組裝。接著 dotnet build 產生 OpenAPI 文件、在 frontend 跑 pnpm generate:api 更新 `schema.ts`（產生檔不手改），前端的任務轉換（DTO→VO）加上 `sources` 與 `eggPlaces`，並有一條轉換的測試。完成時：後端測試、前端轉換測試通過，`./scripts/check-api-types-test.sh` 不需要跑（只有那兩支腳本改動才跑），OpenAPI 與 `schema.ts` 是最新的。
 
 ## 2. 資料準備（frontend/src/game）
 

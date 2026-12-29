@@ -85,7 +85,8 @@ const toBoxSource = (value: unknown, path: string): BoxSource => {
   }
 }
 
-const toSources = (value: unknown, path: string): ItemSources => {
+// 任務板的交付道具也用
+export const toSources = (value: unknown, path: string): ItemSources => {
   const dto = parseObject(value, path)
   return {
     drops: parseArray(dto.drops, `${path}.drops`, toDropPlace),

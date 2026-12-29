@@ -3,8 +3,9 @@ import {
   MissionCompletionVo,
   type Mission,
   type MissionDeliver,
+  type MissionDeliverPet,
   type MissionKill,
-  type MissionPet,
+  type EggPlace,
   type MissionRequiredSkill,
   type MissionRequirements,
   type MissionReward,
@@ -15,6 +16,7 @@ import {
 import { itemCategoryIds } from "../game/inventory"
 import { LevelUpReportConverter } from "./adventureData"
 import { CharacterConverter } from "./characterData"
+import { toSources } from "./forgeData"
 import {
   parseArray,
   parseBoolean,
@@ -47,6 +49,7 @@ const toDeliver = (value: unknown, path: string): MissionDeliver => {
     quantity: parseNumber(dto.quantity, `${path}.quantity`),
     owned: parseNumber(dto.owned, `${path}.owned`),
     category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),
+    sources: toSources(dto.sources, `${path}.sources`),
   }
 }
 
@@ -105,13 +108,22 @@ const toReward = (value: unknown, path: string): MissionReward => {
   }
 }
 
-const toMissionPet = (value: unknown, path: string): MissionPet | null => {
+const toEggPlace = (value: unknown, path: string): EggPlace => {
+  const dto = parseObject(value, path)
+  return {
+    placeId: parseNumber(dto.placeId, `${path}.placeId`),
+    placeName: parseString(dto.placeName, `${path}.placeName`),
+  }
+}
+
+const toDeliverPet = (value: unknown, path: string): MissionDeliverPet | null => {
   if (value === null) return null
   const dto = parseObject(value, path)
   return {
     monsterId: parseString(dto.monsterId, `${path}.monsterId`),
     name: parseString(dto.name, `${path}.name`),
     carried: parseBoolean(dto.carried, `${path}.carried`),
+    eggPlaces: parseArray(dto.eggPlaces, `${path}.eggPlaces`, toEggPlace),
   }
 }
 
@@ -144,7 +156,7 @@ const toMission = (value: unknown, path: string): Mission => {
     rewards: toReward(dto.rewards, `${path}.rewards`),
     ready: parseBoolean(dto.ready, `${path}.ready`),
     expiresAt: dto.expiresAt === null ? null : parseTimestamp(dto.expiresAt, `${path}.expiresAt`),
-    deliverPet: toMissionPet(dto.deliverPet, `${path}.deliverPet`),
+    deliverPet: toDeliverPet(dto.deliverPet, `${path}.deliverPet`),
     requiredSkill: toRequiredSkill(dto.requiredSkill, `${path}.requiredSkill`),
     completionMessage: parseNullableString(dto.completionMessage, `${path}.completionMessage`),
   }

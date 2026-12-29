@@ -1,6 +1,7 @@
 import { formatNumber } from "./format"
 import type { LevelUpReport } from "./battleEvents"
 import type { CharacterVo } from "./character"
+import type { ItemSources } from "./forge"
 import { categoryLabel, type ItemCategory } from "./inventory"
 import { facilitySignCenter } from "./town"
 
@@ -14,13 +15,14 @@ export type MissionKill = {
   readonly progress: number
 }
 
-// owned 是背包裡目前持有的數量
+// owned 是背包裡目前持有的數量；sources 是去哪裡拿
 export type MissionDeliver = {
   readonly itemId: string
   readonly name: string
   readonly quantity: number
   readonly owned: number
   readonly category: ItemCategory
+  readonly sources: ItemSources
 }
 
 // 各條件為 null 表示不限；jobName、sexName、birthName 是條件的顯示名稱
@@ -67,6 +69,11 @@ export type MissionPet = {
   readonly carried: boolean
 }
 
+export type EggPlace = { readonly placeId: number; readonly placeName: string }
+
+// eggPlaces 是哪些地點的寵物蛋孵得出這一種
+export type MissionDeliverPet = MissionPet & { readonly eggPlaces: readonly EggPlace[] }
+
 // learnedLevel 是目前已學等級，沒學過為 null
 export type MissionRequiredSkill = {
   readonly skillId: string
@@ -92,7 +99,7 @@ export type Mission = {
   readonly rewards: MissionReward
   readonly ready: boolean
   readonly expiresAt: Date | null
-  readonly deliverPet: MissionPet | null
+  readonly deliverPet: MissionDeliverPet | null
   readonly requiredSkill: MissionRequiredSkill | null
   readonly completionMessage: string | null
 }

@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import { PollIntervalMilliseconds, PopupOutSeconds } from "../../motion/timings"
-import { makeCharacter, makeLevelUpReport, makeMissionBoard } from "../../test/fixtures"
+import { makeCharacter, makeLevelUpReport, makeMissionBoard, noSources } from "../../test/fixtures"
 import { MissionCompletionVo, type MissionBoardVo } from "../../game/missions"
 import { StageContext } from "../stage/stageContext"
 import { MissionsScreen } from "./MissionsScreen"
@@ -263,6 +263,7 @@ const deliver = (name: string, quantity: number, owned: number) => ({
   quantity,
   owned,
   category: "Material" as const,
+  sources: noSources,
 })
 
 test("HandShowsActiveMissionsInOrder", async () => {
@@ -426,7 +427,7 @@ test("SheetShowsEveryObjective", async () => {
     title: "紅蓮與奔雷",
     kills: [],
     deliver: [deliver("火", 3, 2), deliver("雷", 3, 3), deliver("風", 1, 0), deliver("土", 1, 0)],
-    deliverPet: { monsterId: "monster-1", name: "飛兔", carried: true },
+    deliverPet: { monsterId: "monster-1", name: "飛兔", carried: true, eggPlaces: [] },
   })
   await renderMissions(createMissionsApi(lv150Board({ active: [many] })))
 
