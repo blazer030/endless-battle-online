@@ -2,6 +2,7 @@ import type { CardRow, Question } from "../../game/creationTalk"
 import type { GrowthCell } from "../../game/jobBook"
 import { shownNameLength } from "../../game/names"
 import { DepartureClearMilliseconds } from "../../motion/timings"
+import { JobStats } from "../jobs/JobIntroduction"
 import { plainButton, sans, serif } from "../kit/classes"
 
 type Props = {
@@ -78,22 +79,11 @@ export const RegistryCard = ({ rows, stats, leaving, onRevisit }: Props) => {
         <Row key={row.question} row={row} big={isBig} onSelect={() => onRevisit(row.question)} />
       ))}
       {stats !== null && (
-        <ul
-          className={`mx-0 mt-[6px] mb-0 grid list-none grid-cols-3 gap-y-[6px] border-0 border-t border-solid border-secondary-50/18 px-0 pt-[8px] pb-0 text-center ${sans}`}
+        <div
+          className={`mt-[6px] border-0 border-t border-solid border-secondary-50/18 pt-[8px] ${sans}`}
         >
-          {stats.map(({ label, text, main }) => (
-            <li key={label} className="grid gap-[2px]">
-              <span className="text-[12px] leading-[16px] font-medium text-secondary-200">
-                {label}
-              </span>
-              <b
-                className={`text-[14px] leading-[20px] tabular-nums ${main ? "text-tertiary-300" : ""}`}
-              >
-                {text}
-              </b>
-            </li>
-          ))}
-        </ul>
+          <JobStats cells={stats} className="grid-cols-3 gap-y-[6px]" />
+        </div>
       )}
     </section>
   )

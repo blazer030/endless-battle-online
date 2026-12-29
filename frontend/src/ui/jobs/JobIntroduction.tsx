@@ -71,9 +71,15 @@ export const JobSection = ({
   </section>
 )
 
-// HP、SP 與四項能力，主能力強調
-export const JobStats = ({ cells }: { cells: readonly GrowthCell[] }) => (
-  <ul className="m-0 grid list-none grid-cols-6 px-0 pt-[8px] pb-[4px] text-center">
+// HP、SP 與四項能力，主能力強調；欄數與留白由使用的地方決定
+export const JobStats = ({
+  cells,
+  className = "grid-cols-6 pt-[8px] pb-[4px]",
+}: {
+  cells: readonly GrowthCell[]
+  className?: string
+}) => (
+  <ul className={`m-0 grid list-none px-0 text-center ${className}`}>
     {cells.map(({ label, text, main }) => (
       <li key={label} className="grid gap-[2px]">
         <span className="text-[12px] leading-[16px] font-medium text-secondary-200">{label}</span>
