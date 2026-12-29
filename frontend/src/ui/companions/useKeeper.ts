@@ -10,6 +10,8 @@ import type { CompanionsApi } from "./CompanionsScreen"
 type Options = {
   api: Pick<CompanionsApi, "getMyCharacter">
   onCharacterChange: (character: CharacterVo) => void
+  // 動作失敗後重讀這一頁的資料：回應遺失時伺服器可能已經做了
+  onFailure: () => void
 }
 
 type Send<Value> = {
@@ -24,7 +26,7 @@ type Send<Value> = {
 
 // 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
 // 結果蓋在問題上面：失敗時問題與填的東西都留著，點掉結果就回到問題；成功時問題收掉
-export const useKeeper = <Question>({ api, onCharacterChange }: Options) => {
+export const useKeeper = <Question>({ api, onCharacterChange, onFailure }: Options) => {
   const [question, setQuestion] = useState<Question | null>(null)
   const [result, setResult] = useState<{ talk: KeeperLines; serial: number } | null>(null)
   const feedback = useActionFeedback()
@@ -68,6 +70,7 @@ export const useKeeper = <Question>({ api, onCharacterChange }: Options) => {
     const reasons = error instanceof ApiError ? error.reasons : null
     if (!keepsQuestion(reasons)) setQuestion(null)
     say(failureTalk(reasons))
+    onFailure()
     if (reasons?.includes("NOT_ENOUGH_MONEY")) {
       const inOrder = sendCharacterRead()
       void reloadCharacter(api, (character) => inOrder(() => changeCharacter(character)))

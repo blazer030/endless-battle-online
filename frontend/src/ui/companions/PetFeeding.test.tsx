@@ -1,5 +1,6 @@
 import { screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
+import { ApiError } from "../../api/client"
 import { makePet, makePets } from "../../test/fixtures"
 import type { Pet } from "../../game/pets"
 import {
@@ -208,6 +209,55 @@ describe("確認與結果", () => {
     await click("餵")
 
     expect(speech()).toBe("連線失敗咦，剛剛沒弄好……\n再試一次吧？")
+    await click("繼續")
+    expect(speech()).toBe("")
+    expect(selected()).toEqual(["泡泡 Lv 2"])
+  })
+
+  // 規格「A feeding whose answer was lost」：伺服器做了、回應沒回來
+  test("Feeding_LostAnswer_ShowsWhatTheServerDid", async () => {
+    const { api } = await openFeeding()
+    await click("泡泡 Lv 2")
+    await click("阿殼 Lv 3")
+    vi.mocked(api.absorbPets).mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.mocked(api.getPets).mockResolvedValue(makePets([{ ...breeze, experience: 500 }, flame]))
+    await click("餵")
+    await click("餵")
+
+    expect(speech()).toContain("連線失敗")
+    await click("繼續")
+    expect(rowNames()).toEqual(["阿焰 Lv 4"])
+    expect(selected()).toEqual([])
+    expect(summary()).toBe("已選 0 隻・經驗 +0Lv 10 → Lv 10")
+    expect(shown("region", "餵寵物")).toHaveTextContent("500 / 1,000")
+  })
+
+  test("Feeding_AfterALostPet_SendsOnlyTheListedOnes", async () => {
+    const { api } = await openFeeding()
+    await click("泡泡 Lv 2")
+    await click("阿殼 Lv 3")
+    await click("阿焰 Lv 4")
+    vi.mocked(api.absorbPets).mockRejectedValue(new ApiError(400, ["PET_UNKNOWN"]))
+    vi.mocked(api.getPets).mockResolvedValue(makePets([breeze, { ...shell, carried: true }, flame]))
+    await click("餵")
+    await click("餵")
+    await click("繼續")
+
+    expect(selected()).toEqual(["阿焰 Lv 4"])
+    await click("餵")
+    await click("餵")
+    expect(api.absorbPets).toHaveBeenLastCalledWith(breeze.id, [flame.id])
+  })
+
+  test("Feeding_ReloadFailsAfterAFailure_SaysNothingMore", async () => {
+    const { api } = await openFeeding()
+    await click("泡泡 Lv 2")
+    vi.mocked(api.absorbPets).mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.mocked(api.getPets).mockRejectedValue(new TypeError("Failed to fetch"))
+    await click("餵")
+    await click("餵")
+
+    expect(speech()).toContain("連線失敗")
     await click("繼續")
     expect(speech()).toBe("")
     expect(selected()).toEqual(["泡泡 Lv 2"])

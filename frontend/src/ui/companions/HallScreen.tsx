@@ -175,7 +175,10 @@ export const HallScreen = ({
   const { question, ask, result, dismissResult, send, feedback } = useKeeper<Question>({
     api,
     onCharacterChange,
+    onFailure: hall.refresh,
   })
+  // 正在問的契約沒了：問題收掉
+  if (question !== null && question.kind !== "hire" && data !== null && contract === null) ask(null)
   const { unlessBusy } = feedback
   const goBack = unlessBusy(() => onGo(companionsPlaceBehind(place, origin)))
 

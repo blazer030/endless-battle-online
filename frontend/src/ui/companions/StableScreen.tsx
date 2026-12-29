@@ -25,6 +25,7 @@ import { canRename, PetNameMaxLength } from "../../game/names"
 import {
   defaultFeedingView,
   feedingPreview,
+  stillFeedable,
   toggleFedPet,
   type FeedingPreview,
 } from "../../game/petFeeding"
@@ -93,11 +94,15 @@ export const StableScreen = ({
   const { question, ask, result, say, dismissResult, send, feedback } = useKeeper<Question>({
     api,
     onCharacterChange,
+    onFailure: stable.refresh,
   })
+  // 正在問的那隻不在了：問題收掉，之後點別隻才不會又冒出來
+  if (question !== null && data !== null && requestedPet === null) ask(null)
   const { unlessBusy } = feedback
   // 餵寵物頁自己的篩選、排序與選了哪些；每次打開都重來
   const [feedingView, setFeedingView] = useState(defaultFeedingView)
-  const [selected, setSelected] = useState<readonly number[]>([])
+  const [chosen, setChosen] = useState<readonly number[]>([])
+  const selected = stillFeedable(chosen, data?.pets ?? [])
   const [effect, setEffect] = useState<FeedEffect | null>(null)
   const goBack = unlessBusy(() => onGo(companionsPlaceBehind(place, origin)))
 
@@ -160,7 +165,7 @@ export const StableScreen = ({
       request: () => api.absorbPets(pet.id, selected),
       onSuccess: (pets) => {
         accept(pets)
-        setSelected([])
+        setChosen([])
         const { level, maxLevel } = pets.pets.find(({ id }) => id === pet.id) ?? pet
         if (level >= maxLevel) onGo({ kind: "pet", petId: pet.id })
         return petResultTalk({ kind: "fed", name: pet.name, worth, levelBefore, level, maxLevel })
@@ -274,7 +279,7 @@ export const StableScreen = ({
             onRename={unlessBusy(() => ask({ kind: "rename", name: keptPet.name }))}
             onFeedPets={unlessBusy(() => {
               setFeedingView(defaultFeedingView)
-              setSelected([])
+              setChosen([])
               onGo({ kind: "feeding", petId: keptPet.id })
             })}
             onFeedFruits={unlessBusy(() => {
@@ -314,7 +319,7 @@ export const StableScreen = ({
             view={feedingView}
             selected={selected}
             onViewChange={setFeedingView}
-            onToggle={({ id }) => setSelected(toggleFedPet(selected, id))}
+            onToggle={({ id }) => setChosen(toggleFedPet(selected, id))}
             onFeed={unlessBusy(() => ask({ kind: "feeding" }))}
           />
         )}

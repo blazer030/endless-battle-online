@@ -254,6 +254,23 @@ describe("動作與結果（規格「Keepers speak results」）", () => {
     await click("繼續")
     expect(speech()).toContain("要讓小風回野外去嗎？")
   })
+
+  // 規格「Keepers speak results」：放生其實成功了，那隻已經不在
+  test("PetPage_LostRelease_ReturnsToTheListWithoutAsking", async () => {
+    const { api } = await openPet()
+    vi.mocked(api.releasePet).mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.mocked(api.getPets).mockResolvedValue(makePets([shadow]))
+
+    await click("放生")
+    await click("放生")
+    expect(speech()).toContain("連線失敗")
+    await click("繼續")
+    expect(speech()).toBe("")
+    expect(isPanelShown("寵物")).toBe(true)
+
+    await click(`${shadow.name} Lv ${shadow.level}`)
+    expect(speech()).toBe("")
+  })
 })
 
 // 規格「Companion actions use the shared waiting」

@@ -251,6 +251,19 @@ describe("契約", () => {
     expect(shown("button", "派遣")).toBeEnabled()
   })
 
+  // 規格「The contract ended meanwhile」
+  test("Contract_EndedMeanwhile_ReturnsToTheGreeting", async () => {
+    const { api } = await openContract(fighting)
+    vi.mocked(api.restMercenary).mockRejectedValue(new ApiError(409, ["NO_MERCENARY"]))
+    vi.mocked(api.getMercenaries).mockResolvedValue(makeMercenaryOverview({ contract: null }))
+
+    await click("召回休息")
+    expect(speech()).toContain("連線失敗")
+    await click("繼續")
+    expect(speech()).toBe("想找人手？\n名冊上的傢伙個個都能打。")
+    expect(allShown("button", { name: "契約" })).toHaveLength(0)
+  })
+
   test("Contract_Rename", async () => {
     const { api } = await openContract()
     vi.mocked(api.renameMercenary)

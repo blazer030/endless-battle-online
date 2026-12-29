@@ -13,6 +13,13 @@ export const defaultFeedingView: PetView = {
 export const toggleFedPet = (selected: readonly number[], petId: number): readonly number[] =>
   selected.includes(petId) ? selected.filter((id) => id !== petId) : [...selected, petId]
 
+// 重讀之後不在清單上、或改成攜帶中的，不能再算在選取裡
+export const stillFeedable = (
+  selected: readonly number[],
+  pets: readonly Pet[],
+): readonly number[] =>
+  selected.filter((selectedId) => pets.some(({ id, carried }) => id === selectedId && !carried))
+
 export type FeedingPreview = {
   readonly fed: readonly Pet[]
   readonly worth: number
@@ -48,7 +55,7 @@ export const feedingPreview = (
   }
 }
 
-// 三位數的等級前後對照一般的卡片放不下，卡片要寬一點、字小一點
+// 三位數的等級前後對照，一般的字級在卡片裡放不下
 export const hasLongLevels = ({ levelBefore, levelAfter }: FeedingPreview) =>
   `Lv ${levelBefore}Lv ${levelAfter}`.length > 10
 

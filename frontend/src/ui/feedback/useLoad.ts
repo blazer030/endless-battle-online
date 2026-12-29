@@ -13,6 +13,8 @@ export type Loading<Value> = State<Value> & {
   readonly retry: () => void
   // 手上的不能再用：丟掉重讀
   readonly reload: () => void
+  // 手上的留著，在背景重讀；讀不到就維持原樣
+  readonly refresh: () => void
   // 另外送出會拿到同一份資料的請求時先呼叫，回來時交給拿到的函式換上；較早送出的不蓋掉較晚送出的
   readonly expectNewer: () => (value: Value) => void
 }
@@ -44,15 +46,21 @@ export const useLoad = <Value>(request: () => Promise<Value>): Loading<Value> =>
     setAttempt((count) => count + 1)
   }
 
+  const expectNewer = () => {
+    const inOrder = sendRead()
+    return (value: Value) => inOrder(() => setState({ value, failure: null }))
+  }
+
   return {
     ...state,
     retry: () => {
       if (state.failure !== null) reload()
     },
     reload,
-    expectNewer: () => {
-      const inOrder = sendRead()
-      return (value) => inOrder(() => setState({ value, failure: null }))
+    refresh: () => {
+      const accept = expectNewer()
+      request().then(accept, () => {})
     },
+    expectNewer,
   }
 }
