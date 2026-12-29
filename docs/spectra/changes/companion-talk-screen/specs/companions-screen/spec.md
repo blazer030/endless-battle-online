@@ -405,7 +405,7 @@ The result of every companion action but a successful fruit feeding SHALL be spo
 | mercenary rename rejected `NAME_INVALID` | Barton | 改名失敗 (failure) | 這名字名冊上寫不了，／換一個。 |
 | any other mercenary failure, or no response | Barton | 連線失敗 (failure) | 嘖，文書出了點差錯，／再來一次。 |
 
-Numbers SHALL have thousands separators. A dismissed failure SHALL show the page or the question the action was sent from, with what the player had entered or selected there kept.
+Numbers SHALL have thousands separators. A dismissed failure SHALL show the page or the question the action was sent from, with what the player had entered or selected there kept. After any failed action — rejected or unanswered — the page SHALL load its data again in the background, without the waiting ink dots and without speaking when that load fails: a selected pet that is no longer listed SHALL leave the selection, and when the page's pet or contract is no longer there, dismissing the failure SHALL show the pet list, or Barton's greeting.
 
 #### Scenario: Lines for each result
 
@@ -416,6 +416,18 @@ Numbers SHALL have thousands separators. A dismissed failure SHALL show the page
 
 - **WHEN** renaming a pet is rejected with `NAME_INVALID` and the player dismisses Mira's failure
 - **THEN** the rename question is shown again with the text the player had typed
+
+#### Scenario: A feeding whose answer was lost
+
+- **GIVEN** the player fed two pets to 小風, the server did it, and the answer did not arrive
+- **WHEN** Mira says `連線失敗` and the player dismisses it
+- **THEN** the feeding page no longer lists the two fed pets, nothing is selected, and 小風 shows the experience it gained
+
+#### Scenario: The contract ended meanwhile
+
+- **GIVEN** the contract page is shown and the mercenary's last fight has ended the contract
+- **WHEN** the player presses `召回休息` and dismisses Barton's failure
+- **THEN** Barton's greeting for no contract is shown
 
 #### Scenario: Money is reloaded
 
