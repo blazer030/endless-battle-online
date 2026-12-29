@@ -140,7 +140,8 @@ export const MissionsScreen = ({
             card: <HandOverCard mission={mission} species={species} />,
           }
     }
-    if (board.failure !== null) return { talk: loadFailureTalk, serial: board.failure }
+    // 取負數，才不會跟動作結果的編號相同；相同的話對話框不會再晃一次
+    if (board.failure !== null) return { talk: loadFailureTalk, serial: -board.failure }
     return step === null ? null : { talk: greetingTalk(board.value), serial: 0 }
   }
   const speech = speechOf()

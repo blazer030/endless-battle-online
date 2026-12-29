@@ -46,3 +46,36 @@ test("a reread that fails after a newer answer reports nothing", async () => {
   expect(result.current.value).toBe("newer")
   expect(result.current.failure).toBeNull()
 })
+
+const pending = () => {
+  let resolve: (value: string) => void = () => {}
+  let reject = () => {}
+  const promise = new Promise<string>((onResolve, onReject) => {
+    resolve = onResolve
+    reject = () => onReject(new Error("offline"))
+  })
+  return { promise, resolve: (value: string) => resolve(value), reject: () => reject() }
+}
+
+test("once a newer reread is sent, an older one reports neither a failure nor a value", async () => {
+  const [failing, stale, latest] = [pending(), pending(), pending()]
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce("first")
+    .mockReturnValueOnce(failing.promise)
+    .mockReturnValueOnce(stale.promise)
+    .mockReturnValueOnce(latest.promise)
+  const { result } = renderHook(() => useLoad(request))
+  await act(async () => {})
+  act(() => result.current.reread())
+  act(() => result.current.reread())
+  act(() => result.current.reread())
+
+  await act(async () => failing.reject())
+  expect(result.current.failure).toBeNull()
+  await act(async () => stale.resolve("stale"))
+  expect(result.current.value).toBe("first")
+
+  await act(async () => latest.resolve("latest"))
+  expect(result.current.value).toBe("latest")
+})

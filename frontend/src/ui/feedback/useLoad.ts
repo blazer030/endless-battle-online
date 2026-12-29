@@ -57,11 +57,16 @@ export const useLoad = <Value>(request: () => Promise<Value>): Loading<Value> =>
   const reread = () => {
     const inOrder = sendRead()
     rereads.current += 1
-    const failure = attempt + rereads.current
+    const turn = rereads.current
+    const failure = attempt + turn
+    // 又重讀了一次之後，前一次讀到或讀不到都不算
+    const ifLatest = (apply: () => void) => {
+      if (turn === rereads.current) inOrder(apply)
+    }
     setState(({ value }) => ({ value, failure: null }))
     request().then(
-      (value) => inOrder(() => setState({ value, failure: null })),
-      () => inOrder(() => setState(({ value }) => ({ value, failure }))),
+      (value) => ifLatest(() => setState({ value, failure: null })),
+      () => ifLatest(() => setState(({ value }) => ({ value, failure }))),
     )
   }
 

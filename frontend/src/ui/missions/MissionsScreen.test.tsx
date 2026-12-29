@@ -526,6 +526,47 @@ describe("actions", () => {
     expect(shown("button", "完成")).toBeEnabled()
   })
 
+  // 對話框只在換了一次結果時才晃：兩種失敗接著說，也要算不同次
+  test("a failed read after a failed action shakes again", async () => {
+    const { api } = await openActive(ready)
+    vi.mocked(api.completeMission)
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockRejectedValueOnce(new ApiError(409, ["OBJECTIVE_INCOMPLETE"]))
+    vi.mocked(api.getMissions).mockRejectedValueOnce(new ApiError(500, []))
+    await click("完成")
+    await pressBackground()
+    await click("完成")
+    const shaking = () => shown("alert").closest("[data-shaking]")?.getAttribute("data-shaking")
+    const refused = shaking()
+
+    await pressBackground()
+
+    expect(spoken("alert")).toContain("讀取失敗")
+    expect(shaking()).not.toBe(refused)
+  })
+
+  test("a failed read is not spoken once the board is being read again", async () => {
+    const { api } = await openActive(ready)
+    let failOlder = () => {}
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["OBJECTIVE_INCOMPLETE"]))
+    vi.mocked(api.getMissions)
+      .mockReturnValueOnce(
+        new Promise((_, reject) => {
+          failOlder = () => reject(new Error("offline"))
+        }),
+      )
+      .mockReturnValueOnce(new Promise(() => {}))
+    await click("完成")
+    await pressBackground()
+    await click("完成")
+    await pressBackground()
+
+    failOlder()
+    await wait()
+
+    expect(allShown("alert")).toHaveLength(0)
+  })
+
   test("a mission that is no longer in hand leaves its page", async () => {
     const { api } = await openActive(ready)
     vi.mocked(api.completeMission).mockRejectedValue(new ApiError(409, ["MISSION_NOT_ACTIVE"]))
