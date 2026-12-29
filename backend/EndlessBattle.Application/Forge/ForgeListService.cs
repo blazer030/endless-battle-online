@@ -24,7 +24,7 @@ public sealed record RefineStoneView(ItemDefinition Item, RefineStoneSpec Refine
 public sealed class ForgeListService(
     ICharacterRepository characters,
     IMissionRepository missions,
-    IAreaStarsRepository areaStars,
+    ItemSourceReader itemSources,
     IGameContent content)
 {
     public Task<IReadOnlyList<RecipeView>> RecipesAsync(long accountId, CancellationToken cancellationToken) =>
@@ -37,7 +37,7 @@ public sealed class ForgeListService(
     {
         var character = await FindCharacterAsync(accountId, cancellationToken);
         var completed = await missions.CompletedIdsAsync(character.Id, cancellationToken);
-        var finder = await SourcesForAsync(character, cancellationToken);
+        var finder = await itemSources.ForAsync(character, cancellationToken);
         return recipes.Select(recipe => new RecipeView(
             recipe,
             content.GetItem(recipe.ResultItemId),
@@ -51,24 +51,10 @@ public sealed class ForgeListService(
 
     public async Task<IReadOnlyList<RefineStoneView>> RefineStonesAsync(long accountId, CancellationToken cancellationToken)
     {
-        var finder = await SourcesForAsync(await FindCharacterAsync(accountId, cancellationToken), cancellationToken);
+        var finder = await itemSources.ForAsync(await FindCharacterAsync(accountId, cancellationToken), cancellationToken);
         return content.AllItems
             .SelectMany(item => item.Refine is { } refine ? [new RefineStoneView(item, refine, finder.Of(item))] : Array.Empty<RefineStoneView>())
             .ToList();
-    }
-
-    private async Task<ItemSourceFinder> SourcesForAsync(Character character, CancellationToken cancellationToken)
-    {
-        var stored = await areaStars.ListAsync(character.Id, cancellationToken);
-        var levelBonuses = content.AllAreas.ToDictionary(area => area.Id, area => area.Stars[AreaStars.Of(area, stored).Selected - 1].LevelBonus);
-        return new ItemSourceFinder(
-            content.AllPlaces,
-            content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList(),
-            content.HonourShop,
-            content.AllRecipes,
-            content.RefineStoneRecipes,
-            content.AllItems,
-            areaId => levelBonuses[areaId]);
     }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>

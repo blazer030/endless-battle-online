@@ -76,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<InventoryService>();
         services.AddScoped<ShopService>();
         services.AddScoped<ForgeService>();
+        services.AddScoped<ItemSourceReader>();
         services.AddScoped<ForgeListService>();
         services.AddScoped<ActiveMissionsReader>();
         services.AddScoped<MissionService>();
