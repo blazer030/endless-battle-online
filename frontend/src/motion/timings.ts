@@ -36,15 +36,14 @@ export const SimulationActionMilliseconds = 760
 export const SimulationLastHitMilliseconds = 260
 // 模擬戰鬥：紀錄面板展開、收起
 export const SimulationExpandMilliseconds = 200
-// 傷害數字：動畫照稿以 2.4 秒一圈的百分比寫，數字在 28%（約 0.67 秒）淡完，提示留到淡完
-export const DamageCycleMilliseconds = 2_400
+// 單行傷害數字從命中彈出到淡完的時間
 export const DamageNumberMilliseconds = 680
 // 技能的真實傷害過這麼久才跳出（出手見 StrikeImpactDelayMilliseconds）；
 // 同一次出手每多一行晚 0.1 秒
 export const DamageNumberDelayMilliseconds = 90
 export const DamageLineStaggerMilliseconds = 100
 // 同一個目標又挨一下時，還在的舊數字往上滑開；不長於最短的延後，新的跳出時已經讓開
-export const DamagePushMilliseconds = 90
+export const DamagePushMilliseconds = 64
 // 魔法抵抗：受擊方身上的光點散開、淡掉
 export const MagicResistMotesMilliseconds = 380
 // 主角施展技能時，那一格印章發光一個動作

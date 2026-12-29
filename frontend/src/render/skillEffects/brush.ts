@@ -16,14 +16,16 @@ export const seeded = (seed: number) => {
   }
 }
 
+export type BrushContext = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
+
 type Ink = { color: string; alpha?: number }
 
 // Canvas 2D 的小包裝：先描一段路徑，再上色或描邊；上完就換下一段
 export class Brush {
-  private readonly context: CanvasRenderingContext2D
+  private readonly context: BrushContext
   private fresh = true
 
-  constructor(context: CanvasRenderingContext2D) {
+  constructor(context: BrushContext) {
     this.context = context
     context.lineJoin = "round"
     context.lineCap = "round"
@@ -83,6 +85,29 @@ export class Brush {
     this.context.stroke()
     this.fresh = true
     return this
+  }
+
+  stamp(
+    image: CanvasImageSource,
+    x: number,
+    y: number,
+    width: number,
+    height: number,
+    alpha: number,
+    angle = 0,
+  ) {
+    if (alpha <= 0) return
+    const context = this.context
+    context.globalAlpha = clamp(alpha)
+    if (angle === 0) {
+      context.drawImage(image, x - width / 2, y - height / 2, width, height)
+      return
+    }
+    context.save()
+    context.translate(x, y)
+    context.rotate(angle)
+    context.drawImage(image, -width / 2, -height / 2, width, height)
+    context.restore()
   }
 
   private begin() {

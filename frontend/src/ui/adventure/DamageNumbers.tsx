@@ -2,11 +2,12 @@ import type { CSSProperties } from "react"
 import type { StageTarget } from "../../game/battleEvents"
 import type { DamageLine } from "../../game/stageModel"
 import {
-  DamageCycleMilliseconds,
   DamageLineStaggerMilliseconds,
+  DamageNumberMilliseconds,
   DamagePushMilliseconds,
   MagicResistMotesMilliseconds,
 } from "../../motion/timings"
+import { DamageGlyphs } from "./DamageGlyphs"
 
 type Target = StageTarget
 
@@ -79,6 +80,7 @@ export const DamageNumbers = ({
   target,
   delay,
   push,
+  depth,
   lines,
 }: {
   target: Target
@@ -86,32 +88,40 @@ export const DamageNumbers = ({
   delay: number
   // 被後面的數字往上推幾行
   push: number
+  // 同一目標最上方的一組往上推幾行
+  depth: number
   lines: readonly DamageLine[]
 }) => {
+  const combo = depth > 0 || lines.length > 1
   const resistedIndex = lines.findIndex((line) => line.resisted)
   return (
     <>
       <div
-        className={`adventure-damage-stack adventure-damage-stack--${target}${push > 0 ? " adventure-damage-stack--pushed" : ""}`}
+        className={`adventure-damage-stack adventure-damage-stack--${target}${combo ? " adventure-damage-stack--combo" : ""}`}
         style={
           {
-            "--adventure-damage-cycle": `${DamageCycleMilliseconds}ms`,
+            "--adventure-damage-duration": `${DamageNumberMilliseconds}ms`,
             "--adventure-damage-push": push,
+            "--adventure-damage-depth": depth,
             "--adventure-damage-push-duration": `${DamagePushMilliseconds}ms`,
           } as CSSProperties
         }
       >
-        {lines.map((line, index) => (
-          <span
-            key={index}
-            className={lineClass(line)}
-            style={
-              { "--adventure-damage-line-delay": `${lineDelay(delay, index)}ms` } as CSSProperties
-            }
-          >
-            {line.missed ? "MISS" : line.damage}
-          </span>
-        ))}
+        {lines.map((line, index) => {
+          const text = line.missed ? "MISS" : String(line.damage)
+          return (
+            <span
+              key={index}
+              className={lineClass(line)}
+              style={
+                { "--adventure-damage-line-delay": `${lineDelay(delay, index)}ms` } as CSSProperties
+              }
+            >
+              {text}
+              <DamageGlyphs text={text} />
+            </span>
+          )
+        })}
       </div>
       {resistedIndex >= 0 && (
         <Motes

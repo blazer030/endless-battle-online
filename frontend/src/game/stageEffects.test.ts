@@ -13,9 +13,18 @@ const fire: MagicLook = { ...FallbackMagicLook, element: "fire" }
 const table: SkillEffectTable = {
   attackSkills: {
     blaze: { magic: fire },
+    stone: { magic: { ...FallbackMagicLook, element: "star", delivery: "fall", impact: "meteor" } },
+    rays: { magic: { ...FallbackMagicLook, element: "holy", radiance: "sanctuary" } },
+    wings: { magic: { ...FallbackMagicLook, element: "holy", radiance: "plumes" } },
+    fist: {
+      physical: { ...FallbackPhysicalLook, trails: ["grasp"], color: "dark", impact: "heavy" },
+    },
     chop: { physical: { ...FallbackPhysicalLook, trails: ["chop", "sweep"] } },
   },
-  supportSkills: { ward: [{ kind: "ward", element: "ice", shape: "orb" }] },
+  supportSkills: {
+    ward: [{ kind: "ward", element: "ice", shape: "orb" }],
+    song: [{ kind: "heal", motion: "melody", element: "life", shape: "note" }],
+  },
   jobMagicAttacks: {},
   elementMagicAttacks: { 5: { ...FallbackMagicLook, element: "thunder" } },
   castingPoints: {},
@@ -57,6 +66,49 @@ describe("aura and dimming by event", () => {
     expect([...auras(first), ...auras(second)]).toEqual([])
   })
 
+  test("the caster gets one special windup before the strikes, regardless of hit count", () => {
+    const [, hero, monster, first, second] = cuesByEvent([
+      encounter,
+      cast("Player", "rays"),
+      cast("Monster", "wings"),
+      attack({ attacker: "Monster", skillId: "wings", kind: "Magic" }),
+      attack({ attacker: "Monster", skillId: "wings", kind: "Magic" }),
+    ])
+    expect(auras(hero)).toMatchObject([{ on: "hero", invocation: "sanctuary", endsAt: 500 }])
+    expect(auras(monster)).toMatchObject([{ on: "monster", invocation: "plumes", endsAt: 500 }])
+    expect([...auras(first), ...auras(second)]).toEqual([])
+    expect([...first, ...second].filter((cue) => cue.type === "strike")).toMatchObject([
+      { strike: 0, look: { radiance: "plumes" } },
+      { strike: 1, look: { radiance: "plumes" } },
+    ])
+  })
+
+  test("the eclipse appears once and the three grips keep their physical strike numbers", () => {
+    const hit = attack({ attacker: "Monster", skillId: "fist", kind: "Physical" })
+    const [, start, ...hits] = cuesByEvent([encounter, cast("Monster", "fist"), hit, hit, hit])
+    expect(auras(start)).toMatchObject([{ on: "monster", element: "dark", invocation: "eclipse" }])
+    for (const [strike, cues] of hits.entries()) {
+      expect(auras(cues)).toHaveLength(0)
+      expect(cues).toContainEqual(
+        expect.objectContaining({ type: "strike", kind: "Physical", trail: "grasp", strike }),
+      )
+    }
+  })
+
+  test("a delayed meteor keeps its impact after the summoning aura and dimming end", () => {
+    const [, start, , , trigger, hit] = cuesByEvent([
+      encounter,
+      cast("Player", "stone"),
+      attack(),
+      { ...round, round: 3 },
+      { ...cast("Player", "stone"), triggered: true, triggerKind: "Delayed" },
+      attack({ skillId: "stone", kind: "Magic" }),
+    ])
+    expect(auras(start)).toMatchObject([{ on: "hero", invocation: "meteor" }])
+    expect(trigger).toEqual([])
+    expect(hit).toMatchObject([{ type: "strike", kind: "Magic", look: { impact: "meteor" } }])
+  })
+
   test("the monster's support skill", () => {
     const [, skill, struck] = cuesByEvent([
       encounter,
@@ -67,6 +119,16 @@ describe("aura and dimming by event", () => {
     expect(auras(skill)).toEqual([{ type: "aura", on: "monster", element: "ice", endsAt: 500 }])
     expect(dims(skill)).toEqual([{ type: "dim", continues: false, endsAt: 500 }])
     expect([...auras(struck), ...dims(struck)]).toEqual([])
+  })
+
+  test("only an active support motion replaces the ground seal with soft light", () => {
+    const song = heroSkill({ role: "Support", skillId: "song", heal: 0 })
+    const [silent, healing] = cuesByEvent([song, { ...song, heal: 10 }])
+    expect(auras(silent)).toEqual([{ type: "aura", on: "hero", element: "life", endsAt: 500 }])
+    expect(auras(healing)).toEqual([
+      { type: "aura", on: "hero", element: "life", endsAt: 500, subtle: true },
+    ])
+    expect(dims(silent)).toEqual(dims(healing))
   })
 
   test("a skill with only a physical look darkens without an aura", () => {

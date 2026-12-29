@@ -54,7 +54,12 @@ import { useBattleSprite, type LoadingSprite } from "./useBattleSprite"
 import { DamageNumbers } from "./DamageNumbers"
 import "./AdventureStage.css"
 
-export type StageMark = { id: number; cue: StageCue }
+export type StageMark = {
+  id: number
+  cue: StageCue
+  // 傷害的命中時間，null 代表還沒到前一組要讓位的時刻。
+  landsAt?: number | null
+}
 
 // 主角、怪物與寵物的動作時間軸、收場的時刻、行進的速度與距離
 export type StageMotions = {
@@ -379,11 +384,20 @@ export const AdventureStage = ({
   const leveledUp = latest(marks, "levelUp") !== null
   // 膠著時雙方往後退
   const standingOff = latest(marks, "timeout") !== null
-  const damages = marks.flatMap(({ id, cue }) =>
-    cue.type === "damage" ? [{ id, target: cue.target, lines: cue.lines.length }] : [],
-  )
+  // 就算出手順序與命中順序不同，最新命中的傷害也從底下跳出。
+  const damages = marks
+    .flatMap(({ id, cue, landsAt }) =>
+      cue.type === "damage" && landsAt !== null && cue.lines.length > 0
+        ? [{ id, target: cue.target, lines: cue.lines.length, landsAt: landsAt ?? 0 }]
+        : [],
+    )
+    .sort((a, b) => a.landsAt - b.landsAt)
   const pushes = damagePushes(damages)
   const pushById = new Map(damages.map(({ id }, index) => [id, pushes[index]]))
+  const depth = { hero: 0, monster: 0, pet: 0 }
+  damages.forEach(({ target }, index) => {
+    depth[target] = Math.max(depth[target], pushes[index])
+  })
   const drops = marks.filter((mark) => mark.cue.type === "drop")
   return (
     <div
@@ -454,6 +468,7 @@ export const AdventureStage = ({
                 target={cue.target}
                 delay={cue.delayMilliseconds}
                 push={pushById.get(id) ?? 0}
+                depth={depth[cue.target]}
                 lines={cue.lines}
               />
             )
