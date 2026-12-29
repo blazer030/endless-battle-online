@@ -22,3 +22,9 @@
 - [x] 5.2 [after: 5.1] 物理軌跡的起手與 `grasp` 的前後層（「Where and when a strike's look plays」「Skill effects are drawn on a layer over the stage」）：確認現有測試涵蓋「起手的軌跡在命中前有畫面、命中前沒有命中效果」與「`grasp` 手掌在後層、手指在前層」，回報測試名稱；缺的補上。
 - [x] 5.3 [after: 5.2] 會吐息的怪物用自己的嘴巴位置（「Where and when a strike's look plays」的情境「A monster with a breath point in the table breathes from it」「Every monster that breathes has a breath point」；design「使用者定的」2026-12-30 那一條）：先寫失敗測試——規格例子（表裡 60 前、120 上，站在 304、畫成一半大小 → 起點 x 274、腳上 60）、懸浮時跟著升、同物種的寵物照寵物的縮放、表裡沒有的怪物仍用固定點。再在 `skillEffectTable.ts` 加依怪物編號的吐息點並接到 `figureOf`（怪物編號怎麼傳進來由你決定，`render/skillEffects` 的畫法不動）。吐息點在各怪物戰鬥圖的施法格上量（以腳底中線為原點、格內 px）：熔岩幼龍、熔岩巨像、毒沼蟾王、冰峰飛龍、隕火亞龍、煉獄術士、熔核火蜥、霜角鹿、凍土怨靈、食夢獸。「每隻會吐息的怪物表裡都有」這條不能讀正式內容（測試規則會擋）：用測試內容測檢查函式本身，正式內容的對照放進內容載入時的檢查或 `check.sh` 既有的內容檢查，做法你提、回報我。
 - [x] 5.4 [after: 5.3] `./scripts/check.sh` exit code 0；Storybook 重截這 10 隻的吐息（慢動作、起點清楚的一格），放到同一個筆記資料夾。
+
+## 6. 審查後補上的
+
+- [x] 6.1 通用圖時改用固定點、怪物與寵物各拿自己的吐息點有測試、吐息動作的判斷合併、註解歸位（/spectra-review 的四條建議；commit ad7f98d0、8b8f529b、afd6dc93、b1fc7e47）。
+- [ ] 6.2 兩條測不出問題的測試（Codex 審查發現，主 session 已查證）：(a) `skillEffects.test.ts` 的 `a listed monster or pet drawn with the generic sprite breathes from the fixed point`——假資料的吐息點換算後剛好等於固定點（30、60），拿掉怪物的通用圖判斷仍會過；換一組不會重合的數字（改吐息點或圖高），並暫時拿掉判斷確認會失敗。(b) `light.test.ts` 的 `a magic look with %o is drawn when it lands`——只檢查有沒有畫，命中後 60 毫秒飛行物還在淡出，拿掉命中效果的畫法仍可能會過；改成跟「同一個外觀但沒打中」比較，或檢查命中效果自己的畫法，並暫時拿掉一種命中效果確認會失敗。只改測試；測試不過代表畫法有缺，停下回報。
+- [ ] 6.3 [after: 6.2] `./scripts/check.sh` exit code 0。
