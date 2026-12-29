@@ -38,9 +38,9 @@
 
 ## 7. 對照規格後的修正
 
-- [ ] 7.1 名字重複後不能原樣再送（title-and-character-creation「Submit or leave character creation」）：名字被用過之後，點登記證改別題再回到名字那一題，「已被使用」仍在、`就這樣` 仍停用，改了字才能按。先在 `creationTalk.test.ts` 寫這條路徑的失敗測試。
-- [ ] 7.2 出發過場任何時候點兩下都不會直接進城（title-and-character-creation「Confirm and depart」的「An early tap does not enter the town」）：已到城外、對話框還沒出來時點一下，只顯示結尾那一句，1.5 秒內的下一下只跳過動畫、不進城。改 `departure.test.ts` 對應的測試。
-- [ ] 7.3 [after: 7.1, 7.2] `PublicEndpointsTests` 裡 `The_creation_job_list_is_unchanged` 與上方註解改成新情境名「The creation job list is a separate endpoint」（結構性，單獨 commit）；`./scripts/check.sh` 通過。
+- [x] 7.1 名字重複後不能原樣再送（title-and-character-creation「Submit or leave character creation」）：名字被用過之後，點登記證改別題再回到名字那一題，「已被使用」仍在、`就這樣` 仍停用，改了字才能按。先在 `creationTalk.test.ts` 寫這條路徑的失敗測試。
+- [x] 7.2 出發過場任何時候點兩下都不會直接進城（title-and-character-creation「Confirm and depart」的「An early tap does not enter the town」）：已到城外、對話框還沒出來時點一下，只顯示結尾那一句，1.5 秒內的下一下只跳過動畫、不進城。改 `departure.test.ts` 對應的測試。
+- [x] 7.3 [after: 7.1, 7.2] `PublicEndpointsTests` 裡 `The_creation_job_list_is_unchanged` 與上方註解改成新情境名「The creation job list is a separate endpoint」（結構性，單獨 commit）；`./scripts/check.sh` 通過。
 
 ## 8. 程式碼審查後的修正
 
