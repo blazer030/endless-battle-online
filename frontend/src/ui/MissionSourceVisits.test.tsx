@@ -35,10 +35,12 @@ const fangInBag = makeItem({
   category: "Material",
   quantity: 1,
 })
+// 持有的勳章夠換
+const [, hammer] = demoExchanges
 const sources: ItemSources = {
   ...noSources,
   shop: { level: 6, price: 300 },
-  honour: { exchangeId: demoExchanges[0].id },
+  honour: { exchangeId: hammer.id },
   recipeIds: ["fang-recipe"],
 }
 const recipe = RecipeVo.create({
@@ -204,8 +206,9 @@ test("the honour hall opens on the exchange and returns", async () => {
   const reads = boardReads(api)
 
   await press("勳章所", missionPage())
-  expect(screen.getByTestId("talk-card")).toHaveTextContent(demoExchanges[0].rewardName)
-  await pressShown("繼續")
+  expect(screen.getByTestId("talk-card")).toHaveTextContent(hammer.rewardName)
+  expect(shown("button", "兌換")).toBeEnabled()
+  await pressShown("取消")
   await pressShown("任務板")
 
   expectSamePage(api, reads)

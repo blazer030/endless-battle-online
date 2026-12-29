@@ -172,6 +172,14 @@ describe("panel", () => {
     expect(rowsShown()[1]).toHaveAccessibleDescription(/完成/)
     expect(rowsShown()[0]).not.toHaveAccessibleDescription(/完成/)
     expect(screen.getByText(/^\d+ 小時後重置$/)).toBeInTheDocument()
+
+    fireEvent.click(rowsShown()[1])
+    await wait()
+
+    // 沒有「接取」那一列，只剩返回鈕
+    expect(shown("region", "委託mission-2")).toHaveTextContent("完成")
+    expect(allShown("heading", { name: "目標" })).toHaveLength(0)
+    expect(allShown("button").map(({ textContent }) => textContent)).toEqual(["任務板"])
   })
 
   test("swiping does not change the tab", async () => {
