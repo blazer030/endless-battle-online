@@ -325,6 +325,20 @@ test("CreateScreen_NameTaken_AsksForAnotherName", async () => {
   expect(row(/^職業 戰士/)).toBeInTheDocument()
 })
 
+test("CreateScreen_NameTaken_StaysRefusedAfterChangingTheSex", async () => {
+  const { user } = await depart({
+    createCharacter: vi.fn().mockRejectedValue(new ApiError(409, ["CHARACTER_NAME_TAKEN"])),
+  })
+  await screen.findByText("已被使用")
+
+  await user.click(row(/^性別/))
+  await user.click(press("小姐"))
+
+  expect(nameInput()).toHaveValue("收尾者")
+  expect(screen.getByText("已被使用")).toBeInTheDocument()
+  expect(press("就這樣")).toBeDisabled()
+})
+
 // 規格「Another conflict speaks its reason」「Network failure keeps the answers」；
 // 說已經有角色卻讀不到那個角色，也當成沒有回應
 test.each<[string, unknown, string, string]>([

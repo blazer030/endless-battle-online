@@ -142,7 +142,8 @@ export const revisit = (state: Creation, question: Question): Creation =>
         ...state,
         step: question,
         nameInput: state.draft.name ?? state.nameInput,
-        nameError: null,
+        // 沒被接受的字還在輸入框裡，回來時一樣不能送
+        nameError: question === "name" ? null : state.nameError,
         answered: null,
         failure: null,
       }

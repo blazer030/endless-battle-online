@@ -135,6 +135,27 @@ test("Creation_NameTaken_AsksForAnotherNameAndKeepsTheRest", () => {
   expect(acceptTypedName(typeName(taken, "艾倫")).step).toBe("confirmation")
 })
 
+// 規格「Submit or leave character creation」：改別題再回來，沒改字就不能原樣再送
+test("Creation_NameTaken_StaysRefusedAfterChangingAnotherAnswer", () => {
+  const taken = refuse(ready, ["CHARACTER_NAME_TAKEN"])
+
+  const back = chooseSex(revisit(taken, "sex"), 2)
+
+  expect(back).toMatchObject({ step: "name", nameInput: "收尾者", nameError: "已被使用" })
+  expect(canAcceptName(back)).toBe(false)
+  expect(canAcceptName(typeName(back, "艾倫"))).toBe(true)
+})
+
+// 沒通過的字沒寫上登記證：回來時換回原本的名字，提示也跟著消失
+test("Creation_RevisitingTheName_RestoresTheAcceptedOne", () => {
+  const rejected = acceptTypedName(typeName(revisit(ready, "name"), "A"))
+  expect(rejected.nameError).toBe("2～12 個字")
+
+  const back = revisit(chooseSex(revisit(rejected, "sex"), 2), "name")
+
+  expect(back).toMatchObject({ nameInput: "收尾者", nameError: null })
+})
+
 // 規格「Another conflict speaks its reason」「Network failure keeps the answers」
 test.each([
   [["CONCURRENT_UPDATE"], "confirmation", "登記失敗", "資料正被其他請求使用，請重試"],
