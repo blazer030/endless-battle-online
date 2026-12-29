@@ -22,3 +22,7 @@
 
 - [x] 4.1 [after: 3.1, 3.2] 實機：補給欄有藥的測試角色套用 migration 後，背包數量正確、裝備頁六列；冒險中 HP 低於門檻時喝藥、背包數量跟著減、喝完不再喝；模擬戰鬥喝藥但背包不變。
 - [x] 4.2 [after: 4.1] `./scripts/check.sh` 通過。
+
+## 5. 其他規格的補給欄字樣（封存前審查補上，只改文件）
+
+- [x] 5.1 規格差異拿掉已不存在的補給欄說法：`job-change`「A job change only changes the job」、`rebirth`「Rebirth changes nothing else」、`region-eggs`「Pets are not captured in battle」、`adventure-catch-up`「Entering the adventure settles and reports the time away」、`job-bonuses`「Equipment that fails its requirements stays equipped but inactive」「APIs report job bonuses and inactive equipment」；行為不變，例子改成藥水在背包
