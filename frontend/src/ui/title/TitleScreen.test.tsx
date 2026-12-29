@@ -238,7 +238,6 @@ test("TitleScreen_TappingTheWelcome_EntersEarlyAndOnce", async () => {
   await signIn(user)
 
   await user.click(await screen.findByText("歡迎回來"))
-
   expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
 })
 
@@ -315,4 +314,21 @@ test.each([
   await vi.waitFor(() =>
     expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ account })),
   )
+})
+
+// 登入已經失效就不能建立角色：照讀取失敗處理
+test("TitleScreen_AlreadySignedInButTheAccountIsUnauthorized_OpensTheSignInPanel", async () => {
+  saveAccessToken("token")
+  const { onCreate } = renderTitle(
+    {
+      getMyCharacter: vi.fn().mockResolvedValue(null),
+      getAccount: vi.fn().mockRejectedValue(new ApiError(401)),
+    },
+    openTitle(true),
+  )
+
+  await vi.waitFor(() => expect(isShown(field("帳號"))).toBe(true))
+  expect(readAccessToken()).toBeNull()
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreate).not.toHaveBeenCalled()
 })

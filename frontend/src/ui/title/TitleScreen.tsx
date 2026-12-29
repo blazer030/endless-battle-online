@@ -65,15 +65,21 @@ type Props = {
 const textOf = (error: unknown) =>
   error instanceof ApiError ? errorTextOf(error.reasons) : GenericErrorText
 
+const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
+
 const loadCreation = async (api: TitleApi, username: string): Promise<CreationStart> => {
   const [jobs, options, account] = await Promise.all([
     api.getPublicJobs(),
     api.getCreationOptions(),
-    // 打開網頁時已經登入過，帳號沒有經過輸入；問不到就空著，不擋建立角色
+    // 打開網頁時已經登入過，帳號沒有經過輸入；問不到就空著，不擋建立角色；
+    // 登入已經失效的話建不了，照讀取失敗處理
     username ||
       api.getAccount().then(
         (known) => known.username,
-        () => "",
+        (error: unknown) => {
+          if (isUnauthorized(error)) throw error
+          return ""
+        },
       ),
   ])
   return { jobs, options, account }
@@ -128,8 +134,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
       return
     }
     // 401 已由 client 清掉 token；其他失敗（斷線、5xx）讓玩家重試
-    const isUnauthorized = error instanceof ApiError && error.status === 401
-    setState(isUnauthorized ? returnToTitle(state.signIn.username) : loadFailed(state))
+    setState(isUnauthorized(error) ? returnToTitle(state.signIn.username) : loadFailed(state))
   })
   useEffect(() => {
     if (!isLoading) return
