@@ -46,7 +46,7 @@ import { InnScreen } from "./inn/InnScreen"
 import { CompanionsScreen } from "./companions/CompanionsScreen"
 import { ForgeWithSources } from "./forge/ForgeWithSources"
 import { HonourScreen } from "./honour/HonourScreen"
-import { MissionsScreen } from "./missions/MissionsScreen"
+import { MissionsWithSources } from "./missions/MissionsWithSources"
 import { ShopScreen } from "./shop/ShopScreen"
 import { TempleScreen } from "./temple/TempleScreen"
 import { WarmLight } from "./title/WarmLight"
@@ -311,10 +311,11 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
               onSignOut={signOut}
             />
           ) : (
-            <MissionsScreen
+            <MissionsWithSources
               api={api}
               character={character}
-              onCharacterChange={setCharacter}
+              {...sourceVisitHandlers}
+              closing={view.phase === "closing"}
               onBack={close}
               greets={view.from !== "companions"}
               onOpenStable={openStableFromMissions}

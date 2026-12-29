@@ -24,6 +24,7 @@ export const renderMissions = async ({
     onCharacterChange: vi.fn(),
     onBack: vi.fn(),
     onOpenStable: vi.fn(),
+    onOpenSource: vi.fn(),
   }
   render(
     <StageContext value={{ height: 624, scale: 1 }}>

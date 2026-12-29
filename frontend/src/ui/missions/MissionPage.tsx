@@ -1,3 +1,4 @@
+import type { SourceDestination } from "../../game/itemSources"
 import type {
   MissionActions,
   MissionPageObjective,
@@ -11,6 +12,7 @@ import { ListRow, RowList } from "../kit/ListRow"
 import { Panel } from "../kit/Panel"
 import { SectionHeading } from "../kit/SectionHeading"
 import { StatusTag, type StatusTagKind } from "../kit/StatusTag"
+import { SourceLines } from "../items/SourceLines"
 import { MissionPicture } from "./MissionPicture"
 
 type Props = {
@@ -20,6 +22,8 @@ type Props = {
   onAbandon: () => void
   // 交付或完成
   onComplete: () => void
+  // 按了目標底下的取得方式
+  onOpenSource: (destination: SourceDestination) => void
 }
 
 const tagKinds: Record<MissionTag, StatusTagKind> = {
@@ -60,15 +64,24 @@ const Heading = ({ page }: { page: MissionPageView }) => (
   />
 )
 
-const ObjectiveRow = ({ objective }: { objective: MissionPageObjective }) => {
-  const { picture, text, amount, tone } = objective
+type ObjectiveRowProps = {
+  objective: MissionPageObjective
+  onOpenSource: Props["onOpenSource"]
+}
+
+const ObjectiveRow = ({ objective, onOpenSource }: ObjectiveRowProps) => {
+  const { picture, text, amount, tone, sourceLines } = objective
   return (
     <ListRow
       picture={<MissionPicture picture={picture} />}
       name={text}
       side={amount}
       sideTone={tone}
-    />
+    >
+      {sourceLines !== null && (
+        <SourceLines name={text} linesOf={sourceLines} onOpen={onOpenSource} />
+      )}
+    </ListRow>
   )
 }
 
@@ -88,13 +101,13 @@ const SkillRow = ({ name, amount, tone }: NonNullable<MissionPageView["skill"]>)
   </div>
 )
 
-const Objectives = ({ page }: { page: MissionPageView }) => (
+const Objectives = ({ page, onOpenSource }: Pick<Props, "page" | "onOpenSource">) => (
   <>
     <SectionHeading title="目標" />
     <RowList label="目標">
       {page.objectives.map((objective, index) => (
         <li key={index}>
-          <ObjectiveRow objective={objective} />
+          <ObjectiveRow objective={objective} onOpenSource={onOpenSource} />
         </li>
       ))}
       {page.skill !== null && (
@@ -152,7 +165,7 @@ const actionsOf = (
 }
 
 // 一張委託：標題與底列固定，內容、目標與報酬在中間捲
-export const MissionPage = ({ page, open, ...actions }: Props) => (
+export const MissionPage = ({ page, open, onOpenSource, ...actions }: Props) => (
   <Panel
     label={page.title}
     tall
@@ -170,7 +183,9 @@ export const MissionPage = ({ page, open, ...actions }: Props) => (
         </p>
       </>
     )}
-    {(page.objectives.length > 0 || page.skill !== null) && <Objectives page={page} />}
+    {(page.objectives.length > 0 || page.skill !== null) && (
+      <Objectives page={page} onOpenSource={onOpenSource} />
+    )}
     <Rewards {...page.rewards} />
   </Panel>
 )

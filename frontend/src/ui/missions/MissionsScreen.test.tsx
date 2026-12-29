@@ -609,3 +609,50 @@ describe("a full stable", () => {
     expect(within(cards()[0]).getByText("牧場的謝禮")).toBeInTheDocument()
   })
 })
+
+// 規格 missions-screen「Where objectives come from」
+describe("where objectives come from", () => {
+  const place = (placeId: number, placeName: string) => ({ placeId, placeName })
+  const openOnly = async (overrides: Partial<Mission>) => {
+    const only = regular("mission-1", 1, { title: "採集", kills: [], ...overrides })
+    const rendered = await renderPanel({ board: makeMissionBoard({ active: [only] }) })
+    await pressCard()
+    return rendered
+  }
+  const sourceGroup = () => shown("group", /的取得方式$/)
+
+  // 「An item nobody gives」
+  test("an item without a source says so", async () => {
+    await openOnly({ deliver: [makeDeliver("曲柳枝", 1)] })
+
+    expect(sourceGroup()).toHaveTextContent("目前沒有取得方式")
+    expect(within(sourceGroup()).queryAllByRole("button")).toHaveLength(0)
+  })
+
+  // 「Egg places of a pet objective」
+  test("a pet lists the places of its eggs", async () => {
+    const eggPlaces = [place(1, "中央平原"), place(2, "迷霧森林")]
+    const { onOpenSource } = await openOnly({
+      deliverPet: { ...makePet(false), eggPlaces },
+    })
+    expect(sourceGroup()).toHaveTextContent(/^寵物蛋中央平原迷霧森林$/)
+
+    await click("迷霧森林")
+
+    expect(onOpenSource).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ kind: "place", placeId: 2 }),
+    )
+  })
+
+  // 「Sources of a delivery item」
+  test("an item lists its drops and its shop", async () => {
+    const sources = {
+      ...noSources,
+      drops: [{ ...place(3, "黑暗沼澤"), areaId: "a", subPlace: null, recommendedMinimum: 12 }],
+      shop: { level: 2, price: 1200 },
+    }
+    await openOnly({ deliver: [{ ...makeDeliver("曲柳枝", 1), sources }] })
+
+    expect(sourceGroup()).toHaveTextContent(/掉落黑暗沼澤 Lv 12商店Lv 21,200 金錢/)
+  })
+})

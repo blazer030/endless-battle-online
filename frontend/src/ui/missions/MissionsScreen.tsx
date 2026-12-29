@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import { ApiError, type ApiClient } from "../../api/client"
 import wall from "../../assets/missions/board-wall.webp"
 import type { LevelUpReport } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
+import type { SourceDestination } from "../../game/itemSources"
 import {
   abandonedAnswer,
   abandonTalk,
@@ -36,6 +37,7 @@ import { useLoad } from "../feedback/useLoad"
 import { BackButton } from "../kit/BackButton"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
+import { PutAway } from "../stage/PutAway"
 import { CompletedPanel } from "./CompletedPanel"
 import { MissionPage } from "./MissionPage"
 import { MissionPanel } from "./MissionPanel"
@@ -56,6 +58,9 @@ type Props = {
   greets?: boolean
   // 獸欄滿了領不到寵物時「去獸欄」
   onOpenStable: () => void
+  // 去了別的地方（地圖、商店、勳章所、鐵舖）：畫面留在後面，回來時還是同一張、捲在同一個位置
+  away?: boolean
+  onOpenSource: (destination: SourceDestination) => void
 }
 
 // 莉瑟正在說的事；serial 是第幾次的結果
@@ -84,8 +89,17 @@ export const MissionsScreen = ({
   onBack,
   greets = true,
   onOpenStable,
+  away = false,
+  onOpenSource,
 }: Props) => {
   const board = useLoad(useCallback(() => api.getMissions(), [api]))
+  // 從別的地方回來：先照舊顯示，讀到新的任務板才換上
+  const hasLeft = useRef(false)
+  const rereadBoard = useEffectEvent(() => board.reread())
+  useEffect(() => {
+    if (away) hasLeft.current = true
+    else if (hasLeft.current) rereadBoard()
+  }, [away])
   const [step, setStep] = useState<Step | null>(greets ? { kind: "greeting" } : null)
   // 打開時停在哪個分頁，看第一次讀到的任務板；之後只有按分頁與說完結果才換
   const [tab, setTab] = useState<BoardPage | null>(null)
@@ -228,50 +242,56 @@ export const MissionsScreen = ({
         onAbandon={ask("abandon")}
         // 交出去的寵物不會回來，先問一次
         onComplete={mission.deliverPet === null ? () => void complete(mission) : ask("handOver")}
+        onOpenSource={(destination) => unlessBusy(() => onOpenSource(destination))()}
       />
     )
   }
 
   return (
-    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
-      <SceneBackground
-        picture={wall}
-        talking={speech !== null}
-        placement="bg-cover bg-position-[46%_0]"
-      />
-      {/* 招呼時前層蓋著整個舞台，頂列要在它上面才按得到 */}
+    <PutAway when={away}>
       <div
-        className={`absolute inset-x-0 top-0 ${isGreeting ? "z-1" : ""}`}
-        inert={speech !== null && !isGreeting}
+        className={`absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)] ${away ? "invisible" : ""}`}
+        inert={away}
       >
-        <TopBar>
-          <BackButton label={missionBackLabel(places)} onClick={unlessBusy(goBack)} />
-        </TopBar>
-      </div>
-      <ClerkTalk
-        open={speech !== null}
-        dimmed={!isGreeting}
-        speech={speech ?? lastSpeech}
-        onSelect={(action) => unlessBusy(() => select(action))()}
-      >
-        <MissionPanel
-          board={board.value}
-          level={character.level}
-          open={!isGreeting && places.length === 0}
-          tab={tab ?? "daily"}
-          onTabChange={setTab}
-          onSelect={openMission}
-          onOpenCompleted={() => setOpenedPlaces([...places, { kind: "completed" }])}
+        <SceneBackground
+          picture={wall}
+          talking={speech !== null}
+          placement="bg-cover bg-position-[46%_0]"
         />
-        {places.map((place, index) => (
-          <div key={`${index}-${JSON.stringify(place)}`} className="contents">
-            {renderPlace(place, index === places.length - 1)}
-          </div>
-        ))}
-      </ClerkTalk>
-      {board.value === null && board.failure === null && <LoadingStatus />}
-      {levelUp !== null && <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />}
-      <ActionWait feedback={feedback} />
-    </div>
+        {/* 招呼時前層蓋著整個舞台，頂列要在它上面才按得到 */}
+        <div
+          className={`absolute inset-x-0 top-0 ${isGreeting ? "z-1" : ""}`}
+          inert={speech !== null && !isGreeting}
+        >
+          <TopBar>
+            <BackButton label={missionBackLabel(places)} onClick={unlessBusy(goBack)} />
+          </TopBar>
+        </div>
+        <ClerkTalk
+          open={speech !== null}
+          dimmed={!isGreeting}
+          speech={speech ?? lastSpeech}
+          onSelect={(action) => unlessBusy(() => select(action))()}
+        >
+          <MissionPanel
+            board={board.value}
+            level={character.level}
+            open={!isGreeting && places.length === 0}
+            tab={tab ?? "daily"}
+            onTabChange={setTab}
+            onSelect={openMission}
+            onOpenCompleted={() => setOpenedPlaces([...places, { kind: "completed" }])}
+          />
+          {places.map((place, index) => (
+            <div key={`${index}-${JSON.stringify(place)}`} className="contents">
+              {renderPlace(place, index === places.length - 1)}
+            </div>
+          ))}
+        </ClerkTalk>
+        {board.value === null && board.failure === null && <LoadingStatus />}
+        {levelUp !== null && <LevelUpPopup report={levelUp} onClose={() => setLevelUp(null)} />}
+        <ActionWait feedback={feedback} />
+      </div>
+    </PutAway>
   )
 }
