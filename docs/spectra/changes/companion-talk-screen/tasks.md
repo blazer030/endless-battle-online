@@ -50,4 +50,4 @@
 - [x] 8.2 選中的篩選不停用（companions-screen「Pet list」的「The chosen filter stays enabled」）：補這個情境的測試，程式已經是這樣。
 - [x] 8.3 一次刪多隻寵物（pet-growth「Absorbing a pet is refused in four cases」；行為不變）：`IPetRepository` 加一次移除多隻的方法，`PetService.AbsorbAsync` 改用它，不再逐隻查詢與儲存；現有的吸收測試不改就通過。結構性變更，單獨 commit。
 - [x] 8.4 清掉沒人引用的舊圖（design「Implementation Contract」的清理）：`frontend/src/assets/inn/counter-edge.webp`、`door-plate.webp` 刪之前再搜尋一次引用；`docs/art/README.md` 拿掉這兩張與已刪的 `pet-silhouette`、`stall-gate`、`name-plate` 的列。
-- [ ] 8.5 [after: 8.1, 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
+- [x] 8.5 [after: 8.1, 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
