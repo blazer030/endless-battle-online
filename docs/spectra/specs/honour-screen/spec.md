@@ -172,7 +172,7 @@ tests:
 ---
 ### Requirement: Arriving from the forge
 
-When the forge opens the honour screen for an exchange, the honour screen SHALL skip the greeting and, once the honour data and the inventory have loaded, show the exchange panel on that exchange's tab with that exchange's confirmation open. While the honour screen was opened this way its back control SHALL read `鐵舖` and pressing it SHALL return to the forge with the latest character. After the confirmation is closed the player SHALL be able to browse and exchange as from the town.
+When the forge or the missions screen opens the honour screen for an exchange, the honour screen SHALL skip the greeting and, once the honour data and the inventory have loaded, show the exchange panel on that exchange's tab with that exchange's confirmation open. While the honour screen was opened this way its back control SHALL read `鐵舖` (`任務板` when the missions screen opened it) and pressing it SHALL return to the screen that opened it with the latest character. After the confirmation is closed the player SHALL be able to browse and exchange as from the town.
 
 #### Scenario: Opened on the exchange
 
@@ -189,65 +189,106 @@ When the forge opens the honour screen for an exchange, the honour screen SHALL 
 - **WHEN** the forge opens the honour screen and the honour data fails to load
 - **THEN** Lise speaks the load failure with the options `再試一次` and `回鐵舖`
 
+#### Scenario: Opened from the missions screen
+
+- **WHEN** the missions screen opens the honour screen for `honour-3`, and the player chooses `取消` and presses `任務板`
+- **THEN** no greeting was spoken in the honour screen, and the missions screen is shown
+
 
 <!-- @trace
-source: honour-talk-screen
-updated: 2026-12-28
+source: mission-talk-screen
+updated: 2026-12-30
 code:
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/ui/items/RequirementLines.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/honour/RepeatCard.css
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
   - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - frontend/src/assets/honour/felt.webp
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/assets/missions/board-frame.webp
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/api/forgeData.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/missions/pin-red.webp
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/game/companionsPlaces.ts
+  - frontend/src/ui/SourceVisit.tsx
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/ui/missions/MissionHand.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/missions/MissionPanel.tsx
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/assets/missions/board-wall.webp
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/companions/PetPanel.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/theme.css
   - frontend/src/ui/stage/screenImages.ts
   - docs/art/README.md
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/assets/honour/rack-frame.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/kit/HeadCard.tsx
+  - frontend/src/ui/missions/MissionsWithSources.tsx
+  - frontend/src/ui/missions/missionScreenTesting.tsx
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/PetMeters.tsx
+  - frontend/src/ui/forge/ForgeWithSources.tsx
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/missions/CompletedPanel.tsx
+  - frontend/src/ui/items/SourceLines.tsx
+  - frontend/src/ui/missions/MissionPicture.tsx
+  - frontend/src/ui/kit/ConditionTag.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/missions/cork.webp
   - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/honour/ExchangePanel.tsx
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/assets/honour/hall.webp
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/honour/RepeatCard.tsx
-  - frontend/src/ui/honour/MedalFilter.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/items/requirementTagsOf.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/game/honourTalk.ts
-  - frontend/src/ui/honour/ExchangeCard.tsx
-  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/missions/MissionTalkCards.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/assets/missions/guild-wall.webp
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/ui/clerk/ClerkTalk.tsx
+  - frontend/src/game/missionTalk.ts
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/missions/HandCards.tsx
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - frontend/src/ui/GameScreen.tsx
 tests:
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/game/honourTalk.test.ts
-  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/forge/ForgeArrival.test.tsx
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/api/missionData.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/honour/Exchanging.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
   - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/honour/ExchangeList.test.tsx
-  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---
@@ -761,7 +802,7 @@ tests:
 ---
 ### Requirement: Loading the honour screen
 
-Opening the honour screen SHALL request the honour data (`GET /api/honour`) and the inventory (`GET /api/inventory`) once. When either fails, Lise SHALL speak the load failure as a talk step: the failure `讀取失敗`, the line `咦，帳冊翻不到了……／我再找找看喔。` and the options `再試一次` and `回公會前`; the shared load failure popup SHALL NOT be shown. `再試一次` SHALL send the failed requests again; `回公會前` SHALL leave the screen as the back control does. When the screen was opened from the forge the second option SHALL read `回鐵舖` and return to the forge.
+Opening the honour screen SHALL request the honour data (`GET /api/honour`) and the inventory (`GET /api/inventory`) once. When either fails, Lise SHALL speak the load failure as a talk step: the failure `讀取失敗`, the line `咦，帳冊翻不到了……／我再找找看喔。` and the options `再試一次` and `回公會前`; the shared load failure popup SHALL NOT be shown. `再試一次` SHALL send the failed requests again; `回公會前` SHALL leave the screen as the back control does. When the screen was opened from the forge the second option SHALL read `回鐵舖` and return to the forge; when it was opened from the missions screen the second option SHALL read `回任務板` and return to the missions screen.
 
 #### Scenario: The listing fails to load
 
@@ -778,65 +819,106 @@ Opening the honour screen SHALL request the honour data (`GET /api/honour`) and 
 - **WHEN** the load failure is spoken and the player chooses `回公會前`
 - **THEN** the town is shown at the guild square segment
 
+#### Scenario: Load failure from the missions screen
+
+- **WHEN** the missions screen opens the honour screen and the honour data fails to load
+- **THEN** Lise speaks the load failure with the options `再試一次` and `回任務板`
+
 
 <!-- @trace
-source: honour-talk-screen
-updated: 2026-12-28
+source: mission-talk-screen
+updated: 2026-12-30
 code:
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/ui/items/RequirementLines.tsx
-  - frontend/src/ui/honour/HonourScreen.css
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/honour/RepeatCard.css
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/honour/HonourRack.tsx
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
   - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/honour/mercenary-helmet.webp
-  - frontend/src/assets/honour/felt.webp
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/honour/HonourSheet.tsx
-  - frontend/src/ui/honour/RewardPicture.tsx
+  - frontend/src/assets/missions/board-frame.webp
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/api/forgeData.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/missions/pin-red.webp
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/game/companionsPlaces.ts
+  - frontend/src/ui/SourceVisit.tsx
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/ui/missions/MissionHand.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/missions/MissionPanel.tsx
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/assets/missions/board-wall.webp
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/companions/PetPanel.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/theme.css
   - frontend/src/ui/stage/screenImages.ts
   - docs/art/README.md
-  - frontend/src/assets/honour/tag.webp
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/assets/honour/rack-frame.webp
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/honour/MedalCosts.tsx
+  - frontend/src/ui/kit/HeadCard.tsx
+  - frontend/src/ui/missions/MissionsWithSources.tsx
+  - frontend/src/ui/missions/missionScreenTesting.tsx
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/PetMeters.tsx
+  - frontend/src/ui/forge/ForgeWithSources.tsx
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/missions/CompletedPanel.tsx
+  - frontend/src/ui/items/SourceLines.tsx
+  - frontend/src/ui/missions/MissionPicture.tsx
+  - frontend/src/ui/kit/ConditionTag.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/missions/cork.webp
   - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/honour/ExchangePanel.tsx
-  - frontend/src/assets/honour/medal-case.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/assets/honour/hall.webp
-  - frontend/src/ui/companions/CompanionsScreen.tsx
-  - frontend/src/ui/honour/RepeatCard.tsx
-  - frontend/src/ui/honour/MedalFilter.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/honour/testing.ts
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/items/requirementTagsOf.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/game/honourTalk.ts
-  - frontend/src/ui/honour/ExchangeCard.tsx
-  - frontend/src/ui/kit/StatLines.tsx
+  - frontend/src/ui/missions/MissionTalkCards.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/assets/missions/guild-wall.webp
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/ui/clerk/ClerkTalk.tsx
+  - frontend/src/game/missionTalk.ts
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/missions/HandCards.tsx
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - frontend/src/ui/GameScreen.tsx
 tests:
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/game/honour.test.ts
-  - frontend/src/game/honourTalk.test.ts
-  - frontend/src/ui/shop/ShopBuying.test.tsx
+  - frontend/src/ui/forge/ForgeArrival.test.tsx
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/api/missionData.test.ts
   - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/honour/Exchanging.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
   - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/honour/ExchangeList.test.tsx
-  - frontend/src/ui/kit/StatLines.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
 -->
 
 ---

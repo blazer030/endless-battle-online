@@ -351,7 +351,7 @@ tests:
 ---
 ### Requirement: Arriving from the forge
 
-When the forge opens the shop screen for a shop level and an item, the shop screen SHALL show that shop from the inside without the shop street and without the greeting: after requesting that shop's goods it SHALL show the goods panel on the tab that lists the item with that item's purchase confirmation open, as if its row had been pressed. When that shop does not sell the item, the goods panel SHALL be shown on its first tab with no confirmation. Cancelling or finishing the purchase SHALL leave the player at the goods panel, where buying works as from the town. While the shop screen was opened this way its back control SHALL read `鐵舖` and pressing it SHALL return to the forge with the latest character the shop screen holds; the shop street SHALL NOT be reachable. When the goods fail to load, the second option of the shopkeeper's load failure SHALL read `回鐵舖` and SHALL return to the forge; when the character or the inventory fails to load, the load failure popup's leave button SHALL read `關閉` and SHALL return to the forge.
+When the forge or the missions screen opens the shop screen for a shop level and an item, the shop screen SHALL show that shop from the inside without the shop street and without the greeting: after requesting that shop's goods it SHALL show the goods panel on the tab that lists the item with that item's purchase confirmation open, as if its row had been pressed. When that shop does not sell the item, the goods panel SHALL be shown on its first tab with no confirmation. Cancelling or finishing the purchase SHALL leave the player at the goods panel, where buying works as from the town. While the shop screen was opened this way its back control SHALL read `鐵舖` (`任務板` when the missions screen opened it) and pressing it SHALL return to the screen that opened it with the latest character the shop screen holds; the shop street SHALL NOT be reachable. When the goods fail to load, the second option of the shopkeeper's load failure SHALL read `回鐵舖` (`回任務板` when the missions screen opened it) and SHALL return to the screen that opened it; when the character or the inventory fails to load, the load failure popup's leave button SHALL read `關閉` and SHALL return to the screen that opened it.
 
 #### Scenario: Opened on the item
 
@@ -373,84 +373,110 @@ When the forge opens the shop screen for a shop level and an item, the shop scre
 - **WHEN** the forge opens the shop and the goods fail to load
 - **THEN** the shopkeeper's load failure offers `再試一次` and `回鐵舖`, and `回鐵舖` shows the forge
 
+#### Scenario: Opened from the missions screen
+
+- **WHEN** the missions screen opens the shop for level 2 and an item that shop sells, and the player cancels the confirmation and presses `任務板`
+- **THEN** no greeting was spoken in the shop, and the missions screen is shown, not the shop street
+
+#### Scenario: Goods fail when arriving from the missions screen
+
+- **WHEN** the missions screen opens the shop and the goods fail to load
+- **THEN** the shopkeeper's load failure offers `再試一次` and `回任務板`, and `回任務板` shows the missions screen
+
 
 <!-- @trace
-source: shop-talk-screen
-updated: 2026-12-28
+source: mission-talk-screen
+updated: 2026-12-30
 code:
-  - frontend/src/ui/shop/PurchaseCard.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/game/shopGoods.ts
-  - frontend/src/render/shopMenuCover.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/shop/StreetPanel.tsx
-  - frontend/src/render/bookFlip.ts
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/shop/shopLayout.ts
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/ui/feedback/answerOrder.ts
-  - frontend/src/ui/shop/GoodsPanel.tsx
-  - frontend/src/ui/kit/CardBlock.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - docs/art/README.md
-  - frontend/src/motion/timings.ts
-  - frontend/src/ui/shop/shopScreenTesting.tsx
-  - frontend/src/assets/shop/menu-cover.webp
-  - frontend/src/ui/kit/CardHeading.tsx
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/shopMenuBook.ts
-  - frontend/src/ui/items/ItemTags.tsx
-  - frontend/src/ui/shop/MenuPage.tsx
-  - frontend/src/ui/shop/PictureHoles.tsx
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/shop/ShopInterior.tsx
-  - frontend/src/ui/shop/GoodsPicture.tsx
-  - frontend/src/ui/items/SocketedItemPicture.tsx
-  - frontend/src/ui/items/tagsOf.tsx
-  - frontend/src/ui/kit/StatLines.stories.tsx
-  - frontend/src/ui/shop/PurchaseConfirmationCard.tsx
-  - frontend/src/game/shop.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/assets/shop/strap.webp
-  - frontend/src/game/book.ts
-  - frontend/src/game/itemTags.ts
-  - frontend/src/ui/kit/StatLines.tsx
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/assets/shop/menu-inside.webp
-  - frontend/src/ui/shop/ShopScreen.css
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
   - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/missions/board-frame.webp
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/api/forgeData.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/missions/pin-red.webp
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/game/companionsPlaces.ts
+  - frontend/src/ui/SourceVisit.tsx
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/ui/missions/MissionHand.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/missions/MissionPanel.tsx
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/assets/missions/board-wall.webp
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/companions/PetPanel.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/feedback/useLoad.ts
   - frontend/src/ui/theme.css
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/ui/kit/HeadCard.tsx
+  - frontend/src/ui/missions/MissionsWithSources.tsx
+  - frontend/src/ui/missions/missionScreenTesting.tsx
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/PetMeters.tsx
+  - frontend/src/ui/forge/ForgeWithSources.tsx
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/missions/CompletedPanel.tsx
+  - frontend/src/ui/items/SourceLines.tsx
+  - frontend/src/ui/missions/MissionPicture.tsx
+  - frontend/src/ui/kit/ConditionTag.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/missions/cork.webp
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/missions/MissionTalkCards.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/assets/missions/guild-wall.webp
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/ui/clerk/ClerkTalk.tsx
+  - frontend/src/game/missionTalk.ts
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/missions/HandCards.tsx
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - frontend/src/ui/GameScreen.tsx
 tests:
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/ui/shop/ShopGoods.test.tsx
-  - frontend/src/game/book.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopStreet.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/feedback/answerOrder.test.ts
-  - frontend/src/ui/shop/ShopPurchase.test.tsx
-  - frontend/src/ui/shop/ShopScreen.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/shopGoods.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/render/bookFlip.test.ts
-  - frontend/src/ui/kit/StatLines.test.tsx
-  - frontend/src/game/shop.test.ts
+  - frontend/src/ui/forge/ForgeArrival.test.tsx
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/missions.test.ts
   - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/ui/shop/ShopMenu.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - frontend/src/ui/MissionSourceVisits.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
 -->
 

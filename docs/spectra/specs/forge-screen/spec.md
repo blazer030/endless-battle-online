@@ -2493,3 +2493,124 @@ tests:
   - frontend/src/ui/kit/DialogueBox.test.tsx
   - frontend/src/ui/forge/ForgeSocket.test.tsx
 -->
+
+---
+### Requirement: Arriving from the missions screen
+
+When the missions screen opens the forge for a recipe (see the `missions-screen` capability, "Where objectives come from"), the forge SHALL skip the entrance and the smith's greeting and, once its data has loaded, show that recipe's page, where synthesising and following other recipes work as from the recipe list. On that first recipe page the back control SHALL read `任務板`, notwithstanding the table of "Smith talk and layers", and pressing it SHALL return to the missions screen with the latest character; the entrance and the lists SHALL NOT be reachable. A recipe page opened from it through `配方` SHALL read `上一張` as usual. While the forge was opened this way, the second option of the smith's load failure SHALL read `回任務板` and SHALL return to the missions screen. When the recipe is not in the recipe list, the forge SHALL return to the missions screen at once.
+
+#### Scenario: Opened on the recipe
+
+- **WHEN** the missions screen opens the forge for recipe `recipe-12`
+- **THEN** the recipe page of `recipe-12` is shown, no greeting was spoken and the back control reads `任務板`
+
+#### Scenario: Back returns to the missions screen
+
+- **WHEN** the player synthesises once on that page and presses `任務板`
+- **THEN** the missions screen is shown, not the forge entrance
+
+#### Scenario: Following a recipe from there
+
+- **WHEN** the player presses `配方` on a material of that page and then the back control `上一張`
+- **THEN** the first recipe page is shown again with the back control reading `任務板`
+
+#### Scenario: Load failure from the missions screen
+
+- **WHEN** the missions screen opens the forge and the inventory fails to load
+- **THEN** the smith's load failure offers `再試一次` and `回任務板`, and `回任務板` shows the missions screen
+
+<!-- @trace
+source: mission-talk-screen
+updated: 2026-12-30
+code:
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/missions/board-frame.webp
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/api/forgeData.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/missions/pin-red.webp
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/game/companionsPlaces.ts
+  - frontend/src/ui/SourceVisit.tsx
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/ui/missions/MissionHand.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/missions/MissionPanel.tsx
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/assets/missions/board-wall.webp
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/companions/PetPanel.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/ui/kit/HeadCard.tsx
+  - frontend/src/ui/missions/MissionsWithSources.tsx
+  - frontend/src/ui/missions/missionScreenTesting.tsx
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/PetMeters.tsx
+  - frontend/src/ui/forge/ForgeWithSources.tsx
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/missions/CompletedPanel.tsx
+  - frontend/src/ui/items/SourceLines.tsx
+  - frontend/src/ui/missions/MissionPicture.tsx
+  - frontend/src/ui/kit/ConditionTag.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/missions/cork.webp
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/missions/MissionTalkCards.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/assets/missions/guild-wall.webp
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/ui/clerk/ClerkTalk.tsx
+  - frontend/src/game/missionTalk.ts
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/missions/HandCards.tsx
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - frontend/src/ui/GameScreen.tsx
+tests:
+  - frontend/src/ui/forge/ForgeArrival.test.tsx
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->

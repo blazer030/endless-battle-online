@@ -373,3 +373,132 @@ tests:
   - frontend/src/api/rebirthData.test.ts
   - frontend/src/ui/adventure/AdventureMissions.test.tsx
 -->
+
+---
+### Requirement: Board tells where delivery objectives come from
+
+Every mission in the board — available, active and completed, in `GET /api/missions` and in the board returned by accepting, abandoning and completing — SHALL also carry:
+
+- `sources` on each delivery item: how the item can be obtained, in the same shape and by the same rule as `sources` of a recipe material in the forge listing (`drops`, `shop`, `honour`, `recipeIds`, `boxes`). An item with no way to obtain it SHALL carry empty lists and nulls.
+- `eggPlaces` on `deliverPet`: the places whose region egg can hatch that species — the places where the species is encountered and is hatchable — each with `placeId` and `placeName`, in the order of the world's places. A species no egg can hatch SHALL carry an empty list.
+
+These fields SHALL be added without changing existing fields, and SHALL NOT change which missions are listed, their readiness or any check of accepting, abandoning and completing.
+
+#### Scenario: Sources of a delivery item
+
+- **GIVEN** a mission that asks for an item dropped at place 3 and sold by the shop at level 2
+- **WHEN** the board lists the mission
+- **THEN** the delivery item's `sources.drops` holds place 3, `sources.shop` holds level 2 and its price, and `sources.honour` is null
+
+#### Scenario: Egg places of a delivery pet
+
+- **GIVEN** a mission that asks for a pet of a species that is hatchable and is encountered at places 1 and 5
+- **WHEN** the board lists the mission
+- **THEN** `deliverPet.eggPlaces` holds place 1 and then place 5 with their names
+
+#### Scenario: A species no egg can hatch
+
+- **GIVEN** a mission that asks for a pet of a species that is not hatchable
+- **WHEN** the board lists the mission
+- **THEN** `deliverPet.eggPlaces` is empty
+
+#### Scenario: The board after completing carries the same fields
+
+- **WHEN** a mission is completed and another active mission asks for a delivery item
+- **THEN** that item in the returned board carries `sources`
+
+<!-- @trace
+source: mission-talk-screen
+updated: 2026-12-30
+code:
+  - frontend/src/ui/shop/ShopScreen.tsx
+  - frontend/src/ui/forge/forgeScreenTesting.tsx
+  - frontend/src/ui/honour/honourScreenTesting.tsx
+  - frontend/src/assets/missions/board-frame.webp
+  - frontend/src/ui/companions/HeadCard.tsx
+  - frontend/src/ui/kit/ListRow.tsx
+  - frontend/src/ui/kit/StatusTag.stories.tsx
+  - frontend/src/api/forgeData.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/assets/missions/pin-red.webp
+  - frontend/src/game/shopTalk.ts
+  - frontend/src/game/companionsPlaces.ts
+  - frontend/src/ui/SourceVisit.tsx
+  - frontend/src/ui/forge/ItemSources.tsx
+  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/kit/Panel.tsx
+  - frontend/src/ui/kit/Tabs.stories.tsx
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/ui/missions/MissionBoard.tsx
+  - frontend/src/ui/missions/MissionHand.tsx
+  - frontend/src/game/forgePlaces.ts
+  - frontend/src/ui/missions/MissionPanel.tsx
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
+  - frontend/src/assets/missions/board-wall.webp
+  - frontend/src/ui/missions/MissionSheet.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/companions/PetPanel.tsx
+  - frontend/src/ui/honour/ClerkTalk.tsx
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/theme.css
+  - frontend/src/ui/stage/screenImages.ts
+  - docs/art/README.md
+  - frontend/src/ui/kit/HeadCard.tsx
+  - frontend/src/ui/missions/MissionsWithSources.tsx
+  - frontend/src/ui/missions/missionScreenTesting.tsx
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/companions/PetMeters.tsx
+  - frontend/src/ui/forge/ForgeWithSources.tsx
+  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
+  - frontend/src/ui/missions/LiseSay.tsx
+  - frontend/src/ui/missions/CompletedPanel.tsx
+  - frontend/src/ui/items/SourceLines.tsx
+  - frontend/src/ui/missions/MissionPicture.tsx
+  - frontend/src/ui/kit/ConditionTag.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/assets/missions/cork.webp
+  - frontend/src/ui/honour/HonourScreen.tsx
+  - frontend/src/ui/missions/MissionTalkCards.tsx
+  - frontend/src/game/itemSources.ts
+  - frontend/src/assets/missions/guild-wall.webp
+  - frontend/src/ui/companions/ContractPanel.tsx
+  - frontend/src/ui/clerk/ClerkTalk.tsx
+  - frontend/src/game/missionTalk.ts
+  - frontend/src/ui/companions/PetFruitsPanel.tsx
+  - frontend/src/game/missions.ts
+  - frontend/src/ui/kit/ProgressBar.tsx
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - frontend/src/ui/kit/StatusTag.tsx
+  - frontend/src/ui/kit/Tabs.tsx
+  - frontend/src/ui/missions/HandCards.tsx
+  - frontend/src/ui/missions/MissionsScreen.css
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - frontend/src/ui/GameScreen.tsx
+tests:
+  - frontend/src/ui/forge/ForgeArrival.test.tsx
+  - frontend/src/ui/feedback/useLoad.test.tsx
+  - frontend/src/ui/missions/LiseSay.test.tsx
+  - frontend/src/ui/companions/CompanionsScreen.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/ui/shop/ShopArrival.test.tsx
+  - frontend/src/game/companionsPlaces.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/ui/stage/screenImages.test.ts
+  - frontend/src/ui/honour/HonourScreen.test.tsx
+  - frontend/src/game/shopTalk.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/game/forgePlaces.test.ts
+  - frontend/src/ui/forge/ForgeActions.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+-->
