@@ -356,7 +356,9 @@ export const AdventureStage = ({
   const figures = effectFigures(skillEffectTable, {
     hero,
     heroSheet: heroSprite.sheet,
+    monsterId,
     monsterSheet: monsterSprite.sheet,
+    petMonsterId: state.petMonsterId,
     petSheet: petSprite.sheet,
   })
   const placement = {

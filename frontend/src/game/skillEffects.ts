@@ -25,6 +25,7 @@ import {
   FallbackMagicLook,
   FallbackPhysicalLook,
   FallbackSupportLook,
+  type BreathPoint,
   type CastingPoint,
   type EffectElement,
   type MagicLook,
@@ -182,7 +183,7 @@ const BodyHeight = 46
 const CastingReach = 34
 const CastingShare = 0.63
 const CastingHeightLimit = 80
-// 怪物與寵物的吐息起點：不管哪一張圖都是身體前方多遠、在圖高的幾成；圖高最多算到 TallLimit
+// 表裡沒有嘴巴位置的怪物與寵物，吐息起點不管哪一張圖都是身體前方多遠、在圖高的幾成；圖高最多算到 TallLimit
 const BreathReach = 30
 const BreathShare = 0.6
 // 輔助特效照圖的大小，最大到哪裡
@@ -195,22 +196,23 @@ const figureOf = (
   scale: number,
   x: number,
   ground: number,
-  castingPoint: CastingPoint | null,
+  points: { readonly casting?: CastingPoint; readonly breath?: BreathPoint },
   facing: 1 | -1,
 ): EffectFigure => {
   const drawnHeight = sheet.idleHeight * scale
   const [left, right] = sheet.frameReach[0]
   const feet = ground - sheet.hover * scale
-  const casting = castingPoint ?? {
+  const casting = points.casting ?? {
     x: CastingReach,
     y: 0 - Math.min(CastingHeightLimit, drawnHeight * CastingShare),
   }
   const at = ({ x: forward, y }: EffectPoint) => ({ x: x + facing * forward, y: feet + y })
   // 主角的吐息從出手點噴出
-  const breath = castingPoint ?? {
-    x: BreathReach,
-    y: 0 - Math.min(TallLimit, drawnHeight) * BreathShare,
-  }
+  const breath =
+    points.casting ??
+    (points.breath
+      ? { x: points.breath.forward * scale, y: 0 - points.breath.up * scale }
+      : { x: BreathReach, y: 0 - Math.min(TallLimit, drawnHeight) * BreathShare })
   return {
     x,
     feet: ground,
@@ -231,27 +233,34 @@ export const effectFigures = (
   {
     hero,
     heroSheet,
+    monsterId,
     monsterSheet,
+    petMonsterId,
     petSheet,
   }: {
     hero: { readonly jobId: string; readonly sex: number | null }
     heroSheet: SpriteSheet
+    monsterId: string | null
     monsterSheet: SpriteSheet
+    petMonsterId: string | null
     petSheet: SpriteSheet
   },
 ): EffectFigures => {
   const pet = petPlacement(petSheet)
+  const breathOf = (id: string | null) => ({
+    breath: id === null ? undefined : table.breathPoints[id],
+  })
   return {
     hero: figureOf(
       heroSheet,
       SpriteScale,
       HeroStandingX,
       0,
-      heroCastingPoint(table, hero.jobId, hero.sex),
+      { casting: heroCastingPoint(table, hero.jobId, hero.sex) },
       1,
     ),
-    monster: figureOf(monsterSheet, SpriteScale, MonsterStandingX, 0, null, -1),
-    pet: figureOf(petSheet, pet.scale, pet.x, 0 - pet.feet, null, 1),
+    monster: figureOf(monsterSheet, SpriteScale, MonsterStandingX, 0, breathOf(monsterId), -1),
+    pet: figureOf(petSheet, pet.scale, pet.x, 0 - pet.feet, breathOf(petMonsterId), 1),
   }
 }
 

@@ -123,6 +123,9 @@ export type SupportLook = {
 // 離腳底多遠（舞台 px，往右、往下為正）
 export type CastingPoint = { readonly x: number; readonly y: number }
 
+// 戰鬥圖施法格上的嘴巴離腳底中線多遠（格內 px）
+export type BreathPoint = { readonly forward: number; readonly up: number }
+
 export type SkillEffectTable = {
   readonly attackSkills: Readonly<Record<string, StrikeLooks>>
   readonly supportSkills: Readonly<Record<string, readonly SupportLook[]>>
@@ -133,6 +136,8 @@ export type SkillEffectTable = {
   readonly castingPoints: Readonly<
     Record<string, { readonly male: CastingPoint; readonly female: CastingPoint }>
   >
+  // 會吐息的怪物（孵成寵物也用）從嘴巴噴出；沒列的用 skillEffects.ts 的固定點
+  readonly breathPoints: Readonly<Record<string, BreathPoint>>
 }
 
 // 表裡沒有時用的外觀
@@ -794,6 +799,28 @@ export const skillEffectTable: SkillEffectTable = {
     4: { delivery: "shoot", element: "poison", shape: "star", impact: "burst", size: "S" },
     5: { delivery: "shoot", element: "thunder", shape: "blade", impact: "burst", size: "S" },
     6: { delivery: "shoot", element: "dark", shape: "orb", impact: "burst", size: "S" },
+  },
+  breathPoints: {
+    // 熔岩幼龍
+    "monster-1033": { forward: 44, up: 205 },
+    // 霜角鹿
+    "monster-1058": { forward: 86, up: 126 },
+    // 食夢獸
+    "monster-1062": { forward: 80, up: 124 },
+    // 毒沼蟾王
+    "monster-1097": { forward: 48, up: 167 },
+    // 熔岩巨像
+    "monster-1099": { forward: 44, up: 264 },
+    // 凍土怨靈
+    "monster-1106": { forward: 89, up: 198 },
+    // 冰峰飛龍
+    "monster-1112": { forward: 50, up: 235 },
+    // 隕火亞龍
+    "monster-1116": { forward: 88, up: 132 },
+    // 熔核火蜥
+    "monster-1141": { forward: 95, up: 145 },
+    // 煉獄術士
+    "monster-1171": { forward: 6, up: 244 },
   },
   castingPoints: {
     // 術士

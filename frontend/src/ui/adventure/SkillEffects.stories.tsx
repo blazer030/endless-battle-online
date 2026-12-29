@@ -413,7 +413,9 @@ const EffectStage = ({
   const figures = effectFigures(skillEffectTable, {
     hero,
     heroSheet: heroSprite.sheet,
+    monsterId: null,
     monsterSheet: monsterSprite.sheet,
+    petMonsterId: null,
     petSheet: monsterSprite.sheet,
   })
   const { stage, dim, veilOn } = useEffectMotion(effects)

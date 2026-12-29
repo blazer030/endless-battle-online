@@ -28,6 +28,7 @@ const table: SkillEffectTable = {
   jobMagicAttacks: {},
   elementMagicAttacks: { 5: { ...FallbackMagicLook, element: "thunder" } },
   castingPoints: {},
+  breathPoints: {},
 }
 
 const round: BattleEvent = { type: "round", atSeconds: 0, round: 1, skillCooldowns: [] }

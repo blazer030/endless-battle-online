@@ -46,6 +46,7 @@ const table: SkillEffectTable = {
   supportSkills: { ward: [ward], curse: [curse], heal: [heal], call: [heal, petPower] },
   jobMagicAttacks: { sorcerer: jobOrb },
   elementMagicAttacks: { 3: fire },
+  breathPoints: { drake: { forward: 60, up: 120 } },
   castingPoints: { sorcerer: { male: { x: 58, y: -103 }, female: { x: 66, y: -107 } } },
 }
 
@@ -144,7 +145,17 @@ const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
 const figures = (
   hero: { jobId: string; sex: number | null } = { jobId: "sorcerer", sex: 1 },
   monster = sheet(),
-) => effectFigures(table, { hero, heroSheet: sheet(), monsterSheet: monster, petSheet: sheet() })
+  species: { monsterId?: string; petMonsterId?: string } = {},
+) =>
+  effectFigures(table, {
+    hero,
+    heroSheet: sheet(),
+    monsterId: null,
+    monsterSheet: monster,
+    petMonsterId: null,
+    petSheet: sheet(),
+    ...species,
+  })
 
 const only = (event: AttackEvent, strike = 0) => strikeEffects(table, event, attackers, strike)[0]
 
@@ -191,14 +202,25 @@ const breathOf = (attacker: CombatSide, radiance?: MagicLook["radiance"]) => ({
   look: { ...fire, delivery: "breath" as const, radiance },
 })
 
-// 規格「A breath starts from the same fixed point on every monster」：圖照 0.5 畫，
+// 規格「A monster with a breath point in the table breathes from it」：格內 60 前、120 上，照 0.5 畫。
+// 圖高 400，固定點會在 90 高，跟表裡的分得開
+test("a monster with a breath point in the table breathes from it", () => {
+  const drake = figures(undefined, sheet({ idleHeight: 400 }), { monsterId: "drake" })
+  expect(strikePath(breathOf("Monster"), drake).from).toEqual({ x: 274, y: -60 })
+})
+
+// 規格「A breath starts from the same fixed point on a monster the table does not list」：圖照 0.5 畫，
 // 前方 30、畫出高度的 0.6，高度最多算到 150
 test.each([
   ["100 high", sheet({ idleHeight: 200 }), -60],
   ["200 high", sheet({ idleHeight: 400 }), -90],
-])("a breath starts from the same fixed point on every monster: %s", (_, monster, y) => {
-  expect(strikePath(breathOf("Monster"), figures(undefined, monster)).from).toEqual({ x: 274, y })
-})
+])(
+  "a breath starts from the same fixed point on a monster the table does not list: %s",
+  (_, monster, y) => {
+    const other = figures(undefined, monster, { monsterId: "slime" })
+    expect(strikePath(breathOf("Monster"), other).from).toEqual({ x: 274, y })
+  },
+)
 
 test("a breath rises with the monster's hover", () => {
   const hovering = figures(undefined, sheet({ hover: 40 }))
@@ -206,6 +228,21 @@ test("a breath rises with the monster's hover", () => {
 })
 
 // 寵物照 0.36 畫：站在 x 44、腳底在地面線上 6，圖高 72
+test("a breath point in the table rises with the monster's hover", () => {
+  const drake = figures(undefined, sheet({ idleHeight: 400, hover: 40 }), { monsterId: "drake" })
+  expect(strikePath(breathOf("Monster"), drake).from).toEqual({ x: 274, y: -80 })
+})
+
+// 寵物照 0.36 畫，腳底在地面線上 6
+test("a pet hatched as a listed monster breathes from the table's point at its own scale", () => {
+  const { x, y } = strikePath(
+    breathOf("Pet"),
+    figures(undefined, undefined, { petMonsterId: "drake" }),
+  ).from
+  expect(x).toBeCloseTo(44 + 21.6)
+  expect(y).toBeCloseTo(-6 - 43.2)
+})
+
 test("a pet's breath starts from the point worked out the same way", () => {
   const { x, y } = strikePath(breathOf("Pet"), figures()).from
   expect(x).toBe(44 + 30)
