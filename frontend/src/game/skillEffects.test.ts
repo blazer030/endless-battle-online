@@ -227,7 +227,6 @@ test("a breath rises with the monster's hover", () => {
   expect(strikePath(breathOf("Monster"), hovering).from).toEqual({ x: 274, y: -80 })
 })
 
-// 寵物照 0.36 畫：站在 x 44、腳底在地面線上 6，圖高 72
 test("a breath point in the table rises with the monster's hover", () => {
   const drake = figures(undefined, sheet({ idleHeight: 400, hover: 40 }), { monsterId: "drake" })
   expect(strikePath(breathOf("Monster"), drake).from).toEqual({ x: 274, y: -80 })
@@ -243,6 +242,7 @@ test("a pet hatched as a listed monster breathes from the table's point at its o
   expect(y).toBeCloseTo(-6 - 43.2)
 })
 
+// 寵物照 0.36 畫：站在 x 44、腳底在地面線上 6，圖高 72
 test("a pet's breath starts from the point worked out the same way", () => {
   const { x, y } = strikePath(breathOf("Pet"), figures()).from
   expect(x).toBe(44 + 30)
