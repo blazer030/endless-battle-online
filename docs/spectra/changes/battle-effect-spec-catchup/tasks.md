@@ -27,4 +27,4 @@
 
 - [x] 6.1 通用圖時改用固定點、怪物與寵物各拿自己的吐息點有測試、吐息動作的判斷合併、註解歸位（/spectra-review 的四條建議；commit ad7f98d0、8b8f529b、afd6dc93、b1fc7e47）。
 - [x] 6.2 兩條測不出問題的測試（Codex 審查發現，主 session 已查證）：(a) `skillEffects.test.ts` 的 `a listed monster or pet drawn with the generic sprite breathes from the fixed point`——假資料的吐息點換算後剛好等於固定點（30、60），拿掉怪物的通用圖判斷仍會過；換一組不會重合的數字（改吐息點或圖高），並暫時拿掉判斷確認會失敗。(b) `light.test.ts` 的 `a magic look with %o is drawn when it lands`——只檢查有沒有畫，命中後 60 毫秒飛行物還在淡出，拿掉命中效果的畫法仍可能會過；改成跟「同一個外觀但沒打中」比較，或檢查命中效果自己的畫法，並暫時拿掉一種命中效果確認會失敗。只改測試；測試不過代表畫法有缺，停下回報。
-- [ ] 6.3 [after: 6.2] `./scripts/check.sh` exit code 0。
+- [x] 6.3 [after: 6.2] `./scripts/check.sh` exit code 0。
