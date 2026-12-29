@@ -93,6 +93,18 @@ test("Stable_GreetsThenShowsTheListAndBackReturns", async () => {
   expect(api.getMercenaries).toHaveBeenCalledTimes(2)
 })
 
+// 離開的那一間留著淡出、疊在入口上面：不能擋住入口的點擊
+test.each(["獸欄", "傭兵所"])("LeftRoom_%s_DoesNotCoverTheEntrance", async (room) => {
+  await renderCompanions()
+
+  await click(room)
+  await click("同伴")
+
+  const pictures = [...document.querySelectorAll(".kit-scene")]
+  expect(pictures).toHaveLength(2)
+  expect(pictures[1].closest("[inert]")).not.toBeNull()
+})
+
 test("Stable_GreetingBack_ReturnsToTheEntrance", async () => {
   await renderCompanions()
 

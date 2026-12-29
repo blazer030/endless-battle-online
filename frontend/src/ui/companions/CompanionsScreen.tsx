@@ -110,31 +110,36 @@ export const CompanionsScreen = ({
           onEnter={(kind) => go({ kind })}
         />
       )}
+      {/* 離開之後留著淡出的那一間疊在入口上面，不能擋住點擊 */}
       {stable && (
-        <StableScreen
-          key={`stable-${stable.count}`}
-          api={api}
-          character={character}
-          onCharacterChange={onCharacterChange}
-          origin={origin}
-          place={stable.place}
-          shown={room === "stable"}
-          petView={petView}
-          onPetViewChange={setPetView}
-          onGo={go}
-        />
+        <div className="contents" inert={room !== "stable"}>
+          <StableScreen
+            key={`stable-${stable.count}`}
+            api={api}
+            character={character}
+            onCharacterChange={onCharacterChange}
+            origin={origin}
+            place={stable.place}
+            shown={room === "stable"}
+            petView={petView}
+            onPetViewChange={setPetView}
+            onGo={go}
+          />
+        </div>
       )}
       {hall && (
-        <HallScreen
-          key={`hall-${hall.count}`}
-          api={api}
-          character={character}
-          onCharacterChange={onCharacterChange}
-          origin={origin}
-          place={hall.place}
-          shown={room === "hall"}
-          onGo={go}
-        />
+        <div className="contents" inert={room !== "hall"}>
+          <HallScreen
+            key={`hall-${hall.count}`}
+            api={api}
+            character={character}
+            onCharacterChange={onCharacterChange}
+            origin={origin}
+            place={hall.place}
+            shown={room === "hall"}
+            onGo={go}
+          />
+        </div>
       )}
     </div>
   )
