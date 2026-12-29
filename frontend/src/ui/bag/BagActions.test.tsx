@@ -4,6 +4,7 @@ import { ApiError } from "../../api/client"
 import type { CharacterVo } from "../../game/character"
 import type { InventoryItem, InventoryVo } from "../../game/inventory"
 import { makeCharacter, makeInventory, makeItem } from "../../test/fixtures"
+import { pressBack } from "../../test/deviceBack"
 import { InactiveQuestionGuardMilliseconds } from "../../motion/timings"
 import { offlineResponse } from "../adventure/testing"
 import {
@@ -296,6 +297,17 @@ describe("失敗", () => {
       expect(pages()).toEqual(["背包"])
       expect(cell("草原蛋")).toHaveTextContent("×2")
       expect(api.useItem).toHaveBeenCalledOnce()
+      expect(onOpenStable).not.toHaveBeenCalled()
+    })
+
+    // 規格 device-back-key「The bag's full stable question」
+    test("返回鍵等同「先不要」", async () => {
+      const { onOpenStable } = await useEgg()
+
+      pressBack()
+      await wait()
+      expect(isSpeaking()).toBe(false)
+      expect(pages()).toEqual(["背包"])
       expect(onOpenStable).not.toHaveBeenCalled()
     })
 

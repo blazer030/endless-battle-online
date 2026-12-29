@@ -35,8 +35,8 @@
 
 ## 6. 返回鍵與清理
 
-- [ ] 6.1 [after: 4.3, 5.2] 裝置返回鍵（device-back-key「The back key takes one step back on the topmost layer」「The back key does nothing when there is no step back」）：米菈與巴頓的問題等同「取消」、結果等同點背景、讀取失敗等同「回…」、各頁等同返回鈕、背包「獸欄已滿」等同「先不要」、從背包開的清單回背包、送出中沒有反應。
-- [ ] 6.2 [after: 6.1] 同伴頁不再用共用彈窗（action-feedback「Shared failure popup」「Shared load failure popup」「Loading and failures are announced」「Disabled controls look」「Popup button colours」「Popup papers」）：同伴頁的動作失敗與讀取失敗都不出現 `FailurePopup`、`LoadFailurePopup`；米菈或巴頓說的失敗是 `role="alert"`、其他句子是一般狀態訊息、讀取中有一個看不見的「讀取中」狀態；停用的樣子用 `ui/kit` 元件自己的。補「失敗時畫面上沒有彈窗、對話框是 alert」的測試；後兩條規格只是拿掉同伴頁的例子，沒有程式要改。
+- [x] 6.1 [after: 4.3, 5.2] 裝置返回鍵（device-back-key「The back key takes one step back on the topmost layer」「The back key does nothing when there is no step back」）：米菈與巴頓的問題等同「取消」、結果等同點背景、讀取失敗等同「回…」、各頁等同返回鈕、背包「獸欄已滿」等同「先不要」、從背包開的清單回背包、送出中沒有反應。
+- [x] 6.2 [after: 6.1] 同伴頁不再用共用彈窗（action-feedback「Shared failure popup」「Shared load failure popup」「Loading and failures are announced」「Disabled controls look」「Popup button colours」「Popup papers」）：同伴頁的動作失敗與讀取失敗都不出現 `FailurePopup`、`LoadFailurePopup`；米菈或巴頓說的失敗是 `role="alert"`、其他句子是一般狀態訊息、讀取中有一個看不見的「讀取中」狀態；停用的樣子用 `ui/kit` 元件自己的。補「失敗時畫面上沒有彈窗、對話框是 alert」的測試；後兩條規格只是拿掉同伴頁的例子，沒有程式要改。
 - [ ] 6.3 [after: 6.2] 清理（design「Implementation Contract」的清理）：刪掉 `AbsorbConfirmPopup`、`KeeperSay`、`RenameField`、同伴頁自己的 `BackButton`、`PenButton`、`useKeeperPage`、舊的 CSS 與 `assets/companions/` 不再引用的圖，每一個刪之前搜尋引用；`FailurePopup`、`LoadFailurePopup` 留著。結構性變更，單獨 commit，測試不改就通過。
 
 ## 7. 確認

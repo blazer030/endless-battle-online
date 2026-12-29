@@ -1283,7 +1283,7 @@ test.each([
 
   expect(segmentOf()).toBe(segment)
 })
-// 「A popup closes first」
+// 規格 companions-screen「The place list fails」
 test("GameScreen_DeviceBackAtAPlaceLoadFailure_ReturnsToTheContract", async () => {
   const api = createApi()
   vi.mocked(api.getMercenaries).mockResolvedValue(
@@ -1308,16 +1308,20 @@ test("GameScreen_DeviceBackAtAPlaceLoadFailure_ReturnsToTheContract", async () =
 // 「Load failure popup leaves」
 test("GameScreen_DeviceBackAtALoadFailure_LeavesWithoutRetrying", async () => {
   const api = createApi()
-  vi.mocked(api.getPets).mockRejectedValue(new Error("offline"))
+  vi.mocked(api.getMissions).mockRejectedValue(new Error("offline"))
   renderGame(api)
-  click("同伴")
+  click("市集")
+  click("公會前")
+  click("任務板")
   await revealed()
+  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  const reads = vi.mocked(api.getMissions).mock.calls.length
 
   await goBackByDevice()
-  await revealed()
 
-  expect(segmentOf()).toBe("0")
-  expect(api.getPets).toHaveBeenCalledTimes(1)
+  // 城鎮自己為紅點讀一次，彈窗沒有重試
+  expect(segmentOf()).toBe("2")
+  expect(api.getMissions).toHaveBeenCalledTimes(reads + 1)
 })
 
 // 「One step per press」
