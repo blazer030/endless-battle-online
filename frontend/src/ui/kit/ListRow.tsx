@@ -12,8 +12,8 @@ type Tone = "plain" | "good" | "bad"
 type CostEntry = { picture: ReactNode; quantity: number; name: string; short?: boolean }
 
 type Props = {
-  // 圖示框裡的東西，可以在道具圖上再疊別的（例如裝備的孔）
-  picture: ReactNode
+  // 圖示框裡的東西，可以在道具圖上再疊別的（例如裝備的孔）；沒給就沒有圖示框
+  picture?: ReactNode
   // 圖自己有框（技能圖示）時給 false
   framed?: boolean
   name: string
@@ -99,9 +99,11 @@ export const ListRow = ({
   const costs = cost && <Cost id={`${id}-cost`} {...cost} />
   const content = (
     <>
-      <span className={dimmed}>
-        {framed ? <PictureFrame unmet={unmet}>{picture}</PictureFrame> : picture}
-      </span>
+      {picture !== undefined && (
+        <span className={dimmed}>
+          {framed ? <PictureFrame unmet={unmet}>{picture}</PictureFrame> : picture}
+        </span>
+      )}
       <span className={`flex min-w-0 flex-1 flex-col ${dimmed}`}>
         <span className="flex gap-[8px]">
           <b id={`${id}-name`} className={`${serif} text-[16px] leading-[1.5] font-bold`}>

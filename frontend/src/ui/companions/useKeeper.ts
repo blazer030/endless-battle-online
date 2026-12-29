@@ -18,8 +18,8 @@ type Send<Value> = {
   onSuccess: (value: Value) => KeeperLines | null
   // 沒成功說什麼；reasons 沒連到伺服器時是 null
   failureTalk: (reasons: readonly string[] | null) => KeeperLines
-  // false：失敗後回到頁面，不回到剛才的問題
-  keepsQuestion?: boolean
+  // 失敗後回不回到剛才的問題；不回就是回到頁面，沒給是回到問題
+  keepsQuestion?: (reasons: readonly string[] | null) => boolean
 }
 
 // 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
@@ -52,7 +52,7 @@ export const useKeeper = <Question>({ api, onCharacterChange }: Options) => {
     request,
     onSuccess,
     failureTalk,
-    keepsQuestion = true,
+    keepsQuestion = () => true,
   }: Send<Value>) => {
     const answer = await feedback.run(request)
     if (!alive.current) return
@@ -66,7 +66,7 @@ export const useKeeper = <Question>({ api, onCharacterChange }: Options) => {
     // 登入過期時外層會回標題，不再說話
     if (error instanceof ApiError && error.status === 401) return
     const reasons = error instanceof ApiError ? error.reasons : null
-    if (!keepsQuestion) setQuestion(null)
+    if (!keepsQuestion(reasons)) setQuestion(null)
     say(failureTalk(reasons))
     if (reasons?.includes("NOT_ENOUGH_MONEY")) {
       const inOrder = sendCharacterRead()

@@ -168,7 +168,7 @@ export const StableScreen = ({
       },
       failureTalk: (reasons) => petFailureTalk(reasons, pet.name),
       // 失敗後回到餵寵物頁，不是回到確認；選的都還在
-      keepsQuestion: false,
+      keepsQuestion: () => false,
     })
   }
 

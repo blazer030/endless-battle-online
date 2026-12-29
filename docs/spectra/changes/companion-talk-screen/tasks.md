@@ -24,9 +24,9 @@
 
 ## 4. 傭兵所
 
-- [ ] 4.1 [after: 3.1] 巴頓招呼、名冊與僱用（companions-screen「Mercenary hall on the talk layout」「Keepers speak results」）：三種招呼與選項、名冊五列（僱用中、價格千分位與不足、勳章所）、點列後的五種情況、僱用成功進契約頁。
-- [ ] 4.2 [after: 4.1] 契約頁、派遣、召回、解約、改名（companions-screen「Mercenary hall on the talk layout」「Keepers speak load failures」）：契約頁內容與底列、冒險地清單四個分頁與建議等級、派遣確認、解約確認、改名 `n / 8`、冒險地讀取失敗的「再試一次」「回契約」。
-- [ ] 4.3 [after: 4.2] 從勳章所直開契約頁（companions-screen「Opening on the mercenary contract」；design「稿上沒畫、照現行保留的」）：不經入口與招呼、返回鈕「勳章所」、解約後回勳章所、讀取失敗的「回勳章所」；勳章所那邊現有的測試不改就通過。
+- [x] 4.1 [after: 3.1] 巴頓招呼、名冊與僱用（companions-screen「Mercenary hall on the talk layout」「Keepers speak results」）：三種招呼與選項、名冊五列（僱用中、價格千分位與不足、勳章所）、點列後的五種情況、僱用成功進契約頁。
+- [x] 4.2 [after: 4.1] 契約頁、派遣、召回、解約、改名（companions-screen「Mercenary hall on the talk layout」「Keepers speak load failures」）：契約頁內容與底列、冒險地清單四個分頁與建議等級、派遣確認、解約確認、改名 `n / 8`、冒險地讀取失敗的「再試一次」「回契約」。
+- [x] 4.3 [after: 4.2] 從勳章所直開契約頁（companions-screen「Opening on the mercenary contract」；design「稿上沒畫、照現行保留的」）：不經入口與招呼、返回鈕「勳章所」、解約後回勳章所、讀取失敗的「回勳章所」；勳章所那邊現有的測試不改就通過。
 
 ## 5. 背包與任務板
 

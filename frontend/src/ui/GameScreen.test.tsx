@@ -257,18 +257,15 @@ test("GameScreen_BackFromCompanionsShowsTheGate", async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
   })
 
-  click("傭兵所")
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
+  await clickAndSettle("傭兵所")
+  await clickAndSettle("傭兵名冊")
   fireEvent.click(screen.getByRole("button", { name: /^F級傭兵/ }))
-  fireEvent.click(
-    within(screen.getByRole("dialog", { name: "F級傭兵" })).getByRole("button", { name: "僱用" }),
-  )
-  await act(async () => {
-    await vi.advanceTimersByTimeAsync(0)
-  })
-  click("同伴")
+  await settled()
+  fireEvent.click(screen.getByRole("button", { name: /^僱用/ }))
+  await settled()
+  await clickAndSettle("繼續")
+  await clickAndSettle("傭兵所")
+  await clickAndSettle("同伴")
   click("城門")
   await act(async () => {
     await vi.advanceTimersByTimeAsync(RevealMilliseconds)
@@ -392,14 +389,14 @@ test("GameScreen_BackFromTheDeployedHallShowsHonourWithoutTheEntrance", async ()
   expect(api.getPets).not.toHaveBeenCalled()
 })
 
-// 規格 companions-screen：從勳章所開的名冊讀不到時，「關閉」也回勳章所
+// 規格 companions-screen：從勳章所開的名冊讀不到時，「回勳章所」也回勳章所
 test("GameScreen_ClosingTheFailedRosterReturnsToHonour", async () => {
   const api = createSigningApi()
   vi.mocked(api.getMercenaries).mockRejectedValue(new Error("offline"))
   await openHonour(api)
   await signAndDeploy()
 
-  click("關閉")
+  click("回勳章所")
   await revealed()
 
   expect(shown("tab", "傭兵")).toHaveAttribute("aria-selected", "true")
@@ -1220,7 +1217,7 @@ test.each([
   expect(segmentOf()).toBe(segment)
 })
 // 「A popup closes first」
-test("GameScreen_DeviceBackAtAFailurePopup_ClosesItAndKeepsTheHall", async () => {
+test("GameScreen_DeviceBackAtAPlaceLoadFailure_ReturnsToTheContract", async () => {
   const api = createApi()
   vi.mocked(api.getMercenaries).mockResolvedValue(
     makeMercenaryOverview({ contract: { ...fighting, fighting: false } }),
@@ -1230,14 +1227,15 @@ test("GameScreen_DeviceBackAtAFailurePopup_ClosesItAndKeepsTheHall", async () =>
   click("同伴")
   await revealed()
   await clickAndSettle("傭兵所")
+  await clickAndSettle("契約")
   await clickAndSettle("派遣")
   await revealed()
-  expect(screen.getByRole("alertdialog")).toBeInTheDocument()
+  expect(screen.getByRole("alert")).toHaveTextContent("讀取失敗")
 
   await goBackByDevice()
 
-  expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument()
-  expect(screen.getByRole("region", { name: "契約" })).toBeInTheDocument()
+  expect(allShown("alert")).toEqual([])
+  expect(shown("region", "葛雷")).toBeInTheDocument()
 })
 
 // 「Load failure popup leaves」

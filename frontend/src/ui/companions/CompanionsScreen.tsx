@@ -19,7 +19,7 @@ import dusk from "../../assets/town/panorama-dusk.webp"
 import night from "../../assets/town/panorama-night.webp"
 import { CompanionsTopBar } from "./CompanionsTopBar"
 import { Entrance } from "./Entrance"
-import { HallPage } from "./HallPage"
+import { HallScreen } from "./HallScreen"
 import { StableScreen } from "./StableScreen"
 
 export type CompanionsApi = Pick<
@@ -124,13 +124,16 @@ export const CompanionsScreen = ({
           onGo={go}
         />
       )}
-      {hall && room === "hall" && (
-        <HallPage
+      {hall && (
+        <HallScreen
+          key={`hall-${hall.count}`}
           api={api}
           character={character}
           onCharacterChange={onCharacterChange}
-          backLabel={origin === "honour" ? "勳章所" : "同伴"}
-          onBack={() => go(origin === "honour" ? "leave" : { kind: "entrance" })}
+          origin={origin}
+          place={hall.place}
+          shown={room === "hall"}
+          onGo={go}
         />
       )}
     </div>
