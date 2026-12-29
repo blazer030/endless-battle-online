@@ -1,4 +1,5 @@
-export type ProgressBarTone = "gold" | "red" | "blue" | "softRed" | "softBlue" | "green"
+export type ProgressBarTone =
+  "gold" | "red" | "blue" | "softRed" | "softBlue" | "green" | "brightGreen"
 
 const fills: Record<ProgressBarTone, string> = {
   gold: "bg-tertiary-300",
@@ -8,6 +9,8 @@ const fills: Record<ProgressBarTone, string> = {
   softRed: "bg-error-300",
   softBlue: "bg-info-300",
   green: "bg-success-200",
+  // 可以回報的委託，底色也是綠的
+  brightGreen: "bg-success-300",
 }
 
 type Props = {

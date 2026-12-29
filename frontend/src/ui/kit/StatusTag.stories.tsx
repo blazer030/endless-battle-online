@@ -11,12 +11,13 @@ const meta = {
 export default meta
 
 export const Kinds: StoryObj<typeof meta> = {
-  name: "可以做、失效、選不了、稀有、傳說",
+  name: "可以做、失效、選不了、種類、稀有、傳說",
   render: () => (
     <div className="flex gap-[8px]">
       <StatusTag kind="success">可轉職</StatusTag>
       <StatusTag kind="error">失效</StatusTag>
       <StatusTag kind="muted">已鑲嵌</StatusTag>
+      <StatusTag kind="info">每日</StatusTag>
       <StatusTag kind="rare">稀有</StatusTag>
       <StatusTag kind="legendary">傳說</StatusTag>
     </div>

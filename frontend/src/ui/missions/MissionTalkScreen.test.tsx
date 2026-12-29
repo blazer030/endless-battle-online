@@ -1,10 +1,10 @@
-import { cleanup, screen } from "@testing-library/react"
+import { cleanup, fireEvent, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 import { ApiError } from "../../api/client"
 import { makeMissionBoard } from "../../test/fixtures"
 import { allShown, click, pressBackground, shown, wait } from "../../test/talkScreen"
-import { renderMissions, spoken } from "./missionScreenTesting"
-import { createMissionsApi, regular } from "./testing"
+import { renderMissions, renderPanel, spoken } from "./missionScreenTesting"
+import { createMissionsApi, daily, regular } from "./testing"
 
 beforeEach(() => {
   vi.useFakeTimers({ shouldAdvanceTime: false })
@@ -15,7 +15,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const panelShown = () => allShown("region", { name: "任務板" }).length > 0
+const panelShown = () => allShown("region", { name: "進行中" }).length > 0
 
 // 規格 missions-screen「Clerk greeting and layers」
 describe("greeting", () => {
@@ -104,5 +104,87 @@ describe("loading", () => {
 
     expect(api.getMissions).toHaveBeenCalledTimes(1)
     expect(api.advance).not.toHaveBeenCalled()
+  })
+})
+
+const rowsShown = () =>
+  allShown("list")
+    .filter((list) => ["每日", "一般"].includes(list.getAttribute("aria-label") ?? ""))
+    .flatMap((list) => within(list).getAllByRole("button"))
+const cards = () => within(shown("list", "手邊的委託")).getAllByRole("listitem")
+const tabText = () => allShown("tab").map(({ textContent }) => textContent)
+
+// 規格 missions-screen「Mission panel」
+describe("panel", () => {
+  const dailies = [daily("mission-1", 50), daily("mission-3", 60)]
+
+  test("an empty board", async () => {
+    await renderPanel()
+
+    expect(shown("heading", "進行中 0 / 3")).toBeInTheDocument()
+    expect(cards()).toHaveLength(3)
+    expect(allShown("button").map(({ textContent }) => textContent)).toEqual(["公會前"])
+    expect(tabText()).toEqual(["每日", "一般"])
+    expect(shown("tab", "一般")).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByText("沒有可以接的委託")).toBeInTheDocument()
+
+    fireEvent.click(shown("tab", "每日"))
+    expect(screen.getByText("今天沒有每日委託")).toBeInTheDocument()
+    expect(screen.queryByText(/重置/)).toBeNull()
+  })
+
+  test("the daily tab says when it opens", async () => {
+    await renderPanel({ board: makeMissionBoard({ firstDailyLevel: 50 }), level: 20 })
+
+    fireEvent.click(shown("tab", "每日"))
+
+    expect(screen.getByText("Lv 50 開放")).toBeInTheDocument()
+  })
+
+  test("a daily mission completed today stays, marked as completed", async () => {
+    await renderPanel({
+      board: makeMissionBoard({ available: dailies, completed: [daily("mission-2", 50)] }),
+    })
+
+    expect(shown("tab", "每日 2")).toHaveAttribute("aria-selected", "true")
+    expect(rowsShown()).toHaveLength(3)
+    expect(rowsShown()[1]).toHaveAccessibleDescription(/完成/)
+    expect(rowsShown()[0]).not.toHaveAccessibleDescription(/完成/)
+    expect(screen.getByText(/^\d+ 小時後重置$/)).toBeInTheDocument()
+  })
+
+  test("swiping does not change the tab", async () => {
+    await renderPanel({ board: makeMissionBoard({ available: dailies }) })
+    const list = rowsShown()[0]
+
+    fireEvent.pointerDown(list, { clientX: 200 })
+    fireEvent.pointerMove(list, { clientX: 140 })
+    fireEvent.pointerUp(list, { clientX: 140 })
+
+    expect(shown("tab", /每日/)).toHaveAttribute("aria-selected", "true")
+  })
+})
+
+// 規格 missions-screen「Missions in hand cards」
+describe("missions in hand", () => {
+  test("one card per place in hand", async () => {
+    await renderPanel({
+      board: makeMissionBoard({ active: [regular("mission-1"), regular("mission-2")] }),
+    })
+
+    expect(shown("heading", "進行中 2 / 3")).toBeInTheDocument()
+    expect(cards().map((card) => within(card).queryAllByRole("button").length)).toEqual([1, 1, 0])
+  })
+
+  test("only the skill is missing", async () => {
+    const mission = regular("mission-1", 30, {
+      kills: [],
+      requiredSkill: { skillId: "s", name: "爆氣", level: 3, met: false, learnedLevel: 2 },
+    })
+    await renderPanel({ board: makeMissionBoard({ active: [mission] }) })
+
+    const [card] = within(cards()[0]).getAllByRole("button")
+    expect(card).toHaveTextContent("爆氣 Lv2/3")
+    expect(card).not.toHaveAttribute("data-ready")
   })
 })

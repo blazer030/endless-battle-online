@@ -2,7 +2,7 @@ import { useId, type CSSProperties, type ReactNode } from "react"
 import purse from "../../assets/town/purse.webp"
 import { formatNumber } from "../../game/format"
 import { PlaceholderPulseMilliseconds } from "../../motion/timings"
-import { plainButton, sans, serif } from "./classes"
+import { number, plainButton, sans, serif } from "./classes"
 import { PictureFrame } from "./PictureFrame"
 import "./kit.css"
 
@@ -19,6 +19,10 @@ type Props = {
   name: string
   // 名稱旁邊的狀態標籤
   status?: ReactNode
+  // 名稱那一行最右邊的等級
+  level?: number
+  // 名稱下面的一行字，太長就截掉；more 接在後面、一定看得到
+  detail?: { text: string; more?: string | null }
   // 右側的字
   side?: ReactNode
   sideTone?: Tone
@@ -83,6 +87,8 @@ export const ListRow = ({
   framed = true,
   name,
   status,
+  level,
+  detail,
   side,
   sideTone = "plain",
   price,
@@ -111,6 +117,13 @@ export const ListRow = ({
           </b>
           <span id={`${id}-state`} className="flex flex-1 items-center gap-[8px]">
             {status}
+            {level !== undefined && (
+              <span
+                className={`ml-auto flex-none ${number} text-[13px] leading-[24px] font-bold text-tertiary-300`}
+              >
+                {`Lv ${level}`}
+              </span>
+            )}
             {price === undefined && side !== undefined && (
               <span
                 className={`ml-auto flex-none text-[14px] leading-[24px] tabular-nums ${sideTones[sideTone]}`}
@@ -125,6 +138,14 @@ export const ListRow = ({
         </span>
         {cost?.underName && costs}
         <span id={`${id}-more`} className="contents">
+          {detail && (
+            <span className="flex items-baseline gap-[6px] text-[13px] leading-[20px] text-secondary-100">
+              <span className="min-w-0 truncate">{detail.text}</span>
+              {detail.more && (
+                <small className="flex-none text-[12px] text-secondary-200">{detail.more}</small>
+              )}
+            </span>
+          )}
           {tags && <span className="my-[2px] flex flex-wrap gap-[4px]">{tags}</span>}
           {requirements && (
             <span className="mt-[3px] mb-px flex flex-wrap items-center gap-[4px] text-[12px] leading-[16px] font-medium text-secondary-200">

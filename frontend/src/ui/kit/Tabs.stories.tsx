@@ -35,3 +35,24 @@ export const SelectedEmpty: Story = {
   args: { empty: ["武器", "頭部"] },
 }
 export const AllEmpty: Story = { name: "全部沒有東西", args: { empty: parts } }
+
+const missionTabs = [
+  { id: "daily", label: "每日", count: 2 },
+  { id: "regular", label: "一般", count: null },
+]
+const FittedExample = () => {
+  const [selected, setSelected] = useState("daily")
+  return (
+    <div className="w-[374px]">
+      <Tabs
+        label="委託"
+        tabs={missionTabs}
+        selected={selected}
+        look="fitted"
+        aside="6 小時後重置"
+        onSelect={setSelected}
+      />
+    </div>
+  )
+}
+export const Fitted: Story = { name: "有數量、右邊有字", render: () => <FittedExample /> }

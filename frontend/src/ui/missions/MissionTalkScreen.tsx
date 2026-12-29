@@ -3,13 +3,14 @@ import type { ApiClient } from "../../api/client"
 import wall from "../../assets/missions/board-wall.webp"
 import type { CharacterVo } from "../../game/character"
 import { greetingTalk, loadFailureTalk, type MissionAction } from "../../game/missionTalk"
+import { openingPage, type BoardPage } from "../../game/missions"
 import { ClerkTalk, type Speech } from "../clerk/ClerkTalk"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 import { useLoad } from "../feedback/useLoad"
 import { BackButton } from "../kit/BackButton"
-import { Panel } from "../kit/Panel"
 import { SceneBackground } from "../kit/SceneBackground"
 import { TopBar } from "../kit/TopBar"
+import { MissionPanel } from "./MissionPanel"
 
 export type MissionsScreenApi = Pick<
   ApiClient,
@@ -27,9 +28,12 @@ type Props = {
 }
 
 // 任務板：莉瑟打過招呼就看清單；問的、結果與讀取失敗都由莉瑟在前層說
-export const MissionTalkScreen = ({ api, onBack }: Props) => {
+export const MissionTalkScreen = ({ api, character, onBack }: Props) => {
   const board = useLoad(useCallback(() => api.getMissions(), [api]))
   const [step, setStep] = useState<{ readonly kind: "greeting" } | null>({ kind: "greeting" })
+  // 打開時停在哪個分頁，看第一次讀到的任務板；之後只有按分頁與說完結果才換
+  const [tab, setTab] = useState<BoardPage | null>(null)
+  if (tab === null && board.value !== null) setTab(openingPage(board.value))
 
   const speechOf = (): Speech<MissionAction> | null => {
     if (board.failure !== null) return { talk: loadFailureTalk, serial: board.failure }
@@ -81,9 +85,15 @@ export const MissionTalkScreen = ({ api, onBack }: Props) => {
         speech={speech ?? lastSpeech}
         onSelect={select}
       >
-        <Panel label="任務板" tall open={board.value !== null && !isGreeting}>
-          {null}
-        </Panel>
+        <MissionPanel
+          board={board.value}
+          level={character.level}
+          open={!isGreeting}
+          tab={tab ?? "daily"}
+          onTabChange={setTab}
+          onSelect={() => undefined}
+          onOpenCompleted={() => undefined}
+        />
       </ClerkTalk>
       {board.value === null && board.failure === null && <LoadingStatus />}
     </div>

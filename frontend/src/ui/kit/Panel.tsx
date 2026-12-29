@@ -20,6 +20,8 @@ type Action = {
 
 type Props = {
   title?: string
+  // 標題後面的小字，例如「2 / 3」
+  titleNote?: string
   // 標題列右端的內容，跟標題同一行；沒有標題就不顯示
   aside?: ReactNode
   // 沒有標題列時給輔助技術的名稱
@@ -98,15 +100,30 @@ export const PanelFrame = ({
   </section>
 )
 
-const PanelTitle = ({ title, aside }: { title: string; aside?: ReactNode }) => (
+type TitleProps = { title: string; note?: string; aside?: ReactNode }
+
+const PanelTitle = ({ title, note, aside }: TitleProps) => (
   <div className="flex h-[52px] flex-none items-center justify-between px-[14px]">
-    <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>{title}</h2>
+    <h2 className={`m-0 ${serif} text-[18px] leading-[1.4] font-bold`}>
+      {title}
+      {note !== undefined && (
+        <>
+          {" "}
+          <small
+            className={`ml-[6px] ${sans} text-[13px] leading-none text-secondary-200 tabular-nums`}
+          >
+            {note}
+          </small>
+        </>
+      )}
+    </h2>
     {aside !== undefined && <span className={`${sans} text-[13px]`}>{aside}</span>}
   </div>
 )
 
 export const Panel = ({
   title,
+  titleNote,
   aside,
   label,
   tall = false,
@@ -120,7 +137,7 @@ export const Panel = ({
   children,
 }: Props) => (
   <PanelFrame label={title ?? label} tall={tall} deep={deep} open={open}>
-    {title !== undefined && <PanelTitle title={title} aside={aside} />}
+    {title !== undefined && <PanelTitle title={title} note={titleNote} aside={aside} />}
     {header}
     <div
       key={scrollKey}
