@@ -18,7 +18,7 @@ import {
   missionBackLabel,
   missionPage,
   type MissionAction,
-  type MissionAnswer,
+  type MissionTalk,
   type MissionPlace,
 } from "../../game/missionTalk"
 import {
@@ -69,7 +69,7 @@ type Step =
   | { readonly kind: "question"; readonly ask: "abandon" | "handOver"; readonly mission: Mission }
   | {
       readonly kind: "answer"
-      readonly talk: MissionAnswer
+      readonly talk: MissionTalk
       readonly serial: number
       readonly card?: ReactNode
       // 說完、回到清單之後才跳升級

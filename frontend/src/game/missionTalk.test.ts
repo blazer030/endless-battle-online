@@ -513,16 +513,14 @@ describe("what Lise answers", () => {
     line,
     result: { kind: "success", text },
     options: [],
-    after: "panel",
   })
   const failure = (text: string, line: string) => ({
     line,
     result: { kind: "failure", text },
     options: [],
-    after: "page",
   })
 
-  test("a success goes back to the panel", () => {
+  test("what each success says", () => {
     expect(acceptedAnswer(mission)).toEqual(success("接下委託", "「巡邏」就拜託您了，\n路上小心！"))
     expect(abandonedAnswer).toEqual(success("放棄委託", "好的，這張先放回佈告欄囉。"))
     expect(completedAnswer).toEqual(success("完成委託", "辛苦了！\n委託者的謝禮已經幫您收好了。"))
@@ -537,7 +535,7 @@ describe("what Lise answers", () => {
     ["TOO_MANY", "手邊已滿", "您手邊已經有 3 張委託了喔。"],
     ["MISSION_NOT_ACTIVE", "委託不在手邊", "這張委託\n已經不在您手上了呢……"],
     ["SOMETHING_ELSE", "沒有送出", "咦，剛剛沒送出去……\n再試一次吧？"],
-  ])("a refusal goes back to the page: %s", (reason, text, line) => {
+  ])("a refusal: %s", (reason, text, line) => {
     expect(failureAnswer(mission, 3, [reason])).toEqual(failure(text, line))
   })
 
@@ -570,7 +568,6 @@ describe("what Lise answers", () => {
         { action: "stable", label: "去獸欄", kind: "primary" },
         { action: "close", label: "先不要" },
       ],
-      after: "page",
     })
   })
 

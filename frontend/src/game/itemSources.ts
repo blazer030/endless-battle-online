@@ -9,12 +9,13 @@ export type SourceTarget =
   | { readonly kind: "shop"; readonly level: number; readonly itemId: string }
   | { readonly kind: "honour"; readonly exchangeId: string }
 
-// 按了會去哪裡：外面的地方、換到那張配方、就地展開，或只是文字
 // 打開取得方式的畫面；那些地方的返回鈕寫它
 export type SourceVisitor = "鐵舖" | "任務板"
 
+// 離開這一列會去的地方
 export type SourceDestination =
   SourceTarget | { readonly kind: "recipe"; readonly recipeId: string }
+// 按了會去哪裡：外面的地方、換到那張配方、就地展開，或只是文字
 export type SourceAction = SourceDestination | { readonly kind: "expand" }
 
 export type SourceEntry = {

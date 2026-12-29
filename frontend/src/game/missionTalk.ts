@@ -497,14 +497,10 @@ export const handOverTalk = (species: string): MissionTalk => ({
   ],
 })
 
-// after 是說完回到哪裡：清單，或同一張委託
-export type MissionAnswer = MissionTalk & { readonly after: "panel" | "page" }
-
-const success = (text: string, line: string): MissionAnswer => ({
+const success = (text: string, line: string): MissionTalk => ({
   line,
   result: { kind: "success", text },
   options: [],
-  after: "panel",
 })
 
 export const acceptedAnswer = (mission: Mission) =>
@@ -512,11 +508,10 @@ export const acceptedAnswer = (mission: Mission) =>
 export const abandonedAnswer = success("放棄委託", "好的，這張先放回佈告欄囉。")
 export const completedAnswer = success("完成委託", "辛苦了！\n委託者的謝禮已經幫您收好了。")
 
-const failure = (text: string, line: string): MissionAnswer => ({
+const failure = (text: string, line: string): MissionTalk => ({
   line,
   result: { kind: "failure", text },
   options: [],
-  after: "page",
 })
 
 const notSent = failure("沒有送出", "咦，剛剛沒送出去……\n再試一次吧？")
@@ -528,7 +523,7 @@ const fullCategory = ({ rewards }: Mission) => {
 }
 
 // 有好幾個原因時說最前面的
-const refusals: readonly [string, (mission: Mission, activeLimit: number) => MissionAnswer][] = [
+const refusals: readonly [string, (mission: Mission, activeLimit: number) => MissionTalk][] = [
   ["ITEMS_MISSING", () => failure("東西不夠", "交付的東西\n好像還差一點呢……")],
   ["OBJECTIVE_INCOMPLETE", () => failure("還沒達成", "討伐的數量\n好像還差一點呢……")],
   [
@@ -570,7 +565,7 @@ export const failureAnswer = (
   mission: Mission,
   activeLimit: number,
   reasons: readonly string[] | null,
-): MissionAnswer => {
+): MissionTalk => {
   const refusal = refusals.find(([reason]) => reasons?.includes(reason))
   return refusal === undefined ? notSent : refusal[1](mission, activeLimit)
 }
