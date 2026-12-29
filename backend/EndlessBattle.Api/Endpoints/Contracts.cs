@@ -828,7 +828,7 @@ public sealed record MissionPetResponse(string MonsterId, string Name, bool Carr
 public sealed record MissionKillResponse(string MonsterId, string MonsterName, int PlaceId, string PlaceName, int Count, int Progress);
 
 // Owned 是背包中的持有數（不含已裝備的）
-public sealed record MissionDeliverResponse(string ItemId, string Name, int Quantity, int Owned, ItemCategory Category);
+public sealed record MissionDeliverResponse(string ItemId, string Name, int Quantity, int Owned, ItemCategory Category, ItemSourcesResponse Sources);
 
 // JobName、SexName、BirthName 是條件的顯示名稱，沒有限制為 null
 public sealed record MissionRequirementsResponse(

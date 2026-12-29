@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Missions;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
@@ -49,7 +50,7 @@ public class MissionServiceTests
     private MissionService Service(JsonGameContent content) => new(
         characters, missions, inventory, equipment, skillBook, pets, content, clock, new FixedSeedRandomFactory(1), unitOfWork,
         new LevelUpProficiencyService(proficiencies, new InMemoryBuffRepository(), new InMemoryLodgingRepository(), content),
-        proficiencies);
+        proficiencies, new ItemSourceReader(new InMemoryAreaStarsRepository(), content));
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 

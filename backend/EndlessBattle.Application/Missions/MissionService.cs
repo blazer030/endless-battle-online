@@ -4,6 +4,7 @@ using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
+using EndlessBattle.Application.World;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
@@ -26,7 +27,8 @@ public sealed class MissionService(
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork,
     LevelUpProficiencyService levelUpProficiency,
-    IJobProficiencyRepository jobProficiencies)
+    IJobProficiencyRepository jobProficiencies,
+    ItemSourceReader itemSources)
 {
     public async Task<MissionBoardView> GetBoardAsync(long accountId, CancellationToken cancellationToken)
     {
@@ -190,8 +192,18 @@ public sealed class MissionService(
         return updated;
     }
 
-    private Task<MissionBoardView> BoardAsync(Character character, DateTimeOffset now, CancellationToken cancellationToken) =>
-        MissionBoardReader.LoadAsync(missions, inventory, equipment, pets, skillBook, content, character, now, cancellationToken);
+    private async Task<MissionBoardView> BoardAsync(Character character, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var board = await MissionBoardReader.LoadAsync(missions, inventory, equipment, pets, skillBook, content, character, now, cancellationToken);
+        var finder = await itemSources.ForAsync(character, cancellationToken);
+        return board with
+        {
+            Sources = board.Entries
+                .SelectMany(entry => entry.Objective.Deliver.Select(item => item.ItemId))
+                .Distinct()
+                .ToDictionary(itemId => itemId, itemId => finder.Of(content.GetItem(itemId))),
+        };
+    }
 
     private async Task<Character> FindCharacterAsync(long accountId, CancellationToken cancellationToken) =>
         await characters.FindByAccountAsync(accountId, cancellationToken) ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);

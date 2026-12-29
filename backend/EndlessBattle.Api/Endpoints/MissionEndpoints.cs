@@ -104,7 +104,8 @@ public static class MissionEndpoints
                 .Select(item =>
                 {
                     var definition = content.GetItem(item.ItemId);
-                    return new MissionDeliverResponse(item.ItemId, definition.Name, item.Quantity, owned.GetValueOrDefault(item.ItemId), definition.Category);
+                    return new MissionDeliverResponse(item.ItemId, definition.Name, item.Quantity, owned.GetValueOrDefault(item.ItemId), definition.Category,
+                        ItemSourcesResponse.From(board.Sources.GetValueOrDefault(item.ItemId, ItemSources.None)));
                 })
                 .ToList(),
             new MissionRequirementsResponse(

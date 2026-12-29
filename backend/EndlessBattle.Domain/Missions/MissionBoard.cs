@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Domain.Missions;
 
@@ -19,6 +20,11 @@ public sealed record MissionBoardView(
     int? FirstDailyLevel = null)
 {
     public IReadOnlyList<LearnedSkill> Learned { get; init; } = Learned ?? [];
+
+    // 交付道具 id → 去哪裡拿。只有任務板帶，冒險的結算不看、留空
+    public IReadOnlyDictionary<string, ItemSources> Sources { get; init; } = new Dictionary<string, ItemSources>();
+
+    public IEnumerable<MissionEntry> Entries => Available.Concat(Active).Concat(Completed);
 }
 
 public static class MissionBoard

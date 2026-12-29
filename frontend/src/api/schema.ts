@@ -4026,6 +4026,7 @@ export interface components {
             /** Format: int32 */
             owned: number;
             category: components["schemas"]["ItemCategory"];
+            sources: components["schemas"]["ItemSourcesResponse"];
         };
         MissionKillResponse: {
             monsterId: string;

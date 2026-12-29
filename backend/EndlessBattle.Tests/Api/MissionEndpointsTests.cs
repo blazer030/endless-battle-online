@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Net;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Items;
 using EndlessBattle.Application.Missions;
@@ -8,6 +9,7 @@ using EndlessBattle.Application.Pets;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -134,6 +136,51 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Empty(Ids(abandoned, "active"));
         Assert.Contains("test-delivery", Ids(abandoned, "available"));
+    }
+
+    // 規格 missions「Sources of a delivery item」：測試礦石在商店 2 賣、測試洞窟（2，建議 6～15）的掉落表有它，
+    // 測試平原（1，建議 1～10）的測試寒狼也掉；safe-refine-stone 哪裡都拿不到
+    private static readonly JsonGameContent SourcesContent = EditedTestContent.Load(
+        ("items.json", file =>
+        {
+            var ore = file["items"]!.AsArray().Single(item => item!["id"]!.GetValue<string>() == "test-ore")!;
+            (ore["shopLevel"], ore["price"], ore["shopSellable"]) = (2, 1200, true);
+        }),
+        ("world.json", file => file["places"]!.AsArray().Single(place => place!["id"]!.GetValue<int>() == 2)!["drops"] =
+            new JsonArray(new JsonObject { ["itemId"] = "test-ore", ["dropRarity"] = 1 })),
+        ("missions.json", file => file["missions"]!.AsArray().Add(JsonNode.Parse(
+            """{ "id": "test-nowhere", "giver": "村長", "title": "找不到的東西", "description": "說明", "completionMessage": "", "level": 1, "placeId": 1, "daily": false, "deliver": [{ "itemId": "safe-refine-stone", "quantity": 1 }], "rewards": { "money": 0 } }"""))));
+
+    private static JsonElement SourcesOf(JsonElement mission) =>
+        Assert.Single(mission.GetProperty("deliver").EnumerateArray()).GetProperty("sources");
+
+    [Fact]
+    public async Task Missions_DeliveryItemCarriesItsSources()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = SourcesContent };
+        var client = await CreateCharacterAsync(factory);
+
+        var board = await ReadAsync(await client.GetAsync("/api/missions", CancellationToken));
+
+        var sources = SourcesOf(Mission(board, "available", "test-delivery"));
+        Assert.Equal(
+            [(1, "測試平原"), (2, "測試洞窟")],
+            sources.GetProperty("drops").EnumerateArray().Select(drop => (drop.GetProperty("placeId").GetInt32(), drop.GetProperty("placeName").GetString())));
+        Assert.Equal((2, 1200L), (sources.GetProperty("shop").GetProperty("level").GetInt32(), sources.GetProperty("shop").GetProperty("price").GetInt64()));
+        Assert.Equal("test-exchange-ore", sources.GetProperty("honour").GetProperty("exchangeId").GetString());
+    }
+
+    [Fact]
+    public async Task Missions_DeliveryItemNobodyGives_CarriesEmptySources()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = SourcesContent };
+        var client = await CreateCharacterAsync(factory);
+
+        var board = await ReadAsync(await client.GetAsync("/api/missions", CancellationToken));
+
+        var sources = SourcesOf(Mission(board, "available", "test-nowhere"));
+        Assert.All(["drops", "recipeIds", "boxes"], (string list) => Assert.Empty(sources.GetProperty(list).EnumerateArray()));
+        Assert.All(["shop", "honour"], (string name) => Assert.Equal(JsonValueKind.Null, sources.GetProperty(name).ValueKind));
     }
 
     [Fact]

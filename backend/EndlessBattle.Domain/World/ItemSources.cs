@@ -9,7 +9,10 @@ namespace EndlessBattle.Domain.World;
 // RecipeIds 是做得出它的所有配方：內容配方在前，再來往上合、基本石合成
 public sealed record ItemSources(
     IReadOnlyList<DropPlace> Drops, ShopSource? Shop, string? HonourExchangeId, IReadOnlyList<string> RecipeIds,
-    IReadOnlyList<RefineBoxSource> Boxes);
+    IReadOnlyList<RefineBoxSource> Boxes)
+{
+    public static readonly ItemSources None = new([], null, null, [], []);
+}
 
 // SubPlace 只在確定要去某一個小地區才打得到時有值；RecommendedMinimum 含所選星數的加級
 public sealed record DropPlace(PlaceDefinition Place, int? SubPlace, int RecommendedMinimum);

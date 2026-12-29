@@ -7315,7 +7315,8 @@
           "name",
           "quantity",
           "owned",
-          "category"
+          "category",
+          "sources"
         ],
         "type": "object",
         "properties": {
@@ -7335,6 +7336,9 @@
           },
           "category": {
             "$ref": "#/components/schemas/ItemCategory"
+          },
+          "sources": {
+            "$ref": "#/components/schemas/ItemSourcesResponse"
           }
         }
       },
