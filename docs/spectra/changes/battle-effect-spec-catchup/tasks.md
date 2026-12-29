@@ -1,0 +1,17 @@
+## 1. 吐息改用固定位置
+
+- [ ] 1.1 怪物與寵物的吐息起點（adventure-screen「Where and when a strike's look plays」的情境「A breath starts from the same fixed point on every monster」；design「主 session 定的（列給使用者，可以改）」「Implementation Contract」）：先在 `frontend/src/game/skillEffects.test.ts` 把現有的「only breaths use the mouth position…」改成規格例子的失敗測試——站在 x 304、畫出高度 100 與 200、不懸浮的怪物，`strikePath` 的 `from` 分別是 (286, 腳上 60) 與 (286, 腳上 90)；再加懸浮時跟著升高、寵物同樣算法、主角的吐息仍回施法點、`sanctuary` 仍從身體出發四條。再改 `strikePath` 讓它們通過。
+- [ ] 1.2 [after: 1.1] 拿掉嘴巴位置的資料（結構性，行為不變，單獨 commit）：`SpriteSheet.breathPoint`、`EffectFigure.mouth` 與 `figureOf` 裡的計算刪掉，`frontend/src/assets/adventure/generic-monster-battle-sprite.json` 的 `breathPoint` 刪掉；完成後 `grep -rn "breathPoint\|mouth" frontend/src` 沒有結果，前端測試全過。
+
+## 2. 跳字的排序與最大推擠搬進 src/game
+
+- [ ] 2.1 排序與每個目標的最大推擠（adventure-screen「Damage numbers on the same target do not overlap」的情境「The later landing is the newest」與例子「largest push on a target」；design「規格補現況，不重寫條文」）：結構性變更，單獨 commit。先在 `frontend/src/game` 的測試寫規格兩個例子（命中時間 400 與 300 的兩組：400 的那組推 0、另一組推 1；組別行數 1／1,1／2,1,2 的最大推擠 0／1／3），再把 `AdventureStage.tsx` 裡依 `landsAt` 排序與算 `depth` 的程式搬到 `src/game`（放在 `damagePushes.ts` 或同資料夾），畫面只呼叫。完成後 `AdventureStage.test.tsx` 既有的跳字測試不改斷言就通過。
+
+## 3. 補現況的情境要有測試
+
+- [ ] 3.1 [after: 1.2, 2.1] 逐一對照這次規格差異新增或改動的情境與例子，確認各有測試、缺的補上（design「Implementation Contract」：補的測試應直接通過，不通過就停下回報）：「Which frames a strike plays」的怪物出手動作（投射物、`grasp` 留在原地）、「Which look a strike plays」表裡每一種零件都畫得出來（每種軌跡、投射物、法術命中、光輝、飛行方式至少一招不丟例外）、「Where and when a strike's look plays」的震動五列與 `shield`／`vampire` 從出手者身上出發、「Support skill looks」有動作的輔助外觀畫在同一個對象且在同樣的時間結束、「Casting aura and dimming」新增的三列。回報每個情境對應的測試名稱。
+
+## 4. 驗證
+
+- [ ] 4.1 [after: 3.1] `./scripts/check.sh` exit code 0（背景跑、不接會蓋掉 exit code 的指令）。
+- [ ] 4.2 [after: 4.1] 用 Storybook「戰鬥 → 技能特效 → 全部技能」看吐息：高、矮、會懸浮的怪物各挑一隻播一招 `breath` 送法的技能，慢動作截圖放到共用筆記資料夾，回報位置看起來合不合理；要調數字就調並回報最後的兩個數字。
