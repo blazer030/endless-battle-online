@@ -22,6 +22,8 @@ type Send<Value> = {
   failureTalk: (reasons: readonly string[] | null) => KeeperLines
   // 失敗後回不回到剛才的問題；不回就是回到頁面，沒給是回到問題
   keepsQuestion?: (reasons: readonly string[] | null) => boolean
+  // 花錢的動作：不管怎麼失敗都重讀角色，回應遺失時伺服器可能已經收了錢
+  costsMoney?: boolean
 }
 
 // 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
@@ -55,10 +57,13 @@ export const useKeeper = <Question>({ api, onCharacterChange, onFailure }: Optio
     onSuccess,
     failureTalk,
     keepsQuestion = () => true,
+    costsMoney = false,
   }: Send<Value>) => {
     const answer = await feedback.run(request)
     if (!alive.current) return
     if (answer.ok) {
+      // 回應裡的角色比還沒回來的重讀新，之後不讓重讀蓋掉
+      if (costsMoney) sendCharacterRead()(() => {})
       const talk = onSuccess(answer.value)
       setQuestion(null)
       if (talk !== null) say(talk)
@@ -71,7 +76,7 @@ export const useKeeper = <Question>({ api, onCharacterChange, onFailure }: Optio
     if (!keepsQuestion(reasons)) setQuestion(null)
     say(failureTalk(reasons))
     onFailure()
-    if (reasons?.includes("NOT_ENOUGH_MONEY")) {
+    if (costsMoney) {
       const inOrder = sendCharacterRead()
       void reloadCharacter(api, (character) => inOrder(() => changeCharacter(character)))
     }

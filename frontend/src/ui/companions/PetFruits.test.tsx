@@ -182,6 +182,38 @@ describe("規格「Keepers speak results」", () => {
     expect(speech()).toBe("金錢不足哎呀，\n這顆果實的錢好像不太夠。")
     expect(money()).toBe("5")
   })
+
+  // 「A fruit feeding whose answer was lost」：伺服器收了錢、回應沒回來
+  test("Fruits_LostAnswer_ReloadsTheMoney", async () => {
+    const { api } = await openFruits(breeze, 500)
+    vi.mocked(api.feedPet).mockRejectedValue(new TypeError("Failed to fetch"))
+    vi.mocked(api.getMyCharacter).mockResolvedValue(makeCharacter({ money: 480 }))
+
+    await press("物理傷害", "小")
+    expect(speech()).toContain("連線失敗")
+    expect(money()).toBe("480")
+  })
+
+  test("Fruits_FedAgainBeforeTheReloadAnswers_KeepsTheNewerMoney", async () => {
+    const { api } = await openFruits(breeze, 500)
+    let answerReload = () => {}
+    vi.mocked(api.getMyCharacter).mockReturnValue(
+      new Promise((resolve) => {
+        answerReload = () => resolve(makeCharacter({ money: 480 }))
+      }),
+    )
+    vi.mocked(api.feedPet)
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValue(answer(breeze, 460))
+
+    await press("物理傷害", "小")
+    await click("繼續")
+    await press("物理傷害", "小")
+    expect(money()).toBe("460")
+    answerReload()
+    await wait()
+    expect(money()).toBe("460")
+  })
 })
 
 test("Fruits_Back_ReturnsToThePet", async () => {

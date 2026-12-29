@@ -205,6 +205,7 @@ export const HallScreen = ({
     // 別的裝置先簽了：重讀才知道契約是誰的
     let latest: MercenaryOverviewVo | null = null
     return send({
+      costsMoney: true,
       request: async () => {
         try {
           return await api.hireMercenary(id)

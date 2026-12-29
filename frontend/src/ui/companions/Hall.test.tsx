@@ -170,6 +170,18 @@ describe("名冊與僱用", () => {
     expect(speech()).toBe("")
   })
 
+  // 規格「Keepers speak results」：花錢的動作不管怎麼失敗都重讀角色
+  test("Roster_HireWithoutAnAnswer_ReloadsTheMoney", async () => {
+    const { api } = await openRoster()
+    vi.mocked(api.hireMercenary).mockRejectedValue(unreachable())
+    vi.mocked(api.getMyCharacter).mockResolvedValue(makeCharacter({ money: 750 }))
+
+    await click(/^F級傭兵/)
+    await click(/^僱用/)
+    expect(speech()).toContain("連線失敗")
+    expect(money()).toBe("750")
+  })
+
   // 別的裝置先簽了：重讀契約才知道是誰
   test("Roster_HireRejectedForAnotherContract_NamesIt", async () => {
     const { api } = await openRoster()

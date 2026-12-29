@@ -39,6 +39,6 @@ export const createCompanionsApi = (
   renameMercenary: vi.fn(),
   dismissMercenary: vi.fn(),
   getWorld: vi.fn().mockResolvedValue(makeWorld()),
-  getMyCharacter: vi.fn(),
+  getMyCharacter: vi.fn().mockResolvedValue(null),
   advance: vi.fn(),
 })

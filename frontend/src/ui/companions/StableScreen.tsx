@@ -134,6 +134,7 @@ export const StableScreen = ({
     const accept = stable.expectNewer()
     void send({
       request: () => api.feedPet(pet.id, food.id),
+      costsMoney: true,
       onSuccess: (fed) => {
         accept(fed.pets)
         onCharacterChange(fed.character)
