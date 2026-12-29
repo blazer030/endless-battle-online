@@ -767,9 +767,8 @@ test("ranged attacks have their own flight paths and no impact on a miss", () =>
   expect(paths.size).toBe(8)
 })
 
-// 規格「Which look a strike plays」：表裡每一種送法、元素與命中都畫得出來
+// 規格「Which look a strike plays」：表裡每一種元素與命中都畫得出來
 const magicLooks: Partial<MagicLook>[] = [
-  ...(["shoot", "fall", "rise", "onTarget", "breath"] as const).map((delivery) => ({ delivery })),
   ...(
     [
       "elemental",
@@ -815,4 +814,37 @@ test.each(magicLooks)("a magic look with %o is drawn when it lands", (part) => {
   )
 
   expect(landed.drawImage).toHaveBeenCalled()
+})
+
+// 同上：送法在命中前就看得到，而且各走各的路
+test("every delivery is drawn before the strike lands, each on a path of its own", () => {
+  const deliveries = ["shoot", "fall", "rise", "onTarget", "breath"] as const
+  const paths = deliveries.map((delivery) => {
+    const ctx = sample(
+      {
+        type: "strike",
+        kind: "Magic",
+        source: "hero",
+        target: "monster",
+        strike: 0,
+        hit: true,
+        look: { ...FallbackMagicLook, delivery },
+      },
+      StrikeImpactDelayMilliseconds - 60,
+    )
+    // 每張圖章的中心：轉了角度的寫在 translate（第一次是把原點搬到目標），沒轉的寫在 drawImage
+    const stamps = [
+      ...ctx.translate.mock.calls.slice(1).map(([x, y]) => [x, y]),
+      ...ctx.drawImage.mock.calls.map(([, x, y, w, h]) => [x + w / 2, y + h / 2]),
+    ].filter(([x, y]) => x !== 0 || y !== 0)
+    // 施法點的光圈五種都有：離開那裡的才是送法
+    const castingX = figure.casting.x - figures.monster.x
+    expect(
+      stamps.filter(([x]) => Math.abs(x - castingX) > 1),
+      delivery,
+    ).not.toHaveLength(0)
+    return JSON.stringify(stamps)
+  })
+
+  expect(new Set(paths).size).toBe(deliveries.length)
 })
