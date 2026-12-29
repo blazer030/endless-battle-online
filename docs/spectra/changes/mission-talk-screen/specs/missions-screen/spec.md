@@ -110,7 +110,7 @@ The objective line SHALL be `<monster> <progress>/<count>` for a kill target, `<
 
 ### Requirement: Mission page
 
-A mission's page SHALL have a fixed heading, a scrolling content and, unless it is a completed view, a fixed action row. The heading SHALL show the picture of the first objective, the title without `[每日]`, `Lv <level>`, `委託者　<giver>`, and for a daily mission a `每日` tag and `N 小時後重置` (as on the tab row; not on a completed view). When an active mission is ready the heading SHALL also carry a `可交付` or `達成` tag by the same rule as its card. For a mission not yet accepted the heading SHALL list its conditions other than the level as outlined tags: `限<job>`, `限男性` or `限女性`, `限<birth>出身`, `先完成「<title>」`.
+A mission's page SHALL have a fixed heading, a scrolling content and, unless it is a completed view, a fixed action row. The heading SHALL show the picture of the first objective, the title without `[每日]`, `Lv <level>`, `委託者　<giver>`, and for a daily mission a `每日` tag and `N 小時後重置` (as on the tab row; on the completed view of a daily mission completed in the current period as well). When an active mission is ready the heading SHALL also carry a `可交付` or `達成` tag by the same rule as its card. For a mission not yet accepted the heading SHALL list its conditions other than the level as outlined tags: `限<job>`, `限男性` or `限女性`, `限<birth>出身`, `先完成「<title>」`.
 
 The content SHALL show the description with its line breaks, every objective and the rewards. Objectives SHALL read `擊敗 <monster>`, `交付 <item>`, `交付寵物 <species>` and `技能 <skill> Lv<level>`. Before accepting, a kill and a delivery SHALL show `×<count>` and a pet SHALL show `寵物`; once accepted they SHALL show `<progress> / <count>`, `<owned> / <quantity>` and `攜帶中` or `未攜帶`, in the met colour when met and the failure colour when not. A required skill SHALL show `目前 Lv<learned>` or `未學會` in the failure colour while it is not met, before accepting as well. Rewards SHALL be rows: `經驗`, `金錢` and `技能 <skill> Lv<level>` as name and value; each item with its picture and `×<quantity>`; a pet with its picture and `寵物 Lv <level>`.
 
@@ -150,10 +150,10 @@ Under each objective of a mission's page that is not a completed view, the page 
 | Objective | Label | Entries |
 | --- | --- | --- |
 | kill target | `出沒` | a button `<place name>` for the target's place |
-| delivery item | `掉落`, `商店`, `兌換`, `合成` | as "Sources of materials and refine stones" of the `forge-screen` capability lists an item's `sources`, with these differences: only drop places are buttons; the shop is the text `Lv <level>　<price> 金錢`, the honour hall the text `勳章所` and recipes the text `鐵舖` once |
+| delivery item | `掉落`, `商店`, `兌換`, `合成`, `開出` | the same labels, order and entries as "Sources of materials and refine stones" of the `forge-screen` capability lists an item's `sources` (a drop place reads `<place name>` and `Lv <recommendedMinimum>`), with one difference: only drop places are buttons; the shop's `Lv <level>`, `勳章所`, `配方` (`配方1`, `配方2` and so on) and a refine box's name are drawn as text that cannot be pressed |
 | delivery pet | `寵物蛋` | a button `<place name>` for each of the pet's `eggPlaces` |
 
-With more than 4 drop places or egg places the first 3 SHALL be shown with a button `其他 N 處`, and pressing it SHALL show every place without leaving the page. An item with no source and a pet with no egg place SHALL show no line. A required skill SHALL show no line.
+With more than 4 drop places or egg places the first 3 SHALL be shown with a button `其他 N 處`, and pressing it SHALL show every place without leaving the page. An item with no source SHALL show `目前沒有取得方式`; a pet with no egg place and a required skill SHALL show no line. An objective that is already met SHALL list its sources all the same. The buttons of a kill target's place and of an egg place SHALL show the place's name only.
 
 Pressing a place button SHALL open the map for that place as "Map opened from another screen" of the `adventure-screen` capability describes. Closing the map without moving SHALL show the same mission's page again with the board loaded again; after `前往` the adventure screen SHALL be shown and the missions screen SHALL NOT come back.
 
@@ -167,7 +167,13 @@ Pressing a place button SHALL open the map for that place as "Map opened from an
 
 - **GIVEN** a delivery item dropped at 黑暗沼澤 and sold by the shop at Lv 2 for 1,200
 - **WHEN** the player opens the mission's page
-- **THEN** the objective lists `掉落` with the button `黑暗沼澤` and `商店` with the text `Lv 2　1,200 金錢`, and the shop text cannot be pressed
+- **THEN** the objective lists `掉落` with the button `黑暗沼澤` and `商店` with `Lv 2` and `1,200 金錢`, and `Lv 2` cannot be pressed
+
+#### Scenario: An item nobody gives
+
+- **GIVEN** a delivery item with no source
+- **WHEN** the player opens the mission's page
+- **THEN** the objective reads `目前沒有取得方式` and shows no button
 
 #### Scenario: Closing the map
 
@@ -202,7 +208,7 @@ Sending SHALL use the shared action waiting (see the `action-feedback` capabilit
 
 `<title>` is the title without `[每日]`; `<category>` is the category label of the reward items when they all share one category, otherwise `背包`. When a request fails with several reasons, Lise SHALL speak the first reason in the table order. Success subjects SHALL be marked as success and failure subjects as failure. Results have no options: pressing the dialogue box or the background SHALL go where the last column says — the mission panel on the tab the mission belongs to, or back to the same mission's page.
 
-After a success the screen SHALL use the returned board. The completed result SHALL show a card with the giver's completion message when there is one and the rewards of this completion: `經驗`, `金錢` when money is given, each item with `×<quantity>`, the skill as `技能 <skill> Lv<level>` — as a faded row `<skill>　已經學會` when `skillGranted` is false — and the pet with `寵物 Lv <level>`. The returned character SHALL replace the screen's character. When levels were gained, the level-up popup SHALL be shown after the completed result is dismissed. After a failed action other than a missing response the screen SHALL load the board again.
+After a success the screen SHALL use the returned board. The completed result SHALL show a card with the giver's completion message when there is one and the rewards of this completion: `經驗`, `金錢` when money is given, each item with `×<quantity>`, the skill as `技能 <skill> Lv<level>` — as a faded row `<skill> Lv<level> — 已經學會` when `skillGranted` is false — and the pet with `寵物 Lv <level>`. The returned character SHALL replace the screen's character. When levels were gained, the level-up popup SHALL be shown after the completed result is dismissed. After a failed action other than a missing response the screen SHALL load the board again.
 
 #### Scenario: Accept returns to the panel
 
@@ -223,7 +229,7 @@ After a success the screen SHALL use the returned board. The completed result SH
 
 - **GIVEN** a ready mission that gives 500 experience, 月光花 ×2 and the skill 連擊 Lv1, which the character already knows
 - **WHEN** the player completes it
-- **THEN** the card lists `經驗 500`, 月光花 `×2` and the faded row `連擊　已經學會`
+- **THEN** the card lists `經驗 500`, 月光花 `×2` and the faded row `連擊 Lv1 — 已經學會`
 
 #### Scenario: Level-up after the result
 
