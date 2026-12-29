@@ -41,5 +41,5 @@
 
 ## 7. 確認
 
-- [ ] 7.1 [after: 6.3] 實機確認（design「Implementation Contract」的驗收、「Risks / Trade-offs」）：624、683、780 三種高度照驗收清單逐項走過並截圖；50 隻寵物的清單捲動；design「稿上沒畫、照現行保留的」逐項確認還在。測試帳號的帳密只放在檔案裡、不印出來。
+- [x] 7.1 [after: 6.3] 實機確認（design「Implementation Contract」的驗收、「Risks / Trade-offs」）：624、683、780 三種高度照驗收清單逐項走過並截圖；50 隻寵物的清單捲動；design「稿上沒畫、照現行保留的」逐項確認還在。測試帳號的帳密只放在檔案裡、不印出來。
 - [ ] 7.2 [after: 7.1] `./scripts/check.sh` 通過（以 exit code 判斷）。
