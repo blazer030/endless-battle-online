@@ -18,7 +18,7 @@ import {
   type MissionCompletionVo,
 } from "../../game/missions"
 import { useStage } from "../stage/stageContext"
-import { BackButton } from "../companions/BackButton"
+import { BackButton } from "../BackButton"
 import { ActionWait } from "../feedback/ActionWait"
 import { LevelUpPopup } from "../feedback/LevelUpPopup"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
@@ -27,8 +27,6 @@ import { useActionFeedback } from "../feedback/useActionFeedback"
 import { MissionBoard } from "./MissionBoard"
 import { MissionHand } from "./MissionHand"
 import { CompletedList, MissionSheet } from "./MissionSheet"
-import "../companions/CompanionsScreen.css"
-import "../inn/InnScreen.css"
 import "../title/Seal.css"
 import "./MissionsScreen.css"
 

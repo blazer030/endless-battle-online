@@ -24,11 +24,7 @@ export const PopupOutSeconds = 0.15
 export const SwipeClickGuardMilliseconds = 300
 // 旅館、同伴從城鎮上的名牌或紙籤圓形展開／收回的時間（與 RevealLayer.css 一致）
 export const RevealMilliseconds = 550
-// 同伴：從頁面回入口時入口淡入
-export const CompanionsEntranceFadeSeconds = 0.35
-// 餵食成功時寵物跳兩下，每下這麼久
-export const PetHopSeconds = 0.5
-// 餵食成功時從柵欄浮起的字
+// 餵食成功時從寵物圖浮起的字
 export const FeedEffectSeconds = 1.4
 // 離開超過這個秒數，進冒險頁時才跳「離開期間」摘要
 export const OfflineSummaryMinimumSeconds = 600

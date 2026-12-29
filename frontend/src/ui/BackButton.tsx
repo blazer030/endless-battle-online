@@ -1,8 +1,9 @@
-import { useBackStep } from "../stage/backStep"
+import { useBackStep } from "./stage/backStep"
+import "./BackButton.css"
 
 type Props = { label: string; disabled?: boolean; onClick: () => void }
 
-// 左上返回鍵（同旅館）；送出中可停用
+// 還沒改版的頁面（任務板、能力明細）左上的返回鍵；送出中可停用
 export const BackButton = ({ label, disabled = false, onClick }: Props) => {
   useBackStep(disabled ? "blocked" : onClick, "screen")
   return (

@@ -1,6 +1,6 @@
 import { render } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
-import { pressBack } from "../../test/deviceBack"
+import { pressBack } from "../test/deviceBack"
 import { BackButton } from "./BackButton"
 
 // 規格 device-back-key「Disabled back control」

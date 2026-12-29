@@ -117,7 +117,7 @@ test("GameScreen_PreloadsInnerPagesAfterTheTown", async () => {
   })
 
   expect(preloads).toHaveLength(2)
-  expect(preloads[1]!.urls.some((url) => url.includes("stall-gate"))).toBe(true)
+  expect(preloads[1]!.urls.some((url) => url.includes("companions/barn"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("honour/hall"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("keeper-1"))).toBe(true)
   expect(preloads[1]!.urls.some((url) => url.includes("forge/workshop"))).toBe(true)

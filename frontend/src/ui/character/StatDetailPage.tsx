@@ -3,7 +3,7 @@ import type { ApiClient } from "../../api/client"
 import type { StatBreakdownVo } from "../../game/statBreakdown"
 import { statDetailSections, type StatDetailRow } from "../../game/statDetail"
 import { StatDetailRowSeconds } from "../../motion/timings"
-import { BackButton } from "../companions/BackButton"
+import { BackButton } from "../BackButton"
 import { LoadFailurePopup } from "../feedback/LoadFailurePopup"
 import { LoadingStatus } from "../feedback/LoadingStatus"
 

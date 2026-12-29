@@ -868,12 +868,76 @@
   flex: 0 0 auto;
 }
 
-.missions-sheet .keeper-say p {
-  background: var(--keeper-say-sheet-paper);
+.lise-say {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  animation: lise-say 0.25s ease-out;
 }
 
-.missions-sheet .keeper-say--failed p {
+@keyframes lise-say {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+}
+
+.lise-say__face {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: url("../../assets/title/clerk.webp") -35.9px -13.5px / 102.4px 311.9px no-repeat
+    var(--keeper-face);
+  box-shadow:
+    0 0 0 2px var(--brass),
+    0 0 0 3px rgb(var(--inn-dark-rgb) / 0.7),
+    0 2px 4px rgb(var(--shade-rgb) / 0.5);
+}
+
+/* 尖角是轉 45° 的小方塊，帶左、下兩邊框 */
+.lise-say p {
+  --lise-border: var(--keeper-say-border);
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 9px 3px;
+  border: 1px solid var(--lise-border);
+  border-radius: 5px;
+  font-size: 13px;
+  line-height: 1.38;
+  color: var(--umber-deep);
+  background: var(--keeper-say-sheet-paper);
+  box-shadow: 0 2px 4px rgb(var(--shade-rgb) / 0.4);
+}
+
+.lise-say p::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  margin-top: -5px;
+  box-sizing: border-box;
+  background: inherit;
+  border-left: 1px solid var(--lise-border);
+  border-bottom: 1px solid var(--lise-border);
+  transform: rotate(45deg);
+}
+
+.lise-say--failed p {
+  --lise-border: var(--keeper-say-failed-border);
   background: var(--keeper-say-sheet-failed);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lise-say {
+    animation: none;
+  }
 }
 
 /* 放棄（再確認）、停用說明、紅印章 */

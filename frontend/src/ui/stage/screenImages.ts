@@ -1,4 +1,3 @@
-import { HonourMedalKeys } from "../../game/companions"
 import { MedalKeys } from "../../game/honour"
 import type { TimeOfDay } from "../../game/timeOfDay"
 import { contentArtCandidates, contentArtKeys } from "../../render/contentAssets"
@@ -67,13 +66,8 @@ export const innImages = (): string[] => [
   ...firstArt("room-backgrounds", contentArtKeys("room-backgrounds")),
 ]
 
-// 勳章所兌換的兩枚勳章畫在傭兵所的名冊便條上
-export const companionsImages = (): string[] => [
-  ...urlsOf(companionsArt),
-  ...urlsOf(innArt).filter((url) => /(parchment|pin|close|counter-|door-plate)/.test(url)),
-  ...urlsOf(sharedArt),
-  ...firstArt("items", HonourMedalKeys),
-]
+// 同伴：獸欄、傭兵所、兩位管理人與四種果實
+export const companionsImages = (): string[] => urlsOf(companionsArt)
 
 // 勳章所：大廳、莉瑟與五枚勳章（道具佔位圖是很小的 SVG，不預載）
 export const honourImages = (): string[] => [...urlsOf(honourArt), ...firstArt("items", MedalKeys)]

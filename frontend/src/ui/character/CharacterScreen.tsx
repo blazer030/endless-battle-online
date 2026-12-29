@@ -43,7 +43,6 @@ import { JobListPanel } from "./JobListPanel"
 import { SkillJobRow, SkillsPage } from "./SkillsPage"
 import { StatDetailPage } from "./StatDetailPage"
 import { usePanelSlide } from "./usePanelSlide"
-import "../inn/InnScreen.css"
 import "./StatDetailPage.css"
 
 export type CharacterScreenApi = Pick<

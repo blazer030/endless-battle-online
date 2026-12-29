@@ -23,13 +23,12 @@ test("TownImages_OnlyTheCurrentPanorama", () => {
   expect(townImages("dusk").some((url) => url.includes("purse"))).toBe(true)
 })
 
-// 旅館的房型圖、傭兵所的兩枚勳章是內容圖，也一起預載
+// 旅館的房型圖是內容圖，也一起預載
 test("InnerPageImages_IncludeContentArt", () => {
   for (const name of ["lobby", "innkeeper", "room-backgrounds/apprentice-loft"])
     expect(innImages().some((url) => url.includes(name))).toBe(true)
   expect(innImages().some((url) => url.includes("parchment"))).toBe(false)
-  expect(companionsImages().some((url) => url.includes("items/item-1304"))).toBe(true)
-  expect(companionsImages().some((url) => url.includes("stall-gate"))).toBe(true)
+  expect(companionsImages().some((url) => url.includes("barn"))).toBe(true)
 })
 
 // 勳章所：設計素材（陳列板、吊牌、勳章盒、莉瑟）與五枚勳章

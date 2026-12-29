@@ -13,8 +13,8 @@ import {
 } from "../../game/missions"
 import type { ItemCategory } from "../../game/inventory"
 import { ContentImage } from "../ContentImage"
-import { KeeperSay } from "../companions/KeeperSay"
 import { categoryPlaceholders } from "../itemPlaceholders"
+import { LiseSay } from "./LiseSay"
 import { BackLayer } from "../stage/BackLayer"
 import { useBackStep } from "../stage/backStep"
 import purse from "../../assets/town/purse.webp"
@@ -206,7 +206,7 @@ export const MissionSheet = ({
       </div>
       {say !== null && (
         <div className="missions-sheet__say" data-testid="lise-say" data-failed={say.failed}>
-          <KeeperSay line={{ keeper: "lise", text: say.text, failed: say.failed }} />
+          <LiseSay line={say} />
           {say.offersStable && (
             <button type="button" className="missions-sheet__ink" onClick={onOpenStable}>
               去獸欄
