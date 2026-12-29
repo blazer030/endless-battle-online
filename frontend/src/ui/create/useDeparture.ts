@@ -18,6 +18,7 @@ export const useDeparture = (onEnter: (character: CharacterVo) => void) => {
   const [journey, setJourney] = useState<Journey | null>(null)
   const phase = journey?.state.phase ?? null
   const isAway = phase !== null && phase !== "walking"
+  const isCut = journey?.state.isCut ?? false
 
   const change = (next: (state: Departure) => Departure) =>
     setJourney((current) => current && { ...current, state: next(current.state) })
@@ -40,11 +41,12 @@ export const useDeparture = (onEnter: (character: CharacterVo) => void) => {
     return undefined
   }, [phase])
 
+  // 點一下跳到結尾時，從那一下重新算
   useEffect(() => {
     if (!isAway) return
     const timer = setTimeout(() => change(unguard), DepartureGuardMilliseconds)
     return () => clearTimeout(timer)
-  }, [isAway])
+  }, [isAway, isCut])
 
   return {
     journey,

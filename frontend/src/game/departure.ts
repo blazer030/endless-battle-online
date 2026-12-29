@@ -23,9 +23,8 @@ export const unguard = (state: Departure): Departure => ({ ...state, isGuarded: 
 export const tapDeparture = (state: Departure): Departure => {
   switch (state.phase) {
     case "walking":
-      return { ...state, phase: "arrived", isCut: true }
     case "arriving":
-      return { phase: "arrived", isCut: true, isGuarded: false }
+      return { ...state, phase: "arrived", isCut: true }
     case "arrived":
       return state.isGuarded
         ? { ...state, isCut: true, isGuarded: false }

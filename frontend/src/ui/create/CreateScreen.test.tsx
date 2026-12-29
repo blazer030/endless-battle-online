@@ -298,6 +298,26 @@ test("CreateScreen_AnEarlyTap_DoesNotEnterTheTown", async () => {
   expect(onCreated).toHaveBeenCalledOnce()
 })
 
+// 對話框快出來時才點：1.5 秒從這一下算起
+test("CreateScreen_ATapJustBeforeTheClosingLine_DoesNotEnterTheTown", async () => {
+  const { user, onCreated } = await depart({
+    createCharacter: vi.fn().mockResolvedValue(makeCharacter({ name: "收尾者" })),
+  })
+  await advance(DepartureArriveMilliseconds)
+  await advance(DepartureDialogueMilliseconds - 100)
+
+  await user.click(screen.getByTestId("departure"))
+  expect(isTalking()).toBe(true)
+  await advance(DepartureGuardMilliseconds - 100)
+  await user.click(press("繼續"))
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreated).not.toHaveBeenCalled()
+
+  await user.click(press("繼續"))
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreated).toHaveBeenCalledOnce()
+})
+
 // 規格「Account already has a character」
 test("CreateScreen_AccountAlreadyHasACharacter_DepartsWithIt", async () => {
   const existing = makeCharacter({ name: "老朋友" })

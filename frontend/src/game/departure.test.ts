@@ -19,12 +19,14 @@ test("Departure_AnEarlyTapOnlyFinishesTheAnimation", () => {
   expect(tapDeparture(again).phase).toBe("entering")
 })
 
-// 剛到城外、對話框還沒出來：這一下就是只跳過動畫的那一下
+// 已到城外、對話框還沒出來也一樣：第一下顯示結尾，下一下只跳過動畫
 test("Departure_ATapBeforeTheClosingLine_ShowsItAtOnce", () => {
   const shown = tapDeparture(arrive(depart))
-
   expect(shown).toMatchObject({ phase: "arrived", isCut: true })
-  expect(tapDeparture(shown).phase).toBe("entering")
+
+  const again = tapDeparture(shown)
+  expect(again.phase).toBe("arrived")
+  expect(tapDeparture(again).phase).toBe("entering")
 })
 
 test("Departure_ATapAfterTheClosingLineButTooEarly_OnlyFinishes", () => {
