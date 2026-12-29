@@ -5,7 +5,7 @@
 
 ## 2. 跳字的排序與最大推擠搬進 src/game
 
-- [ ] 2.1 排序與每個目標的最大推擠（adventure-screen「Damage numbers on the same target do not overlap」的情境「The later landing is the newest」與例子「largest push on a target」；design「規格補現況，不重寫條文」）：結構性變更，單獨 commit。先在 `frontend/src/game` 的測試寫規格兩個例子（命中時間 400 與 300 的兩組：400 的那組推 0、另一組推 1；組別行數 1／1,1／2,1,2 的最大推擠 0／1／3），再把 `AdventureStage.tsx` 裡依 `landsAt` 排序與算 `depth` 的程式搬到 `src/game`（放在 `damagePushes.ts` 或同資料夾），畫面只呼叫。完成後 `AdventureStage.test.tsx` 既有的跳字測試不改斷言就通過。
+- [x] 2.1 排序與每個目標的最大推擠（adventure-screen「Damage numbers on the same target do not overlap」的情境「The later landing is the newest」與例子「largest push on a target」；design「規格補現況，不重寫條文」）：結構性變更，單獨 commit。先在 `frontend/src/game` 的測試寫規格兩個例子（命中時間 400 與 300 的兩組：400 的那組推 0、另一組推 1；組別行數 1／1,1／2,1,2 的最大推擠 0／1／3），再把 `AdventureStage.tsx` 裡依 `landsAt` 排序與算 `depth` 的程式搬到 `src/game`（放在 `damagePushes.ts` 或同資料夾），畫面只呼叫。完成後 `AdventureStage.test.tsx` 既有的跳字測試不改斷言就通過。
 
 ## 3. 補現況的情境要有測試
 

@@ -17,3 +17,23 @@ export const damagePushes = (
   }
   return pushes
 }
+
+export type DamageGroup = {
+  readonly id: number
+  readonly target: StageTarget
+  readonly lines: number
+  // 第一個數字命中的時間
+  readonly landsAt: number
+}
+
+// 每一組（照 id）往上推幾行，以及每個目標推得最多的幾行。
+// 新舊看命中的時間：出手順序與命中順序不同時，最晚命中的仍在原位
+export const damageStacks = (groups: readonly DamageGroup[]) => {
+  const ordered = groups.toSorted((a, b) => a.landsAt - b.landsAt)
+  const pushes = damagePushes(ordered)
+  const largestPush: Record<StageTarget, number> = { hero: 0, monster: 0, pet: 0 }
+  ordered.forEach(({ target }, index) => {
+    largestPush[target] = Math.max(largestPush[target], pushes[index])
+  })
+  return { pushes: new Map(ordered.map(({ id }, index) => [id, pushes[index]])), largestPush }
+}
