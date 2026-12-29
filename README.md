@@ -33,7 +33,7 @@
 | [`docs/spectra/changes/`](docs/spectra/changes/) | 進行中的變更提案（proposal、design、規格差異、tasks）；完成的在 `archive/` |
 | [`docs/research/README.md`](docs/research/README.md) | 研究文件索引：WOG 原始碼研究與內容總表 |
 | [`docs/art/README.md`](docs/art/README.md) | 美術規格、內容圖匯入流程；提示詞存檔在 `docs/art/prompts/` |
-| [`CLAUDE.md`](CLAUDE.md) | 專案結構、硬規則、指令、資料庫變更流程、發版 |
+| [`AGENTS.md`](AGENTS.md)（`CLAUDE.md` 引用它） | 專案結構、硬規則、指令、資料庫變更流程、發版 |
 | [`docs/superpowers/`](docs/superpowers/) | 導入 Spectra 前的設計文件、裁定彙整、計畫 1～11 與延後項目（只當參考） |
 
 ## 執行手冊

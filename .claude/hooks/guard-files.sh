@@ -1,5 +1,5 @@
 #!/bin/bash
-# PreToolUse（Read、Grep、Edit、Write、MultiEdit、NotebookEdit）：擋下 CLAUDE.md 硬規則禁止的檔案操作。
+# PreToolUse（Read、Grep、Edit、Write、MultiEdit、NotebookEdit）：擋下 AGENTS.md 硬規則禁止的檔案操作。
 # 只看檔案工具；腳本（scaffold-db.sh、pnpm generate:api、tools/assets）照常可以改寫這些檔案。
 set -u
 

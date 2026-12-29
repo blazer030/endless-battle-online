@@ -104,7 +104,7 @@ description: Use when designing or reviewing an EBO screen or canvas board — c
 只給還沒改成新 UI 的頁面用。
 
 - 介面是**世界裡的物件**：商店＝菜單書、鐵舖＝帳簿、背包＝手帳、任務＝軟木佈告欄、旅館＝門牌。
-- 顏色用 `theme.css` 現有的變數（`CLAUDE.md` 遊戲前端第 3 條）；停用原因的字用 `--umber-faded` 或更深。
+- 顏色用 `theme.css` 現有的變數（`AGENTS.md` 遊戲前端第 3 條）；停用原因的字用 `--umber-faded` 或更深。
 - 按鈕的顏色、寬度、左右順序、停用的樣子照 `action-feedback` 規格（Popup button colours、Disabled controls look）。只是關掉、回去、表示知道了的一律淺色；紅底只給按了會改變遊戲狀態的，一個彈窗最多一顆。
 - 送出動作後失敗：旅館、同伴、任務、勳章所由 NPC 說原因，其他頁用共用失敗彈窗，NPC 不另外說。
 - 返回鈕：左上，手繪箭頭加地名，沒有外框；顏色照底圖挑看得清楚的。

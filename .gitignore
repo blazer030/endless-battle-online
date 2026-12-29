@@ -495,8 +495,9 @@ storybook-static/
 # 設計畫布的本機工作資料夾（ebo-canvas skill）
 .design-work/
 
-# Spectra app data
-.spectra/
+# Spectra app data（待辦 todos.json 進 git，其餘是本機資料）
+.spectra/*
+!.spectra/todos.json
 docs/spectra/.vector-search.db*
 
 # admin 的內容草稿（發布後刪除）
