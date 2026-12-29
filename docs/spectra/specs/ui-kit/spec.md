@@ -3346,3 +3346,198 @@ tests:
   - frontend/src/ui/character/CharacterScreen.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
 -->
+
+---
+### Requirement: Dialogue box without a name plate
+
+The dialogue box SHALL accept having no speaker: it SHALL then show no name plate and no empty space for one, and everything else — the result line, the line, the options, the marker and the shake — SHALL be as with a speaker. The talk layer SHALL accept the same, with or without a portrait.
+
+#### Scenario: A line nobody says
+
+- **GIVEN** a dialogue box given no speaker, the failure result 讀取失敗 and one option
+- **WHEN** it is shown
+- **THEN** no name plate is shown, 讀取失敗 and the line are shown, and the option can be pressed
+
+
+<!-- @trace
+source: title-talk-screen
+updated: 2026-12-29
+code:
+  - frontend/src/ui/create/JobPanel.tsx
+  - frontend/src/ui/create/CreationHero.tsx
+  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/jobBook.ts
+  - frontend/src/game/jobIntroduction.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/title/WarmLight.tsx
+  - frontend/src/ui/confirmKey.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/art.ts
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/assets/title/hall.webp
+  - frontend/src/ui/title/Passage.css
+  - frontend/src/assets/title/bookmark-sorcerer.webp
+  - frontend/src/ui/jobs/SkillRow.tsx
+  - frontend/src/ui/feedback/ActionWait.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/title/card-sealed.webp
+  - frontend/src/ui/title/TitleBackdrop.tsx
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/useShortenedMotion.ts
+  - frontend/src/ui/title/TitleScene.css
+  - frontend/src/assets/title/note.webp
+  - frontend/src/ui/create/RegistryCard.tsx
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/ui/title/TitlePanel.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/assets/title/card-blank.webp
+  - frontend/src/assets/title/bookmark-thief.webp
+  - frontend/src/ui/title/TitlePanel.css
+  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/title/TitleScene.tsx
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/create/useDeparture.ts
+  - frontend/src/game/creationTalk.ts
+  - frontend/src/assets/title/bookmark-bard.webp
+  - frontend/src/ui/title/Passage.tsx
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/jobs/JobIntroduction.tsx
+  - frontend/src/game/departure.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/ui/App.tsx
+  - frontend/src/game/creationDraft.ts
+  - docs/art/README.md
+  - frontend/src/api/publicData.ts
+  - frontend/src/ui/create/NameInput.tsx
+  - frontend/src/assets/title/desk.webp
+  - frontend/src/ui/create/CreationHero.css
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/names.ts
+  - frontend/src/ui/title/TitleBackdrop.css
+  - frontend/src/ui/title/WarmLight.css
+  - frontend/src/ui/GameScreen.tsx
+tests:
+  - frontend/src/game/creationTalk.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/game/names.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/departure.test.ts
+  - frontend/src/ui/title/TitleBackdrop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/motion/timings.test.ts
+  - frontend/src/game/jobIntroduction.test.ts
+  - frontend/src/ui/title/TitleScene.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/titleScreen.test.ts
+-->
+
+---
+### Requirement: Dialogue box input area
+
+The dialogue box SHALL accept an input area that the caller supplies, shown above the dialogue box across its width, in the place the options take. A dialogue box with an input area SHALL behave as one with options: it SHALL show no marker, and pressing the dialogue box or the background SHALL NOT call the advance action and SHALL NOT take the focus away from the input. The input area and options SHALL NOT be given together. The showcase SHALL have a story of each of the two additions.
+
+#### Scenario: Pressing the background keeps the input
+
+- **GIVEN** a dialogue box with an input area holding a focused text input
+- **WHEN** the background is pressed
+- **THEN** the advance action is not called and the dialogue box shows no marker
+
+<!-- @trace
+source: title-talk-screen
+updated: 2026-12-29
+code:
+  - frontend/src/ui/create/JobPanel.tsx
+  - frontend/src/ui/create/CreationHero.tsx
+  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/jobBook.ts
+  - frontend/src/game/jobIntroduction.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/title/WarmLight.tsx
+  - frontend/src/ui/confirmKey.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/art.ts
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/assets/title/hall.webp
+  - frontend/src/ui/title/Passage.css
+  - frontend/src/assets/title/bookmark-sorcerer.webp
+  - frontend/src/ui/jobs/SkillRow.tsx
+  - frontend/src/ui/feedback/ActionWait.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/title/card-sealed.webp
+  - frontend/src/ui/title/TitleBackdrop.tsx
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/useShortenedMotion.ts
+  - frontend/src/ui/title/TitleScene.css
+  - frontend/src/assets/title/note.webp
+  - frontend/src/ui/create/RegistryCard.tsx
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/ui/title/TitlePanel.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/assets/title/card-blank.webp
+  - frontend/src/assets/title/bookmark-thief.webp
+  - frontend/src/ui/title/TitlePanel.css
+  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/title/TitleScene.tsx
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/create/useDeparture.ts
+  - frontend/src/game/creationTalk.ts
+  - frontend/src/assets/title/bookmark-bard.webp
+  - frontend/src/ui/title/Passage.tsx
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/jobs/JobIntroduction.tsx
+  - frontend/src/game/departure.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/ui/App.tsx
+  - frontend/src/game/creationDraft.ts
+  - docs/art/README.md
+  - frontend/src/api/publicData.ts
+  - frontend/src/ui/create/NameInput.tsx
+  - frontend/src/assets/title/desk.webp
+  - frontend/src/ui/create/CreationHero.css
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/names.ts
+  - frontend/src/ui/title/TitleBackdrop.css
+  - frontend/src/ui/title/WarmLight.css
+  - frontend/src/ui/GameScreen.tsx
+tests:
+  - frontend/src/game/creationTalk.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/game/names.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/departure.test.ts
+  - frontend/src/ui/title/TitleBackdrop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/motion/timings.test.ts
+  - frontend/src/game/jobIntroduction.test.ts
+  - frontend/src/ui/title/TitleScene.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/titleScreen.test.ts
+-->

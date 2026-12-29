@@ -105,8 +105,8 @@ In the game, pressing the back key SHALL do exactly what the topmost layer on sc
 | An NPC dialogue without options that closes when the player taps outside the dialogue box (a greeting, a result) | the same as tapping outside it |
 | An NPC dialogue with options, one of which withdraws without doing anything (`取消`, `好了`, `收好`, `繼續兌換`, the `回…` option of a spoken load failure) | the same as choosing that option |
 | An in-place confirmation or edit with a `取消` (renaming, ending a contract, releasing a pet, abandoning a mission, the bag's batch sale) | the same as `取消` |
-| The job book on the character creation screen | closes the book |
-| The blank registration card on the title screen | returns to the player's own card |
+| The job introduction panel on the character creation screen | the same as its back button `登記證` |
+| Registering on the title screen's panel | changes the panel to signing in |
 | A sheet, a detail or a sub-page with its own close or back control | the same as that control |
 | A screen with a back control and nothing open above it | the same as that back control |
 
@@ -159,87 +159,89 @@ An entrance menu (the option list a facility shows on arrival, as at the forge, 
 
 
 <!-- @trace
-source: temple-talk-screen
-updated: 2026-12-28
+source: title-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/assets/temple/hall.webp
-  - frontend/src/ui/character/StatDetailPage.tsx
-  - frontend/src/ui/temple/PriestessTalk.tsx
-  - frontend/src/ui/temple/TempleScreen.tsx
-  - frontend/src/ui/feedback/InactiveConfirmPopup.tsx
-  - frontend/src/render/portraitPoints.ts
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/game/jobPages.ts
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/character/JobList.tsx
-  - docs/art/README.md
-  - frontend/src/ui/skills/SkillLevelSlider.css
-  - frontend/src/ui/temple/templeScreenTesting.tsx
-  - frontend/src/ui/kit/Slider.tsx
-  - frontend/src/ui/kit/LevelSlider.stories.tsx
-  - frontend/src/ui/character/JobRowButton.tsx
-  - frontend/src/ui/temple/JobRows.tsx
-  - frontend/src/ui/feedback/InactiveConfirmPopup.css
-  - frontend/src/ui/ContentImage.tsx
-  - frontend/src/ui/kit/LevelSlider.tsx
-  - frontend/src/ui/skills/SkillLevelSlider.tsx
-  - frontend/src/assets/temple/oath-paper.webp
-  - frontend/src/ui/character/JobPages.css
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/game/templeJobs.ts
-  - frontend/src/ui/temple/JobListPanel.tsx
-  - frontend/src/ui/kit/sliderKeys.ts
-  - frontend/src/ui/temple/RebirthCeremony.tsx
-  - frontend/src/ui/kit/JobRow.stories.tsx
-  - frontend/src/game/skillInformation.ts
-  - frontend/src/ui/character/JobChangedPopup.tsx
-  - frontend/src/ui/character/testing.ts
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/temple/JobDetailPanel.tsx
-  - frontend/src/render/portraitFigure.ts
-  - frontend/src/game/templeTalk.ts
-  - frontend/src/assets/temple/quill.webp
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/assets/temple/interior.webp
-  - frontend/src/ui/temple/RebirthConfirmPopup.tsx
-  - frontend/src/ui/temple/RebirthDonePopup.tsx
-  - frontend/src/ui/temple/RebirthPanel.tsx
-  - frontend/src/assets/temple/stamp.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - frontend/src/ui/temple/ConfirmationCard.tsx
-  - frontend/src/ui/temple/TempleScreen.css
-  - frontend/src/ui/town/TownScreen.tsx
-  - frontend/src/ui/kit/JobRow.tsx
-  - frontend/src/ui/temple/JobChangedScene.tsx
-  - frontend/src/ui/character/JobDetail.tsx
+  - frontend/src/ui/create/JobPanel.tsx
+  - frontend/src/ui/create/CreationHero.tsx
+  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/jobBook.ts
+  - frontend/src/game/jobIntroduction.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/title/WarmLight.tsx
+  - frontend/src/ui/confirmKey.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/art.ts
   - frontend/src/ui/temple/JobSkills.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/game/town.ts
+  - frontend/src/game/titleScreen.ts
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/character/StatDetailPage.css
-  - frontend/src/game/rebirth.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/assets/title/hall.webp
+  - frontend/src/ui/title/Passage.css
+  - frontend/src/assets/title/bookmark-sorcerer.webp
+  - frontend/src/ui/jobs/SkillRow.tsx
+  - frontend/src/ui/feedback/ActionWait.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/title/card-sealed.webp
+  - frontend/src/ui/title/TitleBackdrop.tsx
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/useShortenedMotion.ts
+  - frontend/src/ui/title/TitleScene.css
+  - frontend/src/assets/title/note.webp
+  - frontend/src/ui/create/RegistryCard.tsx
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/ui/title/TitlePanel.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/assets/title/card-blank.webp
+  - frontend/src/assets/title/bookmark-thief.webp
+  - frontend/src/ui/title/TitlePanel.css
+  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/title/TitleScene.tsx
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/create/useDeparture.ts
+  - frontend/src/game/creationTalk.ts
+  - frontend/src/assets/title/bookmark-bard.webp
+  - frontend/src/ui/title/Passage.tsx
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/jobs/JobIntroduction.tsx
+  - frontend/src/game/departure.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/ui/App.tsx
+  - frontend/src/game/creationDraft.ts
+  - docs/art/README.md
+  - frontend/src/api/publicData.ts
+  - frontend/src/ui/create/NameInput.tsx
+  - frontend/src/assets/title/desk.webp
+  - frontend/src/ui/create/CreationHero.css
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/names.ts
+  - frontend/src/ui/title/TitleBackdrop.css
+  - frontend/src/ui/title/WarmLight.css
+  - frontend/src/ui/GameScreen.tsx
 tests:
-  - frontend/src/ui/kit/Panel.test.tsx
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/ui/kit/JobRow.test.tsx
-  - frontend/src/ui/temple/TempleScreen.test.tsx
-  - frontend/src/game/skillInformation.test.ts
-  - frontend/src/game/town.test.ts
-  - frontend/src/ui/feedback/useLoad.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
-  - frontend/src/game/templeTalk.test.ts
-  - frontend/src/game/jobPages.test.ts
-  - frontend/src/ui/temple/ChangingJob.test.tsx
-  - frontend/src/game/templeJobs.test.ts
-  - frontend/src/render/portraitPoints.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/rebirth.test.ts
-  - frontend/src/ui/kit/LevelSlider.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/temple/Rebirth.test.tsx
+  - frontend/src/game/creationTalk.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/game/names.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/departure.test.ts
+  - frontend/src/ui/title/TitleBackdrop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/motion/timings.test.ts
+  - frontend/src/game/jobIntroduction.test.ts
+  - frontend/src/ui/title/TitleScene.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/titleScreen.test.ts
 -->
 
 ---
@@ -338,91 +340,110 @@ tests:
 ---
 ### Requirement: Before entering the game the back key may leave
 
-On the title screen and the character creation screen, when a layer with a step back is open the back key SHALL take that step as in the game; when there is none, the back key SHALL behave as the browser's own back.
+On the title screen and the character creation screen the back key SHALL take the steps of capability `title-and-character-creation`, "Device back key on the title and in character creation"; where that gives no step — `Touch to Start`, the sign-in panel while signing in, the load failure of the title, the welcome and the departure — the back key SHALL behave as the browser's own back.
 
 #### Scenario: Title screen with nothing open
 
 - **WHEN** the title screen is shown with nothing open and the player presses the back key
 - **THEN** the browser goes back as it would without the game handling it
 
-#### Scenario: The blank registration card
+#### Scenario: Registering on the panel
 
-- **WHEN** the title screen shows the blank registration card and the player presses the back key
-- **THEN** the player's own card is shown and the title screen is still open
+- **WHEN** the title screen's panel shows registering and the player presses the back key
+- **THEN** the panel shows signing in and the title screen is still open
 
-#### Scenario: A paper on the character creation screen
+#### Scenario: A question on the character creation screen
 
-- **WHEN** the character creation screen shows the paper for the name and the player presses the back key
-- **THEN** the paper closes and the character creation screen is still shown
+- **WHEN** the character creation screen asks for the name and the player presses the back key
+- **THEN** 莉瑟 asks whether to leave, as when `標題` is pressed, and the character creation screen is still shown
 
 #### Scenario: Title load failure
 
-- **WHEN** the title screen shows only its load failure note with `重試` and the player presses the back key
+- **WHEN** the title screen shows only its load failure dialogue with `重試` and the player presses the back key
 - **THEN** the browser goes back as it would without the game handling it
 
 <!-- @trace
-source: device-back-key
-updated: 2026-12-28
+source: title-talk-screen
+updated: 2026-12-29
 code:
-  - frontend/src/ui/shop/ShopkeeperTalk.tsx
-  - frontend/src/game/backSteps.ts
-  - frontend/src/ui/stage/BackLayer.tsx
-  - frontend/src/ui/companions/RenameField.tsx
-  - docs/art/prompts/demo/MarchPlaces.md
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/inn/InnkeeperTalk.tsx
+  - frontend/src/ui/create/JobPanel.tsx
+  - frontend/src/ui/create/CreationHero.tsx
+  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/jobBook.ts
+  - frontend/src/game/jobIntroduction.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/title/WarmLight.tsx
+  - frontend/src/ui/confirmKey.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/art.ts
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/assets/title/hall.webp
+  - frontend/src/ui/title/Passage.css
+  - frontend/src/assets/title/bookmark-sorcerer.webp
+  - frontend/src/ui/jobs/SkillRow.tsx
   - frontend/src/ui/feedback/ActionWait.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/stage/PutAway.tsx
-  - frontend/src/ui/stage/backStep.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/ui/title/TitleScreen.tsx
-  - frontend/src/ui/companions/HallPage.tsx
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - frontend/src/ui/feedback/Popup.tsx
-  - frontend/src/ui/bag/SortButton.tsx
-  - frontend/src/ui/feedback/LoadFailurePopup.tsx
-  - frontend/src/ui/App.tsx
-  - frontend/src/ui/companions/StablePage.tsx
   - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - frontend/src/ui/kit/BackButton.tsx
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/title/card-sealed.webp
+  - frontend/src/ui/title/TitleBackdrop.tsx
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/useShortenedMotion.ts
+  - frontend/src/ui/title/TitleScene.css
+  - frontend/src/assets/title/note.webp
+  - frontend/src/ui/create/RegistryCard.tsx
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/ui/title/TitlePanel.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/assets/title/card-blank.webp
+  - frontend/src/assets/title/bookmark-thief.webp
+  - frontend/src/ui/title/TitlePanel.css
+  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/title/TitleScene.tsx
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/create/useDeparture.ts
+  - frontend/src/game/creationTalk.ts
+  - frontend/src/assets/title/bookmark-bard.webp
+  - frontend/src/ui/title/Passage.tsx
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/jobs/JobIntroduction.tsx
+  - frontend/src/game/departure.ts
   - frontend/src/ui/create/CreateScreen.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/ui/adventure/AdventureSheet.tsx
-  - frontend/src/ui/stage/useDeviceBack.ts
-  - frontend/src/ui/town/TownBonuses.tsx
-  - frontend/src/ui/bag/BagTalkLayer.tsx
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/bag/BatchBar.tsx
-  - frontend/src/ui/companions/BackButton.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/ui/App.tsx
+  - frontend/src/game/creationDraft.ts
+  - docs/art/README.md
+  - frontend/src/api/publicData.ts
+  - frontend/src/ui/create/NameInput.tsx
+  - frontend/src/assets/title/desk.webp
+  - frontend/src/ui/create/CreationHero.css
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/names.ts
+  - frontend/src/ui/title/TitleBackdrop.css
+  - frontend/src/ui/title/WarmLight.css
+  - frontend/src/ui/GameScreen.tsx
 tests:
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
+  - frontend/src/game/creationTalk.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/game/names.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
   - frontend/src/ui/create/CreateScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/ui/title/TitleScreen.test.tsx
-  - frontend/src/ui/stage/PutAway.test.tsx
-  - frontend/src/ui/companions/BackButton.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
   - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/test/deviceBack.ts
-  - frontend/src/game/backSteps.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/ui/stage/useDeviceBack.test.tsx
-  - frontend/src/ui/town/TownScreen.test.tsx
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/companions/HallPage.test.tsx
-  - frontend/src/ui/companions/StablePage.test.tsx
-  - frontend/src/ui/bag/BagPage.test.tsx
-  - frontend/src/ui/kit/TalkLayer.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/departure.test.ts
+  - frontend/src/ui/title/TitleBackdrop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/motion/timings.test.ts
+  - frontend/src/game/jobIntroduction.test.ts
+  - frontend/src/ui/title/TitleScene.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/titleScreen.test.ts
 -->

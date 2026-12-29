@@ -169,12 +169,99 @@ tests:
 ---
 ### Requirement: Feedback timings live with the other motion constants
 
-The waiting delay (0.45 seconds), the minimum time the ink dots stay (300 milliseconds), the ink dots' fade-in and fade-out (0.2 and 0.15 seconds) and the popup's fade-in and fade-out (0.22 and 0.15 seconds) SHALL be defined in `frontend/src/motion/timings.ts`, and the waiting delay SHALL equal the title screen's ink dots delay.
+The waiting delay (0.45 seconds), the minimum time the ink dots stay (300 milliseconds), the ink dots' fade-in and fade-out (0.2 and 0.15 seconds) and the popup's fade-in and fade-out (0.22 and 0.15 seconds) SHALL be defined in `frontend/src/motion/timings.ts`, and the title screen SHALL use the same waiting delay for its own ink dots rather than a constant of its own.
 
-#### Scenario: Waiting delay matches the title screen
+#### Scenario: The title screen waits the same time
 
-- **WHEN** the timing constants are read
-- **THEN** the action waiting delay equals the title screen's ink dots delay
+- **WHEN** the title screen is sending a sign-in whose answer takes 2 seconds
+- **THEN** its ink dots appear after the waiting delay, 0.45 seconds
+
+
+<!-- @trace
+source: title-talk-screen
+updated: 2026-12-29
+code:
+  - frontend/src/ui/create/JobPanel.tsx
+  - frontend/src/ui/create/CreationHero.tsx
+  - frontend/src/ui/title/TitleScreen.css
+  - frontend/src/game/jobBook.ts
+  - frontend/src/game/jobIntroduction.ts
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - frontend/src/ui/create/JobBook.tsx
+  - frontend/src/ui/title/WarmLight.tsx
+  - frontend/src/ui/confirmKey.ts
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/create/art.ts
+  - frontend/src/ui/temple/JobSkills.tsx
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/motion/timings.ts
+  - frontend/src/ui/kit/DialogueBox.stories.tsx
+  - frontend/src/assets/title/hall.webp
+  - frontend/src/ui/title/Passage.css
+  - frontend/src/assets/title/bookmark-sorcerer.webp
+  - frontend/src/ui/jobs/SkillRow.tsx
+  - frontend/src/ui/feedback/ActionWait.tsx
+  - frontend/src/ui/kit/DialogueBox.tsx
+  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/api/schema.ts
+  - frontend/src/assets/title/card-sealed.webp
+  - frontend/src/ui/title/TitleBackdrop.tsx
+  - backend/EndlessBattle.Application/Jobs/PublicJobService.cs
+  - frontend/src/ui/useShortenedMotion.ts
+  - frontend/src/ui/title/TitleScene.css
+  - frontend/src/assets/title/note.webp
+  - frontend/src/ui/create/RegistryCard.tsx
+  - frontend/src/ui/temple/JobDetailPanel.tsx
+  - frontend/src/ui/title/TitlePanel.tsx
+  - frontend/src/ui/create/CreateScreen.css
+  - frontend/src/assets/title/card-blank.webp
+  - frontend/src/assets/title/bookmark-thief.webp
+  - frontend/src/ui/title/TitlePanel.css
+  - frontend/src/assets/title/bookmark-warrior.webp
+  - frontend/src/ui/title/TitleScene.tsx
+  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
+  - frontend/src/ui/create/useDeparture.ts
+  - frontend/src/game/creationTalk.ts
+  - frontend/src/assets/title/bookmark-bard.webp
+  - frontend/src/ui/title/Passage.tsx
+  - frontend/src/ui/create/flavor.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/jobs/JobIntroduction.tsx
+  - frontend/src/game/departure.ts
+  - frontend/src/ui/create/CreateScreen.tsx
+  - frontend/src/ui/create/JobBook.css
+  - frontend/src/ui/App.tsx
+  - frontend/src/game/creationDraft.ts
+  - docs/art/README.md
+  - frontend/src/api/publicData.ts
+  - frontend/src/ui/create/NameInput.tsx
+  - frontend/src/assets/title/desk.webp
+  - frontend/src/ui/create/CreationHero.css
+  - frontend/src/ui/stage/screenImages.ts
+  - frontend/src/game/names.ts
+  - frontend/src/ui/title/TitleBackdrop.css
+  - frontend/src/ui/title/WarmLight.css
+  - frontend/src/ui/GameScreen.tsx
+tests:
+  - frontend/src/game/creationTalk.test.ts
+  - frontend/src/api/publicData.test.ts
+  - frontend/src/game/names.test.ts
+  - frontend/src/ui/kit/DialogueBox.test.tsx
+  - frontend/src/ui/create/CreateSubmit.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/ui/App.test.tsx
+  - frontend/src/ui/create/JobBook.test.tsx
+  - frontend/src/game/departure.test.ts
+  - frontend/src/ui/title/TitleBackdrop.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/motion/timings.test.ts
+  - frontend/src/game/jobIntroduction.test.ts
+  - frontend/src/ui/title/TitleScene.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/creationDraft.test.ts
+  - frontend/src/game/titleScreen.test.ts
+-->
 
 ---
 ### Requirement: Money is reloaded after NOT_ENOUGH_MONEY
