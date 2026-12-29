@@ -75,8 +75,6 @@ const sortLabels: Record<SortKey, string> = {
   quantity: "數量",
 }
 
-export const sortLabel = (key: SortKey) => sortLabels[key]
-
 const optionKeys = (category: ItemCategory): readonly SortKey[] => {
   switch (category) {
     case "Weapon":
