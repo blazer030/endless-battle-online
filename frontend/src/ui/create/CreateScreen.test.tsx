@@ -1,159 +1,386 @@
-import { render, screen, within } from "@testing-library/react"
-import { expect, test, vi } from "vitest"
-import { makeCreationOptions, makePublicJobs } from "../../test/fixtures"
-import { user } from "../../test/user"
-import { CreateScreen } from "./CreateScreen"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { readAccessToken, saveAccessToken } from "../../api/authStorage"
+import { ApiError } from "../../api/client"
+import {
+  ActionWaitDelaySeconds,
+  DepartureArriveMilliseconds,
+  DepartureDialogueMilliseconds,
+  DepartureGuardMilliseconds,
+  WarmLightCoverMilliseconds,
+} from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
+import { makeCharacter, makeCreationOptions, makePublicJobs } from "../../test/fixtures"
+import { CreateScreen, type CreateApi } from "./CreateScreen"
 
-const renderCreate = () =>
-  render(
+beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
+afterEach(() => {
+  vi.useRealTimers()
+  localStorage.clear()
+})
+
+type User = ReturnType<typeof userEvent.setup>
+const setupUser = () => userEvent.setup({ advanceTimers: vi.advanceTimersByTime, delay: null })
+const pending = () => new Promise<never>(() => {})
+const advance = (milliseconds: number) =>
+  act(async () => {
+    await vi.advanceTimersByTimeAsync(milliseconds)
+  })
+
+const renderCreate = (api: Partial<CreateApi> = {}) => {
+  const onCreated = vi.fn()
+  const onLeave = vi.fn()
+  const { container } = render(
     <CreateScreen
-      api={{ createCharacter: vi.fn(), getMyCharacter: vi.fn() }}
+      api={{ createCharacter: vi.fn(pending), getMyCharacter: vi.fn(), ...api }}
       jobs={makePublicJobs()}
       options={makeCreationOptions()}
-      account="newbie"
-      onCreated={vi.fn()}
-      onLeave={vi.fn()}
+      onCreated={onCreated}
+      onLeave={onLeave}
     />,
   )
-
-const row = (label: string) => screen.getByRole("button", { name: new RegExp(`^${label}`) })
-const answer = () => screen.getByRole("dialog", { name: "回答" })
-const lise = () => screen.getByTestId("lise-line")
-
-const fillAllRows = async () => {
-  await user.click(row("名字"))
-  await user.type(within(answer()).getByRole("textbox", { name: "名字" }), "艾倫")
-  await user.click(within(answer()).getByRole("button", { name: "就這樣" }))
-  await user.click(row("性別"))
-  await user.click(within(answer()).getByRole("button", { name: "先生" }))
-  await user.click(row("出身"))
-  await user.click(within(answer()).getByRole("button", { name: "魔法王國" }))
-  await user.click(row("職業"))
-  await user.click(screen.getByRole("tab", { name: "術士" }))
-  await user.click(screen.getByRole("button", { name: "就職" }))
+  return { container, onCreated, onLeave }
 }
 
-test("CreateScreen_GreetsWithAnEmptyCard", () => {
-  renderCreate()
+const isShown = (element: Element) => element.closest("[inert]") === null
+const press = (name: string) =>
+  screen.getAllByRole("button", { name }).find((button) => isShown(button))!
+const row = (name: RegExp) => within(card()).getByRole("button", { name })
+const card = () => screen.getByRole("region", { name: "冒險者登記證" })
+const nameInput = () => screen.getByRole("textbox", { name: "名字" })
+const talk = () => document.querySelector(".kit-dialogue")!
+const isTalking = () => isShown(talk())
+const jobPanel = () => screen.getByRole("region", { name: "職業介紹" })
 
-  expect(lise()).toHaveTextContent("初次見面！我是公會接待員莉瑟。請填寫這張登記證吧。")
-  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
-  expect(screen.getByRole("button", { name: "出發" })).toBeDisabled()
+const enterName = async (user: User, name = "收尾者") => {
+  await user.click(press("繼續"))
+  await user.type(nameInput(), name)
+  await user.click(press("就這樣"))
+}
+
+const answerThree = async (user: User) => {
+  await enterName(user)
+  await user.click(press("先生"))
+  await user.click(press("中央大陸"))
+}
+
+const fillCard = async (user: User, job = "戰士") => {
+  await answerThree(user)
+  await user.click(press("繼續"))
+  await user.click(screen.getByRole("tab", { name: job }))
+  await user.click(press("就職"))
+}
+
+test("CreateScreen_AsksOneQuestionAtATime", async () => {
+  const user = setupUser()
+  renderCreate()
+  expect(talk()).toHaveTextContent("初次見面！我是公會接待員莉瑟。")
+  expect(screen.queryByRole("region", { name: "冒險者登記證" })).toBeNull()
+
+  await user.click(press("繼續"))
+  expect(talk()).toHaveTextContent("請問該怎麼稱呼您呢？")
+  await user.type(nameInput(), "收尾者")
+  expect(screen.getByText("3 / 12")).toBeInTheDocument()
+  await user.click(press("就這樣"))
+
+  expect(talk()).toHaveTextContent("收尾者，好名字！ 請問是先生還是小姐呢？")
+  expect(row(/^名字 收尾者/)).toBeEnabled()
+  expect(row(/^性別/)).toHaveAttribute("aria-current", "step")
+  expect(row(/^性別/)).toBeDisabled()
+
+  await user.click(press("小姐"))
+  expect(row(/^性別 女/)).toBeEnabled()
+  await user.click(press("魔法王國"))
+  expect(talk()).toHaveTextContent("魔法王國來的？難怪氣質不太一樣。")
+
+  await user.click(press("繼續"))
+  expect(isShown(jobPanel())).toBe(true)
+  expect(isTalking()).toBe(false)
 })
 
-test("CreateScreen_OpensAnswerForTappedRow", async () => {
+// 規格「A short name is not accepted」
+test("CreateScreen_AShortName_IsNotAccepted", async () => {
+  const user = setupUser()
   renderCreate()
+  await user.click(press("繼續"))
+  expect(press("就這樣")).toBeDisabled()
 
-  await user.click(row("性別"))
+  await user.type(nameInput(), "A{Enter}")
 
-  expect(lise()).toHaveTextContent("請問是先生還是小姐呢？")
-  expect(within(answer()).getByRole("button", { name: "先生" })).toBeInTheDocument()
-  expect(within(answer()).getByRole("button", { name: "小姐" })).toBeInTheDocument()
+  expect(screen.getByText("2～12 個字")).toBeInTheDocument()
+  expect(press("就這樣")).toBeDisabled()
+  expect(row(/^名字$/)).toBeDisabled()
 
-  await user.click(row("性別"))
+  await user.type(nameInput(), "B{Enter}")
 
-  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
+  expect(row(/^名字 AB$/)).toBeInTheDocument()
 })
 
-test("CreateScreen_ClosesAnswerOnDimTap", async () => {
+test.each([{ isComposing: true }, { keyCode: 229 }])(
+  "CreateScreen_EnterWhileComposing_DoesNotSendTheName (%o)",
+  async (composing) => {
+    renderCreate()
+    await setupUser().click(press("繼續"))
+    fireEvent.change(nameInput(), { target: { value: "收尾者" } })
+
+    fireEvent.keyDown(nameInput(), { key: "Enter", ...composing })
+    expect(nameInput()).toBeInTheDocument()
+
+    fireEvent.keyDown(nameInput(), { key: "Enter" })
+    expect(talk()).toHaveTextContent("好名字")
+  },
+)
+
+// 規格「Going back to change the origin」
+test("CreateScreen_ARowGoesBackToItsQuestion", async () => {
+  const user = setupUser()
+  renderCreate()
+  await fillCard(user)
+
+  await user.click(row(/^出身 中央大陸/))
+  await user.click(press("魔法王國"))
+
+  expect(row(/^出身 魔法王國/)).toBeInTheDocument()
+  expect(press("出發")).toBeEnabled()
+
+  await user.click(row(/^職業 戰士/))
+  expect(isShown(jobPanel())).toBe(true)
+  expect(within(jobPanel()).getByText("目前選的職業")).toBeInTheDocument()
+})
+
+// 規格「Stats of 戰士 at the confirmation」；莉瑟退場，換成自己的角色
+test("CreateScreen_TheConfirmation_ShowsTheCharacterAndTheStats", async () => {
+  const user = setupUser()
   const { container } = renderCreate()
-  await user.click(row("出身"))
+  await fillCard(user)
 
-  await user.click(container.querySelector<HTMLElement>(".create-dim")!)
-
-  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
-  expect(row("出身")).toHaveAccessibleName("出身")
-})
-
-test("CreateScreen_RejectsAShortName", async () => {
-  renderCreate()
-  await user.click(row("名字"))
-
-  await user.type(within(answer()).getByRole("textbox", { name: "名字" }), "艾{Enter}")
-
-  expect(lise()).toHaveTextContent("名字要 2～12 個字喔。")
-  expect(row("名字")).toHaveAccessibleName("名字")
-})
-
-// 規格「Fill the registry card at the guild counter」：登記證是名字、性別、出身、職業、能力五列，沒有屬性
-test("CreateScreen_CardHasNoElementRow", () => {
-  renderCreate()
-
-  for (const label of ["名字", "性別", "出身", "職業"]) {
-    expect(row(label)).toBeInTheDocument()
-  }
-  expect(screen.queryByRole("button", { name: /^屬性/ })).not.toBeInTheDocument()
-  expect(screen.queryByText("屬性")).not.toBeInTheDocument()
-})
-
-const statsRow = () => screen.getByRole("group", { name: "能力" })
-const statCell = (label: string) => within(statsRow()).getByText(label).parentElement!
-
-// 規格「Ready to depart」：名字、性別、出身、職業四列填完就能出發，能力列不用填
-test("CreateScreen_ReadyToDepartWhenTheFourRowsAreFilled", async () => {
-  renderCreate()
-
-  await fillAllRows()
-
-  expect(screen.getByRole("button", { name: "出發" })).toBeEnabled()
-  expect(lise()).toHaveTextContent("都寫好了，艾倫！準備好就出發吧。")
-})
-
-// 規格「Choosing a job fills the stats」：術士四項 10、智力 15 標紅，HP、SP 是術士的起始值
-test("CreateScreen_ChoosingAJobFillsTheStats", async () => {
-  renderCreate()
-  expect(statsRow()).toHaveTextContent(/^能力力量智力敏捷精神$/)
-  expect(screen.getByLabelText("HP 與 SP 上限")).toHaveTextContent(/^HPSP$/)
-
-  await user.click(row("職業"))
-  await user.click(screen.getByRole("tab", { name: "術士" }))
-  await user.click(screen.getByRole("button", { name: "就職" }))
-
-  expect(["力量", "智力", "敏捷", "精神"].map((label) => statCell(label).textContent)).toEqual([
-    "力量10",
-    "智力15",
+  const stats = within(card()).getAllByRole("listitem")
+  expect(stats.map(({ textContent }) => textContent)).toEqual([
+    "HP350",
+    "SP60",
+    "力量15",
+    "智力10",
     "敏捷10",
     "精神10",
   ])
-  expect(statCell("智力")).toHaveClass("create-stat--main")
-  expect(statCell("力量")).not.toHaveClass("create-stat--main")
-  expect(screen.getByLabelText("HP 與 SP 上限")).toHaveTextContent("HP250SP120")
-  expect(lise()).toHaveTextContent("那就寫上「術士」囉。智力先幫您多記一些！")
+  const hero = container.querySelector("[data-testid=creation-hero] img")!
+  expect(hero).toHaveAttribute("data-asset", "portraits/job-6-male")
+  expect(container.querySelector(".kit-portrait")).toBeNull()
+  expect(card().querySelector("img")).toBeNull()
 })
 
-// 規格「The stats row cannot be opened」
-test("CreateScreen_StatsRowCannotBeOpened", async () => {
+test("JobPanel_ShowsTheFirstTierJobs", async () => {
+  const user = setupUser()
   renderCreate()
-  await user.click(row("性別"))
-  await user.click(within(answer()).getByRole("button", { name: "先生" }))
-  const before = lise().textContent
+  await answerThree(user)
+  await user.click(press("繼續"))
 
-  await user.click(within(statsRow()).getByText("力量"))
+  const panel = within(jobPanel())
+  expect(panel.getAllByRole("tab").map(({ textContent }) => textContent)).toEqual([
+    "戰士",
+    "術士",
+    "盜賊",
+    "樂手",
+  ])
+  expect(panel.getByText("近身前排，攻守兼備")).toBeInTheDocument()
+  expect(within(panel.getByRole("region", { name: "起始能力" })).getByText("350")).toBeVisible()
+  expect(within(panel.getByRole("region", { name: "每升一級" })).getByText("+40～60")).toBeVisible()
+  // 規格「Bonuses of a job without any」
+  expect(panel.getByRole("region", { name: "職業補正" })).toHaveTextContent("無")
+  const skills = within(panel.getByRole("region", { name: "職業技能" })).getAllByRole("listitem")
+  expect(skills[0]).toHaveTextContent("爆氣主動爆發體內的鬥氣")
+  expect(skills[0]).not.toHaveTextContent("需要")
+  expect(skills[1]).toHaveTextContent("防禦心得被動需要 爆氣 Lv3")
+  expect(panel.queryByText("目前選的職業")).toBeNull()
 
-  expect(screen.queryByRole("button", { name: /^能力/ })).not.toBeInTheDocument()
-  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
-  expect(lise().textContent).toBe(before)
+  const before = panel.getByTestId("panel-body")
+  await user.click(panel.getByRole("tab", { name: "術士" }))
+  // 換分頁捲回最上面：內容整塊重建
+  expect(panel.getByTestId("panel-body")).not.toBe(before)
+  expect(panel.getByRole("img", { name: "術士" })).toHaveAttribute(
+    "data-asset",
+    "portraits/job-7-male",
+  )
 })
 
-// 規格 device-back-key「A paper on the character creation screen」，職業介紹冊也一樣
-test.each(["名字", "職業"])("CreateScreen_DeviceBackAt%s_ClosesIt", async (label) => {
+// 規格 Job introduction panel 的返回：不改登記證
+test("JobPanel_GoingBack_LeavesTheCardAlone", async () => {
+  const user = setupUser()
   renderCreate()
-  const question = lise().textContent
-  await user.click(row(label))
-  expect(lise().textContent).not.toBe(question)
+  await answerThree(user)
+  await user.click(press("繼續"))
 
-  pressBack()
+  await user.click(press("登記證"))
+  expect(isShown(jobPanel())).toBe(false)
+  expect(talk()).toHaveTextContent("為您介紹每一種職業吧")
 
-  expect(lise().textContent).toBe(question)
-  expect(screen.queryByRole("dialog", { name: "回答" })).not.toBeInTheDocument()
-  expect(screen.queryByRole("button", { name: "就職" })).not.toBeInTheDocument()
+  await user.click(press("繼續"))
+  await user.click(press("就職"))
+  await user.click(row(/^職業 戰士/))
+  await user.click(screen.getByRole("tab", { name: "術士" }))
+  expect(pressBack()).toBe("done")
+
+  expect(row(/^職業 戰士/)).toBeInTheDocument()
+  expect(press("出發")).toBeEnabled()
 })
 
-test("CreateScreen_DeviceBackWithNothingOpen_AsksWhetherToLeave", async () => {
-  renderCreate()
+const depart = async (api: Partial<CreateApi>) => {
+  const user = setupUser()
+  const rendered = renderCreate(api)
+  await fillCard(user)
+  await user.click(press("出發"))
+  return { user, ...rendered }
+}
 
-  pressBack()
+test("CreateScreen_WhileCreating_WaitsWithDotsAndSendsOnce", async () => {
+  const createCharacter = vi.fn<CreateApi["createCharacter"]>(pending)
+  await depart({ createCharacter })
+  fireEvent.click(press("出發"))
 
-  expect(within(answer()).getByRole("button", { name: "先離開" })).toBeInTheDocument()
+  await advance(ActionWaitDelaySeconds * 1000)
+
+  expect(screen.getByRole("status", { name: "等待中" })).toBeInTheDocument()
+  expect(createCharacter).toHaveBeenCalledExactlyOnceWith({
+    name: "收尾者",
+    sex: 1,
+    birth: 1,
+    jobId: "job-6",
+  })
+  expect(pressBack()).toBe("blocked")
+  expect(press("出發")).toBeEnabled()
+})
+
+// 規格「The departure ends on the closing line」
+test("CreateScreen_Departing_EndsOnTheClosingLineThenEnters", async () => {
+  const character = makeCharacter({ name: "收尾者" })
+  const { user, container, onCreated } = await depart({
+    createCharacter: vi.fn().mockResolvedValue(character),
+  })
+  expect(isTalking()).toBe(false)
+
+  await advance(DepartureArriveMilliseconds)
+  expect(container.querySelector(".title-town")).not.toBeNull()
+  expect(isTalking()).toBe(false)
+
+  await advance(DepartureDialogueMilliseconds)
+  expect(isTalking()).toBe(true)
+  expect(talk()).toHaveTextContent("登記完成")
+  expect(talk()).toHaveTextContent("路上小心，收尾者！")
+  expect(container.querySelector(".kit-portrait")).toBeNull()
+  expect(screen.queryByRole("region", { name: "冒險者登記證" })).toBeNull()
+
+  await advance(DepartureGuardMilliseconds)
+  await user.click(press("繼續"))
+  expect(onCreated).not.toHaveBeenCalled()
+  await advance(WarmLightCoverMilliseconds)
+
+  expect(onCreated).toHaveBeenCalledExactlyOnceWith(character)
+})
+
+// 規格「An early tap does not enter the town」
+test("CreateScreen_AnEarlyTap_DoesNotEnterTheTown", async () => {
+  const { user, onCreated } = await depart({
+    createCharacter: vi.fn().mockResolvedValue(makeCharacter({ name: "收尾者" })),
+  })
+
+  await user.click(await screen.findByTestId("departure"))
+  expect(talk()).toHaveTextContent("登記完成")
+  expect(isTalking()).toBe(true)
+
+  await advance(500)
+  await user.click(press("繼續"))
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreated).not.toHaveBeenCalled()
+
+  await user.click(press("繼續"))
+  await advance(WarmLightCoverMilliseconds)
+  expect(onCreated).toHaveBeenCalledOnce()
+})
+
+// 規格「Account already has a character」
+test("CreateScreen_AccountAlreadyHasACharacter_DepartsWithIt", async () => {
+  const existing = makeCharacter({ name: "老朋友" })
+  await depart({
+    createCharacter: vi.fn().mockRejectedValue(new ApiError(409, ["ACCOUNT_HAS_CHARACTER"])),
+    getMyCharacter: vi.fn().mockResolvedValue(existing),
+  })
+
+  await advance(DepartureArriveMilliseconds)
+  await advance(DepartureDialogueMilliseconds)
+
+  expect(talk()).toHaveTextContent("路上小心，老朋友！")
+})
+
+// 規格「Name taken」
+test("CreateScreen_NameTaken_AsksForAnotherName", async () => {
+  await depart({
+    createCharacter: vi.fn().mockRejectedValue(new ApiError(409, ["CHARACTER_NAME_TAKEN"])),
+  })
+
+  expect(await screen.findByText("已被使用")).toBeInTheDocument()
+  expect(nameInput()).toHaveValue("收尾者")
+  expect(press("就這樣")).toBeDisabled()
+  expect(talk()).toHaveTextContent("名字已被使用")
+  expect(row(/^職業 戰士/)).toBeInTheDocument()
+})
+
+// 規格「Another conflict speaks its reason」「Network failure keeps the answers」；
+// 說已經有角色卻讀不到那個角色，也當成沒有回應
+test.each<[string, unknown, string, string]>([
+  [
+    "conflict",
+    new ApiError(409, ["CONCURRENT_UPDATE"]),
+    "登記失敗",
+    "資料正被其他請求使用，請重試",
+  ],
+  ["network", new TypeError("Failed to fetch"), "連線失敗", "咦，登記簿那邊沒有回應……"],
+  ["unreadable", new ApiError(409, ["ACCOUNT_HAS_CHARACTER"]), "連線失敗", "再試一次好嗎？"],
+])("CreateScreen_Failure_KeepsTheAnswers (%s)", async (_, failure, heading, line) => {
+  await depart({
+    createCharacter: vi.fn().mockRejectedValue(failure),
+    getMyCharacter: vi.fn().mockRejectedValue(new TypeError("Failed to fetch")),
+  })
+
+  await vi.waitFor(() => expect(talk()).toHaveTextContent(heading))
+  expect(talk()).toHaveTextContent(line)
+  expect(row(/^名字 收尾者/)).toBeInTheDocument()
+  expect(press("出發")).toBeEnabled()
+})
+
+// 規格「Leaving at the greeting does not ask」
+test.each<[string, (user: User) => Promise<unknown>]>([
+  ["button", (user) => user.click(press("標題"))],
+  ["device back", async () => pressBack()],
+])("CreateScreen_AtTheGreeting_LeavesAtOnce (%s)", async (_, goBack) => {
+  saveAccessToken("token")
+  const { onLeave } = renderCreate()
+
+  await goBack(setupUser())
+
+  expect(onLeave).toHaveBeenCalledOnce()
+  expect(readAccessToken()).toBeNull()
+})
+
+// 規格「Leaving signs out」；繼續填寫、裝置的返回鍵都回到原來那一題
+test("CreateScreen_AfterTheGreeting_AsksBeforeLeaving", async () => {
+  saveAccessToken("token")
+  const user = setupUser()
+  const { onLeave } = renderCreate()
+  await enterName(user)
+
+  await user.click(press("標題"))
+  expect(talk()).toHaveTextContent("確定現在就要離開嗎？")
+  await user.click(press("繼續填寫"))
+  expect(press("先生")).toBeInTheDocument()
+
+  expect(pressBack()).toBe("done")
+  expect(talk()).toHaveTextContent("確定現在就要離開嗎？")
+  expect(pressBack()).toBe("done")
+  expect(press("先生")).toBeInTheDocument()
+
+  await user.click(press("標題"))
+  await user.click(press("先離開"))
+  expect(onLeave).toHaveBeenCalledOnce()
+  expect(readAccessToken()).toBeNull()
 })

@@ -341,7 +341,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
           )}
         </RevealLayer>
       )}
-      {arriving && isLit && <WarmLight phase="fading" />}
+      {arriving && isLit && <WarmLight covering={false} />}
     </StageFrame>
   )
 }

@@ -3,29 +3,28 @@
   inset: 0;
   z-index: 95;
   pointer-events: none;
+  opacity: 0;
   background: radial-gradient(
     120% 80% at 50% 42%,
     var(--color-tertiary-50) 35%,
     var(--color-tertiary-100)
   );
-}
+  transition: opacity var(--duration) ease-out var(--delay);
 
-.warm-light[data-phase="covering"] {
-  animation: warm-light-cover var(--duration) ease-in backwards;
-}
-
-.warm-light[data-phase="fading"] {
-  animation: warm-light-fade var(--duration) ease-out forwards;
-}
-
-@keyframes warm-light-cover {
-  from {
-    opacity: 0;
+  @starting-style {
+    opacity: var(--before);
   }
 }
 
-@keyframes warm-light-fade {
-  to {
-    opacity: 0;
+.warm-light[data-covering] {
+  opacity: 1;
+  transition-timing-function: ease-in;
+
+  @starting-style {
+    opacity: var(--before);
   }
+}
+
+.warm-light[data-behind] {
+  z-index: auto;
 }

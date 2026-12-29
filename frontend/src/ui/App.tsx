@@ -71,7 +71,6 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
             api={api}
             jobs={phase.creation.jobs}
             options={phase.creation.options}
-            account={phase.creation.account}
             onCreated={(character) => setPhase({ name: "game", character, from: "departure" })}
             onLeave={() => setPhase(titlePhase(phase.creation.account))}
           />

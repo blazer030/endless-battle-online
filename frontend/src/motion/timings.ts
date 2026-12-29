@@ -315,3 +315,21 @@ export const WelcomeBackMilliseconds = 2_400
 // 換畫面的暖光：蓋滿多久、退掉多久
 export const WarmLightCoverMilliseconds = 500
 export const WarmLightFadeMilliseconds = 800
+
+// 建立角色：確認與看職業時，背後換成職業場景
+export const CreationSceneFadeMilliseconds = 300
+// 出發：登記證、按鈕、對話框收掉
+export const DepartureClearMilliseconds = 250
+// 暖光晚一點開始、蓋滿；角色同時走到正中間
+export const DepartureDelayMilliseconds = 200
+export const DepartureLightMilliseconds = 600
+export const DepartureWalkMilliseconds = 1_200
+// 送出成功後多久換成城外、光開始退；那之後城外的遠景慢慢推遠、對話框多久出現
+export const DepartureArriveMilliseconds = 900
+export const DepartureSettleMilliseconds = 1_700
+export const DepartureDialogueMilliseconds = 1_000
+// 剛到結尾的這段時間裡，第一下只跳過動畫，免得連點就進了城
+export const DepartureGuardMilliseconds = 1_500
+// 點一下跳到結尾時，光與角色很快到位
+export const DepartureCutLightMilliseconds = 200
+export const DepartureCutWalkMilliseconds = 250

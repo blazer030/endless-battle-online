@@ -190,6 +190,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
             : undefined
         }
         line="公會那邊沒有回音……"
+        wideOptions
         options={[
           { label: "重試", kind: "primary", onSelect: () => setState(retryLoading(state)) },
         ]}
@@ -222,7 +223,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
         </div>
       )}
       {isLoading && <LoadingDots immediately={isOpening} />}
-      {place === "leaving" && <WarmLight phase="covering" />}
+      {place === "leaving" && <WarmLight covering />}
       <ActionWait feedback={feedback} />
     </section>
   )

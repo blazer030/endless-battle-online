@@ -1,0 +1,44 @@
+.creation-hero {
+  position: absolute;
+  transform-origin: 0 0;
+  filter: drop-shadow(2px 0 6px --alpha(var(--color-secondary-900) / 40%));
+}
+
+.creation-hero[data-departed] {
+  transform: var(--departed);
+  transition: transform var(--walk) var(--delay) cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+/* 城外的遠景：一開始近一點，慢慢推遠 */
+.departure-town {
+  position: absolute;
+  inset: 0;
+  animation: departure-settle var(--settle) cubic-bezier(0.2, 0.6, 0.3, 1);
+}
+
+.departure-town::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 60%, --alpha(var(--color-secondary-900) / 45%));
+}
+
+.departure-town[data-cut] {
+  animation: none;
+}
+
+@keyframes departure-settle {
+  0% {
+    transform: scale(1.1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creation-hero[data-departed] {
+    transition: none;
+  }
+
+  .departure-town {
+    animation: none;
+  }
+}

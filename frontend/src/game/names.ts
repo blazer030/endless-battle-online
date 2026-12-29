@@ -1,6 +1,11 @@
 // 後端以 rune 計名稱長度；UTF-16 的 length 會把 emoji 算成 2
 export const nameLength = (name: string) => [...name.trim()].length
 
+const characters = new Intl.Segmenter("zh", { granularity: "grapheme" })
+
+// 角色名稱照看到的字算，組合出來的 emoji 是一個字；後端的角色名稱也這樣算
+export const shownNameLength = (name: string) => [...characters.segment(name.trim())].length
+
 // 與後端的上限一致；下限交給伺服器回報
 export const CharacterNameMaxLength = 12
 export const PetNameMaxLength = 12
