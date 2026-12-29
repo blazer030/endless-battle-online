@@ -2,9 +2,9 @@
 
 現行的標題與建立角色（規格 `title-and-character-creation`）是 2026-11 做的登記證版：標題是桌上自己的證與一疊空白證，建立角色是在櫃檯自己點欄位填，職業介紹是書頁加書籤。使用者 2026-12-26 把建立角色改回一題一題問（「想要做成對話來回問資料的模式」），12-27 定案新的標題頁，12-28 換了公會大廳的背景並加上景深。其他頁面都已換成共用元件（`frontend/src/ui/kit`）與說話的版面（`TalkLayer`、`DialogueBox`）。
 
-後端的規則與 API 都不動：`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/characters/me`、`POST /api/characters`、`GET /api/public/settings`、`GET /api/public/jobs`。
+後端的規則都不動，API 只多一個欄位（見「主 session 定的」）。用到的 API：`POST /api/auth/register`、`POST /api/auth/login`、`GET /api/characters/me`、`POST /api/characters`、`GET /api/public/settings`、`GET /api/public/jobs`。
 
-硬規則：不涉及內容檔、資料表、scaffold 產生檔、`schema.ts` 與 admin 路由。遊戲前端的規則照 `CLAUDE.md`：顏色用 `theme.css` 的八組色票，不寫死色碼；時長放 `src/motion/timings.ts`；狀態的純資料放 `src/game/`；內容圖只經 `contentAssets.ts` 取得。
+硬規則：不涉及內容檔、資料表、scaffold 產生檔與 admin 路由。`schema.ts` 與 `backend/openapi` 是產生檔，加欄位後用 `dotnet build` 與 `pnpm generate:api` 重新產生，不手改。遊戲前端的規則照 `CLAUDE.md`：顏色用 `theme.css` 的八組色票，不寫死色碼；時長放 `src/motion/timings.ts`；狀態的純資料放 `src/game/`；內容圖只經 `contentAssets.ts` 取得。
 
 ## Design Source
 
@@ -92,7 +92,7 @@
 
 **Non-Goals:**
 
-- 後端、API、內容檔都不改。
+- 遊戲規則與內容檔都不改；API 只在公開職業清單的技能加 `slotType`。
 - 不產新圖。
 - 標題頁不放「遊戲資訊」入口。
 - 城鎮頁不改。
@@ -133,6 +133,7 @@
 - **瀏覽器自動填入帳密時**把欄位底色蓋回 secondary-50。
 - **中文輸入法選字時的 Enter** 不當成送出（名字與帳號欄）。
 - 稿上密碼最多 64 字是示範，照現行不設上限。
+- **`GET /api/public/jobs` 的技能加 `slotType`**（2026-12-29 實作中 EBO-dev 發現）：稿上的職業技能標了主動／被動，但這支 API 沒有這個欄位；`GET /api/public/info/jobs` 有 `slotType` 卻沒有前置技能，不能換用。加一個欄位比改稿小，值與 `GET /api/jobs` 相同，由現有的技能內容直接帶出，Api 不做計算。
 
 ### 稿上沒畫、照現行保留的
 

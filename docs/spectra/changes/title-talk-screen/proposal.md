@@ -15,7 +15,7 @@
 
 ## Non-Goals (optional)
 
-- 不改後端：帳號、登入、建立角色的規則與 API（`accounts`、`character-creation-rules`）都不動。
+- 不改遊戲規則：帳號、登入、建立角色的規則與 API（`accounts`、`character-creation-rules`）都不動。後端只在 `GET /api/public/jobs` 的技能多回一個 `slotType`。
 - 不產新圖、不匯入素材：稿上用到的都已在 repo 或內容圖裡。
 - 標題頁不放「遊戲資訊」入口（使用者：「先不要放在那邊」）。
 - 不改城鎮頁本身；只定義進城的過場。
@@ -32,10 +32,11 @@
 
 - `title-and-character-creation`：登入與註冊的畫面、讀角色與歡迎回來、建立角色的問答流程、職業介紹、確認與出發、離開、返回鍵。
 - `ui-kit`：對話框不放名牌、對話框上方的輸入區。
+- `public-game-data`：`GET /api/public/jobs` 的每個技能多回 `slotType`，職業介紹才標得出主動／被動。
 
 ## Impact
 
-- Affected specs: title-and-character-creation、ui-kit
+- Affected specs: title-and-character-creation、ui-kit、public-game-data
 - Affected code:
   - frontend/src/ui/title（TitleScreen、TitleBackdrop、Passage、Seal 與樣式）
   - frontend/src/ui/create（CreateScreen、JobBook、flavor.ts、art.ts 與樣式）
@@ -45,4 +46,4 @@
   - frontend/src/ui/App.tsx（開啟流程與過場）
   - frontend/src/motion/timings.ts
   - frontend/src/assets/title（用不到的舊圖刪除）
-  - 後端不動
+  - backend/EndlessBattle.Api 的公開職業 endpoint 與回應型別、backend/openapi、frontend/src/api/schema.ts（重新產生）

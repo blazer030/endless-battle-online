@@ -5,6 +5,7 @@
 - [ ] 1.3 抽出職業介紹的共用版面（design「Implementation Contract」的職業介紹）：把 `ui/temple/JobDetailPanel`、`JobSkills` 的橫幅、六欄數值、技能列抽成共用元件，神殿改用它；結構性變更，神殿現有測試不改就通過，單獨 commit。
 - [ ] 1.4 標題的純資料（title-and-character-creation「The title starts with Touch to Start」「Sign in on the title panel」「Register on the title panel」「Where the title opens after leaving the game」「Load the character before entering」）：`src/game` 新檔，標題的狀態與轉換——開始、登入、註冊（兩邊各自保留內容、切換清錯誤、等待中不能切）、送出等待、讀角色、讀取失敗、歡迎；打開時依「有沒有 token、從哪裡回來」決定第一個畫面與帳號欄；註冊成功但登入失敗的結果。vitest 照規格的情境寫。
 - [ ] 1.5 建立角色的純資料（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」「Submit or leave character creation」）：步驟與「答完去哪一題」的規則（規格例子表四列）、名字長度檢查（沿用 `creationDraft` 的字數算法）、登記證各列的內容與能不能點、確認時的六個數值、送出結果對應的步驟與台詞（名字重複、`CHARACTER_NAME_` 開頭、其他代碼、連不上）、離開的詢問（招呼時不問）。台詞照 design「Design Source」的台詞表；`flavor.ts` 拿掉不再出現的字。
+- [ ] 1.6 公開職業清單的技能加 `slotType`（public-game-data「Public job list with skills」；design「主 session 定的（列給使用者，可以改）」的 `slotType`）：先寫 API 測試（用 TestContent，一個主動、一個被動），回應型別加欄位，`dotnet build` 重產 OpenAPI，`pnpm generate:api` 重產 `schema.ts`。
 
 ## 2. 標題頁
 
@@ -16,7 +17,7 @@
 ## 3. 建立角色
 
 - [ ] 3.1 [after: 1.2, 1.5] 問答與登記證（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」；design「Design Source」的建立角色尺寸）：公會大廳與莉瑟、招呼、名字輸入區（字數、長度不合的提示、Enter 與選字）、性別與出身的選項、職業那一句；登記證同步顯示、正在問的列標示、點填過的列回去改。
-- [ ] 3.2 [after: 1.3, 3.1] 職業介紹面板（title-and-character-creation「Job introduction panel」）：四個分頁、橫幅（場景、依性別的立繪、定位、介紹）、起始能力、每升一級、職業補正、職業技能（主動／被動、「需要 ○○ Lv3」、沒有前置不寫字）、換分頁捲回最上面、「目前選的職業」、「就職」與返回「登記證」。
+- [ ] 3.2 [after: 1.3, 1.6, 3.1] 職業介紹面板（title-and-character-creation「Job introduction panel」）：四個分頁、橫幅（場景、依性別的立繪、定位、介紹）、起始能力、每升一級、職業補正、職業技能（主動／被動、「需要 ○○ Lv3」、沒有前置不寫字）、換分頁捲回最上面、「目前選的職業」、「就職」與返回「登記證」。
 - [ ] 3.3 [after: 3.2] 確認、送出與離開（title-and-character-creation「Confirm and depart」「Submit or leave character creation」）：莉瑟退場換成自己的角色與職業場景、登記證變大多六個數值、「出發」的等待、各種失敗的畫面、返回「標題」與離開的詢問。
 - [ ] 3.4 [after: 3.3] 出發過場與進城（title-and-character-creation「Confirm and depart」；design「Design Source」的出發過場的時間）：各段時長放 `motion/timings.ts`、途中點一下跳到結尾、結尾 1.5 秒內的第一下只跳過動畫、最後點一下暖光蓋滿再露出城鎮、過場中先載好城鎮的圖。
 
