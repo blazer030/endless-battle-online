@@ -1,32 +1,32 @@
 ## 1. 共用元件與純資料
 
-- [ ] 1.1 對話框不放名牌（ui-kit「Dialogue box without a name plate」）：`DialogueBox` 與 `TalkLayer` 不給說話的人時不顯示名牌、不留空位，其餘照舊；補 Storybook 與測試（沒有名牌、結果行與選項仍在）。
-- [ ] 1.2 [after: 1.1] 對話框上方的輸入區（ui-kit「Dialogue box input area」；design「Design Source」的名字輸入區）：呼叫端給的輸入區放在選項的位置、與對話框同寬；有輸入區時不顯示「還有下文」的記號、按對話框或背景不前進也不搶走 focus；補 Storybook 與測試。
-- [ ] 1.3 抽出職業介紹的共用版面（design「Implementation Contract」的職業介紹）：把 `ui/temple/JobDetailPanel`、`JobSkills` 的橫幅、六欄數值、技能列抽成共用元件，神殿改用它；結構性變更，神殿現有測試不改就通過，單獨 commit。
-- [ ] 1.4 標題的純資料（title-and-character-creation「The title starts with Touch to Start」「Sign in on the title panel」「Register on the title panel」「Where the title opens after leaving the game」「Load the character before entering」）：`src/game` 新檔，標題的狀態與轉換——開始、登入、註冊（兩邊各自保留內容、切換清錯誤、等待中不能切）、送出等待、讀角色、讀取失敗、歡迎；打開時依「有沒有 token、從哪裡回來」決定第一個畫面與帳號欄；註冊成功但登入失敗的結果。vitest 照規格的情境寫。
-- [ ] 1.5 建立角色的純資料（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」「Submit or leave character creation」）：步驟與「答完去哪一題」的規則（規格例子表四列）、名字長度檢查（沿用 `creationDraft` 的字數算法）、登記證各列的內容與能不能點、確認時的六個數值、送出結果對應的步驟與台詞（名字重複、`CHARACTER_NAME_` 開頭、其他代碼、連不上）、離開的詢問（招呼時不問）。台詞照 design「Design Source」的台詞表；`flavor.ts` 拿掉不再出現的字。
-- [ ] 1.6 公開職業清單的技能加 `slotType`（public-game-data「Public job list with skills」；design「主 session 定的（列給使用者，可以改）」的 `slotType`）：先寫 API 測試（用 TestContent，一個主動、一個被動），回應型別加欄位，`dotnet build` 重產 OpenAPI，`pnpm generate:api` 重產 `schema.ts`。
+- [x] 1.1 對話框不放名牌（ui-kit「Dialogue box without a name plate」）：`DialogueBox` 與 `TalkLayer` 不給說話的人時不顯示名牌、不留空位，其餘照舊；補 Storybook 與測試（沒有名牌、結果行與選項仍在）。
+- [x] 1.2 [after: 1.1] 對話框上方的輸入區（ui-kit「Dialogue box input area」；design「Design Source」的名字輸入區）：呼叫端給的輸入區放在選項的位置、與對話框同寬；有輸入區時不顯示「還有下文」的記號、按對話框或背景不前進也不搶走 focus；補 Storybook 與測試。
+- [x] 1.3 抽出職業介紹的共用版面（design「Implementation Contract」的職業介紹）：把 `ui/temple/JobDetailPanel`、`JobSkills` 的橫幅、六欄數值、技能列抽成共用元件，神殿改用它；結構性變更，神殿現有測試不改就通過，單獨 commit。
+- [x] 1.4 標題的純資料（title-and-character-creation「The title starts with Touch to Start」「Sign in on the title panel」「Register on the title panel」「Where the title opens after leaving the game」「Load the character before entering」）：`src/game` 新檔，標題的狀態與轉換——開始、登入、註冊（兩邊各自保留內容、切換清錯誤、等待中不能切）、送出等待、讀角色、讀取失敗、歡迎；打開時依「有沒有 token、從哪裡回來」決定第一個畫面與帳號欄；註冊成功但登入失敗的結果。vitest 照規格的情境寫。
+- [x] 1.5 建立角色的純資料（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」「Submit or leave character creation」）：步驟與「答完去哪一題」的規則（規格例子表四列）、名字長度檢查（沿用 `creationDraft` 的字數算法）、登記證各列的內容與能不能點、確認時的六個數值、送出結果對應的步驟與台詞（名字重複、`CHARACTER_NAME_` 開頭、其他代碼、連不上）、離開的詢問（招呼時不問）。台詞照 design「Design Source」的台詞表；`flavor.ts` 拿掉不再出現的字。
+- [x] 1.6 公開職業清單的技能加 `slotType`（public-game-data「Public job list with skills」；design「主 session 定的（列給使用者，可以改）」的 `slotType`）：先寫 API 測試（用 TestContent，一個主動、一個被動），回應型別加欄位，`dotnet build` 重產 OpenAPI，`pnpm generate:api` 重產 `schema.ts`。
 
 ## 2. 標題頁
 
-- [ ] 2.1 [after: 1.4] 開始與登入面板（title-and-character-creation「The title starts with Touch to Start」「Sign in on the title panel」；design「Design Source」的標題尺寸與面板樣式、「主 session 定的（列給使用者，可以改）」的自動填入與輸入法）：招牌與「Touch to Start」、點舞台開面板；毛玻璃面板、兩個欄位（`autocomplete` 照現行）、登入鈕的啟用條件、Enter 送出（選字中不送）、等待中不能重按與 .45 秒後的三個點、錯誤行與改字消失；自動填入時欄位底色不變。
-- [ ] 2.2 [after: 2.1] 註冊（title-and-character-creation「Register on the title panel」）：「我要註冊」「返回登入」切換與面板長高、三欄都有字才能按、兩次密碼不一樣不送出、註冊後自動登入並直接讀角色、註冊成功但登入失敗時換到登入並填好帳號。
-- [ ] 2.3 [after: 2.1] 讀角色、讀取失敗、歡迎回來（title-and-character-creation「Load the character before entering」；design「設計 session 定、跟整頁一起定案的（照做）」）：面板淡出與背景推近、沒有名牌的讀取失敗對話框與「重試」、歡迎回來沿用當下背景並可點一下提早進城、城鎮圓形展開；時長放 `motion/timings.ts`。
-- [ ] 2.4 [after: 2.3] 打開遊戲與回到標題的入口（title-and-character-creation「Load the character before entering」「Where the title opens after leaving the game」；design「使用者定的」的登入過直接進、「主 session 定的（列給使用者，可以改）」）：`App.tsx` 有 token 時先顯示標題背景加三個點（沒有招牌與 Touch to Start），讀不到就清 token 並直接開登入面板；登出、401、離開建立角色回標題時直接開登入面板，帳號欄照規格。
+- [x] 2.1 [after: 1.4] 開始與登入面板（title-and-character-creation「The title starts with Touch to Start」「Sign in on the title panel」；design「Design Source」的標題尺寸與面板樣式、「主 session 定的（列給使用者，可以改）」的自動填入與輸入法）：招牌與「Touch to Start」、點舞台開面板；毛玻璃面板、兩個欄位（`autocomplete` 照現行）、登入鈕的啟用條件、Enter 送出（選字中不送）、等待中不能重按與 .45 秒後的三個點、錯誤行與改字消失；自動填入時欄位底色不變。
+- [x] 2.2 [after: 2.1] 註冊（title-and-character-creation「Register on the title panel」）：「我要註冊」「返回登入」切換與面板長高、三欄都有字才能按、兩次密碼不一樣不送出、註冊後自動登入並直接讀角色、註冊成功但登入失敗時換到登入並填好帳號。
+- [x] 2.3 [after: 2.1] 讀角色、讀取失敗、歡迎回來（title-and-character-creation「Load the character before entering」；design「設計 session 定、跟整頁一起定案的（照做）」）：面板淡出與背景推近、沒有名牌的讀取失敗對話框與「重試」、歡迎回來沿用當下背景並可點一下提早進城、城鎮圓形展開；時長放 `motion/timings.ts`。
+- [x] 2.4 [after: 2.3] 打開遊戲與回到標題的入口（title-and-character-creation「Load the character before entering」「Where the title opens after leaving the game」；design「使用者定的」的登入過直接進、「主 session 定的（列給使用者，可以改）」）：`App.tsx` 有 token 時先顯示標題背景加三個點（沒有招牌與 Touch to Start），讀不到就清 token 並直接開登入面板；登出、401、離開建立角色回標題時直接開登入面板，帳號欄照規格。
 
 ## 3. 建立角色
 
-- [ ] 3.1 [after: 1.2, 1.5] 問答與登記證（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」；design「Design Source」的建立角色尺寸）：公會大廳與莉瑟、招呼、名字輸入區（字數、長度不合的提示、Enter 與選字）、性別與出身的選項、職業那一句；登記證同步顯示、正在問的列標示、點填過的列回去改。
-- [ ] 3.2 [after: 1.3, 1.6, 3.1] 職業介紹面板（title-and-character-creation「Job introduction panel」）：四個分頁、橫幅（場景、依性別的立繪、定位、介紹）、起始能力、每升一級、職業補正、職業技能（主動／被動、「需要 ○○ Lv3」、沒有前置不寫字）、換分頁捲回最上面、「目前選的職業」、「就職」與返回「登記證」。
-- [ ] 3.3 [after: 3.2] 確認、送出與離開（title-and-character-creation「Confirm and depart」「Submit or leave character creation」）：莉瑟退場換成自己的角色與職業場景、登記證變大多六個數值、「出發」的等待、各種失敗的畫面、返回「標題」與離開的詢問。
-- [ ] 3.4 [after: 3.3] 出發過場與進城（title-and-character-creation「Confirm and depart」；design「Design Source」的出發過場的時間）：各段時長放 `motion/timings.ts`、途中點一下跳到結尾、結尾 1.5 秒內的第一下只跳過動畫、最後點一下暖光蓋滿再露出城鎮、過場中先載好城鎮的圖。
+- [x] 3.1 [after: 1.2, 1.5] 問答與登記證（title-and-character-creation「Character creation asks one question at a time」「The registry card follows the answers」；design「Design Source」的建立角色尺寸）：公會大廳與莉瑟、招呼、名字輸入區（字數、長度不合的提示、Enter 與選字）、性別與出身的選項、職業那一句；登記證同步顯示、正在問的列標示、點填過的列回去改。
+- [x] 3.2 [after: 1.3, 1.6, 3.1] 職業介紹面板（title-and-character-creation「Job introduction panel」）：四個分頁、橫幅（場景、依性別的立繪、定位、介紹）、起始能力、每升一級、職業補正、職業技能（主動／被動、「需要 ○○ Lv3」、沒有前置不寫字）、換分頁捲回最上面、「目前選的職業」、「就職」與返回「登記證」。
+- [x] 3.3 [after: 3.2] 確認、送出與離開（title-and-character-creation「Confirm and depart」「Submit or leave character creation」）：莉瑟退場換成自己的角色與職業場景、登記證變大多六個數值、「出發」的等待、各種失敗的畫面、返回「標題」與離開的詢問。
+- [x] 3.4 [after: 3.3] 出發過場與進城（title-and-character-creation「Confirm and depart」；design「Design Source」的出發過場的時間）：各段時長放 `motion/timings.ts`、途中點一下跳到結尾、結尾 1.5 秒內的第一下只跳過動畫、最後點一下暖光蓋滿再露出城鎮、過場中先載好城鎮的圖。
 
 ## 4. 返回鍵與清理
 
-- [ ] 4.1 [after: 2.4, 3.4] 裝置返回鍵（title-and-character-creation「Device back key on the title and in character creation」）：註冊回登入、關職業介紹、建立角色詢問離開（招呼時直接離開）、關掉詢問、送出中沒有反應。
-- [ ] 4.2 [after: 4.1] 清理（design「Implementation Contract」的清理）：刪掉 `Seal`、`JobBook`、舊的 `Passage` 用不到的部分與 `assets/title/` 不再引用的圖（刪之前搜尋引用）；舊測試裡仍成立的行為都已在新測試裡。
+- [x] 4.1 [after: 2.4, 3.4] 裝置返回鍵（title-and-character-creation「Device back key on the title and in character creation」）：註冊回登入、關職業介紹、建立角色詢問離開（招呼時直接離開）、關掉詢問、送出中沒有反應。
+- [x] 4.2 [after: 4.1] 清理（design「Implementation Contract」的清理）：刪掉 `Seal`、`JobBook`、舊的 `Passage` 用不到的部分與 `assets/title/` 不再引用的圖（刪之前搜尋引用）；舊測試裡仍成立的行為都已在新測試裡。
 
 ## 5. 確認
 
-- [ ] 5.1 [after: 4.2] 實機確認（design「Implementation Contract」的驗收、「Risks / Trade-offs」）：624、683、780 三種高度走完沒登入過、註冊到進城、登入過直接進、各種錯誤與讀取失敗、離開、返回鍵，逐格截圖；design「稿上沒畫、照現行保留的」逐項確認還在；用手機尺寸與鍵盤彈出的情況看登入面板與名字輸入區有沒有被蓋住，有的話回報、不自行改版面。
-- [ ] 5.2 [after: 5.1] `./scripts/check.sh` 通過。
+- [x] 5.1 [after: 4.2] 實機確認（design「Implementation Contract」的驗收、「Risks / Trade-offs」）：624、683、780 三種高度走完沒登入過、註冊到進城、登入過直接進、各種錯誤與讀取失敗、離開、返回鍵，逐格截圖；design「稿上沒畫、照現行保留的」逐項確認還在；用手機尺寸與鍵盤彈出的情況看登入面板與名字輸入區有沒有被蓋住，有的話回報、不自行改版面。
+- [x] 5.2 [after: 5.1] `./scripts/check.sh` 通過。

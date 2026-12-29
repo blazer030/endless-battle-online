@@ -145,7 +145,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 
 輸出 `frontend/src/assets/ui/paper-strip.webp`：品質 85、保留透明、不裁切，比 `--max-width` 寬才等比縮小；超過 300 KB 就拒絕。`--max-width` 設成畫面上顯示寬度的 2 倍（原圖比這小就照原圖）。壓縮後看得出瑕疵時（例如左右相接的圖出現直線）用 `--quality <n>` 調高品質。
 
-### `title/`：標題與建角（設計板 TitleFit）
+### `title/`：標題與建角（設計板 TitleTalk、CreateTalk）
 
 來源是 `.design-work/assets/<blob id>.*`，括號裡是 `--max-width`。
 
@@ -153,14 +153,13 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | --- | --- | --- |
 | `sign` | 招牌（600） | `a02aafe6` |
 | `sky-dawn`、`sky-day`、`sky-dusk`、`sky-night` | 標題的城鎮遠景，依時段換（972，原圖 848） | `e6eb4eb9`、`815cd4a2`、`67e2bf51`、`6a33dc7e` |
-| `desk`、`desk-edge` | 木桌與前緣木條；建角的櫃檯也用（940／216） | `6884370a`、`d137517f` |
-| `card-sealed`、`card-blank` | 有蠟封的登記證、空白登記證（650，原圖 476） | `e5a31933`、`3a7feeba` |
-| `seal` | 紅印章（入城、登記、出發、就職、重試）（128） | `759746ed` |
-| `note` | 讀取失敗的字條、建角的回答彈窗紙（439；`border-image` 切 `84 126 42 36`） | `75aeed6c` |
-| `hall`、`bubble` | 公會大廳、對話框（940／432） | `12b6be86`、`b97d9abd` |
-| `clerk` | 接待員莉瑟，全身圖；建角顯示高 738、勳章所 720，任務板的頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
-| `book-page` | 職業介紹冊的紙（780，原圖 720） | `dd89ce59` |
-| `bookmark-warrior`、`-sorcerer`、`-thief`、`-bard` | 介紹冊的書籤（88） | `d702e92f`、`d371eec9`、`88b2eedf`、`2ccfd7be` |
+| `desk-edge` | 任務板的木條（216） | `d137517f` |
+| `seal` | 紅印章：同伴頁、任務板、失敗彈窗（128） | `759746ed` |
+| `bubble` | 同伴頁的對話框（432） | `b97d9abd` |
+| `clerk` | 接待員莉瑟，全身圖；建角顯示高 740、勳章所 720，任務板的頭像也用這張（315，2026-12-10 換圖：`.design-work/work/npc-regen/out/lise-2026-12-10.webp` 裁 (400, 329)–(924, 1926)） | `lise` |
+| `book-page` | 任務板的重置紙條（780，原圖 720） | `dd89ce59` |
+
+建角的公會大廳沿用 `honour/hall`。
 
 職業圖示 2026-12-22 起不再使用、類別 `job-icons` 已移除，畫面用職業名文字；R2 上的舊檔與 `docs/art/prompts/demo/JobIcons.md` 的提示詞留作紀錄。
 
@@ -249,7 +248,7 @@ pnpm cli design ui paper-strip ../../.design-work/assets/<檔名>.png --max-widt
 | `sheet` | 職業詳細羊皮紙的紙身（520） | `e71193b8` |
 | `info-frame` | 深色資訊框 9-slice（512，border-image 切 76；不要縮放） | `e169ed87` |
 
-登記證沿用 `title/card-sealed`；木桌、木條沿用 `title/desk`、`title/desk-edge`；紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。神殿的職業頁與轉生演出（列表大頭、詳情橫幅、轉職完成、轉生）用 `frontend/src/render/portraitPoints.ts` 的頭中心 x 與兩腳中心（1200×1200 畫布的座標，不算武器）對位，各張立繪人物的左右邊界是 `frontend/src/render/portraitFigure.ts` 的 `figureBounds`（不透明像素的最左與最右欄）；兩者都是量圖得到的，換立繪要重量。
+紅印章（升級、學習、精通、再試一次、失敗彈窗的蠟封）沿用 `title/seal`；錢袋沿用 `town/purse`；彈窗的紙框沿用 `inn/parchment`。立繪、技能圖示、職業場景、職業詳細背景、浮水印章是內容圖（`portraits/<職業>-male|female`、`skills/<技能>`、`job-scenes/<職業>`、`job-backgrounds/<職業>`、`job-seals/<一階職業>`）。立繪的雙腳偏移量（`frontend/src/game/characterScreen.ts` 的 `feetOffsets`）是量圖得到的，換立繪要重量：在裁到人物邊緣的立繪上（R2 立繪裁掉透明邊即可，等同板子上的立繪），取下方 75～97% 不透明像素的水平重心，離中線的距離除以人物高。神殿的職業頁與轉生演出（列表大頭、詳情橫幅、轉職完成、轉生）用 `frontend/src/render/portraitPoints.ts` 的頭中心 x 與兩腳中心（1200×1200 畫布的座標，不算武器）對位，各張立繪人物的左右邊界是 `frontend/src/render/portraitFigure.ts` 的 `figureBounds`（不透明像素的最左與最右欄）；兩者都是量圖得到的，換立繪要重量。
 
 ### `bag/`：背包頁（設計板 BagTalk）
 

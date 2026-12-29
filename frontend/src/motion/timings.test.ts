@@ -4,14 +4,12 @@ import {
   ActionWaitFadeInSeconds,
   ActionWaitFadeOutSeconds,
   ActionWaitMinimumMilliseconds,
-  InkDotsDelaySeconds,
   PopupInSeconds,
   PopupOutSeconds,
 } from "./timings"
 
-// 規格 action-feedback「Waiting delay matches the title screen」與時長表
-test("ActionWaitDelayMatchesInkDots", () => {
-  expect(ActionWaitDelaySeconds).toBe(InkDotsDelaySeconds)
+// 規格 action-feedback的時長表
+test("FeedbackTimings_MatchTheSpecification", () => {
   expect([
     ActionWaitDelaySeconds,
     ActionWaitMinimumMilliseconds,
