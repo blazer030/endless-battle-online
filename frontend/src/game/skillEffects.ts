@@ -228,6 +228,9 @@ const figureOf = (
 const heroCastingPoint = (table: SkillEffectTable, jobId: string, sex: number | null) =>
   table.castingPoints[jobId]?.[sex === 2 ? "female" : "male"] ?? DefaultCastingPoint
 
+// 換成通用圖時，表裡量在原圖上的吐息點就不能用
+type MonsterSheet = SpriteSheet & { readonly generic: boolean }
+
 export const effectFigures = (
   table: SkillEffectTable,
   {
@@ -241,14 +244,14 @@ export const effectFigures = (
     hero: { readonly jobId: string; readonly sex: number | null }
     heroSheet: SpriteSheet
     monsterId: string | null
-    monsterSheet: SpriteSheet
+    monsterSheet: MonsterSheet
     petMonsterId: string | null
-    petSheet: SpriteSheet
+    petSheet: MonsterSheet
   },
 ): EffectFigures => {
   const pet = petPlacement(petSheet)
-  const breathOf = (id: string | null) => ({
-    breath: id === null ? undefined : table.breathPoints[id],
+  const breathOf = (id: string | null, { generic }: MonsterSheet) => ({
+    breath: id === null || generic ? undefined : table.breathPoints[id],
   })
   return {
     hero: figureOf(
@@ -259,8 +262,15 @@ export const effectFigures = (
       { casting: heroCastingPoint(table, hero.jobId, hero.sex) },
       1,
     ),
-    monster: figureOf(monsterSheet, SpriteScale, MonsterStandingX, 0, breathOf(monsterId), -1),
-    pet: figureOf(petSheet, pet.scale, pet.x, 0 - pet.feet, breathOf(petMonsterId), 1),
+    monster: figureOf(
+      monsterSheet,
+      SpriteScale,
+      MonsterStandingX,
+      0,
+      breathOf(monsterId, monsterSheet),
+      -1,
+    ),
+    pet: figureOf(petSheet, pet.scale, pet.x, 0 - pet.feet, breathOf(petMonsterId, petSheet), 1),
   }
 }
 

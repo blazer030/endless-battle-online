@@ -130,7 +130,9 @@ test("several trails take turns", () => {
 })
 
 // 站位：主角 x 104、怪物 x 304、寵物擋怪物的位置 x 164。戰鬥圖照 0.5 畫
-const sheet = (overrides: Partial<SpriteSheet> = {}): SpriteSheet => ({
+type BattleSheet = SpriteSheet & { readonly generic: boolean }
+const sheet = (overrides: Partial<BattleSheet> = {}): BattleSheet => ({
+  generic: false,
   cellWidth: 300,
   cellHeight: 300,
   columns: 5,
@@ -247,6 +249,21 @@ test("a pet's breath starts from the point worked out the same way", () => {
   const { x, y } = strikePath(breathOf("Pet"), figures()).from
   expect(x).toBe(44 + 30)
   expect(y).toBeCloseTo(-6 - 43.2)
+})
+
+// 表裡的點量在原本那張圖上，換成通用圖就對不上了
+test("a listed monster or pet drawn with the generic sprite breathes from the fixed point", () => {
+  const generic = sheet({ generic: true })
+  const shown = effectFigures(table, {
+    hero: { jobId: "sorcerer", sex: 1 },
+    heroSheet: sheet(),
+    monsterId: "drake",
+    monsterSheet: generic,
+    petMonsterId: "drake",
+    petSheet: generic,
+  })
+  expect(shown.monster.breath).toEqual(figures().monster.breath)
+  expect(shown.pet.breath).toEqual(figures().pet.breath)
 })
 
 test("the hero's breath starts from the casting point", () => {

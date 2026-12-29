@@ -1024,6 +1024,16 @@ describe("AdventureStage", () => {
     expect(breathReaches().pet).toBeCloseTo(50 * scale)
   })
 
+  // 量的是原本那張圖的嘴巴：圖載入失敗換成通用圖時，改用固定點（往前 30）
+  it("AdventureStage_BreathesFromTheFixedPoint_WhenTheSpritesFailToLoad", () => {
+    renderStage()
+    act(() => play([encounter({ ...withPet, monsterId: "monster-1002" }), petEnter]))
+
+    probes().forEach((probe) => fireEvent.error(probe))
+
+    expect(breathReaches()).toEqual({ monster: 30, pet: 30 })
+  })
+
   // 規格「The pet does not move the hero」
   it("AdventureStage_DoesNotMoveTheHero_WhenThePetEnters", () => {
     const { container } = renderStage()
