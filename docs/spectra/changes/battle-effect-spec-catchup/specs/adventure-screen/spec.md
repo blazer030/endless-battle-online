@@ -81,7 +81,7 @@ The looks of every skill, job and element SHALL live in one table in the client;
 
 ### Requirement: Where and when a strike's look plays
 
-A look SHALL run from its source to its target. The target point SHALL be the body of the combatant the event names as `target`, at that combatant's place on the stage (the guard place for a pet that jumps out to take the hit). The source of a physical look SHALL be the target itself: the trail is drawn over the target; a `shield` or `vampire` trail SHALL instead have the attacker's body as its source. The source of a magic look SHALL be the attacker's casting point: for the hero the point the table gives for its job and gender, measured from its feet, and (50, −82) for a job the table does not list; for a monster or a pet a point in front of it at the height the table's rule gives from its drawn height, lowered or raised with its hover. A `breath` delivery by a monster or a pet SHALL instead start from one fixed point worked out the same way for every sprite: 30 stage px in front of the attacker's centre, at 0.6 of its drawn height (the drawn height counted to at most 150) above its feet, lowered or raised with its hover; no sprite SHALL carry a mouth position of its own. A magic look whose radiance is `sanctuary` SHALL have the caster's body as its source, whatever its delivery.
+A look SHALL run from its source to its target. The target point SHALL be the body of the combatant the event names as `target`, at that combatant's place on the stage (the guard place for a pet that jumps out to take the hit). The source of a physical look SHALL be the target itself: the trail is drawn over the target; a `shield` or `vampire` trail SHALL instead have the attacker's body as its source. The source of a magic look SHALL be the attacker's casting point: for the hero the point the table gives for its job and gender, measured from its feet, and (50, −82) for a job the table does not list; for a monster or a pet a point in front of it at the height the table's rule gives from its drawn height, lowered or raised with its hover. A `breath` delivery by a monster or a pet SHALL instead start from its breath point. When the skill look table gives a breath point for the monster (for a pet, the monster it hatched as) — measured on the sprite's casting frame from its feet, in the sprite's own pixels — the breath point SHALL be that point at the scale the sprite is drawn, lowered or raised with its hover. For every other monster it SHALL be one fixed point worked out the same way for every sprite: 30 stage px in front of the attacker's centre, at 0.6 of its drawn height (the drawn height counted to at most 150) above its feet, lowered or raised with its hover. The table SHALL give a breath point for every monster that has a skill whose look uses a `breath` delivery or a `frost` or `devour` motion; the sprite's own data SHALL NOT carry one. A magic look whose radiance is `sanctuary` SHALL have the caster's body as its source, whatever its delivery.
 
 Looks played by the monster SHALL be the mirror image, left to right, of the same look played by the hero or the pet; there SHALL be one drawing per look.
 
@@ -104,9 +104,20 @@ A new strike SHALL NOT cut short the looks still playing.
 - **WHEN** an attack event with one physical part that does not hit is played
 - **THEN** the trail reaches the target at 225 milliseconds and no impact, no crack and no shake follow
 
-#### Scenario: A breath starts from the same fixed point on every monster
+#### Scenario: A monster with a breath point in the table breathes from it
 
-- **GIVEN** two monsters whose sprites are drawn 100 and 200 high, neither hovering, standing at x 304
+- **GIVEN** a monster standing at x 304, not hovering, drawn at half the size of its cell, whose breath point in the table is 60 forward and 120 up
+- **WHEN** it plays a magic look whose delivery is `breath`
+- **THEN** the look starts at x 274, 60 above its feet
+
+#### Scenario: Every monster that breathes has a breath point
+
+- **WHEN** the skill look table and the monsters' skills are read
+- **THEN** every monster with a skill whose look uses a `breath` delivery or a `frost` or `devour` motion has a breath point in the table
+
+#### Scenario: A breath starts from the same fixed point on a monster the table does not list
+
+- **GIVEN** two monsters the table gives no breath point, whose sprites are drawn 100 and 200 high, neither hovering, standing at x 304
 - **WHEN** each plays a magic look whose delivery is `breath`
 - **THEN** the first starts at x 274, 60 above its feet, and the second at x 274, 90 above its feet
 
