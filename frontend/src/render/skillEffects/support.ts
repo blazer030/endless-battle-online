@@ -9,6 +9,7 @@ import {
   EffectAuraRingStaggerMilliseconds,
   EffectSupportMilliseconds,
 } from "../../motion/timings"
+import { isBreathMotion } from "../../game/breathPoints"
 import type {
   AuraEffect,
   EffectFigure,
@@ -409,7 +410,7 @@ export const drawSupport = (
   const figure = figures[effect.on]
   const caster = figures[effect.source]
   const facing = effect.source === "monster" ? -1 : 1
-  const origin = motion === "frost" || motion === "devour" ? caster.breath : caster.casting
+  const origin = isBreathMotion(motion) ? caster.breath : caster.casting
   const frame: SupportFrame = {
     tall: figure.tall,
     wide: figure.wide,
