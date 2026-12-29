@@ -5,6 +5,7 @@ import {
   type MagicLook,
   type Radiance,
   type SupportMotion,
+  type Trail,
 } from "../../game/skillEffectTable"
 import type { StrikeEffect } from "../../game/skillEffects"
 import { EffectSupportMilliseconds, StrikeImpactDelayMilliseconds } from "../../motion/timings"
@@ -848,3 +849,49 @@ test("every delivery is drawn before the strike lands, each on a path of its own
 
   expect(new Set(paths).size).toBe(deliveries.length)
 })
+
+// 規格「Where and when a strike's look plays」：這些軌跡在命中前先起手，其餘的到命中那一刻才開始
+const trailBeforeLanding = (trail: Trail, hit: boolean) => {
+  const cue: StrikeEffect = {
+    ...punch,
+    hit,
+    trail,
+    look: { ...punch.look, trails: [trail], impact: "heavy" },
+  }
+  return (["front", "back"] as const).map((layer) => {
+    const ctx = sample(cue, StrikeImpactDelayMilliseconds - 26, layer)
+    return [ctx.drawImage, ctx.moveTo, ctx.lineTo, ctx.quadraticCurveTo, ctx.ellipse].map((drawn) =>
+      // 圖章換成它的大小，比對時不用逐個像素看
+      drawn.mock.calls.map((call) => call.filter((value) => typeof value === "number")),
+    )
+  })
+}
+test.each([
+  "fist",
+  "ram",
+  "shield",
+  "spear",
+  "stinger",
+  "shadow",
+  "skitter",
+  "scimitar",
+  "tail",
+  "silence",
+  "gauntlet",
+  "snipe",
+  "finalHour",
+  "vampire",
+  "grasp",
+] as const)("a %s trail winds up before the strike lands, with no impact yet", (trail) => {
+  const windup = trailBeforeLanding(trail, true)
+
+  expect(windup.flat(2)).not.toHaveLength(0)
+  // 打中與沒打中到這時都一樣：命中的部分還沒出現
+  expect(windup).toEqual(trailBeforeLanding(trail, false))
+})
+test.each(["slash", "chop", "sweep", "thrust", "bite", "claw", "cross", "cleave"] as const)(
+  "a %s trail shows nothing before the strike lands",
+  (trail) => {
+    expect(trailBeforeLanding(trail, true).flat(2)).toHaveLength(0)
+  },
+)
