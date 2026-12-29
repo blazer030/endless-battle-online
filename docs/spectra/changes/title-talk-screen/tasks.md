@@ -41,3 +41,11 @@
 - [ ] 7.1 名字重複後不能原樣再送（title-and-character-creation「Submit or leave character creation」）：名字被用過之後，點登記證改別題再回到名字那一題，「已被使用」仍在、`就這樣` 仍停用，改了字才能按。先在 `creationTalk.test.ts` 寫這條路徑的失敗測試。
 - [ ] 7.2 出發過場任何時候點兩下都不會直接進城（title-and-character-creation「Confirm and depart」的「An early tap does not enter the town」）：已到城外、對話框還沒出來時點一下，只顯示結尾那一句，1.5 秒內的下一下只跳過動畫、不進城。改 `departure.test.ts` 對應的測試。
 - [ ] 7.3 [after: 7.1, 7.2] `PublicEndpointsTests` 裡 `The_creation_job_list_is_unchanged` 與上方註解改成新情境名「The creation job list is a separate endpoint」（結構性，單獨 commit）；`./scripts/check.sh` 通過。
+
+## 8. 程式碼審查後的修正
+
+- [ ] 8.1 等待建立角色的回應時，登記證的列不能用鍵盤操作（title-and-character-creation「Device back key on the title and in character creation」的送出中沒有反應、design「Implementation Contract」的等待）：按「出發」後、回應到之前，用 Tab 與 Enter 點登記證的名字或職業列都沒有反應，過場照常播放。先寫等待中用鍵盤按登記證列的失敗測試；`onRevisit` 比照返回鈕用 `feedback.unlessBusy`。
+- [ ] 8.2 出發途中點一下，角色與暖光真的很快到位（title-and-character-creation「Confirm and depart」的 A tap during the departure SHALL jump to its end；`motion/timings.ts` 的註解）：走路途中點一下，角色在 0.25 秒左右站到正中間，不再照原速走完；已到城外、暖光正在退時點一下，暖光也很快退完。進行中的 CSS transition 改變數不會重算，要讓動畫重開或直接結束。樣式不寫測試，改完在瀏覽器逐格看（按出發後約 0.3 秒點一下）。
+- [ ] 8.3 「歡迎回來」的淡色底改用色票（design「Design Source」的顏色全部用 `theme.css` 的色票；CLAUDE.md 遊戲前端第 3 條）：`TitleScene.css` 不再用 `--glow-rgb`、`--night-rgb`，換成最接近的色票加透明度，白天與夜晚看起來跟現在相近；回報換成哪兩個色票。
+- [ ] 8.4 [after: 8.1] 登記證的六個數值與職業介紹的六欄數值共用同一個格子元件（結構性，單獨 commit，畫面不變）：`RegistryCard` 不再複製 `ui/jobs/JobIntroduction.tsx` 的 `JobStats` 的格子，兩邊各自決定欄數。
+- [ ] 8.5 [after: 8.2, 8.3, 8.4] `./scripts/check.sh` 通過。
