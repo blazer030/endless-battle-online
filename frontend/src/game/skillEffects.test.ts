@@ -192,23 +192,23 @@ const breathOf = (attacker: CombatSide, radiance?: MagicLook["radiance"]) => ({
 })
 
 // 規格「A breath starts from the same fixed point on every monster」：圖照 0.5 畫，
-// 前方 18、畫出高度的 0.6，高度最多算到 150
+// 前方 30、畫出高度的 0.6，高度最多算到 150
 test.each([
   ["100 high", sheet({ idleHeight: 200 }), -60],
   ["200 high", sheet({ idleHeight: 400 }), -90],
 ])("a breath starts from the same fixed point on every monster: %s", (_, monster, y) => {
-  expect(strikePath(breathOf("Monster"), figures(undefined, monster)).from).toEqual({ x: 286, y })
+  expect(strikePath(breathOf("Monster"), figures(undefined, monster)).from).toEqual({ x: 274, y })
 })
 
 test("a breath rises with the monster's hover", () => {
   const hovering = figures(undefined, sheet({ hover: 40 }))
-  expect(strikePath(breathOf("Monster"), hovering).from).toEqual({ x: 286, y: -80 })
+  expect(strikePath(breathOf("Monster"), hovering).from).toEqual({ x: 274, y: -80 })
 })
 
 // 寵物照 0.36 畫：站在 x 44、腳底在地面線上 6，圖高 72
 test("a pet's breath starts from the point worked out the same way", () => {
   const { x, y } = strikePath(breathOf("Pet"), figures()).from
-  expect(x).toBe(44 + 18)
+  expect(x).toBe(44 + 30)
   expect(y).toBeCloseTo(-6 - 43.2)
 })
 

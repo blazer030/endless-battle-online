@@ -183,7 +183,7 @@ const CastingReach = 34
 const CastingShare = 0.63
 const CastingHeightLimit = 80
 // 怪物與寵物的吐息起點：不管哪一張圖都是身體前方多遠、在圖高的幾成；圖高最多算到 TallLimit
-const BreathReach = 18
+const BreathReach = 30
 const BreathShare = 0.6
 // 輔助特效照圖的大小，最大到哪裡
 const TallLimit = 150
