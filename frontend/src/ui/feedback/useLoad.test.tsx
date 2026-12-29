@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react"
-import { expect, test } from "vitest"
+import { expect, test, vi } from "vitest"
 import { useLoad } from "./useLoad"
 
 test("an answer sent before a reload does not replace the reloaded value", async () => {
@@ -13,4 +13,36 @@ test("an answer sent before a reload does not replace the reloaded value", async
   act(() => receiveOlder("older"))
 
   expect(result.current.value).toBe("fresh")
+})
+
+test("a reread keeps the value, reports a failure, and can be retried the same way", async () => {
+  const request = vi.fn().mockResolvedValueOnce("first").mockRejectedValueOnce(new Error("offline"))
+  const { result } = renderHook(() => useLoad(request))
+  await act(async () => {})
+
+  await act(async () => result.current.reread())
+  expect(result.current.value).toBe("first")
+  expect(result.current.failure).not.toBeNull()
+
+  request.mockResolvedValueOnce("second")
+  await act(async () => result.current.retry())
+  expect(result.current.value).toBe("second")
+  expect(result.current.failure).toBeNull()
+})
+
+test("a reread that fails after a newer answer reports nothing", async () => {
+  let fail = () => {}
+  const request = vi
+    .fn()
+    .mockResolvedValueOnce("first")
+    .mockReturnValueOnce(new Promise((_, reject) => (fail = () => reject(new Error("offline")))))
+  const { result } = renderHook(() => useLoad(request))
+  await act(async () => {})
+
+  act(() => result.current.reread())
+  act(() => result.current.expectNewer()("newer"))
+  await act(async () => fail())
+
+  expect(result.current.value).toBe("newer")
+  expect(result.current.failure).toBeNull()
 })

@@ -32,7 +32,7 @@ type Props<Action> = {
   speech: Speech<Action>
   // 沒有資料卡時選項也跟資料卡一樣寬
   wideOptions?: boolean
-  onSelect: (action: Action | "close") => void
+  onSelect: (action: NoInfer<Action> | "close") => void
   children: ReactNode
 }
 

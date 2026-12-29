@@ -1,0 +1,91 @@
+import { useCallback, useState } from "react"
+import type { ApiClient } from "../../api/client"
+import wall from "../../assets/missions/board-wall.webp"
+import type { CharacterVo } from "../../game/character"
+import { greetingTalk, loadFailureTalk, type MissionAction } from "../../game/missionTalk"
+import { ClerkTalk, type Speech } from "../clerk/ClerkTalk"
+import { LoadingStatus } from "../feedback/LoadingStatus"
+import { useLoad } from "../feedback/useLoad"
+import { BackButton } from "../kit/BackButton"
+import { Panel } from "../kit/Panel"
+import { SceneBackground } from "../kit/SceneBackground"
+import { TopBar } from "../kit/TopBar"
+
+export type MissionsScreenApi = Pick<
+  ApiClient,
+  "getMissions" | "acceptMission" | "abandonMission" | "completeMission"
+>
+
+type Props = {
+  api: MissionsScreenApi
+  character: CharacterVo
+  onCharacterChange: (character: CharacterVo) => void
+  // 「公會前」：回城鎮公會前
+  onBack: () => void
+  // 獸欄滿了領不到寵物時「去獸欄」
+  onOpenStable: () => void
+}
+
+// 任務板：莉瑟打過招呼就看清單；問的、結果與讀取失敗都由莉瑟在前層說
+export const MissionTalkScreen = ({ api, onBack }: Props) => {
+  const board = useLoad(useCallback(() => api.getMissions(), [api]))
+  const [step, setStep] = useState<{ readonly kind: "greeting" } | null>({ kind: "greeting" })
+
+  const speechOf = (): Speech<MissionAction> | null => {
+    if (board.failure !== null) return { talk: loadFailureTalk, serial: board.failure }
+    if (step === null) return null
+    return { talk: greetingTalk(board.value), serial: 0 }
+  }
+  const speech = speechOf()
+  const isGreeting = step?.kind === "greeting" && board.failure === null
+  // 說完之後內容留著，淡出的過程才不會變空
+  const [lastSpeech, setLastSpeech] = useState<Speech<MissionAction>>({
+    talk: greetingTalk(null),
+    serial: 0,
+  })
+
+  const select = (action: MissionAction) => {
+    switch (action) {
+      case "retry":
+        setLastSpeech(speech ?? lastSpeech)
+        return board.retry()
+      case "leave":
+        return onBack()
+      case "close":
+        // 招呼要等資料到了才點得掉
+        if (board.value === null) return
+        setLastSpeech(speech ?? lastSpeech)
+        setStep(null)
+    }
+  }
+
+  return (
+    <div className="absolute inset-0 overflow-clip bg-secondary-900 font-[family-name:var(--font-ui)]">
+      <SceneBackground
+        picture={wall}
+        talking={speech !== null}
+        placement="bg-cover bg-position-[46%_0]"
+      />
+      {/* 招呼時前層蓋著整個舞台，頂列要在它上面才按得到 */}
+      <div
+        className={`absolute inset-x-0 top-0 ${isGreeting ? "z-1" : ""}`}
+        inert={speech !== null && !isGreeting}
+      >
+        <TopBar>
+          <BackButton label="公會前" onClick={onBack} />
+        </TopBar>
+      </div>
+      <ClerkTalk
+        open={speech !== null}
+        dimmed={!isGreeting}
+        speech={speech ?? lastSpeech}
+        onSelect={select}
+      >
+        <Panel label="任務板" tall open={board.value !== null && !isGreeting}>
+          {null}
+        </Panel>
+      </ClerkTalk>
+      {board.value === null && board.failure === null && <LoadingStatus />}
+    </div>
+  )
+}
