@@ -11,7 +11,7 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "eslint . && prettier --check . && tsc -b && vitest run",
+    "check": "eslint . && prettier --check . && tsc -b && node scripts/check-breath-points.ts && vitest run",
     "storybook": "storybook dev --port 6006 --no-open",
     "build-storybook": "storybook build",
     "generate:api": "openapi-typescript ../backend/openapi/EndlessBattle.Api.json -o src/api/schema.ts"
