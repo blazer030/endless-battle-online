@@ -19,7 +19,8 @@ import { RarityTag } from "../kit/RarityTag"
 import { SectionHeading } from "../kit/SectionHeading"
 import { StatTag } from "../kit/StatTag"
 import { StatusTag } from "../kit/StatusTag"
-import { ActionRow, ExperienceMeter, HeadCard, IntimacyMeter, Meter } from "./HeadCard"
+import { ActionRow, HeadCard } from "../kit/HeadCard"
+import { ExperienceMeter, IntimacyMeter, Meter } from "./PetMeters"
 import { PetPicture } from "./PetSummaryRow"
 
 type Props = {

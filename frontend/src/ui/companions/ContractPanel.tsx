@@ -5,7 +5,8 @@ import { Panel } from "../kit/Panel"
 import { SectionHeading } from "../kit/SectionHeading"
 import { StatusTag } from "../kit/StatusTag"
 import { GradePicture } from "./GradePicture"
-import { ActionRow, HeadCard, Meter } from "./HeadCard"
+import { ActionRow, HeadCard } from "../kit/HeadCard"
+import { Meter } from "./PetMeters"
 
 type Props = {
   open: boolean
