@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import {
   FallbackMagicLook,
   FallbackPhysicalLook,
+  type MagicLook,
   type Radiance,
   type SupportMotion,
 } from "../../game/skillEffectTable"
@@ -764,4 +765,54 @@ test("ranged attacks have their own flight paths and no impact on a miss", () =>
       look: { ...FallbackMagicLook, delivery: "shoot", flight },
     })
   expect(paths.size).toBe(8)
+})
+
+// 規格「Which look a strike plays」：表裡每一種送法、元素與命中都畫得出來
+const magicLooks: Partial<MagicLook>[] = [
+  ...(["shoot", "fall", "rise", "onTarget", "breath"] as const).map((delivery) => ({ delivery })),
+  ...(
+    [
+      "elemental",
+      "arcane",
+      "poison",
+      "ice",
+      "star",
+      "fire",
+      "thunder",
+      "holy",
+      "dark",
+      "life",
+      "fury",
+      "smoke",
+    ] as const
+  ).map((element) => ({ element })),
+  ...(
+    [
+      "burst",
+      "shatter",
+      "erupt",
+      "meteor",
+      "edge",
+      "pulse",
+      "riddle",
+      "starfall",
+      "inferno",
+    ] as const
+  ).map((impact) => ({ impact })),
+]
+test.each(magicLooks)("a magic look with %o is drawn when it lands", (part) => {
+  const landed = sample(
+    {
+      type: "strike",
+      kind: "Magic",
+      source: "hero",
+      target: "monster",
+      strike: 0,
+      hit: true,
+      look: { ...FallbackMagicLook, ...part },
+    },
+    StrikeImpactDelayMilliseconds + 60,
+  )
+
+  expect(landed.drawImage).toHaveBeenCalled()
 })

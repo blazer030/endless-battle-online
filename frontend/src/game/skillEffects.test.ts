@@ -253,8 +253,8 @@ test("a physical strike that misses has a trail and no impact", () => {
   expect(from).toEqual(to)
 })
 
-test("a shield bash starts at the wielder's body and arrives with a melee hit", () => {
-  const shield: PhysicalLook = { ...chop, trails: ["shield"] }
+test.each(["shield", "vampire"] as const)("a %s trail starts at the attacker's body", (trail) => {
+  const shield: PhysicalLook = { ...chop, trails: [trail] }
   const [effect] = strikeEffects(
     { ...table, attackSkills: { bash: { physical: shield } } },
     attack("Player", "bash", ["Physical"]),
@@ -399,6 +399,22 @@ test.each<
   )
 })
 
+// 規格「Support skill looks」：動作只換畫法，畫在誰身上、從何時到何時都不變
+test("a motion changes neither whom a support look is drawn on nor how long it lasts", () => {
+  const effectOf = (look: SupportLook) =>
+    supportEffects(
+      { ...table, supportSkills: { curse: [look] } },
+      cast("curse", { caster: "Monster" }),
+      true,
+    )[0]
+  const still = effectOf(curse)
+  const moving = effectOf({ ...curse, motion: "frost" })
+
+  expect([moving.on, moving.source]).toEqual([still.on, still.source])
+  // 一個動作 500，加上淡出的 100
+  expect([moving, still].map(effectMilliseconds)).toEqual([600, 600])
+})
+
 // 規格「A `heavy` impact that hits SHALL also … shake the stage once」：命中後 160 毫秒內震動，沒打中不震
 test("a heavy impact shakes the stage only when it hits", () => {
   const heavy = attack("Player", "skill-701", ["Physical"])
@@ -425,6 +441,20 @@ test("a meteor shares the heavy hit shake window but ordinary magic stays still"
   expect(shakeOffset({ ...meteor, hit: false }, 240)).toBe(0)
   expect(shakeOffset(meteor, 224)).toBe(0)
   expect(shakeOffset(meteor, 386)).toBe(0)
+})
+
+test("the third grasp of a cast shakes the stage 1.75 times as far", () => {
+  const grasps = {
+    ...table,
+    attackSkills: { fist: { physical: { ...chop, trails: ["grasp"] } } },
+  } as const
+  const hit = attack("Monster", "fist", ["Physical"])
+  const shake = (strike: number) =>
+    shakeOffset(strikeEffects(grasps, hit, attackers, strike)[0], 240)
+
+  expect(shake(0)).not.toBe(0)
+  expect(shake(1)).toBe(shake(0))
+  expect(shake(2)).toBeCloseTo(shake(0) * 1.75)
 })
 
 // 壓暗：漸暗、撐到 endsAt、再恢復；接著前一段的一開始就是全暗，中間不會閃亮

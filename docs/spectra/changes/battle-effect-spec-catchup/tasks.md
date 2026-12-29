@@ -9,7 +9,7 @@
 
 ## 3. 補現況的情境要有測試
 
-- [ ] 3.1 [after: 1.2, 2.1] 逐一對照這次規格差異新增或改動的情境與例子，確認各有測試、缺的補上（design「Implementation Contract」：補的測試應直接通過，不通過就停下回報）：「Which frames a strike plays」的怪物出手動作（投射物、`grasp` 留在原地）、「Which look a strike plays」表裡每一種零件都畫得出來（每種軌跡、投射物、法術命中、光輝、飛行方式至少一招不丟例外）、「Where and when a strike's look plays」的震動五列與 `shield`／`vampire` 從出手者身上出發、「Support skill looks」有動作的輔助外觀畫在同一個對象且在同樣的時間結束、「Casting aura and dimming」新增的三列。回報每個情境對應的測試名稱。
+- [x] 3.1 [after: 1.2, 2.1] 逐一對照這次規格差異新增或改動的情境與例子，確認各有測試、缺的補上（design「Implementation Contract」：補的測試應直接通過，不通過就停下回報）：「Which frames a strike plays」的怪物出手動作（投射物、`grasp` 留在原地）、「Which look a strike plays」表裡每一種零件都畫得出來（每種軌跡、投射物、法術命中、光輝、飛行方式至少一招不丟例外）、「Where and when a strike's look plays」的震動五列與 `shield`／`vampire` 從出手者身上出發、「Support skill looks」有動作的輔助外觀畫在同一個對象且在同樣的時間結束、「Casting aura and dimming」新增的三列。回報每個情境對應的測試名稱。
 
 ## 4. 驗證
 

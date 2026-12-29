@@ -9,6 +9,7 @@ import {
   stageCuesFor as cuesFor,
   stageCuesForBatch as cuesForBatch,
 } from "./stageModel"
+import { skillEffectTable, type PhysicalLook } from "./skillEffectTable"
 import { DropFloatIntervalMilliseconds } from "../motion/timings"
 import type { DamageLine, StageState } from "./stageModel"
 import type {
@@ -853,6 +854,22 @@ describe("stageCuesFor", () => {
     )
 
     expect(cuesFor(event, "Magic")[0]).toMatchObject({ type: "monsterAttack", motion })
+  })
+
+  // 同上：招式的物理外觀有投射物，或第一種軌跡是 grasp 時留在原地
+  it.each<[string, (look: PhysicalLook) => boolean]>([
+    ["有投射物", ({ projectile }) => projectile !== undefined],
+    ["第一種軌跡是 grasp", ({ trails }) => trails[0] === "grasp"],
+  ])("怪物的物理招式%s時播 cast", (_, matches) => {
+    const skillIds = Object.entries(skillEffectTable.attackSkills)
+      .filter(([, { physical }]) => physical !== undefined && matches(physical))
+      .map(([skillId]) => skillId)
+
+    expect(skillIds).not.toHaveLength(0)
+    for (const skillId of skillIds)
+      expect(
+        stageCuesFor({ ...(strike("Monster", [part({ damage: 5 })]) as AttackEvent), skillId })[0],
+      ).toMatchObject({ type: "monsterAttack", motion: "cast" })
   })
 
   // 規格 adventure-screen「A stunned attacker shows the 暈眩 plate at its own place」

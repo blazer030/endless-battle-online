@@ -95,6 +95,22 @@ describe("aura and dimming by event", () => {
     }
   })
 
+  test.each([
+    ["Monster", "fist", "Physical", "dark", "eclipse"],
+    ["Player", "stone", "Magic", "star", "meteor"],
+  ] as const)(
+    "%s casting %s opens with the skill's own figure and darkens until the last strike has finished",
+    (attacker, skillId, kind, element, invocation) => {
+      const hit = attack({ attacker, skillId, kind })
+      const [, start, first, last] = cuesByEvent([encounter, cast(attacker, skillId), hit, hit])
+
+      expect(auras(start)).toMatchObject([{ element, invocation, endsAt: 500 }])
+      expect(dims(start)).toEqual([{ type: "dim", continues: false, endsAt: 500 }])
+      for (const cues of [first, last])
+        expect(dims(cues)).toEqual([{ type: "dim", continues: true, endsAt: 545 }])
+    },
+  )
+
   test("a delayed meteor keeps its impact after the summoning aura and dimming end", () => {
     const [, start, , , trigger, hit] = cuesByEvent([
       encounter,
