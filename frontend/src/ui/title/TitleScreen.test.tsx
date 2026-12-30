@@ -416,9 +416,40 @@ test.each([
     openTitle(true),
   )
 
+  // 問不到的要等重送完
+  await advance(FailureRetryMilliseconds)
+  await advance(FailureRetryMilliseconds)
   await vi.waitFor(() =>
     expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ account })),
   )
+})
+
+// 建立角色要用的三個讀取也各自重送，成功的不重來
+test("TitleScreen_AlreadySignedInWithoutACharacter_ResendsOnlyWhatFailed", async () => {
+  const failingTwice = (value: unknown) =>
+    vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockRejectedValueOnce(new ApiError(500))
+      .mockResolvedValueOnce(value)
+  const { api, onCreate } = renderTitle(
+    {
+      getMyCharacter: vi.fn().mockResolvedValue(null),
+      getPublicJobs: failingTwice(makePublicJobs()),
+      getAccount: failingTwice({ accountId: 1, username: "traveler" }),
+    },
+    openTitle(true),
+  )
+
+  await advance(FailureRetryMilliseconds)
+  await advance(FailureRetryMilliseconds)
+  await advance(WarmLightCoverMilliseconds)
+
+  expect(onCreate).toHaveBeenCalledWith(expect.objectContaining({ account: "traveler" }))
+  expect(api.getPublicJobs).toHaveBeenCalledTimes(3)
+  expect(api.getAccount).toHaveBeenCalledTimes(3)
+  expect(api.getCreationOptions).toHaveBeenCalledOnce()
+  expect(api.getMyCharacter).toHaveBeenCalledOnce()
 })
 
 // 登入已經失效就不能建立角色：照讀取失敗處理

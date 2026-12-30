@@ -91,14 +91,17 @@ const withRetries = async <T,>(request: () => Promise<T>, isWanted: () => boolea
   }
 }
 
-const loadCreation = async (api: TitleApi, username: string): Promise<CreationStart> => {
+// ask 決定失敗時要不要重送
+type Ask = <T>(request: () => Promise<T>) => Promise<T>
+
+const loadCreation = async (api: TitleApi, username: string, ask: Ask): Promise<CreationStart> => {
   const [jobs, options, account] = await Promise.all([
-    api.getPublicJobs(),
-    api.getCreationOptions(),
+    ask(() => api.getPublicJobs()),
+    ask(() => api.getCreationOptions()),
     // 打開網頁時已經登入過，帳號沒有經過輸入；問不到就空著，不擋建立角色；
     // 登入已經失效的話建不了，照讀取失敗處理
     username ||
-      api.getAccount().then(
+      ask(() => api.getAccount()).then(
         (known) => known.username,
         (error: unknown) => {
           if (isUnauthorized(error)) throw error
@@ -148,11 +151,10 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
   // 有角色：離開期間補算完才算讀好，角色用補算完的
   const load = useEffectEvent(async (isWanted: () => boolean) => {
     // 登入後的失敗有「重試」可以按；打開網頁時沒有，先自己重送
-    const ask = <T,>(request: () => Promise<T>) =>
-      isOpening ? withRetries(request, isWanted) : request()
+    const ask: Ask = (request) => (isOpening ? withRetries(request, isWanted) : request())
     const found = await ask(() => api.getMyCharacter())
     if (found === null)
-      return { found, report: null, needed: await loadCreation(api, state.signIn.username) }
+      return { found, report: null, needed: await loadCreation(api, state.signIn.username, ask) }
     if (!isWanted()) return null
     const report = await catchUp({
       request: () => ask(() => api.catchUp()),
