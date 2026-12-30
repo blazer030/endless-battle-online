@@ -24,7 +24,7 @@
 - [x] 4.4 [after: 4.3] 交付的回應回報整份並清掉待交付的報告，`advance` 與轉生也算（同一條的第二、三段；情境「Using an item delivers the pending report」「An advance that settles a missed fight leaves nothing pending」「A rebirth delivers the pending report」；期間轉職、換傭兵、道具已從內容移除各一條測試；`awaySeconds`、`levelBefore`、`items`、`discardedItems`、`missions` 與升級回報的新定義見「Entering the adventure settles and reports the time away」）。先寫失敗測試，再實作。
 - [x] 4.5 [after: 4.4] `offline` 一次只補一段並回 `caughtUp`（「Entering the adventure settles and reports the time away」；情境「Ten hours away take three requests」「Away longer than the cap」「Nothing to settle」「Returning after an hour」）。先寫「Ten hours away take three requests」的失敗測試；`caughtUp` 為 false 時不清報告。用道具、移動、換星數、解放、轉生的回應的 `offline.caughtUp` 一律為 true，各補一條斷言。`dotnet build` 後更新 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 更新 `schema.ts`（都不手改）。
 
-- [ ] 4.6 [after: 4.5] 入住時刪舊住宿的門檻（inn「Old stays are removed when booking」的新情境「A stay that unsettled time still needs is kept」）：先寫失敗測試，再改刪除門檻為「入住時刻 − 86400 秒」與角色結算點兩者較早的。
+- [x] 4.6 [after: 4.5] 入住時刪舊住宿的門檻（inn「Old stays are removed when booking」的新情境「A stay that unsettled time still needs is kept」）：先寫失敗測試，再改刪除門檻為「入住時刻 − 86400 秒」與角色結算點兩者較早的。
 
 - [ ] 4.7 [after: 4.5] `POST /api/adventure/catch-up`（adventure-catch-up「Returning to the game settles the time away」）：先寫失敗測試——情境「Ten hours away are settled on returning」與「A character that never departed」（還沒出發過的角色不會開始冒險）；回應與 `offline` 同形、照同樣的規則交付待交付的報告。更新 OpenAPI 與 `schema.ts`（產生）。
 

@@ -104,11 +104,14 @@ public class InnTests
         Assert.Null(booking.Ended);
     }
 
-    // 規格 inn：Pruning at booking time（離線補算上限 86,400 秒）
-    [Fact]
-    public void PruneBefore_IsOneDayEarlier()
+    // 規格 inn：Pruning at booking time、A stay that unsettled time still needs is kept——一天前與結算點取較早的
+    [Theory]
+    [InlineData(0, 24)]
+    [InlineData(24, 24)]
+    [InlineData(30, 30)]
+    public void PruneBefore_IsOneDayEarlierOrTheSettledTime(int settledHoursBefore, int expectedHoursBefore)
     {
-        Assert.Equal(At(10).AddDays(-1), Inn.PruneBefore(At(10)));
+        Assert.Equal(At(10).AddHours(-expectedHoursBefore), Inn.PruneBefore(At(10), At(10).AddHours(-settledHoursBefore)));
     }
 
     [Fact]

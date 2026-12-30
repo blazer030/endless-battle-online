@@ -113,6 +113,22 @@ public class InnServiceTests
         Assert.Equal((7 * 14) + (4 * 15), (await ReloadAsync()).Experience);
     }
 
+    // 規格 inn：A stay that unsettled time still needs is kept——結算點在 30 小時前，26 小時前結束的住宿留著；結算到現在的人就刪掉
+    [Theory]
+    [InlineData(30, 1)]
+    [InlineData(0, 0)]
+    public async Task Book_KeepsStaysThatUnsettledTimeStillNeeds(int settledHoursBefore, int kept)
+    {
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now.AddHours(-settledHoursBefore) });
+        var old = new Lodging("fighters-bunk", Now.AddHours(-34), Now.AddHours(-26));
+        await lodgings.SaveBookingAsync(character.Id, old, null, DateTimeOffset.MinValue, CancellationToken);
+
+        await service.BookAsync(AccountId, "apprentice-loft", CancellationToken);
+
+        var stays = await lodgings.ListEndingAfterAsync(character.Id, Now.AddHours(-48), CancellationToken);
+        Assert.Equal(kept, stays.Count(stay => stay == old));
+    }
+
     // 規格 inn：Booking does not settle adventure time——上次結算 1 小時前，入住後仍是那時，也不打任何一場
     [Fact]
     public async Task Book_DoesNotSettleAdventureTime()

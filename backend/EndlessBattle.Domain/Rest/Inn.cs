@@ -32,8 +32,12 @@ public static class Inn
         return new InnBooking(character with { Money = character.Money - cost }, new Lodging(room.Id, now, now.AddSeconds(inn.Seconds)), ended, cost);
     }
 
-    // 離線補算最多往前 MaxSimulatedSeconds，比這更早結束的住宿用不到
-    public static DateTimeOffset PruneBefore(DateTimeOffset now) => now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
+    // 還沒結算的時間（從結算點起）可能落在裡面的住宿要留著；比結算點、也比一天前更早結束的用不到
+    public static DateTimeOffset PruneBefore(DateTimeOffset now, DateTimeOffset lastSettledAt)
+    {
+        var oneDayBefore = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
+        return lastSettledAt < oneDayBefore ? lastSettledAt : oneDayBefore;
+    }
 
     // 每筆住宿轉成加成；房型已不在內容裡的略過
     public static IReadOnlyList<CharacterBuff> ToBuffs(IReadOnlyList<Lodging> stays, InnDefinition inn) =>

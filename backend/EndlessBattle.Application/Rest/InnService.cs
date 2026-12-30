@@ -41,7 +41,7 @@ public sealed class InnService(
             var now = clock.UtcNow;
             var booking = Inn.Book(character, inn, room, await lodgings.FindActiveAsync(character.Id, now, cancellationToken), now);
             var updated = await characters.UpdateAsync(booking.Character, cancellationToken);
-            await lodgings.SaveBookingAsync(updated.Id, booking.Booked, booking.Ended, Inn.PruneBefore(now), cancellationToken);
+            await lodgings.SaveBookingAsync(updated.Id, booking.Booked, booking.Ended, Inn.PruneBefore(now, character.LastSettledAt), cancellationToken);
             return new InnBookResult(updated, booking.Booked, booking.Cost);
         }, cancellationToken);
 
