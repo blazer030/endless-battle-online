@@ -7,7 +7,7 @@
 ## 2. 最後一次玩家操作與離開上限
 
 - [x] 2.1 新增 `characters.last_seen_at`：寫 `backend/db/ddl/V000000047__add_character_last_seen_at.sql`（`DATETIME(6) NOT NULL`，既有資料列填 `last_settled_at`；不用 `DROP`／`TRUNCATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。完成時 `./scripts/check-sql.sh` 通過、後端 build 無警告，Domain 的 `Character` 有 `LastSeenAt` 並由 Repository 讀寫（先寫一條 Testcontainers 測試：存入再讀出的 `LastSeenAt` 相同）。產生檔不手改。
-- [x] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：`advance`、`offline` 與一個先結算的動作各自把它設成請求時刻；沒東西可結算時也照樣存、只更新那一欄、不動角色版本（「Advance simulates the elapsed time」的情境「A request before the wait is over」「No time elapsed」改成只寫這個時刻）；不更新的那條留到 5.1 一起驗。
+- [x] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：任何已登入的遊戲 API 請求（挑 `GET /api/characters/me`、`advance`、一個城鎮的動作）都把它設成請求時刻，已存的時刻不到 60 秒時可以不寫（情境「A player in town is not away」）；由 Api 的端點過濾器呼叫 Application 的用例；沒東西可結算時也照樣存、只更新那一欄、不動角色版本（「Advance simulates the elapsed time」的情境「A request before the wait is over」「No time elapsed」改成只寫這個時刻）；不更新的那條留到 5.1 一起驗。
 - [ ] 2.3 [after: 2.2] 上限改從最後一次玩家操作算起（「Offline time is capped at 24 hours」與情境「Thirty hours offline」「A watching player is never capped」）。先寫失敗測試（情境「The limit does not move while catching up」：超過離開上限的請求在補完前不改最後一次玩家操作的時刻；規格例子：最後一次操作與結算點都在 108000 秒前，只模擬前 86400 秒、後 21600 秒捨棄、結算點是請求時刻、`capped` 為 true），再改 `AdventureService` 與 `AdventureSimulator` 的起訖點算法（design「24 小時上限改從最後一次玩家操作算起」；「Time without a watching request is settled at the idle pace」改成受離開上限與一段的長度限制，該條原有的情境都要仍然通過）。現有測「只模擬最後 86400 秒」的測試要改成新規則，改了哪些在回報列出。傭兵時間軸（`MercenarySimulator` 用同一個上限回溯）跟著改成不超過離開上限，並對照 `docs/spectra/specs/mercenaries/spec.md`：已確認該規格沒有不符的條文。region-liberation「Every place is entered without a key or a pass」的情境「A long stay is settled in full」跟著改成前 86400 秒。
 
 ## 3. 一次最多四小時
@@ -26,6 +26,8 @@
 
 - [ ] 4.6 [after: 4.5] 入住時刪舊住宿的門檻（inn「Old stays are removed when booking」的新情境「A stay that unsettled time still needs is kept」）：先寫失敗測試，再改刪除門檻為「入住時刻 − 86400 秒」與角色結算點兩者較早的。
 
+- [ ] 4.7 [after: 4.5] `POST /api/adventure/catch-up`（adventure-catch-up「Returning to the game settles the time away」）：先寫失敗測試——情境「Ten hours away are settled on returning」與「A character that never departed」（還沒出發過的角色不會開始冒險）；回應與 `offline` 同形、照同樣的規則交付待交付的報告。更新 OpenAPI 與 `schema.ts`（產生）。
+
 ## 5. 排程、閘門與紀錄
 
 - [ ] 5.1 [after: 4.5] 同一個角色同時只有一份結算（「One settlement at a time for a character」）：Application 的 `ICharacterSettlementGate`、Infrastructure 的行程內實作（單例）。先寫失敗測試：情境「A retry does not simulate the same time twice」（兩個並行的 `offline`，那段時間只模擬一次、都不回 409）；不同角色互不等待也要有一條。
@@ -38,7 +40,11 @@
 - [ ] 6.1 [after: 4.5] `offline` 回應的轉換加上 `caughtUp`（Converter.toVo；缺欄位照現有規則報錯）。先寫轉換的失敗測試。
 - [ ] 6.2 [after: 6.1] 進冒險頁時 `caughtUp` 為 false 就立刻再打，直到 true；期間維持讀取中的畫面並顯示「結算離開期間的冒險」；離開期間彈窗與升級彈窗只用 `caughtUp` 為 true 的回應判斷（adventure-screen「Loading and connection states」的兩個新情境）。狀態放 `src/game` 的純 TS 物件，先寫那裡的失敗測試，再接畫面；文字是否出現可以測，樣式不寫測試。新的時間常數（若需要）放 `src/motion/timings.ts`。
 
+- [ ] 6.3 [after: 4.7, 6.1] 進遊戲就結算（title-and-character-creation「Load the character before entering」的兩個新情境）：讀到角色後打 `catch-up` 直到 `caughtUp` 為 true 才顯示歡迎回來，期間墨點下顯示「結算離開期間的冒險」，失敗照讀取失敗處理。狀態放 `src/game`，先寫那裡的失敗測試再接畫面。
+- [ ] 6.4 [after: 6.3] 城鎮回報離開期間（town-screen「The time away is reported on arriving in the town」三個情境）：進城鎮時符合條件就由主角回報一次、之後接升級回報；沿用冒險頁的對話步驟與卡片元件，不新做視覺。先寫失敗測試。動工前先對照 `docs/spectra/specs/level-up-popup/spec.md` 與冒險頁現有的回報流程，若沿用上有做不到的地方，停下回報主 session。
+- [ ] 6.5 [after: 6.3] 長時間隱藏回到歡迎回來（title-and-character-creation「A long time hidden returns to the welcome」、adventure-screen「Settling on entry and polling」的新情境與改過的情境）：隱藏 600 秒以上再顯示時關掉目前畫面、重走開啟的讀取流程；少於 600 秒不變。常數放 `src/motion/timings.ts`。先寫失敗測試（用假時鐘）。
+
 ## 7. 收尾
 
-- [ ] 7.1 [after: 5.3, 5.4, 6.2] 本機實機確認並截圖：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
+- [ ] 7.1 [after: 5.3, 5.4, 6.2, 6.4, 6.5] 本機實機確認並截圖（逐格記錄讀取中、結算中文字、歡迎回來、城鎮回報各出現了什麼）：把測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前後重新整理頁面，看到三次 `catch-up`、歡迎回來、城鎮上主角回報整段；長時間隱藏後回到歡迎回來。另外：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
 - [ ] 7.2 [after: 7.1] `./scripts/check.sh` exit code 0。

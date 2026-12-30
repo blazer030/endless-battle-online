@@ -2,7 +2,7 @@
 
 ### Requirement: Offline time is capped at 24 hours
 
-The character SHALL keep the moment of its last player request: every `POST /api/adventure/advance`, every `POST /api/adventure/offline` and every request that settles first SHALL set it to the request time, except that a request arriving after the away limit SHALL leave it unchanged until the response that discards the time after the limit, which SHALL set it to that request's time; a settlement the schedule makes SHALL NOT change it. The away limit SHALL be that moment plus 86400 seconds. No settlement SHALL settle idle time after the away limit.
+The character SHALL keep the moment of its last player request: every request the signed-in player's client makes to the game API SHALL set it to the request time (a stored moment less than 60 seconds old MAY be left as it is), except that a request arriving after the away limit SHALL leave it unchanged until the response that discards the time after the limit, which SHALL set it to that request's time; a settlement the schedule makes SHALL NOT change it. The away limit SHALL be that moment plus 86400 seconds. No settlement SHALL settle idle time after the away limit.
 
 A player request that arrives after the away limit SHALL first settle the idle time up to the away limit, one pass at a time, and SHALL then discard the time from the away limit to the request: the settled time SHALL become the request time, the character SHALL continue as one without a stored wait, and the request SHALL be reported as capped. A character whose row was stored before this rule SHALL take its settled time as its last player request.
 
@@ -23,6 +23,12 @@ A player request that arrives after the away limit SHALL first settle the idle t
 - **GIVEN** a character whose last player request was 90000 seconds ago and whose idle time has been settled up to the away limit
 - **WHEN** the schedule runs
 - **THEN** nothing is settled for that character and nothing is written
+
+#### Scenario: A player in town is not away
+
+- **GIVEN** a character whose player has only fed pets and shopped for 30 hours, without opening the adventure screen
+- **WHEN** the schedule runs
+- **THEN** the character's idle time is still settled, because each of those requests moved the away limit
 
 #### Scenario: A watching player is never capped
 
@@ -214,7 +220,7 @@ A character's adventure time SHALL begin with its first adventure request (`POST
 
 One pass of a settlement SHALL settle the idle time from the character's settled time up to the earliest of: 14400 seconds after that settled time, the away limit, and the current time. An idle encounter that begins before that end SHALL be settled in full as before. Each pass SHALL be stored in its own transaction, with the mercenary's timeline settled to the same end.
 
-`POST /api/adventure/offline` and a settlement the schedule makes SHALL run one pass. `POST /api/adventure/advance` and every request that settles first (changing equipment does not settle) SHALL run passes one after another until nothing is left to settle before the request time, and only then open the encounter or apply the change.
+`POST /api/adventure/offline`, `POST /api/adventure/catch-up` and a settlement the schedule makes SHALL run one pass. `POST /api/adventure/advance` and every request that settles first (changing equipment does not settle) SHALL run passes one after another until nothing is left to settle before the request time, and only then open the encounter or apply the change.
 
 #### Scenario: A pass stops after four hours
 
@@ -237,7 +243,7 @@ One pass of a settlement SHALL settle the idle time from the character's settled
 
 The server SHALL keep at most one pending away report for each character. Every settlement pass SHALL add its results to the pending away report in the transaction that stores the pass: the summary counts added together, the items put into the bag in the order each first dropped with their quantities added, the discarded items counted, the missions whose kill progress grew, the levels gained with their growth, the proficiency gained, and the mercenary's battle report (fights, wins, experience, money and levels added together; battles left and whether the mercenary was dismissed taken from the latest pass; the latest five fights). The pending away report SHALL remember the settled time and the level the character had when the report began. A pass that settles nothing SHALL NOT create a pending away report.
 
-A response that delivers the report SHALL report the whole pending away report — in its summary, its level-up report, its mercenary report and, where the response has one, its `offline` object — and SHALL clear it in the transaction that applies the request's own change. These responses deliver: `POST /api/adventure/offline` with `caughtUp` true, `POST /api/adventure/advance` (which keeps its response without `offline`), and the responses of using an item, a move, a star change, a liberation and a rebirth. Every other settlement — one the schedule makes, a `POST /api/adventure/offline` response with `caughtUp` false, a request that settles first without reporting the settlement, and a request refused after it had settled — SHALL leave the pending away report in place for the next delivery.
+A response that delivers the report SHALL report the whole pending away report — in its summary, its level-up report, its mercenary report and, where the response has one, its `offline` object — and SHALL clear it in the transaction that applies the request's own change. These responses deliver: `POST /api/adventure/offline` and `POST /api/adventure/catch-up` with `caughtUp` true, `POST /api/adventure/advance` (which keeps its response without `offline`), and the responses of using an item, a move, a star change, a liberation and a rebirth. Every other settlement — one the schedule makes, a `POST /api/adventure/offline` or `POST /api/adventure/catch-up` response with `caughtUp` false, a request that settles first without reporting the settlement, and a request refused after it had settled — SHALL leave the pending away report in place for the next delivery.
 
 When the character changed job while the report was pending, the levels and growth SHALL be reported in full and the proficiency SHALL be reported for the later job only. When the mercenary under contract changed while the report was pending, only the later mercenary's battle report SHALL be kept. An item that has since been removed from the content SHALL be reported by its id in place of its name.
 
@@ -302,3 +308,17 @@ Within one server process, at most one settlement SHALL be simulated for a chara
 - **WHEN** the schedule runs while a player request is settling a character
 - **THEN** the schedule settles nothing for that character in that round and settles the other characters
 
+### Requirement: Returning to the game settles the time away
+
+`POST /api/adventure/catch-up` SHALL settle one pass of the character's idle time and SHALL answer with the same fields as `POST /api/adventure/offline`, including the `offline` object and its `caughtUp`, under the same rules for the away limit and for the pending away report. Unlike `POST /api/adventure/offline` it SHALL NOT begin the adventure: for a character that has not made its first adventure request it SHALL settle nothing, write nothing but the moment of the last player request, and answer with an empty summary and `offline.caughtUp` true. The endpoint SHALL require authorization and SHALL appear in the game OpenAPI document `v1`.
+
+#### Scenario: Ten hours away are settled on returning
+
+- **GIVEN** a character whose last player request and settled time were 36000 seconds ago, with no settlement since
+- **WHEN** the client requests `POST /api/adventure/catch-up` three times in a row
+- **THEN** the first two responses have `offline.caughtUp` false and the third has it true with `offline.awaySeconds` at least 36000 and a summary that counts the battles of all three passes
+
+#### Scenario: A character that never departed
+
+- **WHEN** a character that has not made its first adventure request requests `POST /api/adventure/catch-up`
+- **THEN** the response has an empty summary and `offline.caughtUp` true, and a later first `POST /api/adventure/offline` begins the adventure as before

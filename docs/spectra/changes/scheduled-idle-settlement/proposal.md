@@ -12,6 +12,8 @@
 
 - **伺服器定期結算**：背景排程每 5 分鐘替每個已經開始冒險的角色結算沒在看的時間（不開遭遇）。
 - **一次結算最多推進 4 小時**：所有結算路徑都一樣。還有剩時先把這一段存起來，下一次再補。進冒險頁的請求一次補一段，回應告訴前端還沒補完，前端接著再打，畫面顯示結算中；其他先結算的動作（移動、用道具、換技能、轉生、推進）在伺服器內一段一段補到當下。
+- **進遊戲就結算**：打開遊戲或登入後，在「歡迎回來」前的讀取中把離線的部分分段補完（新端點 `POST /api/adventure/catch-up`，不會替還沒出發過的角色開始冒險）；離開期間的報告一進城鎮就由主角回報，不用等到進冒險頁。頁面隱藏 600 秒以上再回來時，回到歡迎回來重新走一次。
+- **所有遊戲 API 請求都更新最後操作時間**：有上線就算在線，不必進冒險頁。
 - **24 小時上限改成從玩家最後一次操作算起**：玩家離開滿 24 小時後不再替這個角色結算，之後到回來之間的時間捨棄。對玩家來說仍是最多拿 24 小時的量；差別是保留的是「離開後的前 24 小時」而不是「回來前的最後 24 小時」。
 - **離開期間報告跨多次結算累計**：排程與分段結算掉的收穫先記在伺服器，玩家下一次收到離開期間報告時一起給，給完清掉。`awaySeconds` 改成從這份累計開始的時刻算起。
 - **缺陷修正**：請求被取消時，已經算完的那一段照樣存檔。
@@ -27,6 +29,7 @@
 - 不處理多台 API 同時執行的排程協調（目前只有一台；兩台同時寫同一個角色時仍由現有的角色版本檢查擋下）。
 - 不處理玩家很多時的排程負載；這次的假設是個位數角色（使用者：「現在其實也就我一個人，頂多多1、2個測試帳號」）。
 - 不部署 NAS；做完由使用者自己部署才生效。
+- 不拿掉移動、用道具、換技能、改設定、轉生前的先結算：使用者 2026-12-30 決定要拿掉，但牽連約二十條規格與冒險頁的移動流程，拆成下一個變更；這次這些動作照舊先結算到當下。
 
 ## Capabilities
 
@@ -37,7 +40,9 @@
 ### Modified Capabilities
 
 - `adventure-catch-up`: 24 小時上限改從最後一次玩家操作算起；一次結算最多 4 小時與分段；離開期間報告跨多次結算累計、`offline` 多出是否補完的欄位；取消的請求仍存檔；同一角色同時只有一份結算。
-- `adventure-screen`: 進冒險頁時離線結算還沒補完就接著再打，期間維持讀取中的畫面並顯示結算中的文字。
+- `adventure-screen`: 進冒險頁時離線結算還沒補完就接著再打，期間維持讀取中的畫面並顯示結算中的文字；頁面隱藏 600 秒以上再回來時不自己結算，改回到歡迎回來。
+- `title-and-character-creation`: 讀取角色後先補完離線結算才顯示歡迎回來；長時間隱藏後回到歡迎回來。
+- `town-screen`: 歡迎回來後進城鎮時回報離開期間。
 - `region-liberation`: 久留的情境改成結算離開後的前 86400 秒。
 - `inn`: 入住時刪舊住宿的門檻改成不刪還沒結算到的住宿。
 - `pets`: 攜帶中的寵物的飢餓只在玩家的請求結算，排程不結算。
@@ -50,4 +55,4 @@
 - Api：`backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs`、背景排程服務、`backend/EndlessBattle.Api/appsettings.json`（排程間隔與開關）、`backend/openapi/EndlessBattle.Api.json`（產生）。
 - db：`backend/db/ddl/V000000047__add_character_last_seen_at.sql`、`backend/db/ddl/V000000048__create_character_away_reports_table.sql`。
 - Tests：`backend/EndlessBattle.Tests`。
-- frontend：`frontend/src/api/schema.ts`（產生）、`frontend/src/api/client.ts` 與離線回應的轉換、`frontend/src/game` 的離線報告模型、`frontend/src/ui/adventure` 進場流程、`frontend/src/motion/timings.ts`。
+- frontend：`frontend/src/api/schema.ts`（產生）、`frontend/src/api/client.ts` 與離線回應的轉換、`frontend/src/game` 的離線報告模型、`frontend/src/ui/adventure` 進場流程、標題頁的讀取流程與城鎮頁的離開期間回報、App 層的長時間隱藏偵測、`frontend/src/motion/timings.ts`。
