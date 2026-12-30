@@ -5,6 +5,8 @@ import { ApiError, type ApiClient } from "../api/client"
 import { readAccessToken, saveAccessToken } from "../api/authStorage"
 import type { CharacterVo } from "../game/character"
 import {
+  FailureRetryMilliseconds,
+  OpeningRequestAttempts,
   RevealMilliseconds,
   WarmLightFadeMilliseconds,
   WelcomeBackMilliseconds,
@@ -275,6 +277,12 @@ test.each([401, 500])("App_OpeningFails_ShowsAnEmptySignIn (%s)", async (status)
     return () => {}
   })
 
+  // 登入失效馬上回登入；其他失敗重送完才回
+  if (status !== 401) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(FailureRetryMilliseconds * (OpeningRequestAttempts - 1))
+    })
+  }
   await expectSignIn()
   expect(readAccessToken()).toBeNull()
 })

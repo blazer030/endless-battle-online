@@ -25,6 +25,8 @@ import {
   type TitleState,
 } from "../../game/titleScreen"
 import {
+  FailureRetryMilliseconds,
+  OpeningRequestAttempts,
   TouchToStartPulseMilliseconds,
   WarmLightCoverMilliseconds,
   WelcomeBackMilliseconds,
@@ -75,6 +77,19 @@ const textOf = (error: unknown) =>
   error instanceof ApiError ? errorTextOf(error.reasons) : GenericErrorText
 
 const isUnauthorized = (error: unknown) => error instanceof ApiError && error.status === 401
+
+// 失敗時隔一下重送，總共最多送 OpeningRequestAttempts 次；登入失效或沒人在等就不再送
+const withRetries = async <T,>(request: () => Promise<T>, isWanted: () => boolean): Promise<T> => {
+  for (let sent = 1; ; sent += 1) {
+    try {
+      return await request()
+    } catch (error) {
+      if (isUnauthorized(error) || sent >= OpeningRequestAttempts) throw error
+      await new Promise((resolve) => setTimeout(resolve, FailureRetryMilliseconds))
+      if (!isWanted()) throw error
+    }
+  }
+}
 
 const loadCreation = async (api: TitleApi, username: string): Promise<CreationStart> => {
   const [jobs, options, account] = await Promise.all([
@@ -132,12 +147,15 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
 
   // 有角色：離開期間補算完才算讀好，角色用補算完的
   const load = useEffectEvent(async (isWanted: () => boolean) => {
-    const found = await api.getMyCharacter()
+    // 登入後的失敗有「重試」可以按；打開網頁時沒有，先自己重送
+    const ask = <T,>(request: () => Promise<T>) =>
+      isOpening ? withRetries(request, isWanted) : request()
+    const found = await ask(() => api.getMyCharacter())
     if (found === null)
       return { found, report: null, needed: await loadCreation(api, state.signIn.username) }
     if (!isWanted()) return null
     const report = await catchUp({
-      request: () => api.catchUp(),
+      request: () => ask(() => api.catchUp()),
       onBehind: () => {
         if (isWanted()) setState(settlingAway)
       },
@@ -146,7 +164,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
     return report && { found: report.character, report, needed: null }
   })
   const fail = useEffectEvent((error: unknown) => {
-    // 打開網頁時讀不到，不論原因都先當成登入失敗：清 token、回登入面板
+    // 打開網頁時重送過還是讀不到，不論原因都先當成登入失敗：清 token、回登入面板
     if (isOpening) {
       clearAccessToken()
       setState(returnToTitle())

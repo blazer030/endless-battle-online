@@ -8,6 +8,7 @@ import type { CharacterVo } from "../../game/character"
 import { openTitle, returnToTitle, type TitleState } from "../../game/titleScreen"
 import {
   ActionWaitDelaySeconds,
+  FailureRetryMilliseconds,
   WarmLightCoverMilliseconds,
   WelcomeBackMilliseconds,
 } from "../../motion/timings"
@@ -302,17 +303,106 @@ test("TitleScreen_AlreadySignedIn_StartsWithTheDotsOnly", () => {
   expect(isShown(field("帳號"))).toBe(false)
 })
 
-test.each([new ApiError(500), new ApiError(401), new TypeError("Failed to fetch")])(
-  "TitleScreen_AlreadySignedInButNotLoaded_ShowsAnEmptySignIn (%s)",
-  async (failure) => {
+// 打開網頁時讀不到先重送，同一個請求最多三次；都失敗才回登入。登入失效的不重送
+test.each([
+  [new ApiError(500), 3],
+  [new TypeError("Failed to fetch"), 3],
+  [new ApiError(401), 1],
+])(
+  "TitleScreen_AlreadySignedInButNotLoaded_ShowsAnEmptySignIn (%s, sent %i)",
+  async (failure, sent) => {
     saveAccessToken("token")
-    renderTitle({ getMyCharacter: vi.fn().mockRejectedValue(failure) }, openTitle(true))
+    const { api } = renderTitle(
+      { getMyCharacter: vi.fn().mockRejectedValue(failure) },
+      openTitle(true),
+    )
+
+    for (let retry = 1; retry < sent; retry++) {
+      await advance(FailureRetryMilliseconds - 100)
+      expect(api.getMyCharacter).toHaveBeenCalledTimes(retry)
+      expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+      expect(isShown(field("帳號"))).toBe(false)
+      expect(readAccessToken()).toBe("token")
+      await advance(100)
+    }
 
     await vi.waitFor(() => expect(isShown(field("帳號"))).toBe(true))
+    await advance(FailureRetryMilliseconds * 2)
+    expect(api.getMyCharacter).toHaveBeenCalledTimes(sent)
     expect(readAccessToken()).toBeNull()
     expect(field("帳號")).toHaveValue("")
     expect(error()).toBeUndefined()
     expect(screen.queryByText("Touch to Start")).toBeNull()
+  },
+)
+
+test("TitleScreen_AlreadySignedIn_LoadsOnTheThirdTry", async () => {
+  saveAccessToken("token")
+  const getMyCharacter = vi
+    .fn()
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockRejectedValueOnce(new ApiError(500))
+    .mockResolvedValueOnce(character)
+  renderTitle({ getMyCharacter }, openTitle(true))
+
+  await advance(FailureRetryMilliseconds)
+  await advance(FailureRetryMilliseconds)
+
+  expect(screen.getByText("歡迎回來")).toBeInTheDocument()
+  expect(getMyCharacter).toHaveBeenCalledTimes(3)
+  expect(readAccessToken()).toBe("token")
+})
+
+// 每一段各自最多三次；補完的段不重來，角色也不重讀
+test("TitleScreen_AlreadySignedIn_ResendsOnlyTheFailedPass", async () => {
+  saveAccessToken("token")
+  const lost = new TypeError("Failed to fetch")
+  const catchUp = vi
+    .fn()
+    .mockRejectedValueOnce(lost)
+    .mockRejectedValueOnce(lost)
+    .mockResolvedValueOnce(behind)
+    .mockRejectedValueOnce(lost)
+    .mockRejectedValueOnce(lost)
+    .mockResolvedValueOnce(awayReport)
+  const { api } = renderTitle(
+    { getMyCharacter: vi.fn().mockResolvedValue(character), catchUp },
+    openTitle(true),
+  )
+
+  await advance(FailureRetryMilliseconds)
+  await advance(FailureRetryMilliseconds)
+  expect(isSettlingAway()).toBe(true)
+  await advance(FailureRetryMilliseconds)
+  expect(isSettlingAway()).toBe(true)
+  await advance(FailureRetryMilliseconds)
+
+  expect(screen.getByText("歡迎回來")).toBeInTheDocument()
+  expect(catchUp).toHaveBeenCalledTimes(6)
+  expect(api.getMyCharacter).toHaveBeenCalledOnce()
+})
+
+test.each([
+  [new ApiError(500), 3],
+  [new ApiError(401), 1],
+])(
+  "TitleScreen_AlreadySignedInButNotSettled_ShowsAnEmptySignIn (%s, sent %i)",
+  async (failure, sent) => {
+    saveAccessToken("token")
+    const { api } = renderTitle(
+      {
+        getMyCharacter: vi.fn().mockResolvedValue(character),
+        catchUp: vi.fn().mockRejectedValue(failure),
+      },
+      openTitle(true),
+    )
+
+    await advance(FailureRetryMilliseconds)
+    await advance(FailureRetryMilliseconds)
+
+    expect(isShown(field("帳號"))).toBe(true)
+    expect(api.catchUp).toHaveBeenCalledTimes(sent)
+    expect(readAccessToken()).toBeNull()
   },
 )
 
