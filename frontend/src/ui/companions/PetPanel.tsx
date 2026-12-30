@@ -29,7 +29,6 @@ type Props = {
   pet: Pet
   // 全部的寵物：看有沒有能餵的
   pets: readonly Pet[]
-  checking: boolean
   onLock: () => void
   onRename: () => void
   onFeedPets: () => void
@@ -56,7 +55,6 @@ export const PetPanel = ({
   open,
   pet,
   pets,
-  checking,
   onLock,
   onRename,
   onFeedPets,
@@ -81,12 +79,7 @@ export const PetPanel = ({
           wraps
           status={
             <span className="ml-[6px] flex">
-              <LockButton
-                name={pet.name}
-                locked={pet.locked}
-                onClick={onLock}
-                disabled={checking}
-              />
+              <LockButton name={pet.name} locked={pet.locked} onClick={onLock} />
             </span>
           }
           subtitle={`${pet.species}・${pet.age} 歲`}
@@ -114,7 +107,7 @@ export const PetPanel = ({
       }
       footer={
         <ActionRow
-          danger={{ label: "放生", disabled: pet.locked || checking, onAction: onRelease }}
+          danger={{ label: "放生", disabled: pet.locked, onAction: onRelease }}
           action={
             pet.carried
               ? { label: "放回獸欄", onAction: onStore }
@@ -128,11 +121,7 @@ export const PetPanel = ({
           title="餵養"
           actions={
             <>
-              <PanelButton
-                kind="plain"
-                disabled={checking || !canAbsorbAny(pets, pet)}
-                onClick={onFeedPets}
-              >
+              <PanelButton kind="plain" disabled={!canAbsorbAny(pets, pet)} onClick={onFeedPets}>
                 餵寵物
               </PanelButton>
               <PanelButton kind="plain" onClick={onFeedFruits}>

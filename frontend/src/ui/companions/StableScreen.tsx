@@ -83,7 +83,6 @@ export const StableScreen = ({
 }: Props) => {
   const stable = useLoad(useCallback(() => api.getPets(), [api]))
   const data = stable.value
-  const checking = stable.rereading === true || stable.failure !== null
   const requestedPet =
     "petId" in requestedPlace
       ? (data?.pets.find(({ id }) => id === requestedPlace.petId) ?? null)
@@ -99,6 +98,7 @@ export const StableScreen = ({
     api,
     onCharacterChange,
     sendCharacterRead,
+    waitingForRead: stable.rereading,
     onFailure: (reasons) => {
       if (reasons?.includes("PET_LOCKED") || reasons?.includes("CONCURRENT_UPDATE")) stable.reread()
       else stable.refresh()
@@ -242,7 +242,7 @@ export const StableScreen = ({
             {
               label: "放生",
               kind: "danger",
-              disabled: pet.locked || checking,
+              disabled: pet.locked,
               onSelect: () => void release(pet),
             },
             cancel,
@@ -258,7 +258,6 @@ export const StableScreen = ({
             {
               label: "餵",
               kind: "danger",
-              disabled: checking,
               onSelect: () => void feedPets(pet, preview),
             },
             cancel,
@@ -324,7 +323,6 @@ export const StableScreen = ({
             open={shown && place.kind === "pet"}
             pet={keptPet}
             pets={data?.pets ?? []}
-            checking={checking}
             onLock={() => setLock(keptPet)}
             onRename={unlessBusy(() => ask({ kind: "rename", name: keptPet.name }))}
             onFeedPets={unlessBusy(() => {
@@ -366,12 +364,11 @@ export const StableScreen = ({
             open={shown && place.kind === "feeding"}
             pet={keptPet}
             pets={data?.pets ?? []}
-            checking={checking}
             view={feedingView}
             selected={feedable}
-            onSelect={setSelected}
-            onViewChange={setFeedingView}
-            onToggle={({ id }) => setSelected(toggleFedPet(selected, id))}
+            onSelect={(ids) => unlessBusy(() => setSelected(ids))()}
+            onViewChange={(view) => unlessBusy(() => setFeedingView(view))()}
+            onToggle={({ id }) => unlessBusy(() => setSelected(toggleFedPet(selected, id)))()}
             onFeed={unlessBusy(() => ask({ kind: "feeding" }))}
           />
         )}

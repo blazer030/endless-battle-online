@@ -41,7 +41,7 @@ The content SHALL show the description with its line breaks, every objective and
 
 The action row of an available mission SHALL show `手邊 <active count> / <activeLimit>` and the button `接取`; with `activeLimit` missions in hand the button SHALL be disabled and the text SHALL read `手邊已有 <activeLimit> 張` in the failure colour. The action row of an active mission SHALL show `放棄` and `交付` (when the mission has a delivery or a pet) or `完成`; that button SHALL be disabled until the mission is ready. A completed view SHALL show the giver's completion message when there is one and the mission's rewards, and no action row.
 
-A locked matching carried pet SHALL be unmet, show `請先到寵物資訊解鎖` and keep `交付` disabled. Item progress SHALL use the eligible quantity from the board.
+A locked matching carried pet SHALL be unmet, show only its lock status without directions and keep `交付` disabled. Item progress SHALL use the eligible quantity from the board. While a required board reload is pending on a delivery page, the shared waiting layer and keyboard guards SHALL prevent item and pet submissions without changing the button appearance. The failure dialogue SHALL remain dismissible.
 
 #### Scenario: Page of an available mission
 
@@ -73,7 +73,7 @@ A locked matching carried pet SHALL be unmet, show `請先到寵物資訊解鎖`
 #### Scenario: Explain why a carried pet is ineligible
 
 - **WHEN** the player opens a mission targeting their locked carried pet
-- **THEN** the page shows `已鎖定` and `請先到寵物資訊解鎖` with `交付` disabled
+- **THEN** the page shows `已鎖定` without instructions with `交付` disabled
 
 ### Requirement: Accept, abandon and complete are answered by Lise
 
@@ -88,7 +88,7 @@ Sending SHALL use the shared action waiting (see the `action-feedback` capabilit
 | completed | `完成委託` | `辛苦了！／委託者的謝禮已經幫您收好了。` | panel |
 | `ITEMS_MISSING` | `東西不夠` | `交付的東西／好像還差一點呢……` | page |
 | `OBJECTIVE_INCOMPLETE` | `還沒達成` | `討伐的數量／好像還差一點呢……` | page |
-| `PET_LOCKED` | `寵物已鎖定` | `請先到寵物資訊解鎖。` | page |
+| `PET_LOCKED` | `寵物已鎖定` | `這隻寵物無法交付。` | page |
 | `PET_MISSING` | `沒帶寵物` | `咦，您身邊／沒有帶著<species>呢……` | page |
 | `SKILL_TOO_LOW` | `技能等級不足` | `<skill>要練到 Lv<level> 才行喔。` | page |
 | `BAG_FULL` | `背包滿了` | `哎呀，<category>的格子已經滿了……／先整理一下再來吧。` | page |

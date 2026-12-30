@@ -22,6 +22,7 @@ import {
   type MissionPlace,
 } from "../../game/missionTalk"
 import {
+  actionLabel,
   MaxActiveMissions,
   openingPage,
   type BoardPage,
@@ -128,7 +129,16 @@ export const MissionsScreen = ({
     else setOpenedPlaces(places.slice(0, -1))
   }
 
-  const feedback = useActionFeedback()
+  // 舊資料可交付時才擋重送。尚未達標的任務可照常開啟放棄確認。
+  const top = places.at(-1)
+  const active =
+    top?.kind === "mission" ? board.value?.active.find(({ id }) => id === top.missionId) : undefined
+  const waitingForDelivery =
+    board.rereading === true &&
+    step?.kind !== "answer" &&
+    active?.ready === true &&
+    actionLabel(active) === "交付"
+  const feedback = useActionFeedback(waitingForDelivery)
   const { unlessBusy } = feedback
   const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
   const serial = useRef(0)
@@ -260,9 +270,6 @@ export const MissionsScreen = ({
         onAccept={() => void accept(mission)}
         onAbandon={ask("abandon")}
         // 交出去的寵物不會回來，先問一次
-        checkingDelivery={
-          board.rereading === true && (mission.deliverPet !== null || mission.deliver.length > 0)
-        }
         onComplete={mission.deliverPet === null ? () => void complete(mission) : ask("handOver")}
         onOpenSource={(destination) => unlessBusy(() => onOpenSource(destination))()}
       />

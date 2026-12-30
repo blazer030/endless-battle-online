@@ -164,7 +164,7 @@ test.each(["EQUIPMENT_LOCKED", "CONCURRENT_UPDATE"])(
     await click(/^賣出/)
     expect(spoken()).toMatchObject(
       locked
-        ? { result: "裝備已鎖定", line: "得先解鎖才能賣出。" }
+        ? { result: "裝備已鎖定", line: "這件裝備無法賣出。" }
         : { result: "資料已更新", line: "再確認一次背包吧。" },
     )
     await pressBackground()

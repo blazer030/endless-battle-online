@@ -12,6 +12,7 @@ type Options = {
   onCharacterChange: (character: CharacterVo) => void
   // 角色回應的先後，兩間共用：離開的那間晚回來的重讀不能蓋掉另一間收到的
   sendCharacterRead: AnswerOrder
+  waitingForRead?: boolean
   // 動作失敗後重讀這一頁的資料：回應遺失時伺服器可能已經做了
   onFailure: (reasons: readonly string[] | null) => void
 }
@@ -37,10 +38,12 @@ export const useKeeper = <Question>({
   onCharacterChange,
   sendCharacterRead,
   onFailure,
+  waitingForRead,
 }: Options) => {
   const [question, setQuestion] = useState<Question | null>(null)
   const [result, setResult] = useState<{ talk: KeeperLines; serial: number } | null>(null)
-  const feedback = useActionFeedback()
+  // 先讓玩家讀完失敗對話，回到舊資料時才需要擋操作。
+  const feedback = useActionFeedback(waitingForRead && result === null)
   const serial = useRef(0)
   // 離開後才回來的不說話，角色也不交上去（可能比外面的舊）
   const alive = useRef(true)

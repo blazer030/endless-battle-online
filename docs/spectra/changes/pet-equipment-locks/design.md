@@ -62,7 +62,7 @@
 - 兩個清單及所有回傳相同清單的操作都提供布林 `locked`。非裝備固定為 false。任務板與冒險結算的非空 `deliverPet` 也提供 `locked`，只在攜帶該物種且已鎖定時為 true。
 - 未登入拒絕。缺欄位、null 或格式錯誤回 HTTP 400，缺少目標狀態不可當成解鎖。有效 JSON 但缺參數用 `REQUEST_INVALID`。找不到或不屬於本人用 `PET_UNKNOWN`、`ITEM_NOT_FOUND`，非裝備用 `NOT_EQUIPMENT`。拒絕消耗用 `PET_LOCKED`、`EQUIPMENT_LOCKED`，缺材料沿用 `ITEMS_MISSING` 或 `MISSING_MATERIALS`。回應沿用 reason codes。
 - 伺服器以角色為範圍讀資料，在同一交易檢查資格、比對角色版本和寫入。鎖定寫入也走 `CharacterRepository.UpdateAsync` 的版本檢查。版本衝突回 HTTP 409 `CONCURRENT_UPDATE` 並回滾。鎖定先提交時，舊消耗請求只能失敗或在新資料上另取合格材料。消耗先提交時，過期鎖定請求不得重建個體。
-- 前端送出時使用共用等待，避免連按。鎖定失敗、回應不明或消耗碰到鎖定及版本衝突，重讀受影響清單，舊回應不得蓋過較新的操作。重讀失敗時維持最後確認的標記並阻擋受影響的消耗，提供重試。成功重讀後清掉失效的個體並更新數量和經驗，不自動補回或重送。勾選清空時收起確認卡。
+- 前端送出時使用共用等待，避免連按。獸欄與任務交付需要重讀才能操作時，以 ActionWait 阻擋點擊，透過 useActionFeedback 的 unlessBusy 與 run 阻擋鍵盤和重送。讀取不顯示動作墨點，按鈕維持原狀。失敗對話仍可關閉。只有鎖定、沒有合格材料或未達標等資格限制才停用操作。鎖頭按鈕停用時透明度為 0.45 且沒有按下效果。鎖定提示只陳述狀態及影響。鎖定失敗、回應不明或消耗碰到鎖定及版本衝突，重讀受影響清單，舊回應不得蓋過較新的操作。重讀失敗時維持最後確認的標記並阻擋受影響的消耗，提供重試。成功重讀後清掉失效的個體並更新數量和經驗，不自動補回或重送。勾選清空時收起確認卡。
 
 ### 驗收
 
@@ -76,7 +76,7 @@
 
 ## Migration Plan
 
-- 按 AGENTS.md 硬規則 1、2、5，規則放 Domain，交易在 Application，資料庫模型限 Infrastructure。硬規則 3、4 要求新增 Flyway migration 並以腳本產生 EF 模型。檢查 ddl 和 dml 的共同版本，提案時最大為 046，預定 `backend/db/ddl/V000000047__add_pet_equipment_locks.sql`。如已被占用，採用當時下一號。
+- 按 AGENTS.md 硬規則 1、2、5，規則放 Domain，交易在 Application，資料庫模型限 Infrastructure。硬規則 3、4 要求新增 Flyway migration 並以腳本產生 EF 模型。保留 047、048 給 scheduled-idle-settlement。未合併的鎖定 migration 改名為 `backend/db/ddl/V000000049__add_pet_equipment_locks.sql`，SQL 內容不變。整合新版 develop 後須由 048 驗證升級至 049，重產 EF、OpenAPI 與用戶端型別。已套用開發版鎖定 047 的測試資料庫不得當作升級起點。
 - `character_pets` 與 `character_inventory` 各加 `is_locked BOOLEAN NOT NULL DEFAULT FALSE`。依序執行 migration → `docker compose up -d` → `./scripts/scaffold-db.sh`，檢查新舊個體預設值、PetRepository、InventoryRepository 和穿戴欄的讀寫。禁止手改已提交的 migration、DbContext 或 Models。
 - 先部署相容欄位及全部消耗保護，再提供鎖定寫入與畫面。依前端規則 8 透過後端建置與 `pnpm generate:api` 更新型別。正式內容、admin 路由與 admin schema 不涉及。
 - 回退時先停用新畫面與鎖定寫入，保留資料與消耗保護。若只能回到不懂鎖定的服務，須暫停所有受影響的消耗操作，直到恢復保護。不得用清除鎖定資料來回退。

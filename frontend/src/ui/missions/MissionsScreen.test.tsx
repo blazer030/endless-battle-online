@@ -218,7 +218,7 @@ describe("missions in hand", () => {
     await pressCard()
     const objective = within(shown("list", "目標"))
     expect(objective.getByText("已鎖定")).toHaveAttribute("data-tone", "bad")
-    expect(objective.getByText("請先到寵物資訊解鎖")).toBeInTheDocument()
+    expect(objective.queryByText(/解鎖/)).not.toBeInTheDocument()
     expect(shown("button", "交付")).toBeDisabled()
     expect(api.completeMission).not.toHaveBeenCalled()
   })
@@ -495,7 +495,7 @@ describe("actions", () => {
 
     await click("交出去")
 
-    expect(spoken("alert")).toBe("寵物已鎖定請先到寵物資訊解鎖。")
+    expect(spoken("alert")).toBe("寵物已鎖定這隻寵物無法交付。")
     expect(api.getMissions).toHaveBeenCalledTimes(2)
     await pressBackground()
     expect(shown("button", "交付")).toBeDisabled()
@@ -511,7 +511,10 @@ describe("actions", () => {
     await click("交付")
     await click("交出去")
     await pressBackground()
-    expect(shown("button", "交付")).toBeDisabled()
+    expect(shown("button", "交付")).toBeEnabled()
+    expect(document.querySelector(".action-wait")).toBeInTheDocument()
+    await click("交付")
+    expect(allShown("button", { name: "交出去" })).toHaveLength(0)
 
     arrive(
       makeMissionBoard({
@@ -520,9 +523,29 @@ describe("actions", () => {
     )
     await wait()
 
+    expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
     expect(allShown("button", { name: "交出去" })).toHaveLength(0)
     expect(shown("button", "交付")).toBeDisabled()
     expect(api.completeMission).toHaveBeenCalledTimes(1)
+  })
+
+  test("item hand-in keeps its look and ignores activation until the board returns", async () => {
+    const sword = { ...makeDeliver("鐵劍", 1, 1), category: "Weapon" as const }
+    const mission = { ...ready, kills: [], deliver: [sword] }
+    const { api } = await openActive(mission)
+    vi.mocked(api.completeMission).mockRejectedValueOnce(new ApiError(400, ["ITEMS_MISSING"]))
+    let arrive: (board: MissionBoardVo) => void = () => {}
+    vi.mocked(api.getMissions).mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    await click("交付")
+    await pressBackground()
+    expect(document.querySelector(".action-wait")).toBeInTheDocument()
+    await click("交付")
+    expect(api.completeMission).toHaveBeenCalledOnce()
+    arrive(makeMissionBoard({ active: [mission] }))
+    await wait()
+    expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
+    expect(shown("button", "交付")).toBeEnabled()
+    expect(api.completeMission).toHaveBeenCalledOnce()
   })
 
   test("the completed result lists the rewards and hands back the character", async () => {

@@ -87,7 +87,6 @@ type Objective = {
   readonly count: string
   // 接了之後的進度
   readonly progress: string
-  readonly hint?: string
   // 手邊小卡上的一行
   readonly short: { readonly text: string; readonly progress: string }
   readonly met: boolean
@@ -144,8 +143,6 @@ const deliverObjective = ({
   }
 }
 
-const unlockPetHint = "請先到寵物資訊解鎖"
-
 const petObjective = (pet: MissionDeliverPet): Objective => {
   const { monsterId, name, carried, locked, eggPlaces } = pet
   const text = `交付寵物 ${name}`
@@ -159,7 +156,6 @@ const petObjective = (pet: MissionDeliverPet): Objective => {
     progress,
     short: { text: "寵物", progress },
     met: canDeliverPet(pet),
-    hint: carried && locked ? unlockPetHint : undefined,
     sourceLines:
       eggPlaces.length === 0
         ? null
@@ -366,7 +362,7 @@ const conditionsOf = ({
   ...(prerequisiteId === null ? [] : [`先完成「${prerequisiteTitle ?? prerequisiteId}」`]),
 ]
 
-export type MissionPageObjective = Pick<Objective, "picture" | "text" | "sourceLines" | "hint"> & {
+export type MissionPageObjective = Pick<Objective, "picture" | "text" | "sourceLines"> & {
   readonly amount: string
   readonly tone: Tone
 }
@@ -433,16 +429,13 @@ const tagsOf = (mission: Mission, state: MissionState): MissionTag[] => [
 const pageObjectives = (mission: Mission, state: MissionState): MissionPageObjective[] => {
   if (state === "completed") return []
   const accepted = state === "active"
-  return itemObjectives(mission).map(
-    ({ picture, text, sourceLines, count, progress, met, hint }) => ({
-      picture,
-      text,
-      sourceLines,
-      amount: accepted ? progress : count,
-      hint: accepted ? hint : undefined,
-      tone: accepted ? toneOf(met) : "plain",
-    }),
-  )
+  return itemObjectives(mission).map(({ picture, text, sourceLines, count, progress, met }) => ({
+    picture,
+    text,
+    sourceLines,
+    amount: accepted ? progress : count,
+    tone: accepted ? toneOf(met) : "plain",
+  }))
 }
 
 export const findMission = (board: MissionBoardVo, missionId: string) => {
@@ -535,7 +528,7 @@ const fullCategory = ({ rewards }: Mission) => {
 const refusals: readonly [string, (mission: Mission, activeLimit: number) => MissionTalk][] = [
   ["ITEMS_MISSING", () => failure("東西不夠", "交付的東西\n好像還差一點呢……")],
   ["OBJECTIVE_INCOMPLETE", () => failure("還沒達成", "討伐的數量\n好像還差一點呢……")],
-  ["PET_LOCKED", () => failure("寵物已鎖定", `${unlockPetHint}。`)],
+  ["PET_LOCKED", () => failure("寵物已鎖定", "這隻寵物無法交付。")],
   [
     "PET_MISSING",
     ({ deliverPet }) =>

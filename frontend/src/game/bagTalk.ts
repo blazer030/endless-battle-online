@@ -215,7 +215,7 @@ const failure = (text: string, line = "我等一下再試試看吧。"): BagTalk
 export const actionFailureTalk = (reasons: readonly string[] | null) => {
   switch (firstKnownReason(reasons)) {
     case "EQUIPMENT_LOCKED":
-      return failure(failureText(reasons), "得先解鎖才能賣出。")
+      return failure(failureText(reasons), "這件裝備無法賣出。")
     case "CONCURRENT_UPDATE":
       return failure("資料已更新", "再確認一次背包吧。")
     case "BAG_FULL":

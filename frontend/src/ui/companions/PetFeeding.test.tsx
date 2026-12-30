@@ -359,6 +359,35 @@ test("Feeding_RefreshPrunesNewlyLockedPets", async () => {
   expect(api.absorbPets).toHaveBeenCalledTimes(1)
 })
 
+test("Feeding_LockRereadBlocksSelectionAndConfirmationWithoutDimming", async () => {
+  const { api } = await openFeeding(breeze, [bubble, shell])
+  let arrive = () => {}
+  vi.mocked(api.absorbPets).mockRejectedValueOnce(new ApiError(400, ["PET_LOCKED"]))
+  vi.mocked(api.getPets).mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = () => resolve(makePets([breeze, { ...bubble, locked: true }, shell]))
+    }),
+  )
+  await click("泡泡 Lv 2")
+  await click("餵")
+  await click("餵")
+  expect(speech()).toContain("寵物已鎖定")
+  expect(speech()).not.toContain("解鎖")
+  await click("繼續")
+  expect(document.querySelector(".action-wait")).toBeInTheDocument()
+  await click("全選")
+  await click("阿殼 Lv 3")
+  await click("餵")
+  expect(selected()).toEqual(["泡泡 Lv 2"])
+  expect(speech()).toBe("")
+  arrive()
+  await wait()
+  expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
+  expect(selected()).toEqual([])
+  expect(shown("button", "餵")).toBeDisabled()
+  expect(api.absorbPets).toHaveBeenCalledOnce()
+})
+
 test("Feeding_ChangedMaterialsInvalidateAnOpenConfirmation", async () => {
   const { api } = await openFeeding(breeze, [bubble, shell])
   let arrive = () => {}

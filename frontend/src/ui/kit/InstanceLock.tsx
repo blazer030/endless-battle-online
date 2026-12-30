@@ -42,7 +42,7 @@ export const LockButton = ({ name, locked, onClick, disabled }: Props) => {
       aria-pressed={locked}
       aria-description={locked ? "已鎖定" : "未鎖定"}
       title={label}
-      className={`${plainButton} relative grid size-[30px] flex-none place-items-center rounded-full p-[6px] after:absolute after:-inset-[5px] active:scale-95 disabled:opacity-55 ${locked ? "bg-tertiary-300 text-tertiary-900" : "bg-secondary-800 text-secondary-100 ring-1 ring-secondary-200/40"}`}
+      className={`${plainButton} relative grid size-[30px] flex-none place-items-center rounded-full p-[6px] after:absolute after:-inset-[5px] enabled:active:scale-95 disabled:opacity-45 ${locked ? "bg-tertiary-300 text-tertiary-900" : "bg-secondary-800 text-secondary-100 ring-1 ring-secondary-200/40"}`}
       disabled={disabled}
       onClick={onClick}
     >

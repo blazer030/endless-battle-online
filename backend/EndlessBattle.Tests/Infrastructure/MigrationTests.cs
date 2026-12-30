@@ -22,7 +22,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     [Fact]
     public async Task PetAndEquipmentLocks_DefaultToFalse()
     {
-        const long beforeLocks = 46;
+        const long beforeLocks = 48;
         var connectionString = await CreateEmptySchemaAsync();
         await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, beforeLocks);
         await ExecuteAsync(connectionString, """

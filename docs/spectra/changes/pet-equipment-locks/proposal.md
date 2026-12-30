@@ -25,7 +25,7 @@
 - `bag-screen`: 裝備鎖頭、賣出限制及選取更新。
 - `missions`: 任務進度、可回報判定與交付一致。
 - `mission-objectives`: 指定物種的交付須有未鎖定的攜帶寵物。
-- `missions-screen`: 區分未攜帶和已攜帶但鎖定，提示如何解鎖。
+- `missions-screen`: 區分未攜帶和已攜帶但鎖定，只顯示狀態與交付資格。
 - `adventure-screen`: 冒險頁任務進度排除已鎖定的交付寵物。
 - `region-liberation`: 地圖與冒險進度只計可交付的裝備。
 - `forge`: 合成檢查和扣料略過鎖定裝備，仍保留其占用空間。

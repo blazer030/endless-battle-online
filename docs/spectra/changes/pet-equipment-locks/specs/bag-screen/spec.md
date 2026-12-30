@@ -137,7 +137,7 @@ Except for a successful lock change, the outcome of an action SHALL be spoken by
 | used an elixir | success `<name> 生效` | `<effect name> ×<multiplier>，持續 N 分鐘。` |
 | used another consumable that is not a box or an egg and gains no level | success `使用了 <name>` | the use's result texts joined with `，` and ended with `。`; `嗯，我準備好了。` when the use reports none |
 | refused with `CONCURRENT_UPDATE` | failure `資料已更新` | 再確認一次背包吧。 |
-| refused with `EQUIPMENT_LOCKED` | failure `裝備已鎖定` | 得先解鎖才能賣出。 |
+| refused with `EQUIPMENT_LOCKED` | failure `裝備已鎖定` | 這件裝備無法賣出。 |
 | refused with `BAG_FULL` | failure `背包已滿` | 我得先騰出一些位置。 |
 | an egg refused with `PETS_FULL` | failure `獸欄已滿` | as "A full stable offers the way to it" says, with options |
 | any other failure | failure with the screen's text for the first reason code it knows, or `連線失敗` when the request did not reach the server or carries no known code | 我等一下再試試看吧。 |

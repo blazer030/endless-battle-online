@@ -381,6 +381,34 @@ test("PetLock_ListAnnouncesAndOpensTheProtectedPet", async () => {
   expect(shown("button", "放生")).toBeDisabled()
 })
 
+test("PetLock_RetryBlocksActionsWithoutDimmingTheControls", async () => {
+  const { api } = await openPet()
+  let arrive = () => {}
+  vi.mocked(api.setPetLocked).mockRejectedValueOnce(new TypeError())
+  vi.mocked(api.getPets)
+    .mockRejectedValueOnce(new TypeError())
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = () => resolve(makePets([{ ...breeze, locked: true }, shadow]))
+      }),
+    )
+  await click("鎖定小風")
+  await click("繼續")
+  await click("再試一次")
+  expect(document.querySelector(".action-wait")).toBeInTheDocument()
+  await click("鎖定小風")
+  await click("放生")
+  await click("餵寵物")
+  expect(speech()).toBe("")
+  expect(api.setPetLocked).toHaveBeenCalledOnce()
+  expect(api.releasePet).not.toHaveBeenCalled()
+  arrive()
+  await wait()
+  expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+  expect(shown("button", "放生")).toBeDisabled()
+})
+
 test("PetLock_OlderReadCannotUndoTheLock", async () => {
   const { api } = await openPet()
   let resolve = () => {}

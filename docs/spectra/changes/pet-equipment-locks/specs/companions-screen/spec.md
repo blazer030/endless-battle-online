@@ -235,7 +235,7 @@ The result of every companion action except a successful fruit feeding or a succ
 | fruit rejected `NOT_ENOUGH_MONEY` | Mira | 金錢不足 | 哎呀，／這顆果實的錢好像不太夠。 |
 | pet rename rejected `NAME_INVALID` | Mira | 改名失敗 (failure) | 這名字牠好像記不住呢。 |
 | pet action rejected with `CONCURRENT_UPDATE` | Mira | 資料已更新 (failure) | 再確認一次寵物的狀態吧。 |
-| `PET_LOCKED` | Mira | 寵物已鎖定 (failure) | 先到寵物資訊解鎖吧。 |
+| `PET_LOCKED` | Mira | 寵物已鎖定 (failure) | 這隻寵物不能放生或當作飼料。 |
 | any other pet failure, or no response | Mira | 連線失敗 (failure) | 咦，剛剛沒弄好……／再試一次吧？ |
 | hired F級傭兵 | Barton | 簽約完成 | 契約簽好了，／F級傭兵歸你使喚。 |
 | deployed 葛雷 to 迷霧森林 | Barton | 出發了 | 葛雷往迷霧森林出發了。 |
@@ -250,12 +250,12 @@ The result of every companion action except a successful fruit feeding or a succ
 
 Numbers SHALL have thousands separators. A dismissed failure SHALL show the page or the question the action was sent from, with what the player had entered or selected there kept. After any failed action — rejected or unanswered — the page SHALL load its data again in the background, without the waiting ink dots and without speaking a second failure when that load fails: a selected pet that is no longer listed or has become carried or locked SHALL leave the selection for good (it SHALL NOT return to the selection by itself), an open feeding question SHALL close when no selected pet is left, and when the page's pet or contract is no longer there, dismissing the failure SHALL show the pet list, or Barton's greeting.
 
-A failed or unanswered lock change SHALL leave the last confirmed state visible pending the reload. After a lock failure, `PET_LOCKED` or `CONCURRENT_UPDATE` the screen SHALL block the affected destructive action until a fresh list is available and offer `再試一次` to retry only the read if it fails. A reload after a lost lock response SHALL reflect the actual server flag even if the player initially saw a connection failure. An obsolete response SHALL NOT replace newer data. A refreshed release question for a locked pet SHALL close. A changed feeding selection SHALL require a fresh confirmation with its recomputed preview and SHALL NOT be submitted automatically.
+A failed or unanswered lock change SHALL leave the last confirmed state visible pending the reload. While that read is required, the shared waiting layer and keyboard guards SHALL block stale actions without changing which controls look disabled. The player SHALL still be able to dismiss the failure dialogue. After a lock failure, `PET_LOCKED` or `CONCURRENT_UPDATE` the screen SHALL block the affected destructive action until a fresh list is available and offer `再試一次` to retry only the read if it fails. A reload after a lost lock response SHALL reflect the actual server flag even if the player initially saw a connection failure. An obsolete response SHALL NOT replace newer data. A refreshed release question for a locked pet SHALL close. A changed feeding selection SHALL require a fresh confirmation with its recomputed preview and SHALL NOT be submitted automatically.
 
 #### Scenario: Lines for each result
 
 - **WHEN** an action with a result in the table ends, for example an attempt to release pet 5 rejected with `PET_LOCKED`
-- **THEN** the keeper speaks the corresponding result and dialogue, in this case `寵物已鎖定` and `先到寵物資訊解鎖吧。`
+- **THEN** the keeper speaks the corresponding result and dialogue, in this case `寵物已鎖定` and `這隻寵物不能放生或當作飼料。`
 
 #### Scenario: A failed rename keeps the text
 

@@ -22,7 +22,6 @@ type Props = {
   onAbandon: () => void
   // 交付或完成
   onComplete: () => void
-  checkingDelivery: boolean
   // 按了目標底下的取得方式
   onOpenSource: (destination: SourceDestination) => void
 }
@@ -71,12 +70,11 @@ type ObjectiveRowProps = {
 }
 
 const ObjectiveRow = ({ objective, onOpenSource }: ObjectiveRowProps) => {
-  const { picture, text, amount, tone, sourceLines, hint } = objective
+  const { picture, text, amount, tone, sourceLines } = objective
   return (
     <ListRow
       picture={<MissionPicture picture={picture} />}
       name={text}
-      detail={hint === undefined ? undefined : { text: hint }}
       side={amount}
       sideTone={tone}
     >
@@ -144,12 +142,12 @@ const Rewards = ({ values, goods }: MissionPageView["rewards"]) => (
   </>
 )
 
-type ActionProps = Pick<Props, "onAccept" | "onAbandon" | "onComplete" | "checkingDelivery">
+type ActionProps = Pick<Props, "onAccept" | "onAbandon" | "onComplete">
 
 // 可接的是一行字加「接取」，手邊的是「放棄」與「交付」或「完成」
 const actionsOf = (
   actions: MissionActions | null,
-  { onAccept, onAbandon, onComplete, checkingDelivery }: ActionProps,
+  { onAccept, onAbandon, onComplete }: ActionProps,
 ) => {
   if (actions === null) return {}
   if (actions.kind === "accept") {
@@ -162,7 +160,7 @@ const actionsOf = (
         danger={{ label: "放棄", onAction: onAbandon }}
         action={{
           label: actions.complete,
-          disabled: !actions.ready || checkingDelivery,
+          disabled: !actions.ready,
           onAction: onComplete,
         }}
       />

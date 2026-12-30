@@ -33,7 +33,6 @@ type Props = {
   onViewChange: (view: PetView) => void
   onSelect: (ids: readonly number[]) => void
   onToggle: (pet: Pet) => void
-  checking: boolean
   onFeed: () => void
 }
 
@@ -49,7 +48,6 @@ export const PetFeedingPanel = ({
   onViewChange,
   onSelect,
   onToggle,
-  checking,
   onFeed,
 }: Props) => {
   const others = pets.filter(({ id }) => id !== pet.id)
@@ -75,11 +73,7 @@ export const PetFeedingPanel = ({
             >
               要餵的寵物
             </h3>
-            <PanelButton
-              kind="plain"
-              disabled={checking || bulk.disabled}
-              onClick={() => onSelect(bulk.next)}
-            >
+            <PanelButton kind="plain" disabled={bulk.disabled} onClick={() => onSelect(bulk.next)}>
               {bulk.label}
             </PanelButton>
           </div>
@@ -97,7 +91,7 @@ export const PetFeedingPanel = ({
           after={`Lv ${levelAfter}${reachesHighest ? " MAX" : ""}`}
           raised={levelAfter > levelBefore}
           action="餵"
-          disabled={checking || fed.length === 0}
+          disabled={fed.length === 0}
           onAction={onFeed}
         />
       }

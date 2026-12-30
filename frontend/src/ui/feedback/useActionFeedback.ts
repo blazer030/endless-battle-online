@@ -22,46 +22,50 @@ const wait = (milliseconds: number) =>
   new Promise<void>((resolve) => setTimeout(resolve, milliseconds))
 
 // 玩家動作的等待：一按就擋住點擊；過 ActionWaitDelaySeconds 還沒回應才出墨點，出現後至少停 ActionWaitMinimumMilliseconds
-export const useActionFeedback = (): ActionFeedback => {
+// 狀態不明時的必要重讀也要擋操作。它是讀取，不另外顯示動作的墨點。
+export const useActionFeedback = (waitingForRead = false): ActionFeedback => {
   const [phase, setPhase] = useState<ActionWaitPhase>("idle")
   const busy = useRef(false)
 
-  const run = useCallback(async <T>(send: () => Promise<T>): Promise<ActionResult<T>> => {
-    // 等待層蓋住時其實按不到；同一刻連按的第二下不送，也永遠不交回結果
-    if (busy.current) return new Promise<ActionResult<T>>(() => {})
-    busy.current = true
-    setPhase("blocking")
-    let shownAt: number | null = null
-    const dotsTimer = setTimeout(() => {
-      shownAt = Date.now()
-      setPhase("dots")
-    }, ActionWaitDelaySeconds * 1000)
+  const run = useCallback(
+    async <T>(send: () => Promise<T>): Promise<ActionResult<T>> => {
+      // 等待層蓋住時其實按不到；同一刻連按的第二下不送，也永遠不交回結果
+      if (busy.current || waitingForRead) return new Promise<ActionResult<T>>(() => {})
+      busy.current = true
+      setPhase("blocking")
+      let shownAt: number | null = null
+      const dotsTimer = setTimeout(() => {
+        shownAt = Date.now()
+        setPhase("dots")
+      }, ActionWaitDelaySeconds * 1000)
 
-    let result: ActionResult<T>
-    try {
-      result = { ok: true, value: await send() }
-    } catch (error) {
-      result = { ok: false, error }
-    }
-    clearTimeout(dotsTimer)
+      let result: ActionResult<T>
+      try {
+        result = { ok: true, value: await send() }
+      } catch (error) {
+        result = { ok: false, error }
+      }
+      clearTimeout(dotsTimer)
 
-    if (shownAt !== null) {
-      const remaining = shownAt + ActionWaitMinimumMilliseconds - Date.now()
-      if (remaining > 0) await wait(remaining)
-      setPhase("leaving")
-      await wait(ActionWaitFadeOutSeconds * 1000)
-    }
-    busy.current = false
-    setPhase("idle")
-    return result
-  }, [])
+      if (shownAt !== null) {
+        const remaining = shownAt + ActionWaitMinimumMilliseconds - Date.now()
+        if (remaining > 0) await wait(remaining)
+        setPhase("leaving")
+        await wait(ActionWaitFadeOutSeconds * 1000)
+      }
+      busy.current = false
+      setPhase("idle")
+      return result
+    },
+    [waitingForRead],
+  )
 
   const unlessBusy = useCallback(
     (action: () => void) => () => {
-      if (!busy.current) action()
+      if (!busy.current && !waitingForRead) action()
     },
-    [],
+    [waitingForRead],
   )
 
-  return { phase, run, unlessBusy }
+  return { phase: waitingForRead && phase === "idle" ? "blocking" : phase, run, unlessBusy }
 }
