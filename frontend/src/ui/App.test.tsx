@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { ApiError, type ApiClient } from "../api/client"
@@ -21,6 +21,7 @@ import {
   makeSummary,
 } from "../test/fixtures"
 import { pressDeviceBack, startAtTheEndOfHistory } from "../test/deviceBack"
+import type { AdventureOfflineVo } from "../game/battleEvents"
 import { App, type SessionExpiryListener } from "./App"
 
 // 登出在角色頁（從城門口「角色」打開）；角色頁本身另有測試
@@ -136,6 +137,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers()
   localStorage.clear()
+  Reflect.deleteProperty(document, "visibilityState")
   window.history.replaceState(null, "", "/")
 })
 
@@ -430,4 +432,85 @@ test("App_DeviceBackWhileSigningIn_StaysOnTheTitle", async () => {
 
   expect(window.history.state).not.toEqual({ test: "before" })
   expect(panel().getByLabelText("帳號")).toHaveValue("ethan")
+})
+
+const setVisibility = (state: DocumentVisibilityState) =>
+  act(async () => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => state })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+
+const hideFor = async (seconds: number) => {
+  await setVisibility("hidden")
+  await act(() => vi.advanceTimersByTimeAsync(seconds * 1000).then(() => undefined))
+  await setVisibility("visible")
+}
+
+const openForge = async () => {
+  const pending = vi.fn(() => new Promise<never>(() => {}))
+  const api = createFakeApi({
+    getMyCharacter: vi.fn().mockResolvedValue(character),
+    getInventory: pending,
+    getWorld: pending,
+  })
+  renderApp(api)
+  await signIn(setupUser())
+  await passIntoGame()
+  await act(() => vi.advanceTimersByTimeAsync(RevealMilliseconds).then(() => undefined))
+  fireEvent.click(screen.getByRole("button", { name: "市集" }))
+  fireEvent.click(screen.getByRole("button", { name: "鐵舖" }))
+  await act(() => vi.advanceTimersByTimeAsync(RevealMilliseconds).then(() => undefined))
+  expect(townStatus()).toBeNull()
+  return api
+}
+
+// 規格 Back after twenty minutes：剛好 600 秒就算
+test.each([600, 1_200])("App_HiddenFor%iSeconds_ReturnsToTheWelcome", async (seconds) => {
+  const api = await openForge()
+  let finish: (settled: AdventureOfflineVo) => void = () => {}
+  vi.mocked(api.catchUp).mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+
+  await hideFor(seconds)
+
+  // 跟已登入時打開一樣：只有城鎮遠景與墨點，沒有招牌
+  await vi.waitFor(() => expect(api.catchUp).toHaveBeenCalledTimes(2))
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByRole("heading", { name: /無盡戰記/ })).toBeNull()
+
+  await act(async () => finish(makeOffline({ character })))
+  await passIntoGame()
+  expect(screen.getByTestId("town-world").dataset.segment).toBe("0")
+})
+
+// 規格 Back after two minutes
+test.each([120, 599])("App_HiddenFor%iSeconds_ChangesNothing", async (seconds) => {
+  const api = await openForge()
+
+  await hideFor(seconds)
+
+  expect(townStatus()).toBeNull()
+  expect(screen.queryByRole("region", { name: "標題" })).toBeNull()
+  expect(api.catchUp).toHaveBeenCalledOnce()
+})
+
+test("App_HiddenForLongAtTheTitle_StaysThere", async () => {
+  const api = createFakeApi()
+  renderApp(api)
+
+  await hideFor(1_200)
+
+  expect(screen.getByText("Touch to Start")).toBeInTheDocument()
+  expect(api.getMyCharacter).not.toHaveBeenCalled()
+})
+
+test("App_HiddenForLongWhileCreatingACharacter_StaysThere", async () => {
+  const api = createFakeApi()
+  renderApp(api)
+  await signIn(setupUser())
+  await screen.findByText("建立角色")
+
+  await hideFor(1_200)
+
+  expect(screen.getByText("建立角色")).toBeInTheDocument()
+  expect(api.getMyCharacter).toHaveBeenCalledOnce()
 })

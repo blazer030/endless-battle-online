@@ -4,6 +4,7 @@ import type { ApiClient } from "../api/client"
 import type { BattlePlayback, PlaybackItem } from "../game/battlePlayback"
 import { catchUp } from "../game/awayCatchUp"
 import type { AdvanceVo, AdventureOfflineVo } from "../game/battleEvents"
+import { HiddenTime } from "../game/hiddenTime"
 import type { CharacterVo } from "../game/character"
 import {
   ConflictRetryMilliseconds,
@@ -135,7 +136,10 @@ export const useAdventureLoop = ({
         if (document.visibilityState !== "hidden") poll()
       }, milliseconds)
     }
+    // 隱藏很久才回來：遊戲會回到歡迎回來，這裡不再送
+    let isOver = false
     const poll = () => {
+      if (isOver) return
       if (retryTimer !== null) clearTimeout(retryTimer)
       retryTimer = null
       send().then(
@@ -174,8 +178,16 @@ export const useAdventureLoop = ({
       frame = requestAnimationFrame(tick)
     }
 
+    const hidden = new HiddenTime()
     const onVisibilityChange = () => {
-      if (document.visibilityState !== "visible") return
+      if (document.visibilityState !== "visible") {
+        hidden.hide(latest.current.now())
+        return
+      }
+      if (hidden.show(latest.current.now())) {
+        isOver = true
+        return
+      }
       // 背景期間沒有輪詢，回到前景先結算離開期間
       offlineSettled.current = false
       poll()

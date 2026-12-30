@@ -8,6 +8,7 @@ import type { CharacterVo } from "../game/character"
 import {
   ConflictRetryMilliseconds,
   FailureRetryMilliseconds,
+  LongHiddenSeconds,
   PollIntervalMilliseconds,
   RequestTimeoutMilliseconds,
 } from "../motion/timings"
@@ -272,7 +273,7 @@ test("adventureLoop_SendsNothingWhileHidden_AndSettlesOfflineWhenVisible", async
   expect(advance).toHaveBeenCalledTimes(1)
 
   await setVisibility("hidden")
-  await advanceTime(20 * 60_000)
+  await advanceTime(5 * 60_000)
   expect(advance).toHaveBeenCalledTimes(1)
   expect(enterAdventure).toHaveBeenCalledTimes(1)
 
@@ -282,6 +283,22 @@ test("adventureLoop_SendsNothingWhileHidden_AndSettlesOfflineWhenVisible", async
 
   await advanceTime(10_000)
   expect(advance).toHaveBeenCalledTimes(2)
+})
+
+// 規格 A long time hidden leaves the adventure screen：回到歡迎回來由外層處理，這裡不再送任何請求
+test("adventureLoop_SendsNothingAfterALongTimeHidden", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  const enterAdventure = vi.fn().mockResolvedValue(offlineResponse)
+  renderLoop(createFakeApi(advance, enterAdventure))
+  await advanceTime(10_000)
+
+  await setVisibility("hidden")
+  await advanceTime(LongHiddenSeconds * 1000)
+  await setVisibility("visible")
+  await advanceTime(30_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(advance).toHaveBeenCalledTimes(1)
 })
 
 test("adventureLoop_SettlesOffline_WhenTabBecameVisibleDuringAnAdvance", async () => {

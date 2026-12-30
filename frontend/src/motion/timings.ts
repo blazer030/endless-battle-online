@@ -28,6 +28,8 @@ export const RevealMilliseconds = 550
 export const FeedEffectSeconds = 1.4
 // 離開超過這個秒數，進冒險頁時才跳「離開期間」摘要
 export const OfflineSummaryMinimumSeconds = 600
+// 頁面隱藏這麼久再回來，就從讀取角色、歡迎回來重新進遊戲
+export const LongHiddenSeconds = 600
 
 // 冒險頁：後端排的戰鬥事件一個動作的長度，舞台與技能列的動畫要在下一個動作前播完
 export const AdventureActionMilliseconds = 500

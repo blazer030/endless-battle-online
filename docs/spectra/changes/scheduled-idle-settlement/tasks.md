@@ -42,9 +42,9 @@
 
 - [x] 6.3 [after: 4.7, 6.1] 進遊戲就結算（title-and-character-creation「Load the character before entering」的兩個新情境）：讀到角色後打 `catch-up` 直到 `caughtUp` 為 true 才顯示歡迎回來，期間墨點下顯示「結算離開期間的冒險」，失敗照讀取失敗處理。狀態放 `src/game`，先寫那裡的失敗測試再接畫面。
 - [x] 6.4 [after: 6.3] 城鎮回報離開期間（town-screen「The time away is reported on arriving in the town」三個情境）：進城鎮時符合條件就由主角回報一次、之後接升級回報；沿用冒險頁的對話步驟與卡片元件，不新做視覺。先寫失敗測試。動工前先對照 `docs/spectra/specs/level-up-popup/spec.md` 與冒險頁現有的回報流程，若沿用上有做不到的地方，停下回報主 session。
-- [ ] 6.5 [after: 6.3] 長時間隱藏回到歡迎回來（title-and-character-creation「A long time hidden returns to the welcome」、adventure-screen「Settling on entry and polling」的新情境與改過的情境）：隱藏 600 秒以上再顯示時關掉目前畫面、重走開啟的讀取流程；少於 600 秒不變。常數放 `src/motion/timings.ts`。先寫失敗測試（用假時鐘）。
+- [x] 6.5 [after: 6.3] 長時間隱藏回到歡迎回來（title-and-character-creation「A long time hidden returns to the welcome」、adventure-screen「Settling on entry and polling」的新情境與改過的情境）：隱藏 600 秒以上再顯示時關掉目前畫面、重走開啟的讀取流程；少於 600 秒不變。常數放 `src/motion/timings.ts`。先寫失敗測試（用假時鐘）。
 
 ## 7. 收尾
 
-- [ ] 7.1 [after: 5.3, 5.4, 6.2, 6.4, 6.5] 本機實機確認並截圖（逐格記錄讀取中、結算中文字、歡迎回來、城鎮回報各出現了什麼）：把測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前後重新整理頁面，看到三次 `catch-up`、歡迎回來、城鎮上主角回報整段；長時間隱藏後回到歡迎回來。另外：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
-- [ ] 7.2 [after: 7.1] `./scripts/check.sh` exit code 0。
+- [x] 7.1 [after: 5.3, 5.4, 6.2, 6.4, 6.5] 本機實機確認並截圖（逐格記錄讀取中、結算中文字、歡迎回來、城鎮回報各出現了什麼）：把測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前後重新整理頁面，看到三次 `catch-up`、歡迎回來、城鎮上主角回報整段；長時間隱藏後回到歡迎回來。另外：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
+- [x] 7.2 [after: 7.1] `./scripts/check.sh` exit code 0。

@@ -3,6 +3,7 @@ import { clearAccessToken, readAccessToken } from "../api/authStorage"
 import type { ApiClient } from "../api/client"
 import type { AdventureOfflineVo } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
+import { HiddenTime } from "../game/hiddenTime"
 import { isInfoPath } from "../game/infoPath"
 import { openTitle, returnToTitle, type TitleState } from "../game/titleScreen"
 import { CreateScreen } from "./create/CreateScreen"
@@ -58,6 +59,23 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
       ),
     [subscribeToSessionExpiry],
   )
+
+  // 隱藏很久再回來：遊戲裡不論在哪個畫面，都像已登入時打開網頁一樣重新讀取、歡迎回來
+  useEffect(() => {
+    const hidden = new HiddenTime()
+    const changed = () => {
+      if (document.visibilityState === "hidden") {
+        hidden.hide(Date.now())
+        return
+      }
+      if (!hidden.show(Date.now())) return
+      setPhase((current) =>
+        current.name === "game" ? { name: "title", initial: openTitle(true) } : current,
+      )
+    }
+    document.addEventListener("visibilitychange", changed)
+    return () => document.removeEventListener("visibilitychange", changed)
+  }, [])
 
   switch (phase.name) {
     case "title":
