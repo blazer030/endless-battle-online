@@ -69,11 +69,7 @@ public class IdleSettlementTests(MySqlDatabaseFixture database)
             var character = await StoredAsync(accountId);
             var placed = character with { PlaceId = 20, SubPlace = null, LastSettledAt = Clock.UtcNow.AddSeconds(-settledSecondsAgo), SavedWait = SavedWait.None };
             await UseAsync<ICharacterRepository, Character>(characters => characters.UpdateAsync(customize is null ? placed : customize(placed), CancellationToken));
-            await UseAsync<ICharacterRepository, bool>(async characters =>
-            {
-                await characters.StoreLastSeenAsync(character.Id, Clock.UtcNow.AddSeconds(-seenSecondsAgo), CancellationToken);
-                return true;
-            });
+            await StarWorld.SetLastSeenAsync(factory, character.Id, Clock.UtcNow.AddSeconds(-seenSecondsAgo));
             return (client, accountId);
         }
 

@@ -10,7 +10,9 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Infrastructure.Content;
+using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EndlessBattle.Tests.Api;
@@ -77,6 +79,14 @@ internal static class StarWorld
         using var scope = factory.Services.CreateScope();
         return (await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
             .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken))!;
+    }
+
+    // 直接寫資料庫：正式的寫入只會往後移，測試要擺出離開很久的角色
+    public static async Task SetLastSeenAsync(EndlessBattleApiFactory factory, long characterId, DateTimeOffset lastSeenAt)
+    {
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<EndlessBattleDbContext>().Characters.Where(row => row.Id == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.LastSeenAt, lastSeenAt.UtcDateTime), CancellationToken);
     }
 
     public static async Task<AreaStars> StoredStarsAsync(EndlessBattleApiFactory factory, HttpClient client, string areaId)

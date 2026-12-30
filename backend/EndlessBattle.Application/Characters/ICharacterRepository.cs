@@ -16,7 +16,8 @@ public interface ICharacterRepository
     // 最後一次玩家請求的時刻只會往後移：讀取之後玩家又送了請求時，留著較晚的
     Task<Character> UpdateAsync(Character character, CancellationToken cancellationToken);
 
-    // 只存最後一次玩家請求的時刻，不動版本：沒東西可結算的請求用，不會讓同時在改角色的請求衝突
+    // 只存最後一次玩家請求的時刻，不動版本：沒東西可結算的請求用，不會讓同時在改角色的請求衝突。
+    // 只往後移：已存的時刻較晚時不動
     Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken);
 
     // 同上，但已存的時刻在 earliest～latest 之間才改；帳號沒有角色時什麼都不做

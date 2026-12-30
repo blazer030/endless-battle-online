@@ -1,7 +1,9 @@
 using System.Globalization;
 using EndlessBattle.Application.Adventure;
+using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
+using EndlessBattle.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -32,6 +34,9 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
     // 換成自己的資料庫（MySqlDatabaseFixture.CreateOwnDatabaseAsync）；null 用共用的
     public string? ConnectionString { get; init; }
 
+    // 在角色的寫入之前插進別的請求；null 不攔
+    public WriteInterruptions? CharacterWrites { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
@@ -60,6 +65,12 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
             {
                 services.RemoveAll<ISettlementLog>();
                 services.AddSingleton(SettlementLog);
+            }
+
+            if (CharacterWrites is not null)
+            {
+                services.AddScoped<ICharacterRepository>(provider =>
+                    new InterruptedCharacterRepository(ActivatorUtilities.CreateInstance<CharacterRepository>(provider), CharacterWrites));
             }
 
             if (Content is not null)

@@ -282,6 +282,11 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         await repository.StoreLastSeenAsync(added.Id, now.AddSeconds(90), cancellationToken);
 
         Assert.Equal(added with { LastSeenAt = now.AddSeconds(90) }, await repository.FindByAccountAsync(accountId, cancellationToken));
+
+        // 較早的時刻晚到：不往回推
+        await repository.StoreLastSeenAsync(added.Id, now.AddSeconds(30), cancellationToken);
+
+        Assert.Equal(now.AddSeconds(90), (await repository.FindByAccountAsync(accountId, cancellationToken))!.LastSeenAt);
     }
 
     // 規格 adventure-catch-up：排程的結算不改最後一次玩家請求的時刻——模擬期間玩家回來了，存檔不會把它改回舊的

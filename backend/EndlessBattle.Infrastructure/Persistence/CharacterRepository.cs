@@ -80,7 +80,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
 
     public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
         context.Characters
-            .Where(character => character.Id == characterId)
+            .Where(character => character.Id == characterId && character.LastSeenAt < lastSeenAt.UtcDateTime)
             .ExecuteUpdateAsync(update => update.SetProperty(character => character.LastSeenAt, lastSeenAt.UtcDateTime), cancellationToken);
 
     public Task StoreLastSeenByAccountAsync(

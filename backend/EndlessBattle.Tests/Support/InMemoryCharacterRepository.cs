@@ -49,7 +49,7 @@ public sealed class InMemoryCharacterRepository : ICharacterRepository, IRestora
     public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken)
     {
         var existing = charactersByAccount.Values.Single(character => character.Id == characterId);
-        charactersByAccount[existing.AccountId] = existing with { LastSeenAt = lastSeenAt };
+        charactersByAccount[existing.AccountId] = existing with { LastSeenAt = lastSeenAt > existing.LastSeenAt ? lastSeenAt : existing.LastSeenAt };
         return Task.CompletedTask;
     }
 

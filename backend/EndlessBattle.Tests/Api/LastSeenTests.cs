@@ -45,6 +45,24 @@ public class LastSeenTests(MySqlDatabaseFixture database)
         await AssertMovesAsync(factory, client, before, client.SendAsync(new HttpRequestMessage(new HttpMethod(method), path), CancellationToken));
     }
 
+    // 較早的請求較晚寫到：不會把時刻往回推
+    [Fact]
+    public async Task An_earlier_request_stored_late_does_not_move_it_back()
+    {
+        var writes = new WriteInterruptions();
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content, CharacterWrites = writes };
+        var (client, before) = await CreateAsync(factory);
+        writes.BeforeStoreLastSeen = async () =>
+        {
+            factory.Clock.Advance(TimeSpan.FromSeconds(90));
+            (await client.GetAsync("/api/characters/me", CancellationToken)).EnsureSuccessStatusCode();
+        };
+
+        await AssertMovesAsync(factory, client, before, client.PostAsync("/api/adventure/catch-up", null, CancellationToken));
+
+        Assert.Null(writes.BeforeStoreLastSeen);
+    }
+
     // 情境「A player in town is not away」：只在城鎮活動 30 小時，離開上限一直跟著往後移
     [Fact]
     public async Task A_player_in_town_is_not_away()

@@ -55,7 +55,7 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         using var scope = factory.Services.CreateScope();
         var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
         await characters.UpdateAsync(character with { PlaceId = 17, SubPlace = 1, LastSettledAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
-        await characters.StoreLastSeenAsync(character.Id, settledAt, CancellationToken);
+        await StarWorld.SetLastSeenAsync(factory, character.Id, settledAt);
         return client;
     }
 
