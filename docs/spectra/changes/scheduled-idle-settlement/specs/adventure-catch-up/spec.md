@@ -2,7 +2,7 @@
 
 ### Requirement: Offline time is capped at 24 hours
 
-The character SHALL keep the moment of its last player request: every `POST /api/adventure/advance`, every `POST /api/adventure/offline` and every request that settles first SHALL set it to the request time; a settlement the schedule makes SHALL NOT change it. The away limit SHALL be that moment plus 86400 seconds. No settlement SHALL settle idle time after the away limit.
+The character SHALL keep the moment of its last player request: every `POST /api/adventure/advance`, every `POST /api/adventure/offline` and every request that settles first SHALL set it to the request time, except that a request arriving after the away limit SHALL leave it unchanged until the response that discards the time after the limit, which SHALL set it to that request's time; a settlement the schedule makes SHALL NOT change it. The away limit SHALL be that moment plus 86400 seconds. No settlement SHALL settle idle time after the away limit.
 
 A player request that arrives after the away limit SHALL first settle the idle time up to the away limit, one pass at a time, and SHALL then discard the time from the away limit to the request: the settled time SHALL become the request time, the character SHALL continue as one without a stored wait, and the request SHALL be reported as capped. A character whose row was stored before this rule SHALL take its settled time as its last player request.
 
@@ -11,6 +11,12 @@ A player request that arrives after the away limit SHALL first settle the idle t
 - **GIVEN** a character whose last player request and settled time were 108000 seconds ago, with no settlement since
 - **WHEN** it requests `POST /api/adventure/offline` until `caughtUp` is true
 - **THEN** only the first 86400 seconds after its last player request are simulated, the last 21600 seconds are discarded, and its settled time is the time of the last request
+
+#### Scenario: The limit does not move while catching up
+
+- **GIVEN** a character whose last player request and settled time were 108000 seconds ago, with no settlement since
+- **WHEN** it requests `POST /api/adventure/offline` once and the response has `caughtUp` false
+- **THEN** its moment of the last player request is unchanged, so the following requests still stop at 86400 seconds after it
 
 #### Scenario: The schedule stops at the away limit
 

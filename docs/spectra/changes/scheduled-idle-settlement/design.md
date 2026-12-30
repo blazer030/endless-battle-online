@@ -72,6 +72,7 @@
 - 換裝現況不先結算，這次不改。
 - `character_away_reports` 四欄：`character_id`（主鍵、外鍵到 `characters`）、`started_at DATETIME(6)`、`level_before INT`、`gains JSON`（其餘累計；轉換與鍵名集中在 Infrastructure，同 `liberation_progress`、`bag_expansions` 的做法）。
 - region-liberation 與 inn 各有一條條文跟新上限不符，補了規格差異。
+- 請求時刻已超過離開上限時，先不改最後一次玩家操作的時刻，等補到上限、捨棄中間那段的那一次再改；否則分段補算的第一次就會把上限推到明天，30 小時全部算完。代價：離開超過 24 小時的玩家若在補算途中關掉遊戲，從關掉到下次回來之間不算收穫（仍只拿離開後的前 24 小時）。
 
 ### 待交付的離開期間報告
 
