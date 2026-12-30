@@ -42,7 +42,7 @@ public class SkillServiceTests
         adventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
             new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate());
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
         service = WithContent(Content);
     }
 

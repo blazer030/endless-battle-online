@@ -57,14 +57,14 @@ public class AdventureServiceTests
         mercenaries = new InMemoryMercenaryRepository(log);
         unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, buffs, awayReports);
         service = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new ScriptedRandomFactory(), unitOfWork, new CharacterSettlementGate());
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new ScriptedRandomFactory(), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // 用同一組儲存庫、換一份內容的服務
     private AdventureService ServiceWith(JsonGameContent content) => new(
-        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, content, clock, new ScriptedRandomFactory(), unitOfWork, new CharacterSettlementGate());
+        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, content, clock, new ScriptedRandomFactory(), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
     // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
@@ -508,7 +508,7 @@ public class AdventureServiceTests
         await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork, new CharacterSettlementGate());
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
 
         await advance.AdvanceAsync(AccountId, CancellationToken);
 
@@ -523,7 +523,7 @@ public class AdventureServiceTests
         clock.Advance(TimeSpan.FromSeconds(7200));
         using var cancelled = new CancellationTokenSource();
         var enter = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new HookRandomFactory(cancelled.Cancel), unitOfWork, new CharacterSettlementGate());
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new HookRandomFactory(cancelled.Cancel), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
 
         await enter.EnterAsync(AccountId, cancelled.Token);
 
@@ -1391,7 +1391,7 @@ public class AdventureServiceTests
                 repository.UpdateAsync(character, CancellationToken).GetAwaiter().GetResult();
                 log.Clear();
             }),
-            unitOfWork, new CharacterSettlementGate());
+            unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
 
         await Assert.ThrowsAsync<ConflictException>(() => advance.AdvanceAsync(AccountId, CancellationToken));
 
@@ -1635,7 +1635,7 @@ public class AdventureServiceTests
         var sharedEquipment = new InMemoryEquipmentRepository(sharedInventory);
         var advance = new AdventureService(
             repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock,
-            new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, buffs), new CharacterSettlementGate());
+            new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, buffs), new CharacterSettlementGate(), new SilentSettlementLog());
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
         clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
@@ -1755,7 +1755,7 @@ public class AdventureServiceTests
                 repository.UpdateAsync(character, CancellationToken).GetAwaiter().GetResult();
                 log.Clear();
             }),
-            unitOfWork, new CharacterSettlementGate());
+            unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
 
         await Assert.ThrowsAsync<ConflictException>(() => advance.AdvanceAsync(AccountId, CancellationToken));
 

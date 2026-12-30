@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
@@ -44,7 +45,8 @@ public sealed class AdventureService(
     IClock clock,
     IRandomSourceFactory randomFactory,
     IUnitOfWork unitOfWork,
-    ICharacterSettlementGate gate)
+    ICharacterSettlementGate gate,
+    ISettlementLog log)
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
@@ -119,6 +121,7 @@ public sealed class AdventureService(
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409
     private async Task<AdvanceResult> SettlePassAsync(long accountId, DateTimeOffset now, Settlement settlement, CancellationToken cancellationToken)
     {
+        var startedAt = Stopwatch.GetTimestamp();
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
 
@@ -300,7 +303,7 @@ public sealed class AdventureService(
         }
 
         // 模擬算完的一定存下，不管請求是不是已經被取消：丟掉的話重試又從頭算，永遠補不完
-        return await unitOfWork.RunAsync(async cancellationToken =>
+        var stored = await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 結算到看著時最早能開下一場的時刻（最後一段等待開始＋基本秒數），可能在現在之後也可能已過。
             // 一起存下整段結算最後的等待（沒有輸出事件的也算）
@@ -372,6 +375,13 @@ public sealed class AdventureService(
                 CaughtUp = reachesEnd,
             };
         }, CancellationToken.None);
+        if (settlesIdleTime)
+        {
+            log.Settled(new SettlementRecord(
+                character.Id, settlement.Scheduled, (long)(idleUntil - from).TotalSeconds, (long)Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds, reachesEnd));
+        }
+
+        return stored;
     }
 
     // 讀還沒交付的報告；take 表示這次的回應會交付，順便清掉

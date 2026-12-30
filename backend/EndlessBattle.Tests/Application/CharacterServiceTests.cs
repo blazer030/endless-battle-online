@@ -35,7 +35,7 @@ public class CharacterServiceTests
         var adventure = new AdventureService(
             repository, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory ?? new InMemoryInventoryRepository(), equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(),
-            new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new FixedSeedRandomFactory(20261022), unitOfWork, new CharacterSettlementGate());
+            new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new FixedSeedRandomFactory(20261022), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
         return (new CharacterService(repository, proficiencies, equipment, new InMemoryBuffRepository(), Content, clock, adventure, unitOfWork), adventure);
     }
 

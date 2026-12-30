@@ -38,7 +38,7 @@ public class WorldServiceTests
         adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(),
-            Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate());
+            Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
         service = new WorldService(characters, new InMemoryAreaStarsRepository(), inventory, equipment, Content, unitOfWork, adventure);
     }
 

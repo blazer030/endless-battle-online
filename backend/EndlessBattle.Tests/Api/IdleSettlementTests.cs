@@ -22,6 +22,10 @@ public class IdleSettlementTests(MySqlDatabaseFixture database)
     {
         public ConcurrentQueue<(long CharacterId, Exception Exception)> Failures { get; } = new();
 
+        public ConcurrentQueue<SettlementRecord> Records { get; } = new();
+
+        public void Settled(SettlementRecord record) => Records.Enqueue(record);
+
         public void Failed(long characterId, Exception exception) => Failures.Enqueue((characterId, exception));
     }
 
@@ -166,6 +170,40 @@ public class IdleSettlementTests(MySqlDatabaseFixture database)
             bag.GetProperty("bag").EnumerateArray().SelectMany(category => category.GetProperty("items").EnumerateArray())
                 .Where(item => item.GetProperty("itemId").GetString() == "test-supply").Sum(item => item.GetProperty("quantity").GetInt32()),
             drops.GetProperty("quantity").GetInt32());
+    }
+
+    // 規格「Every settlement pass is recorded」情境「A scheduled pass」與玩家的分段：來源、秒數與有沒有剩
+    [Fact]
+    public async Task Every_pass_is_recorded_with_who_asked_for_it()
+    {
+        await using var world = await World.CreateAsync(database);
+        var (_, scheduled) = await world.AddAsync(settledSecondsAgo: 600, seenSecondsAgo: 600);
+        await world.RunScheduleAsync();
+        var (client, returning) = await world.AddAsync(settledSecondsAgo: 20_000, seenSecondsAgo: 20_000);
+        await StarWorld.OfflineUntilCaughtUpAsync(client);
+
+        var records = world.Log.Records.ToList();
+        Assert.Equal(3, records.Count);
+        Assert.All(records, record => Assert.InRange(record.Milliseconds, 0, 60_000));
+        Assert.Equal(((await world.StoredAsync(scheduled)).Id, true, 600L, true), (records[0].CharacterId, records[0].Scheduled, records[0].IdleSeconds, records[0].CaughtUp));
+        var returningId = (await world.StoredAsync(returning)).Id;
+        Assert.Equal((returningId, false, 14_400L, false), (records[1].CharacterId, records[1].Scheduled, records[1].IdleSeconds, records[1].CaughtUp));
+        Assert.Equal((returningId, false, true), (records[2].CharacterId, records[2].Scheduled, records[2].CaughtUp));
+        Assert.InRange(records[2].IdleSeconds, 5_500, 5_600);
+    }
+
+    // 情境「Nothing to settle」：剛結算完的請求、只開一場遭遇的推進都沒有紀錄
+    [Fact]
+    public async Task Nothing_to_settle_is_not_recorded()
+    {
+        await using var world = await World.CreateAsync(database);
+        var (client, _) = await world.AddAsync(settledSecondsAgo: 0, seenSecondsAgo: 0);
+
+        await StarWorld.OfflineAsync(client);
+        (await client.PostAsync("/api/adventure/advance", null, CancellationToken)).EnsureSuccessStatusCode();
+        await world.RunScheduleAsync();
+
+        Assert.Empty(world.Log.Records);
     }
 
     // 情境「A conflict in the middle of a round」：第二個在模擬中途被改，只有它留到下一輪，記一筆帶編號的失敗

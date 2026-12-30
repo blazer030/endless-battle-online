@@ -45,7 +45,7 @@ public class InventoryServiceTests
         adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, random, unitOfWork, new CharacterSettlementGate());
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, random, unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
         service = new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure,
             new LevelUpProficiencyService(proficiency, buffs, new InMemoryLodgingRepository(), Content));

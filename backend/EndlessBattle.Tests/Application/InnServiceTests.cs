@@ -42,7 +42,7 @@ public class InnServiceTests
         unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, equipment, missions, pets, mercenaries, buffs, lodgings);
         adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
-            missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate());
+            missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate(), new SilentSettlementLog());
         service = new InnService(characters, lodgings, Content, unitOfWork, clock);
     }
 
