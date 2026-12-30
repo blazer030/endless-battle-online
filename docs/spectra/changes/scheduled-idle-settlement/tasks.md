@@ -60,4 +60,4 @@
 - [x] 8.7 城鎮展開期間設施不能按（town-screen「The time away is reported on arriving in the town」）。
 - [x] 8.8 補測試：排程 59／60 秒、換技能欄位後的收穫、在城鎮的玩家仍被排程結算、整輪失敗後下一輪照常。
 - [x] 8.9 開啟流程的請求最多送 3 次（title-and-character-creation「Load the character before entering」的三個新情境）。
-- [ ] 8.10 [after: 8.9] 修正後 `./scripts/check.sh` exit code 0，並在本機重做實機確認。
+- [x] 8.10 [after: 8.9] 修正後 `./scripts/check.sh` exit code 0，並在本機重做實機確認。
