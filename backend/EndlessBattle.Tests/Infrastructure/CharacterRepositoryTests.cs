@@ -268,6 +268,22 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         }
     }
 
+    // 只更新最後一次玩家請求的時刻：其他欄位與版本都不動，同時在改角色的請求不會因此衝突
+    [Fact]
+    public async Task StoreLastSeenAsync_ChangesOnlyThatMoment()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero).AddTicks(1234560);
+        await using var context = database.CreateDbContext();
+        var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var repository = new CharacterRepository(context);
+        var added = await repository.AddAsync(TestCharacters.Default(accountId, TestNames.Unique("最後"), 1, 1, now), cancellationToken);
+
+        await repository.StoreLastSeenAsync(added.Id, now.AddSeconds(90), cancellationToken);
+
+        Assert.Equal(added with { LastSeenAt = now.AddSeconds(90) }, await repository.FindByAccountAsync(accountId, cancellationToken));
+    }
+
     // 等著第一次進場：建角時存 true、開始後存 false，都要能讀回來
     [Fact]
     public async Task AwaitingFirstEntry_RoundTrip()

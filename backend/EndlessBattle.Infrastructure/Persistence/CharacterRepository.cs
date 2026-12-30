@@ -67,6 +67,11 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         return ToDomain(row);
     }
 
+    public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
+        context.Characters
+            .Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(character => character.LastSeenAt, lastSeenAt.UtcDateTime), cancellationToken);
+
     // 新增與更新共用；scaffold 的欄位帶有資料庫預設值，值為 0 時 EF 會在 INSERT 略過該欄位改用預設值
     private static void CopyState(Character character, CharacterRow row)
     {

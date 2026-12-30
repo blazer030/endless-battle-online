@@ -74,12 +74,15 @@ public sealed class AdventureService(
         var bonusAt = EquipmentBonusLoader.BonusAt(startingProficiency, equipped, content);
         var bonus = bonusAt(character, jobProficiency);
         var now = clock.UtcNow;
+        // 離開上限從最後一次玩家請求算起
+        character = character with { LastSeenAt = now };
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
         if (starts)
         {
             if (!startsAdventure)
             {
+                await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
                 return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
                     await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
             }
@@ -107,7 +110,7 @@ public sealed class AdventureService(
         var idleUntil = now > from ? now : from;
         var openAt = opensEncounter ? now : (DateTimeOffset?)null;
 
-        // 沒有沒在看的時間可結算、也開不了遭遇時什麼都不寫
+        // 沒有沒在看的時間可結算、也開不了遭遇時，只存最後一次玩家請求的時刻
         var settlesIdleTime = idleUntil > from;
         var opens = openAt is { } at && at >= character.LastSettledAt;
         if (!settlesIdleTime && !opens)
@@ -116,6 +119,10 @@ public sealed class AdventureService(
             if (starts)
             {
                 character = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(character, cancellationToken), cancellationToken);
+            }
+            else
+            {
+                await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
             }
 
             return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,

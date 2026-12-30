@@ -38,6 +38,13 @@ public sealed class InMemoryCharacterRepository : ICharacterRepository, IRestora
         return Task.FromResult(stored);
     }
 
+    public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken)
+    {
+        var existing = charactersByAccount.Values.Single(character => character.Id == characterId);
+        charactersByAccount[existing.AccountId] = existing with { LastSeenAt = lastSeenAt };
+        return Task.CompletedTask;
+    }
+
     public Action Snapshot()
     {
         var saved = new Dictionary<long, Character>(charactersByAccount);

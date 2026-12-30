@@ -11,4 +11,7 @@ public interface ICharacterRepository
 
     // 以 character.Version 作為預期版本更新，成功後回傳 Version + 1 的角色；版本不符丟 ConflictException
     Task<Character> UpdateAsync(Character character, CancellationToken cancellationToken);
+
+    // 只存最後一次玩家請求的時刻，不動版本：沒東西可結算的請求用，不會讓同時在改角色的請求衝突
+    Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken);
 }

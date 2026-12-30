@@ -716,9 +716,57 @@ public class AdventureServiceTests
 
         Assert.Empty(result.Events);
         Assert.Equal(AdvanceSummary.Empty, result.Summary);
-        Assert.Equal(character, result.Character);
+        Assert.Equal(character with { LastSeenAt = clock.UtcNow }, result.Character);
         Assert.Empty(log);
     }
+
+    // 規格 adventure-catch-up「Offline time is capped at 24 hours」：advance、offline 與先結算的動作都把最後一次玩家請求設成請求時刻
+    [Theory]
+    [InlineData(PlayerRequest.Advance)]
+    [InlineData(PlayerRequest.Enter)]
+    [InlineData(PlayerRequest.SettleFirst)]
+    public async Task A_player_request_moves_the_last_seen_moment(PlayerRequest request)
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(600));
+
+        var result = await SendAsync(request);
+
+        Assert.Equal(clock.UtcNow, result.Character.LastSeenAt);
+        Assert.Equal(clock.UtcNow, (await repository.FindByAccountAsync(AccountId, CancellationToken))!.LastSeenAt);
+    }
+
+    // 規格「A request before the wait is over」：沒東西可結算時只存最後一次玩家請求的時刻，角色版本不動
+    [Theory]
+    [InlineData(PlayerRequest.Advance)]
+    [InlineData(PlayerRequest.Enter)]
+    [InlineData(PlayerRequest.SettleFirst)]
+    public async Task A_request_with_nothing_to_settle_stores_only_the_last_seen_moment(PlayerRequest request)
+    {
+        var added = await AddCharacterAsync(character => character with { LastSettledAt = Start.AddSeconds(6.5) });
+        clock.Advance(TimeSpan.FromSeconds(4));
+
+        var result = await SendAsync(request);
+
+        var expected = added with { LastSeenAt = clock.UtcNow };
+        Assert.Equal(expected, await repository.FindByAccountAsync(AccountId, CancellationToken));
+        Assert.Equal(expected, result.Character);
+        Assert.Empty(log);
+    }
+
+    public enum PlayerRequest
+    {
+        Advance,
+        Enter,
+        SettleFirst,
+    }
+
+    private Task<AdvanceResult> SendAsync(PlayerRequest request) => request switch
+    {
+        PlayerRequest.Advance => service.AdvanceAsync(AccountId, CancellationToken),
+        PlayerRequest.Enter => service.EnterAsync(AccountId, CancellationToken),
+        _ => service.SettleAsync(AccountId, CancellationToken),
+    };
 
     private async Task EquipAsync(Character character, IReadOnlyList<LearnedSkill> learned, IReadOnlyList<SkillSlot> slots)
     {
