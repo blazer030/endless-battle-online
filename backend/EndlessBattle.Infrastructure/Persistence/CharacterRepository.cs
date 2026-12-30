@@ -53,7 +53,9 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
 
         // 以呼叫端拿到的版本作為比對基準：UPDATE ... WHERE version = character.Version
         context.Entry(row).Property(existing => existing.Version).OriginalValue = character.Version;
+        var lastSeenAt = row.LastSeenAt;
         CopyState(character, row);
+        row.LastSeenAt = lastSeenAt > row.LastSeenAt ? lastSeenAt : row.LastSeenAt;
         row.Version = character.Version + 1;
         try
         {
@@ -70,6 +72,12 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
     public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
         context.Characters
             .Where(character => character.Id == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(character => character.LastSeenAt, lastSeenAt.UtcDateTime), cancellationToken);
+
+    public Task StoreLastSeenByAccountAsync(
+        long accountId, DateTimeOffset lastSeenAt, DateTimeOffset earliest, DateTimeOffset latest, CancellationToken cancellationToken) =>
+        context.Characters
+            .Where(character => character.AccountId == accountId && character.LastSeenAt >= earliest.UtcDateTime && character.LastSeenAt <= latest.UtcDateTime)
             .ExecuteUpdateAsync(update => update.SetProperty(character => character.LastSeenAt, lastSeenAt.UtcDateTime), cancellationToken);
 
     // 新增與更新共用；scaffold 的欄位帶有資料庫預設值，值為 0 時 EF 會在 INSERT 略過該欄位改用預設值

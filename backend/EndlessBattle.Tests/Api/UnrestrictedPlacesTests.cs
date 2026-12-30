@@ -53,8 +53,9 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         var client = await AdventureEndpointsTests.CreateClientWithCharacterAsync(factory);
         var character = await StoredCharacterAsync(factory, client);
         using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ICharacterRepository>().UpdateAsync(
-            character with { PlaceId = 17, SubPlace = 1, LastSettledAt = settledAt, LastSeenAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
+        var characters = scope.ServiceProvider.GetRequiredService<ICharacterRepository>();
+        await characters.UpdateAsync(character with { PlaceId = 17, SubPlace = 1, LastSettledAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
+        await characters.StoreLastSeenAsync(character.Id, settledAt, CancellationToken);
         return client;
     }
 

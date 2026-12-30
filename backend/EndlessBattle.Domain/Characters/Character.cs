@@ -43,6 +43,9 @@ public sealed record Character(
 
     public int RebirthCount { get; init; }
 
+    // 最後一次玩家請求的時刻記到多細：不到這麼久以前才記過的不重寫
+    public const double LastSeenPrecisionSeconds = 60;
+
     // 離開上限：沒在看的時間最多結算到這一刻
     public DateTimeOffset AwayLimit => LastSeenAt.AddSeconds(AdventureSimulator.MaxSimulatedSeconds);
 

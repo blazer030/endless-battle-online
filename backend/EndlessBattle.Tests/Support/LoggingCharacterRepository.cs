@@ -38,5 +38,9 @@ public sealed class LoggingCharacterRepository(List<string> log) : ICharacterRep
     public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
         inner.StoreLastSeenAsync(characterId, lastSeenAt, cancellationToken);
 
+    public Task StoreLastSeenByAccountAsync(
+        long accountId, DateTimeOffset lastSeenAt, DateTimeOffset earliest, DateTimeOffset latest, CancellationToken cancellationToken) =>
+        inner.StoreLastSeenByAccountAsync(accountId, lastSeenAt, earliest, latest, cancellationToken);
+
     public Action Snapshot() => inner.Snapshot();
 }

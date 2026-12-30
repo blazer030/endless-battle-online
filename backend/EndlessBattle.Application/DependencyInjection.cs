@@ -59,6 +59,7 @@ public static class DependencyInjection
         services.AddScoped<ContentReportService>();
         services.AddScoped<ContentJobAbilitiesService>();
         services.AddScoped<CharacterService>();
+        services.AddScoped<PlayerPresenceService>();
         services.AddScoped<AdventureService>();
         services.AddScoped<BattleSimulationService>();
         services.AddScoped<PotionListService>();

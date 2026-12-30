@@ -70,21 +70,23 @@ app.UseAuthorization();
 
 app.MapHealthEndpoints();
 app.MapPublicEndpoints();
-app.MapAccountEndpoints();
-app.MapCharacterEndpoints();
-app.MapAdventureEndpoints();
-app.MapSkillEndpoints();
-app.MapJobEndpoints();
-app.MapWorldEndpoints();
-app.MapInventoryEndpoints();
-app.MapShopEndpoints();
-app.MapForgeEndpoints();
-app.MapMissionEndpoints();
-app.MapPetEndpoints();
-app.MapMercenaryEndpoints();
-app.MapHonourEndpoints();
-app.MapInnEndpoints();
-app.MapRebirthEndpoints();
+// 遊戲 API：已登入的請求都記下最後一次玩家請求的時刻
+var game = app.MapGroup("").AddEndpointFilter<RouteGroupBuilder, PlayerPresenceFilter>();
+game.MapAccountEndpoints();
+game.MapCharacterEndpoints();
+game.MapAdventureEndpoints();
+game.MapSkillEndpoints();
+game.MapJobEndpoints();
+game.MapWorldEndpoints();
+game.MapInventoryEndpoints();
+game.MapShopEndpoints();
+game.MapForgeEndpoints();
+game.MapMissionEndpoints();
+game.MapPetEndpoints();
+game.MapMercenaryEndpoints();
+game.MapHonourEndpoints();
+game.MapInnEndpoints();
+game.MapRebirthEndpoints();
 
 if (builder.Configuration.GetValue<bool>(AdminEndpoints.EnabledSetting))
 {

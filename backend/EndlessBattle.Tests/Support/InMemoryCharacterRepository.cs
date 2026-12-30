@@ -33,7 +33,11 @@ public sealed class InMemoryCharacterRepository : ICharacterRepository, IRestora
             throw new ConflictException("版本不符", ["CONCURRENT_UPDATE"]);
         }
 
-        var stored = character with { Version = character.Version + 1 };
+        var stored = character with
+        {
+            Version = character.Version + 1,
+            LastSeenAt = existing.LastSeenAt > character.LastSeenAt ? existing.LastSeenAt : character.LastSeenAt,
+        };
         charactersByAccount[character.AccountId] = stored;
         return Task.FromResult(stored);
     }
@@ -44,6 +48,12 @@ public sealed class InMemoryCharacterRepository : ICharacterRepository, IRestora
         charactersByAccount[existing.AccountId] = existing with { LastSeenAt = lastSeenAt };
         return Task.CompletedTask;
     }
+
+    public Task StoreLastSeenByAccountAsync(
+        long accountId, DateTimeOffset lastSeenAt, DateTimeOffset earliest, DateTimeOffset latest, CancellationToken cancellationToken) =>
+        charactersByAccount.TryGetValue(accountId, out var existing) && existing.LastSeenAt >= earliest && existing.LastSeenAt <= latest
+            ? StoreLastSeenAsync(existing.Id, lastSeenAt, cancellationToken)
+            : Task.CompletedTask;
 
     public Action Snapshot()
     {

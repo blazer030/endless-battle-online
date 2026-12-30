@@ -284,6 +284,25 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
         Assert.Equal(added with { LastSeenAt = now.AddSeconds(90) }, await repository.FindByAccountAsync(accountId, cancellationToken));
     }
 
+    // 規格 adventure-catch-up：排程的結算不改最後一次玩家請求的時刻——模擬期間玩家回來了，存檔不會把它改回舊的
+    [Fact]
+    public async Task UpdateAsync_KeepsALaterLastSeenMoment()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var context = database.CreateDbContext();
+        var repository = new CharacterRepository(context);
+        var now = new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero);
+        var accountId = await new AccountRepository(context).AddAsync(ApiClientExtensions.NewUsername(), "hash", now, cancellationToken);
+        var read = await repository.AddAsync(TestCharacters.Default(accountId, TestNames.Unique("最後"), 1, 1, now), cancellationToken);
+        context.ChangeTracker.Clear();
+        await repository.StoreLastSeenAsync(read.Id, now.AddSeconds(90), cancellationToken);
+
+        await repository.UpdateAsync(read with { Money = 5 }, cancellationToken);
+
+        var stored = (await repository.FindByAccountAsync(accountId, cancellationToken))!;
+        Assert.Equal((5L, now.AddSeconds(90)), (stored.Money, stored.LastSeenAt));
+    }
+
     // 等著第一次進場：建角時存 true、開始後存 false，都要能讀回來
     [Fact]
     public async Task AwaitingFirstEntry_RoundTrip()
