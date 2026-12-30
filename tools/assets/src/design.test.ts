@@ -6,7 +6,7 @@ import sharp from "sharp"
 import { beforeEach, describe, expect, it } from "vitest"
 import { runCli, type CliEnvironment } from "./cli.ts"
 import { FakeStorage } from "./testing/fakeStorage.ts"
-import { frameStrip, measure, syntheticImage } from "./testing/images.ts"
+import { frameStrip, measure, noiseImage, syntheticImage } from "./testing/images.ts"
 
 let root: string
 let environment: CliEnvironment
@@ -97,17 +97,17 @@ describe("design", () => {
   })
 
   it("超過上限時不寫檔並非零結束", async () => {
-    const size = 1600
-    const noise = await sharp(randomBytes(size * size * 3), {
-      raw: { width: size, height: size, channels: 3 },
-    })
-      .png()
-      .toBuffer()
-    await writeFile(join(root, "noise.png"), noise)
+    await writeFile(join(root, "noise.png"), await noiseImage(704, 704))
+    const errors: string[] = []
 
-    const exitCode = await run(["design", "scenes", "noise", "noise.png"])
+    const exitCode = await runCli(
+      ["design", "scenes", "noise", "noise.png"],
+      { log: () => undefined, error: (line) => errors.push(line) },
+      environment,
+    )
 
     expect(exitCode).not.toBe(0)
+    expect(errors.join("\n")).toContain("超過上限 307200 bytes")
     await expect(access(output("scenes", "noise"))).rejects.toThrow()
   })
 

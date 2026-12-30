@@ -1,5 +1,9 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import { ConfigProvider } from "antd"
+import zhTW from "antd/locale/zh_TW"
+import { useState } from "react"
 import { MemoryRouter } from "react-router"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { App } from "../../App"
@@ -8,6 +12,9 @@ import { mockFetch, respond, type FetchCall } from "../../test/fetchMock"
 import { ContentParseError } from "../shared/parse"
 import { JobConverter, type JobDto } from "./JobConverter"
 import { skills } from "../skills/testData"
+import { JobFormModal } from "./JobFormModal"
+import type { JobVo } from "./JobVo"
+import { jobRepository } from "./jobRepository"
 import { jobDto, jobs } from "./testData"
 
 afterEach(() => {
@@ -16,8 +23,8 @@ afterEach(() => {
 
 const savedStatus = { exists: true, valid: true, error: null }
 
-function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
-  const calls = mockFetch({
+function mockJobs(routes: Record<string, unknown> = {}): FetchCall[] {
+  return mockFetch({
     "GET /admin/content/jobs": jobs,
     "GET /admin/content/skills": skills,
     "GET /admin/draft": { exists: false, valid: true, error: null },
@@ -26,6 +33,10 @@ function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
     "PUT /admin/content/jobs/job-10": savedStatus,
     ...routes,
   })
+}
+
+function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
+  const calls = mockJobs(routes)
   render(
     <MemoryRouter initialEntries={["/jobs"]}>
       <App />
@@ -35,9 +46,50 @@ function renderJobs(routes: Record<string, unknown> = {}): FetchCall[] {
 }
 
 async function openEdit(id: string) {
-  const row = await screen.findByRole("row", { name: new RegExp(`${id}\\b`) })
+  const idCell = await screen.findByText(id, { selector: "td" })
+  const row = idCell.closest("tr")!
   await userEvent.click(within(row).getByRole("button", { name: "編輯" }))
-  return screen.findByRole("dialog")
+  return screen.findByRole("dialog", { name: `編輯職業：${id}` })
+}
+
+// 職業清單和編輯入口另有測試。重複新增列的案例直接掛載實際表單，仍透過 API 讀寫。
+async function openJobForm(id: string) {
+  const calls = mockJobs()
+  const records = await jobRepository.list()
+  const record = records.find((job) => job.id === id)
+  if (!record) throw new Error(`沒有職業 ${id}`)
+
+  function Editor({ job }: { job: JobVo }) {
+    const [open, setOpen] = useState(true)
+    return (
+      <JobFormModal
+        jobs={records}
+        state={open ? { mode: "edit", record: job } : null}
+        onClose={() => setOpen(false)}
+      />
+    )
+  }
+
+  render(
+    <ConfigProvider locale={zhTW} button={{ autoInsertSpace: false }}>
+      <QueryClientProvider client={new QueryClient()}>
+        <Editor job={record} />
+      </QueryClientProvider>
+    </ConfigProvider>,
+  )
+  const dialog = await screen.findByRole("dialog", { name: `編輯職業：${id}` })
+  return { dialog, calls }
+}
+
+// 職業表單還有熟練度獎勵等多組清單，只在指定欄位找新增按鈕與列。
+async function listFields(dialog: HTMLElement, label: string) {
+  const heading = await within(dialog).findByText(label, { selector: "label" })
+  return within(heading.closest<HTMLElement>(".ant-form-item")!)
+}
+
+async function saveJob(dialog: HTMLElement) {
+  const footer = dialog.querySelector<HTMLElement>(".ant-modal-footer")!
+  await userEvent.click(within(footer).getByRole("button", { name: "儲存" }))
 }
 
 const lastPut = (calls: FetchCall[]) =>
@@ -101,7 +153,7 @@ describe("JobListPage", () => {
     await userEvent.type(minimum, "2")
     await userEvent.clear(maximum)
     await userEvent.type(maximum, "4")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls)).toEqual({
@@ -122,7 +174,7 @@ describe("JobListPage", () => {
     await userEvent.clear(maximum)
     await userEvent.type(maximum, "65")
     await chooseOption(within(dialog).getByRole("combobox", { name: "主能力" }), "敏捷")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).growth.maxHealthPoints).toEqual({ minimum: 45, maximum: 65 })
@@ -145,7 +197,7 @@ describe("JobListPage", () => {
 
     await setDamage(dialog, "物理傷害 力量", "1.3")
     await setDamage(dialog, "穩定度", "80")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     const damage = jobDto().damage
@@ -165,7 +217,7 @@ describe("JobListPage", () => {
       within(damageSection(dialog)).getByRole("combobox", { name: "普通攻擊" }),
       "物理",
     )
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     const fighter = jobs.find((job) => job.id === "job-15")!
@@ -183,7 +235,7 @@ describe("JobListPage", () => {
     const dialog = await openEdit("job-15")
 
     await setDamage(dialog, "魔法傷害 智力", "0")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).damage).toMatchObject({
@@ -203,7 +255,7 @@ describe("JobListPage", () => {
 
     await setDamage(dialog, "物理傷害 敏捷", "0.4")
     await setDamage(dialog, "魔法傷害 敏捷", "0")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).damage.physicalWeights.agility).toBe(0.4)
@@ -218,7 +270,7 @@ describe("JobListPage", () => {
 
     await userEvent.clear(health)
     await userEvent.type(health, "380")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).startingHealthPoints).toBe(380)
@@ -240,7 +292,7 @@ describe("JobListPage", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: "新增能力需求" }))
     await chooseOption(within(dialog).getByRole("combobox", { name: "能力 1" }), "敏捷")
     await userEvent.type(within(dialog).getByLabelText("能力需求 1"), "5")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)?.parentJobId).toBe("job-7"))
     expect(lastPut(calls).statRequirements).toEqual([{ stat: "Agility", minimum: 5 }])
@@ -251,7 +303,7 @@ describe("JobListPage", () => {
     const dialog = await openEdit("job-10")
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "上級職業" }), "無")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).parentJobId).toBeNull()
@@ -264,21 +316,21 @@ describe("JobListPage", () => {
     kind: string,
     value: string,
   ) => {
-    await userEvent.click(within(dialog).getByRole("button", { name: "新增補正" }))
-    await chooseOption(within(dialog).getByRole("combobox", { name: `補正對象 ${row}` }), target)
-    await chooseOption(within(dialog).getByRole("combobox", { name: `補正方式 ${row}` }), kind)
-    const input = within(dialog).getByLabelText(`補正值 ${row}`)
+    const bonuses = await listFields(dialog, "職業補正")
+    await userEvent.click(bonuses.getByRole("button", { name: "新增補正" }))
+    await chooseOption(await bonuses.findByRole("combobox", { name: `補正對象 ${row}` }), target)
+    await chooseOption(await bonuses.findByRole("combobox", { name: `補正方式 ${row}` }), kind)
+    const input = await bonuses.findByLabelText(`補正值 ${row}`)
     await userEvent.clear(input)
     await userEvent.type(input, value)
   }
 
   // 規格「Add a bonus and save」
   it("JobForm_AddsABonus", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-6")
+    const { dialog, calls } = await openJobForm("job-6")
 
     await addBonus(dialog, 1, "力量", "百分比", "10")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).bonuses).toEqual([{ target: "Strength", kind: "Percent", value: 10 }])
@@ -286,36 +338,33 @@ describe("JobListPage", () => {
 
   // 規格「Duplicate target is refused」：不送出，標出第二列
   it("JobForm_RefusesADuplicateTarget", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-6")
+    const { dialog, calls } = await openJobForm("job-6")
 
     await addBonus(dialog, 1, "力量", "百分比", "10")
     await addBonus(dialog, 2, "力量", "固定值", "5")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     expect(await within(dialog).findByText("第 2 列的對象重複")).toBeInTheDocument()
     expect(calls.some((call) => call.method === "PUT")).toBe(false)
   })
 
   it("JobForm_RefusesAZeroValueAndAPercentBelowMinusHundred", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-6")
+    const { dialog, calls } = await openJobForm("job-6")
 
     await addBonus(dialog, 1, "力量", "固定值", "0")
     await addBonus(dialog, 2, "迴避", "百分比", "-101")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     expect(await within(dialog).findByText("第 1 列的值不能是 0")).toBeInTheDocument()
-    expect(within(dialog).getByText("第 2 列的百分比不能低於 -100")).toBeInTheDocument()
+    expect(await within(dialog).findByText("第 2 列的百分比不能低於 -100")).toBeInTheDocument()
     expect(calls.some((call) => call.method === "PUT")).toBe(false)
   })
 
   // 規格 Example「bonuses survive a round trip」
   it("JobForm_KeepsTheBonusesWhenSavedUnchanged", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-7")
+    const { dialog, calls } = await openJobForm("job-7")
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).bonuses).toEqual([
@@ -326,13 +375,13 @@ describe("JobListPage", () => {
 
   // 規格「Edit a job's proficiency requirements」：劍士加一列術士 Lv 2
   it("JobForm_SavesProficiencyRequirements", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-10")
+    const { dialog, calls } = await openJobForm("job-10")
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "新增轉職條件" }))
-    await chooseOption(within(dialog).getByRole("combobox", { name: "條件職業 2" }), "術士")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "條件等級 2" }), "Lv 2")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    const requirements = await listFields(dialog, "轉職條件")
+    await userEvent.click(requirements.getByRole("button", { name: "新增轉職條件" }))
+    await chooseOption(await requirements.findByRole("combobox", { name: "條件職業 2" }), "術士")
+    await chooseOption(await requirements.findByRole("combobox", { name: "條件等級 2" }), "Lv 2")
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyRequirements).toEqual([
@@ -349,7 +398,7 @@ describe("JobListPage", () => {
 
     await userEvent.clear(firstLevel)
     await userEvent.type(firstLevel, "3000")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelCosts).toEqual([3000, 6000, 9000, 13000, 18000])
@@ -367,7 +416,7 @@ describe("JobListPage", () => {
     const value = within(dialog).getByRole("spinbutton", { name: "等級獎勵值 3" })
     await userEvent.clear(value)
     await userEvent.type(value, "1.5")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
@@ -388,7 +437,7 @@ describe("JobListPage", () => {
     const dialog = await openEdit("job-6")
 
     await addBonus(dialog, 1, "力量", kind, value)
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     expect(await within(dialog).findByText(message)).toBeInTheDocument()
     expect(lastPut(calls)).toBeUndefined()
@@ -403,7 +452,7 @@ describe("JobListPage", () => {
     const dialog = await openEdit("job-6")
 
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除等級獎勵 5" }))
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     const add = within(dialog).getByRole("button", { name: "新增熟練度獎勵" })
     await waitFor(() => expect(add.closest(".ant-form-item")).toHaveTextContent(message))
@@ -411,15 +460,15 @@ describe("JobListPage", () => {
 
   // 規格 admin-console「Adding a second bonus to a level」：新增一列 Lv 5 智力 +2%，送出六筆、最後兩筆是 Lv 5
   it("JobForm_AddsASecondBonusToALevel", async () => {
-    const calls = renderJobs()
-    const dialog = await openEdit("job-6")
+    const { dialog, calls } = await openJobForm("job-6")
+    const bonuses = await listFields(dialog, "熟練度獎勵")
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "新增熟練度獎勵" }))
-    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵等級 6" }), "Lv 5")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 6" }), "智力")
-    await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵方式 6" }), "百分比")
-    await userEvent.type(within(dialog).getByRole("spinbutton", { name: "等級獎勵值 6" }), "2")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await userEvent.click(bonuses.getByRole("button", { name: "新增熟練度獎勵" }))
+    await chooseOption(await bonuses.findByRole("combobox", { name: "等級獎勵等級 6" }), "Lv 5")
+    await chooseOption(bonuses.getByRole("combobox", { name: "等級獎勵對象 6" }), "智力")
+    await chooseOption(bonuses.getByRole("combobox", { name: "等級獎勵方式 6" }), "百分比")
+    await userEvent.type(bonuses.getByRole("spinbutton", { name: "等級獎勵值 6" }), "2")
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([
@@ -435,7 +484,7 @@ describe("JobListPage", () => {
 
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除等級獎勵 5" }))
     await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵等級 1" }), "Lv 5")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelBonuses).toEqual([2, 3, 4, 5].map(strengthTen))
@@ -452,7 +501,7 @@ describe("JobListPage", () => {
     await userEvent.click(mastery)
     await waitFor(() => expect(visibleOptions()).toEqual(["無", "爆氣", "鐵壁", "連擊"]))
     await userEvent.click(await findOption("無"))
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).masterySkillId).toBeNull()
@@ -468,7 +517,7 @@ describe("JobListPage", () => {
     })
     const dialog = await openEdit("job-6")
 
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     const input = within(dialog).getByLabelText(label)
     await waitFor(() => expect(input.closest(".ant-form-item")).toHaveTextContent(message))
@@ -494,7 +543,7 @@ describe("JobListPage", () => {
     await setWeight(dialog, "命中 力量", "0.3")
     await setWeight(dialog, "命中 敏捷", "0.7")
     await setWeight(dialog, "物理暴擊傷害", "170")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).combatWeights).toEqual({
@@ -541,7 +590,7 @@ describe("JobListPage", () => {
       await userEvent.clear(value)
       await userEvent.type(value, "5")
     }
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(calls.some((call) => call.method === "POST")).toBe(true))
     const posted = calls.find((call) => call.method === "POST")?.body as JobDto
@@ -577,7 +626,7 @@ describe("JobListPage", () => {
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "等級獎勵對象 5" }), "持續傷害")
     expect(within(dialog).getByRole("combobox", { name: "等級獎勵方式 5" })).toBeDisabled()
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).proficiencyLevelBonuses.at(-1)).toEqual({
@@ -598,7 +647,7 @@ describe("JobListPage", () => {
     expect(within(dialog).getByRole("combobox", { name: "補正方式 1" })).toBeDisabled()
     const value = within(dialog).getByLabelText("補正值 1")
     await userEvent.type(value, "10")
-    await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
+    await saveJob(dialog)
 
     await waitFor(() => expect(lastPut(calls)).toBeDefined())
     expect(lastPut(calls).bonuses).toEqual([
