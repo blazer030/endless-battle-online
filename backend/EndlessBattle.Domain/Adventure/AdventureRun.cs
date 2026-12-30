@@ -8,6 +8,24 @@ namespace EndlessBattle.Domain.Adventure;
 public sealed record AdvanceSummary(int Fights, int Wins, int Losses, int Timeouts, long Experience, long Money, long Proficiency, int LevelsGained, int SkillsCast, int Drops = 0, int PotionsUsed = 0, int MissionKills = 0, int Escapes = 0, int Rests = 0, long RestCost = 0, int RestPenalties = 0)
 {
     public static AdvanceSummary Empty { get; } = new(0, 0, 0, 0, 0, 0, 0, 0, 0);
+
+    public AdvanceSummary Add(AdvanceSummary next) => new(
+        Fights + next.Fights,
+        Wins + next.Wins,
+        Losses + next.Losses,
+        Timeouts + next.Timeouts,
+        Experience + next.Experience,
+        Money + next.Money,
+        Proficiency + next.Proficiency,
+        LevelsGained + next.LevelsGained,
+        SkillsCast + next.SkillsCast,
+        Drops + next.Drops,
+        PotionsUsed + next.PotionsUsed,
+        MissionKills + next.MissionKills,
+        Escapes + next.Escapes,
+        Rests + next.Rests,
+        RestCost + next.RestCost,
+        RestPenalties + next.RestPenalties);
 }
 
 // Drops 是進了背包的件數（被丟棄的不算）；模擬器不知道背包，固定為 0，由 AdventureService 依背包結果填入

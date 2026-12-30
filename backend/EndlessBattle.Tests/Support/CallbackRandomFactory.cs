@@ -8,8 +8,12 @@ public sealed class CallbackRandomFactory : IRandomSourceFactory
 {
     public Action? OnCreate { get; set; }
 
+    // 每次建立都呼叫，不會用完就清掉
+    public Action? OnEachCreate { get; set; }
+
     public IRandomSource Create()
     {
+        OnEachCreate?.Invoke();
         OnCreate?.Invoke();
         OnCreate = null;
         return new SeededRandom(42);

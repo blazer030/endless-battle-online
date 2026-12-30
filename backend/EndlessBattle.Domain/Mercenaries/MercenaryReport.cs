@@ -26,4 +26,17 @@ public sealed record MercenaryReport(
         run.Contract?.Remaining ?? 0,
         Dismissed: run.Contract is null,
         run.Fights.TakeLast(RecentFights).ToList());
+
+    // 接上後面一段的戰報；中間換過傭兵就只留後面那一位的
+    public MercenaryReport Add(MercenaryReport next) => next.MercenaryId != MercenaryId
+        ? next
+        : next with
+        {
+            Fights = Fights + next.Fights,
+            Wins = Wins + next.Wins,
+            Experience = Experience + next.Experience,
+            Money = Money + next.Money,
+            LevelsGained = LevelsGained + next.LevelsGained,
+            Recent = Recent.Concat(next.Recent).TakeLast(RecentFights).ToList(),
+        };
 }

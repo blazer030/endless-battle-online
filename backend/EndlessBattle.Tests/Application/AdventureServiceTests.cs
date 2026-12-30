@@ -1362,6 +1362,20 @@ public class AdventureServiceTests
         Assert.True(log.IndexOf($"pet:update:{carriedId}") > log.IndexOf($"pet:add:{carriedId}"));
     }
 
+    // 規格 pets「Hunger lowers satiety only」：一個請求跑了好幾段，飢餓也只結算一次
+    [Fact]
+    public async Task Settle_SeveralPasses_TicksHungerOnce()
+    {
+        var character = await AddCharacterAsync();
+        var id = await pets.AddAsync(character.Id, TestPets.Create() with { HungerSince = Start }, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(36_000));
+
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        var pet = (await pets.ListAsync(character.Id, CancellationToken)).Single(pet => pet.Id == id);
+        Assert.Equal((TestPets.Create().Satiety - 8, clock.UtcNow), (pet.Satiety, pet.HungerSince));
+    }
+
     // 沒到 900 秒：不結算飢餓，飽腹與計時起點不變（打贏的場數照樣寫回親密度累計）
     [Fact]
     public async Task Advance_LeavesFedPetAlone()

@@ -36,10 +36,21 @@ public static class KillCounter
     // 進行中且開放（還有未滿的擊殺目標，或沒有擊殺目標但要交寵物）的任務；只交道具的任務不會遇到任務怪，不追蹤。內容中不存在或種類不符（每日卻無週期、一般卻有週期）的紀錄略過。
     // 不以現在時間過濾每日任務：跨過重置的離線結算中，重置前打完的場次仍要計入，交給 ExpiresAt 判斷
     public static IReadOnlyList<ActiveMission> Track(
+        IReadOnlyList<MissionRecord> records, IReadOnlyList<MissionDefinition> missions, long characterId, IReadOnlyList<LearnedSkill> learned) =>
+        Resolve(records, missions, characterId, learned)
+            .Where(resolved => resolved.Mission.Targets.Count == 0 ? resolved.Objective.DeliverPet is not null : !resolved.Mission.TargetsFull)
+            .Select(resolved => resolved.Mission)
+            .ToList();
+
+    // 進行中的任務，擊殺滿了的、只交道具的也含
+    public static IReadOnlyList<ActiveMission> Active(
+        IReadOnlyList<MissionRecord> records, IReadOnlyList<MissionDefinition> missions, long characterId, IReadOnlyList<LearnedSkill> learned) =>
+        Resolve(records, missions, characterId, learned).Select(resolved => resolved.Mission).ToList();
+
+    private static IEnumerable<(ActiveMission Mission, MissionObjective Objective)> Resolve(
         IReadOnlyList<MissionRecord> records, IReadOnlyList<MissionDefinition> missions, long characterId, IReadOnlyList<LearnedSkill> learned)
     {
         var byId = missions.ToDictionary(mission => mission.Id);
-        var tracked = new List<ActiveMission>();
         foreach (var record in records)
         {
             var mission = byId.GetValueOrDefault(record.MissionId);
@@ -49,19 +60,12 @@ public static class KillCounter
             }
 
             var objective = DailyMissions.Resolve(mission, characterId, record.DailyPeriod);
-            if (objective.Kills.Count == 0 ? objective.DeliverPet is null : MissionBoard.Ready(objective, record))
-            {
-                continue;
-            }
-
             var expiresAt = record.DailyPeriod is { } period ? DailyMissions.PeriodStart(period.AddDays(1)) : (DateTimeOffset?)null;
             var targets = objective.Kills.Select((kill, index) => new MissionTarget(kill.MonsterId, kill.Count, record.ProgressOf(index))).ToList();
-            tracked.Add(new ActiveMission(mission.Id, mission.Title, targets, record.AcceptedAt, expiresAt,
+            yield return (new ActiveMission(mission.Id, mission.Title, targets, record.AcceptedAt, expiresAt,
                 RequiresDelivery: objective.Deliver.Count > 0 || objective.DeliverPet is not null,
-                SkillTooLow: !MissionRules.HasRequiredSkill(mission, learned)));
+                SkillTooLow: !MissionRules.HasRequiredSkill(mission, learned)), objective);
         }
-
-        return tracked;
     }
 
     // 任務怪只在其任務已接取、開放且未過期時出現；任務還開放時，目標已滿的任務怪也會出現，只是不再計數

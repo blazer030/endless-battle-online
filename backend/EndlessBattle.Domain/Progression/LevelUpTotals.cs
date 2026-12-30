@@ -31,4 +31,19 @@ public sealed record LevelUpTotals(
                 jobId,
                 proficiencyBefore,
                 events.Sum(levelUp => levelUp.Proficiency));
+
+    // 接上後面的升級。一份回報的熟練度只屬於一個職業：中間轉過職就只留後面那個職業的
+    public LevelUpTotals Add(LevelUpTotals next) => new(
+        LevelBefore,
+        next.LevelAfter,
+        new BaseStats(
+            Growth.Strength + next.Growth.Strength,
+            Growth.Intelligence + next.Growth.Intelligence,
+            Growth.Agility + next.Growth.Agility,
+            Growth.Spirit + next.Growth.Spirit),
+        MaxHealthPointsGrowth + next.MaxHealthPointsGrowth,
+        MaxManaPointsGrowth + next.MaxManaPointsGrowth,
+        next.JobId,
+        next.JobId == JobId ? ProficiencyBefore : next.ProficiencyBefore,
+        next.JobId == JobId ? Proficiency + next.Proficiency : next.Proficiency);
 }

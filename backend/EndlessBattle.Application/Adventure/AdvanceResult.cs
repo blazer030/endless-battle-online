@@ -26,6 +26,9 @@ public sealed record AdvanceResult(
     // 正在等的間隔或住宿：這次事件收尾的那一個，沒有就用存在角色上的；沒有剩餘秒數或讀不出來時 null
     public BattleEvent? WaitEvent => AdventureWait.Reported(Events, Character.SavedWait, WaitSecondsLeft);
 
+    // 已補到請求時刻（或已捨棄離開上限之後的時間）；false 時還有下一段
+    public bool CaughtUp { get; init; } = true;
+
     // 整段結算（含傭兵戰鬥）升的級；沒升級是 null
     public LevelUpReport? LevelUp { get; init; }
 }

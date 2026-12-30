@@ -31,6 +31,35 @@ public class CancelledSettlementTests(MySqlDatabaseFixture database)
         Assert.Equal(stored, await ProgressAsync(client));
     }
 
+    // 同一條規格：請求中途取消後不再開始下一段
+    [Fact]
+    public async Task Move_CancelledInTheFirstPass_StartsNoOtherPass()
+    {
+        var passes = 0;
+        var random = new CallbackRandomFactory { OnEachCreate = () => Interlocked.Increment(ref passes) };
+        await using var factory = new EndlessBattleApiFactory(database) { Random = random };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddSeconds(-36_000));
+        var before = (await StarWorld.StoredCharacterAsync(factory, client)).LastSettledAt;
+        passes = 0;
+        using var gaveUp = new CancellationTokenSource();
+        random.OnCreate = gaveUp.Cancel;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, gaveUp.Token));
+
+        var deadline = DateTime.UtcNow + StoreTimeout;
+        while ((await StarWorld.StoredCharacterAsync(factory, client)).LastSettledAt == before && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(50, CancellationToken);
+        }
+
+        // 再等一下，確定沒有開始下一段
+        await Task.Delay(500, CancellationToken);
+        Assert.Equal(1, passes);
+        var stored = await StarWorld.StoredCharacterAsync(factory, client);
+        Assert.InRange((stored.LastSettledAt - before).TotalSeconds, 14_390, 14_430);
+        Assert.Equal(20, stored.PlaceId);
+    }
+
     private static async Task<(int Level, long Experience)> ProgressAsync(HttpClient client)
     {
         var character = await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken);

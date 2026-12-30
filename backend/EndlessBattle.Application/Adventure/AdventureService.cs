@@ -46,25 +46,45 @@ public sealed class AdventureService(
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: true, startsAdventure: true, double.PositiveInfinity, cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: true, StartsAdventure: true, OnePass: false), cancellationToken);
 
     // 進冒險頁、回到前景：只結算沒在看的時間、不開遭遇，一次最多一段；角色的第一次進場從這一刻開始算
     public Task<AdvanceResult> EnterAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: false, startsAdventure: true, AdventureSimulator.MaxSettledSecondsPerPass, cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: true, OnePass: true), cancellationToken);
 
     // 移動、改設定、用道具、換技能前的先結算：只結算沒在看的時間、不開遭遇；還沒進過冒險頁的角色什麼都不結算
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: false, startsAdventure: false, double.PositiveInfinity, cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: false), cancellationToken);
 
-    private Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, double maxSeconds, CancellationToken cancellationToken) =>
-        SettlePassAsync(accountId, clock.UtcNow, opensEncounter, startsAdventure, maxSeconds, cancellationToken);
+    // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段。前一段的收穫接著算進同一份報告
+    private async Task<AdvanceResult> SettleAsync(long accountId, Settlement settlement, CancellationToken cancellationToken)
+    {
+        var now = clock.UtcNow;
+        AwayReport? pending = null;
+        while (true)
+        {
+            var (result, gains) = await SettlePassAsync(accountId, now, settlement, pending, cancellationToken);
+            if (result.CaughtUp || settlement.OnePass)
+            {
+                return result;
+            }
 
-    // 一段結算：重新讀角色，從結算點算到 now（最多 maxSeconds 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
+            pending = gains;
+            // 請求已經取消：算完的那一段存下了，不再開始下一段
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+    }
+
+    // 一種請求怎麼結算：OpensEncounter 補完後在請求當下開一場；StartsAdventure 讓第一次進場的角色從這一刻開始算；OnePass 一次只補一段
+    private sealed record Settlement(bool OpensEncounter, bool StartsAdventure, bool OnePass);
+
+    // 一段結算：重新讀角色，從結算點算到 now（最多 MaxSettledSecondsPerPass 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
+    // pending 是還沒回報的收穫，回傳的是接上這一段之後的合計。
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
-    private async Task<AdvanceResult> SettlePassAsync(
-        long accountId, DateTimeOffset now, bool opensEncounter, bool startsAdventure, double maxSeconds, CancellationToken cancellationToken)
+    private async Task<(AdvanceResult Result, AwayReport? Gains)> SettlePassAsync(
+        long accountId, DateTimeOffset now, Settlement settlement, AwayReport? pending, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -87,11 +107,11 @@ public sealed class AdventureService(
         var starts = character.AwaitingFirstEntry;
         if (starts)
         {
-            if (!startsAdventure)
+            if (!settlement.StartsAdventure)
             {
                 await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
-                return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
-                    await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
+                return (new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
+                    startingProficiency, bonus, OfflineReport.Nothing(0, character.Level)), null);
             }
 
             character = character.StartAdventure(now);
@@ -99,31 +119,31 @@ public sealed class AdventureService(
             beyondLimit = false;
         }
 
-        // 離開秒數取整秒、不小於 0，不受模擬上限影響
-        var awaySeconds = (long)Math.Max(0, Math.Floor((now - character.LastSettledAt).TotalSeconds));
+        // 離開秒數取整秒、不小於 0，不受模擬上限影響；有還沒回報的收穫時從那份報告的開始時刻算
+        var awaySeconds = (long)Math.Max(0, Math.Floor((now - (pending?.StartedAt ?? character.LastSettledAt)).TotalSeconds));
 
         // 內容移除了目前地區：送回起始地區，那段時間不模擬
         if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, now) is { } relocated)
         {
             var saved = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(relocated, cancellationToken), cancellationToken);
-            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, saved,
-                await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(awaySeconds, character.Level));
+            return (await ResultAsync(now, saved, startingProficiency, bonus, pending, awaySeconds, cancellationToken), pending);
         }
 
+        var settledAt = character.LastSettledAt;
         // 沒在看的時間從離線開打的時刻算起，最多結算到離開上限，也不超過這一段的長度；上限之後到現在的時間捨棄
         var from = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
         var settleUntil = beyondLimit ? awayLimit : now;
-        var reachesEnd = (settleUntil - character.LastSettledAt).TotalSeconds <= maxSeconds;
+        var reachesEnd = (settleUntil - character.LastSettledAt).TotalSeconds <= AdventureSimulator.MaxSettledSecondsPerPass;
         if (!reachesEnd)
         {
-            settleUntil = character.LastSettledAt.AddSeconds(maxSeconds);
+            settleUntil = character.LastSettledAt.AddSeconds(AdventureSimulator.MaxSettledSecondsPerPass);
             // 補到離開上限之前不動最後一次玩家請求的時刻，上限才不會跟著往後移
             character = beyondLimit ? character with { LastSeenAt = lastSeenBefore } : character;
         }
 
         var idleUntil = settleUntil > from ? settleUntil : from;
         var discards = beyondLimit && reachesEnd;
-        var openAt = opensEncounter && reachesEnd ? now : (DateTimeOffset?)null;
+        var openAt = settlement.OpensEncounter && reachesEnd ? now : (DateTimeOffset?)null;
 
         // 沒有沒在看的時間可結算、也開不了遭遇時，只存最後一次玩家請求的時刻
         var settlesIdleTime = idleUntil > from;
@@ -140,8 +160,7 @@ public sealed class AdventureService(
                 await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
             }
 
-            return new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
-                await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(0, character.Level));
+            return (await ResultAsync(now, character, startingProficiency, bonus, pending, pending is null ? 0 : awaySeconds, cancellationToken), pending);
         }
 
         var stars = await areaStars.ListAsync(character.Id, cancellationToken);
@@ -207,9 +226,9 @@ public sealed class AdventureService(
             skillsAt);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
-        // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每次推進最多結算一次飢餓（同 WOG 的線上心跳），接在模擬之後擲骰
+        // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每個請求最多結算一次飢餓（同 WOG 的線上心跳），在它的最後一段、接在模擬之後擲骰
         var afterRun = run.CarriedPet ?? carriedPet;
-        var hungryPet = afterRun is null ? null : PetCare.Hunger(afterRun, now, random);
+        var hungryPet = afterRun is null || !(reachesEnd || settlement.OnePass) ? afterRun : PetCare.Hunger(afterRun, now, random);
 
         // 上限之後還有時間沒有被最後一場佔用、或已經在現在開了一場，就是捨棄了一段；
         // 沒開遭遇時結算點移到現在、不留等待，傭兵也從現在之後的格點接著打
@@ -271,16 +290,74 @@ public sealed class AdventureService(
             }
 
             var report = await StoreMercenaryAsync(updated.Id, contract, contractAfter, mercenaryRun, cancellationToken);
-            // 傭兵先結算，升級回報依時間順序接上冒險的升級；熟練度從結算開始時現職的熟練度算起
-            var levelUp = LevelUpReport.From(
-                [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
-            // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
-            return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)), new OfflineReport(awaySeconds, capped, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
+            // 這一段的收穫。傭兵先結算，升級依時間順序接上冒險的升級，熟練度從結算開始時現職的熟練度算起；摘要的熟練度含傭兵戰鬥造成的升級
+            var settled = new AwayReport(
+                settledAt,
+                character.Level,
+                run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) },
+                drops.Items,
+                drops.Discarded,
+                AdvancedMissionIds(tracked, run.Missions),
+                LevelUpTotals.From([.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job.Id, jobProficiency),
+                report);
+            // 只捨棄時間、什麼都沒打的一段沒有收穫可記
+            var gained = run.ReadyAt is not null || report is not null ? pending?.Add(settled) ?? settled : pending;
+            var result = await ResultAsync(
+                now, updated, await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)),
+                gained, awaySeconds, cancellationToken);
+            return (result with
             {
-                LevelUp = levelUp,
-            };
+                Events = drops.Events,
+                EventsCoverAll = run.EventsCoverAll && pending is not { Summary.Fights: > 0 },
+                Offline = result.Offline with { Capped = capped },
+                CaughtUp = reachesEnd,
+            }, gained);
         }, CancellationToken.None);
+    }
+
+    // 回報到目前為止還沒回報的收穫；名稱、任務的標題與進度在這裡現查
+    private async Task<AdvanceResult> ResultAsync(
+        DateTimeOffset now, Character character, IReadOnlyList<JobProficiency> jobProficiency, EquipmentBonus bonus, AwayReport? gains, long awaySeconds,
+        CancellationToken cancellationToken)
+    {
+        if (gains is null)
+        {
+            return new AdvanceResult(
+                now, [], AdvanceSummary.Empty, EventsCoverAll: true, character, jobProficiency, bonus, OfflineReport.Nothing(awaySeconds, character.Level));
+        }
+
+        var offline = new OfflineReport(
+            awaySeconds,
+            Capped: false,
+            gains.LevelBefore,
+            gains.Items.Select(item => new OfflineItem(item.ItemId, content.FindItem(item.ItemId)?.Name ?? item.ItemId, item.Quantity)).ToList(),
+            gains.DiscardedItems,
+            await MissionsOfAsync(character.Id, gains.MissionIds, cancellationToken));
+        return new AdvanceResult(
+            now, [], gains.Summary, EventsCoverAll: gains.Summary.Fights == 0, character, jobProficiency, bonus, offline, gains.Mercenary)
+        {
+            LevelUp = gains.LevelUps is { } levelUps ? LevelUpReport.Of(levelUps, content.GetJob(levelUps.JobId), skillId => content.GetSkill(skillId).Name) : null,
+        };
+    }
+
+    // 進度增加過的任務現在的樣子；已交付或已放棄的不列
+    private async Task<IReadOnlyList<OfflineMission>> MissionsOfAsync(long characterId, IReadOnlyList<string> missionIds, CancellationToken cancellationToken)
+    {
+        if (missionIds.Count == 0)
+        {
+            return [];
+        }
+
+        var current = KillCounter.Active(
+                await missions.ListAsync(characterId, cancellationToken), content.AllMissions, characterId, await skillBook.ListAsync(characterId, cancellationToken))
+            .Concat(LiberationTracker.Active(content.AllAreas, await areaStars.ListAsync(characterId, cancellationToken)))
+            .ToDictionary(mission => mission.MissionId);
+        return missionIds
+            .Select(current.GetValueOrDefault)
+            .OfType<ActiveMission>()
+            .Select(mission => new OfflineMission(
+                mission.MissionId, mission.Title, mission.Targets.Sum(target => target.Progress), mission.Targets.Sum(target => target.Required), mission.TargetsFull))
+            .ToList();
     }
 
     // 兩條時間軸都是同一個職業，熟練度合併成一筆寫入
@@ -321,14 +398,13 @@ public sealed class AdventureService(
         return MercenaryReport.Of(before, run);
     }
 
-    // 結算前後比對，擊殺進度有增加的任務才列（傭兵帶回的進度也算在這次結算裡）
-    private static IReadOnlyList<OfflineMission> AdvancedMissions(IReadOnlyList<ActiveMission> before, IReadOnlyList<ActiveMission> after)
+    // 結算前後比對，擊殺進度有增加的任務（傭兵帶回的進度也算在這次結算裡）
+    private static IReadOnlyList<string> AdvancedMissionIds(IReadOnlyList<ActiveMission> before, IReadOnlyList<ActiveMission> after)
     {
         var progressBefore = before.ToDictionary(mission => mission.MissionId, mission => mission.Targets.Sum(target => target.Progress));
         return after
             .Where(mission => mission.Targets.Sum(target => target.Progress) > progressBefore.GetValueOrDefault(mission.MissionId))
-            .Select(mission => new OfflineMission(
-                mission.MissionId, mission.Title, mission.Targets.Sum(target => target.Progress), mission.Targets.Sum(target => target.Required), mission.TargetsFull))
+            .Select(mission => mission.MissionId)
             .ToList();
     }
 
@@ -360,7 +436,7 @@ public sealed class AdventureService(
     // 掉落在角色與熟練度之後才寫入背包，傭兵的在前、冒險的在後；事件裡的 Discarded 以背包實際放不放得下為準。
     // 事件只含這次開的那一場，是全部掉落的尾段，所以旗標從尾端對齊。Accepted 只算冒險的掉落；
     // Items、Discarded 是離開期間報告用的，傭兵與冒險的掉落一起算
-    private async Task<(IReadOnlyList<BattleEvent> Events, int Accepted, IReadOnlyList<OfflineItem> Items, int Discarded)> StoreDropsAsync(
+    private async Task<(IReadOnlyList<BattleEvent> Events, int Accepted, IReadOnlyList<AwayItem> Items, int Discarded)> StoreDropsAsync(
         Character character, AdventureRun run, IReadOnlyList<string> mercenaryDrops, CancellationToken cancellationToken)
     {
         IReadOnlyList<string> dropped = [.. mercenaryDrops, .. run.DroppedItemIds];
@@ -398,7 +474,7 @@ public sealed class AdventureService(
         var items = dropped
             .Where((_, index) => !applied.Discarded[index])
             .GroupBy(itemId => itemId)
-            .Select(group => new OfflineItem(group.Key, content.GetItem(group.Key).Name, group.Count()))
+            .Select(group => new AwayItem(group.Key, group.Count()))
             .ToList();
         return (events, applied.Discarded.Skip(mercenaryDrops.Count).Count(discarded => !discarded), items, applied.Discarded.Count(discarded => discarded));
     }

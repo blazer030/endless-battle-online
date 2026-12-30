@@ -7,9 +7,13 @@ public static class LiberationTracker
 {
     // 只含還有擊殺目標沒滿的；全部解放、只要繳交、擊殺都滿了的大區沒有
     public static IReadOnlyList<ActiveMission> Track(IReadOnlyList<AreaDefinition> areas, IReadOnlyList<AreaStars> stored) =>
-        areas.Select(area => Track(area, AreaStars.Of(area, stored))).OfType<ActiveMission>().Where(mission => !mission.TargetsFull).ToList();
+        Active(areas, stored).Where(mission => !mission.TargetsFull).ToList();
 
-    private static ActiveMission? Track(AreaDefinition area, AreaStars stars) =>
+    // 各大區下一顆星的解放任務，擊殺滿了的也含
+    public static IReadOnlyList<ActiveMission> Active(IReadOnlyList<AreaDefinition> areas, IReadOnlyList<AreaStars> stored) =>
+        areas.Select(area => Active(area, AreaStars.Of(area, stored))).OfType<ActiveMission>().ToList();
+
+    private static ActiveMission? Active(AreaDefinition area, AreaStars stars) =>
         stars.NextLiberation(area) is not { } liberation
             ? null
             : new ActiveMission(
