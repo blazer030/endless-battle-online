@@ -65,6 +65,7 @@ import { useMissionPlaque } from "./useMissionPlaque"
 import { heroCast, useStageMarks } from "./useStageMarks"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
+import "../feedback/ActionWait.css"
 import "./AdventureScreen.css"
 
 export type AdventureApi = Pick<
@@ -410,7 +411,7 @@ export const AdventureScreen = ({
             <>
               <InkDots className="adventure-waiting" label="讀取中" />
               {behind && (
-                <p role="status" className="adventure-settling">
+                <p role="status" className="wait-note adventure-settling">
                   {settlingAwayText}
                 </p>
               )}

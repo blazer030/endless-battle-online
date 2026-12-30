@@ -1,5 +1,5 @@
 import { expect, test } from "vitest"
-import { makeCharacter } from "../test/fixtures"
+import { makeCharacter, makeOffline } from "../test/fixtures"
 import {
   canSend,
   loaded,
@@ -10,6 +10,7 @@ import {
   retryLoading,
   returnToTitle,
   send,
+  settlingAway,
   signedIn,
   start,
   switchSide,
@@ -144,4 +145,24 @@ test("Title_LoadFailureCanBeRetriedAndSuccessWelcomes", () => {
   expect(loaded(loading, character)).toMatchObject({ place: "welcome", character })
   // 沒有角色：暖光蓋滿後換成建立角色
   expect(loaded(loading, null).place).toBe("leaving")
+})
+
+// 規格 The time away is settled before the welcome
+test("stays loading while the time away is being settled, then hands the report to the town", () => {
+  const settling = settlingAway(openTitle(true))
+  expect(settling).toMatchObject({ place: "opening", isSettlingAway: true })
+
+  const report = makeOffline()
+  expect(loaded(settling, makeCharacter(), report)).toMatchObject({
+    place: "welcome",
+    awayReport: report,
+    isSettlingAway: false,
+  })
+})
+
+test("a failure while settling the time away starts over without the line", () => {
+  const failed = loadFailed(settlingAway(signedIn(returnToTitle())))
+
+  expect(failed).toMatchObject({ place: "failed", isSettlingAway: false })
+  expect(retryLoading(failed)).toMatchObject({ place: "loading", isSettlingAway: false })
 })

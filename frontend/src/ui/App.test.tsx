@@ -16,6 +16,7 @@ import {
   makeInfoItems,
   makeInfoJobs,
   makeInfoMonsters,
+  makeOffline,
   makePublicJobs,
 } from "../test/fixtures"
 import { pressDeviceBack, startAtTheEndOfHistory } from "../test/deviceBack"
@@ -64,6 +65,7 @@ const createFakeApi = (overrides: Partial<ApiClient> = {}): ApiClient => ({
   advance: vi.fn(),
   getAdventurePotions: vi.fn(),
   enterAdventure: vi.fn(),
+  catchUp: vi.fn().mockResolvedValue(makeOffline({ character })),
   getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
   getInfoJobs: vi.fn().mockResolvedValue(makeInfoJobs()),
   getInfoMonsters: vi.fn().mockResolvedValue(makeInfoMonsters()),

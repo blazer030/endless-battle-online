@@ -28,6 +28,19 @@
   opacity: 0;
 }
 
+/* 墨點下的一行字，離上緣多遠由使用的地方決定 */
+.wait-note {
+  position: absolute;
+  inset-inline: 0;
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-secondary-50);
+  text-shadow: 0 1px 4px rgb(var(--shade-rgb) / 0.85);
+}
+
 @keyframes action-wait-in {
   from {
     opacity: 0;

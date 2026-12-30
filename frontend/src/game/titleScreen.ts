@@ -1,3 +1,4 @@
+import type { AdventureOfflineVo } from "./battleEvents"
 import type { CharacterVo } from "./character"
 
 // 標題頁的狀態。start：Touch to Start；form：登入或註冊的面板；opening：打開網頁時已經登入過、讀角色中；
@@ -24,8 +25,12 @@ export type TitleState = {
   readonly isSending: boolean
   // 讀不到角色幾次
   readonly loadFailureCount: number
+  // 角色讀到了，離開太久、還在一段一段補算
+  readonly isSettlingAway: boolean
   // 歡迎回來時才有
   readonly character: CharacterVo | null
+  // 補算完的離開期間報告，交給城鎮
+  readonly awayReport: AdventureOfflineVo | null
 }
 
 const PasswordsDiffer = "兩次密碼不一樣"
@@ -42,7 +47,9 @@ const stateAt = (place: TitlePlace, username = ""): TitleState => ({
   errorCount: 0,
   isSending: false,
   loadFailureCount: 0,
+  isSettlingAway: false,
   character: null,
+  awayReport: null,
 })
 
 export const openTitle = (hasToken: boolean) => stateAt(hasToken ? "opening" : "start")
@@ -112,16 +119,25 @@ export const signedIn = (state: TitleState): TitleState => ({
 export const loadFailed = (state: TitleState): TitleState => ({
   ...state,
   place: "failed",
+  isSettlingAway: false,
   loadFailureCount: state.loadFailureCount + 1,
 })
 
 export const retryLoading = (state: TitleState): TitleState => ({ ...state, place: "loading" })
 
+export const settlingAway = (state: TitleState): TitleState => ({ ...state, isSettlingAway: true })
+
 // 沒有角色時去建立角色
-export const loaded = (state: TitleState, character: CharacterVo | null): TitleState => ({
+export const loaded = (
+  state: TitleState,
+  character: CharacterVo | null,
+  awayReport: AdventureOfflineVo | null = null,
+): TitleState => ({
   ...state,
   place: character === null ? "leaving" : "welcome",
+  isSettlingAway: false,
   character,
+  awayReport,
 })
 
 export const isLoadingCharacter = ({ place }: TitleState) =>

@@ -1,6 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from "react"
 import { clearAccessToken } from "../../api/authStorage"
 import { ApiError, type ApiClient } from "../../api/client"
+import { catchUp, settlingAwayText } from "../../game/awayCatchUp"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import type { CreationOptionsVo } from "../../game/creationOptions"
 import { errorTextOf, GenericErrorText } from "../../game/errorText"
@@ -15,6 +17,7 @@ import {
   retryLoading,
   returnToTitle,
   send,
+  settlingAway,
   signedIn,
   start,
   switchSide,
@@ -41,7 +44,13 @@ import "./TitleScreen.css"
 
 export type TitleApi = Pick<
   ApiClient,
-  "login" | "register" | "getMyCharacter" | "getPublicJobs" | "getCreationOptions" | "getAccount"
+  | "login"
+  | "register"
+  | "getMyCharacter"
+  | "catchUp"
+  | "getPublicJobs"
+  | "getCreationOptions"
+  | "getAccount"
 >
 
 // 建立角色要用的東西，先讀好才換畫面
@@ -55,8 +64,8 @@ export type CreationStart = {
 type Props = {
   api: TitleApi
   initial: TitleState
-  // 歡迎回來之後
-  onEnter: (character: CharacterVo) => void
+  // 歡迎回來之後；awayReport 是這次補算的離開期間報告
+  onEnter: (character: CharacterVo, awayReport: AdventureOfflineVo | null) => void
   // 沒有角色
   onCreate: (creation: CreationStart) => void
 }
@@ -121,10 +130,20 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
     if (answer.ok) setState(answer.value)
   }
 
-  const load = useEffectEvent(async () => {
+  // 有角色：離開期間補算完才算讀好，角色用補算完的
+  const load = useEffectEvent(async (isWanted: () => boolean) => {
     const found = await api.getMyCharacter()
-    if (found !== null) return { found, needed: null }
-    return { found, needed: await loadCreation(api, state.signIn.username) }
+    if (found === null)
+      return { found, report: null, needed: await loadCreation(api, state.signIn.username) }
+    if (!isWanted()) return null
+    const report = await catchUp({
+      request: () => api.catchUp(),
+      onBehind: () => {
+        if (isWanted()) setState(settlingAway)
+      },
+      isWanted,
+    })
+    return report && { found: report.character, report, needed: null }
   })
   const fail = useEffectEvent((error: unknown) => {
     // 打開網頁時讀不到，不論原因都先當成登入失敗：清 token、回登入面板
@@ -139,11 +158,12 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
   useEffect(() => {
     if (!isLoading) return
     let isCurrent = true
-    load().then(
-      ({ found, needed }) => {
-        if (!isCurrent) return
+    load(() => isCurrent).then(
+      (result) => {
+        if (!isCurrent || result === null) return
+        const { found, report, needed } = result
         setCreation(needed)
-        setState((current) => loaded(current, found))
+        setState((current) => loaded(current, found, report))
       },
       (error: unknown) => {
         if (isCurrent) fail(error)
@@ -159,7 +179,7 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
   const enter = () => {
     if (character === null || hasEntered.current) return
     hasEntered.current = true
-    onEnter(character)
+    onEnter(character, state.awayReport)
   }
   const enterInTime = useEffectEvent(enter)
   useEffect(() => {
@@ -232,7 +252,12 @@ export const TitleScreen = ({ api, initial, onEnter, onCreate }: Props) => {
           <WelcomeBack name={character.name} />
         </div>
       )}
-      {isLoading && <LoadingDots immediately={isOpening} />}
+      {isLoading && (
+        <LoadingDots
+          immediately={isOpening}
+          note={state.isSettlingAway ? settlingAwayText : undefined}
+        />
+      )}
       {place === "leaving" && <WarmLight covering />}
       <ActionWait feedback={feedback} />
     </section>

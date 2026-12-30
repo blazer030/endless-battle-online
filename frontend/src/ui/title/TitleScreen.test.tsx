@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import { readAccessToken, saveAccessToken } from "../../api/authStorage"
 import { ApiError } from "../../api/client"
+import type { AdventureOfflineVo } from "../../game/battleEvents"
 import type { CharacterVo } from "../../game/character"
 import { openTitle, returnToTitle, type TitleState } from "../../game/titleScreen"
 import {
@@ -11,7 +12,12 @@ import {
   WelcomeBackMilliseconds,
 } from "../../motion/timings"
 import { pressBack } from "../../test/deviceBack"
-import { makeCharacter, makeCreationOptions, makePublicJobs } from "../../test/fixtures"
+import {
+  makeCharacter,
+  makeCreationOptions,
+  makeOffline,
+  makePublicJobs,
+} from "../../test/fixtures"
 import { TitleScreen, type TitleApi } from "./TitleScreen"
 
 beforeEach(() => vi.useFakeTimers({ shouldAdvanceTime: true }))
@@ -26,12 +32,18 @@ const advance = (milliseconds: number) =>
   act(() => vi.advanceTimersByTimeAsync(milliseconds).then(() => undefined))
 
 const character = makeCharacter({ name: "收尾者" })
+// 補算完的角色比讀到的新
+const settledCharacter = { ...character, money: 9_999 }
+const awayReport = makeOffline({ character: settledCharacter })
+const behind = makeOffline({ offline: { ...awayReport.offline, caughtUp: false } })
+const isSettlingAway = () => screen.queryByText("結算離開期間的冒險") !== null
 
 const renderTitle = (overrides: Partial<TitleApi> = {}, initial: TitleState = returnToTitle()) => {
   const api = {
     login: vi.fn().mockResolvedValue(undefined),
     register: vi.fn().mockResolvedValue(undefined),
     getMyCharacter: vi.fn(pending),
+    catchUp: vi.fn().mockResolvedValue(awayReport),
     getPublicJobs: vi.fn().mockResolvedValue(makePublicJobs()),
     getCreationOptions: vi.fn().mockResolvedValue(makeCreationOptions()),
     getAccount: vi.fn().mockResolvedValue({ accountId: 1, username: "stored" }),
@@ -229,7 +241,7 @@ test("TitleScreen_SignedIn_WelcomesBackThenEnters", async () => {
 
   await advance(WelcomeBackMilliseconds)
 
-  expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
+  expect(onEnter).toHaveBeenCalledExactlyOnceWith(settledCharacter, awayReport)
 })
 
 test("TitleScreen_TappingTheWelcome_EntersEarlyAndOnce", async () => {
@@ -238,7 +250,7 @@ test("TitleScreen_TappingTheWelcome_EntersEarlyAndOnce", async () => {
   await signIn(user)
 
   await user.click(await screen.findByText("歡迎回來"))
-  expect(onEnter).toHaveBeenCalledExactlyOnceWith(character)
+  expect(onEnter).toHaveBeenCalledExactlyOnceWith(settledCharacter, awayReport)
 
   await advance(WelcomeBackMilliseconds)
   expect(onEnter).toHaveBeenCalledOnce()
@@ -334,4 +346,69 @@ test("TitleScreen_AlreadySignedInButTheAccountIsUnauthorized_OpensTheSignInPanel
   expect(readAccessToken()).toBeNull()
   await advance(WarmLightCoverMilliseconds)
   expect(onCreate).not.toHaveBeenCalled()
+})
+
+// 規格 The time away is settled before the welcome
+test("TitleScreen_ALongAbsence_IsSettledBeforeTheWelcome", async () => {
+  let finish: (settled: AdventureOfflineVo) => void = () => {}
+  const catchUp = vi
+    .fn()
+    .mockResolvedValueOnce(behind)
+    .mockReturnValueOnce(new Promise((resolve) => (finish = resolve)))
+  renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(character), catchUp }, openTitle(true))
+
+  await vi.waitFor(() => expect(isSettlingAway()).toBe(true))
+  expect(catchUp).toHaveBeenCalledTimes(2)
+  expect(screen.getByRole("status", { name: "讀取中" })).toBeInTheDocument()
+  expect(screen.queryByText("歡迎回來")).toBeNull()
+
+  await act(async () => finish(awayReport))
+
+  expect(isSettlingAway()).toBe(false)
+  expect(screen.getByText("歡迎回來")).toBeInTheDocument()
+})
+
+// 規格 Nothing to settle
+test("TitleScreen_NothingToSettle_NeverSaysSo", async () => {
+  let finish: (settled: AdventureOfflineVo) => void = () => {}
+  const catchUp = vi.fn(() => new Promise<AdventureOfflineVo>((resolve) => (finish = resolve)))
+  renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(character), catchUp }, openTitle(true))
+  await vi.waitFor(() => expect(catchUp).toHaveBeenCalledOnce())
+  expect(isSettlingAway()).toBe(false)
+
+  await act(async () => finish(awayReport))
+
+  expect(isSettlingAway()).toBe(false)
+  expect(screen.getByText("歡迎回來")).toBeInTheDocument()
+  expect(catchUp).toHaveBeenCalledOnce()
+})
+
+// 補算失敗照讀取失敗處理：登入後可以重試，重試再從頭讀
+test("TitleScreen_SettlingTheTimeAwayFails_CanBeRetried", async () => {
+  const user = setupUser()
+  const catchUp = vi
+    .fn()
+    .mockResolvedValueOnce(behind)
+    .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+    .mockResolvedValueOnce(awayReport)
+  const { api } = renderTitle({ getMyCharacter: vi.fn().mockResolvedValue(character), catchUp })
+  await signIn(user)
+
+  await vi.waitFor(() => expect(error()).toHaveTextContent("讀取失敗"))
+  expect(isSettlingAway()).toBe(false)
+  await user.click(press("重試"))
+
+  expect(await screen.findByText("歡迎回來")).toBeInTheDocument()
+  expect(api.getMyCharacter).toHaveBeenCalledTimes(2)
+  expect(catchUp).toHaveBeenCalledTimes(3)
+})
+
+test("TitleScreen_WithoutACharacter_SettlesNothing", async () => {
+  const { api, onCreate } = renderTitle(
+    { getMyCharacter: vi.fn().mockResolvedValue(null) },
+    openTitle(true),
+  )
+
+  await vi.waitFor(() => expect(onCreate).toHaveBeenCalled())
+  expect(api.catchUp).not.toHaveBeenCalled()
 })

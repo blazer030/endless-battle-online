@@ -657,6 +657,19 @@ test("enterAdventure_PostsOfflineAndReadsTheReport", async () => {
   )
 })
 
+test("catchUp_PostsCatchUpAndReadsTheReport", async () => {
+  const fetchMock = vi.fn().mockResolvedValue(jsonResponse(settledBody))
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+
+  const result = await client.catchUp()
+
+  expect(result.offline.caughtUp).toBe(true)
+  expect(fetchMock).toHaveBeenCalledWith(
+    "/api/adventure/catch-up",
+    expect.objectContaining({ method: "POST" }),
+  )
+})
+
 test("getInn_GetsRoomsAndLodging", async () => {
   const inn = { rooms: [], lodging: null, restFee: 0 }
   const fetchMock = vi.fn().mockResolvedValue(jsonResponse(inn))

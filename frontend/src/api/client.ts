@@ -101,6 +101,8 @@ export type ApiClient = {
   getAdventurePotions: () => Promise<AdventurePotions>
   // 進冒險頁（與回到前景）時的離線結算，回應多了離開期間報告
   enterAdventure: () => Promise<AdventureOfflineVo>
+  // 進遊戲時的補算：回應同離線結算，但不會開始冒險
+  catchUp: () => Promise<AdventureOfflineVo>
   // 不用登入的公開資料
   getPublicJobs: () => Promise<JobVo[]>
   getInfoJobs: () => Promise<InfoJobVo[]>
@@ -275,6 +277,8 @@ export const createApiClient = (options: {
       AdventurePotionsConverter.toVo(await requestJson<unknown>("/api/adventure/potions", "GET")),
     enterAdventure: async () =>
       AdventureOfflineConverter.toVo(await requestJson<unknown>("/api/adventure/offline", "POST")),
+    catchUp: async () =>
+      AdventureOfflineConverter.toVo(await requestJson<unknown>("/api/adventure/catch-up", "POST")),
     getPublicJobs: async () =>
       parseArray(await requestJson<unknown>("/api/public/jobs", "GET"), "jobs", (item, path) =>
         JobConverter.toVo(item, path),
