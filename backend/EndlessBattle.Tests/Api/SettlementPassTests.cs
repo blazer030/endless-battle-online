@@ -1,6 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using EndlessBattle.Application.Adventure;
+using EndlessBattle.Domain.Items;
+using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
@@ -34,6 +37,56 @@ public class SettlementPassTests(MySqlDatabaseFixture database)
         Assert.InRange(stored[2].SettledSeconds, 28_780, 28_860);
         Assert.All(stored, pass => Assert.Equal(20, pass.PlaceId));
         Assert.Equal(1, (await StarWorld.StoredCharacterAsync(factory, client)).PlaceId);
+    }
+
+    // 兩段之間別的請求賣掉幾個，數量剛好讓第二段寫回第一段的數量：第二段的掉落不能不見
+    [Fact]
+    public async Task Drops_of_a_later_pass_are_stored_after_a_sale_in_between()
+    {
+        var (first, second) = await SupplyAfterEachPassAsync(soldAfterFirstPass: 0);
+        var dropped = second - first;
+        Assert.InRange(dropped, 1, first - 1);
+
+        var (_, afterSale) = await SupplyAfterEachPassAsync(soldAfterFirstPass: dropped);
+
+        Assert.Equal(first, afterSale);
+    }
+
+    // 亂數固定，每次掉的一樣多。離開四小時又兩分鐘後移動，回傳兩段各自存下之後最後一格補給藥劑的數量
+    private async Task<(int First, int Second)> SupplyAfterEachPassAsync(int soldAfterFirstPass)
+    {
+        var log = new CallbackSettlementLog();
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content, SettlementLog = log };
+        var client = await StarWorld.CreateClientAsync(factory, placeId: 1, subPlace: 1, factory.Clock.UtcNow.AddSeconds(-14_520));
+        var characterId = (await StarWorld.StoredCharacterAsync(factory, client)).Id;
+        async Task<InventoryEntry> LastSupplyAsync(InventoryRepository inventory) =>
+            (await inventory.ListAsync(characterId, CancellationToken)).Last(entry => entry.ItemId == "test-supply");
+        var first = 0;
+        log.OnSettled = () =>
+        {
+            log.OnSettled = null;
+            using var context = database.CreateDbContext();
+            var inventory = new InventoryRepository(context, StarWorld.Content);
+            var supply = LastSupplyAsync(inventory).GetAwaiter().GetResult();
+            first = supply.Quantity;
+            inventory.UpdateQuantityAsync(characterId, supply.Id, first - soldAfterFirstPass, CancellationToken).GetAwaiter().GetResult();
+        };
+
+        (await client.PutAsJsonAsync("/api/world/location", new { placeId = 20 }, CancellationToken)).EnsureSuccessStatusCode();
+
+        await using var context = database.CreateDbContext();
+        return (first, (await LastSupplyAsync(new InventoryRepository(context, StarWorld.Content))).Quantity);
+    }
+
+    private sealed class CallbackSettlementLog : ISettlementLog
+    {
+        public Action? OnSettled { get; set; }
+
+        public void Settled(SettlementRecord record) => OnSettled?.Invoke();
+
+        public void Failed(long characterId, Exception exception)
+        {
+        }
     }
 
     // 情境「Ten hours away take three requests」

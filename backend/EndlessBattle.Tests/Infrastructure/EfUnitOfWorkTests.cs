@@ -82,6 +82,32 @@ public class EfUnitOfWorkTests(MySqlDatabaseFixture database)
         Assert.Single(await ListInventoryAsync(character.Id));
     }
 
+    // 提交之後別的請求改了同一列：下一筆交易寫回的值就算跟自己上次寫的一樣，也要真的寫進去
+    [Fact]
+    public async Task Transaction_WritesAgainWhatAnotherRequestChangedInBetween()
+    {
+        var character = await CreateCharacterAsync();
+        await using var context = database.CreateDbContext();
+        var unitOfWork = new EfUnitOfWork(context);
+        var inventory = new InventoryRepository(context, TestGameContent.Instance);
+        var id = await unitOfWork.RunAsync(cancellationToken => inventory.AddAsync(character.Id, Plain("test-ore"), cancellationToken), CancellationToken);
+        async Task SetAsync(int quantity) => await unitOfWork.RunAsync(async cancellationToken =>
+        {
+            await inventory.UpdateQuantityAsync(character.Id, id, quantity, cancellationToken);
+            return true;
+        }, CancellationToken);
+
+        await SetAsync(10);
+        await using (var otherRequest = database.CreateDbContext())
+        {
+            await new InventoryRepository(otherRequest, TestGameContent.Instance).UpdateQuantityAsync(character.Id, id, 9, CancellationToken);
+        }
+
+        await SetAsync(10);
+
+        Assert.Equal(10, Assert.Single(await ListInventoryAsync(character.Id)).Quantity);
+    }
+
     // READ COMMITTED：交易中再讀一次會看到別的連線剛提交的值（REPEATABLE READ 會一直看到第一次讀的快照）。
     // MySql.Data 以 SET TRANSACTION（只作用於下一筆交易）設定隔離等級，@@transaction_isolation 仍是連線的預設值，所以用行為驗證
     [Fact]

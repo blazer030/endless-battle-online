@@ -35,10 +35,16 @@ public sealed class EfUnitOfWork(EndlessBattleDbContext context) : IUnitOfWork
 
             throw;
         }
+        finally
+        {
+            // 交易外別的請求可能改了同一列。留著追蹤中的實體，之後寫回跟它一樣的值時 EF 會當成沒變、不寫；
+            // 回滾後則是跟資料庫不符。一律清掉，下一筆交易重新讀
+            context.ChangeTracker.Clear();
+        }
     }
 
-    // 請求被取消也要回滾；回滾後追蹤中的實體已與資料庫不符，一併清掉。
-    // 回滾本身失敗（例如連線已斷）時吞掉，讓呼叫端看到原本的例外
+    // 請求被取消也要回滾。回滾本身失敗（例如連線已斷）時吞掉，
+    // 讓呼叫端看到原本的例外
     private async Task RollbackQuietlyAsync(IDbContextTransaction transaction)
     {
         try
@@ -48,10 +54,6 @@ public sealed class EfUnitOfWork(EndlessBattleDbContext context) : IUnitOfWork
         catch
         {
             // 連線斷掉時伺服器會自行回滾未提交的交易
-        }
-        finally
-        {
-            context.ChangeTracker.Clear();
         }
     }
 }
