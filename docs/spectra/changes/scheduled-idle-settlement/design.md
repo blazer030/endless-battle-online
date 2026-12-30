@@ -2,7 +2,7 @@
 
 現況（2026-12-30 讀程式確認）：
 
-- `AdventureService.SettleAsync` 是所有結算的入口：`AdvanceAsync`（看著的推進，會開遭遇）、`EnterAsync`（`POST /api/adventure/offline`，不開遭遇）、`SettleAsync`（移動、改設定、用道具、換技能、換裝、轉生前的先結算）。
+- `AdventureService.SettleAsync` 是所有結算的入口：`AdvanceAsync`（看著的推進，會開遭遇）、`EnterAsync`（`POST /api/adventure/offline`，不開遭遇）、`SettleAsync`（移動、改設定、用道具、換技能、轉生前的先結算；換裝不結算）。
 - 一次結算：讀資料 → 傭兵時間軸（`MercenarySimulator.Run`）→ 冒險時間軸（`AdventureSimulator.Settle`）→ 寵物飢餓 → 在 `unitOfWork.RunAsync` 內寫入。角色的版本檢查是第一個寫入，狀態過期就 409。
 - 補算上限 `AdventureSimulator.MaxSimulatedSeconds = 86_400`：從「現在往前 24 小時」起算，更早的捨棄。
 - 離開期間報告 `OfflineReport` 只在當次結算產生、隨回應送出，不保存。除了 `offline` 端點，用道具、移動、換星數、解放的回應也帶這份報告，前端只留最長的一份，下次進冒險頁時顯示（規格 adventure-screen）。
@@ -60,12 +60,25 @@
 
 既有角色：migration 把 `last_seen_at` 設成當時的 `last_settled_at`。
 
+### 動工前對照後補的決定（2026-12-30，EBO-dev 提出、主 session 定）
+
+- 沒東西可結算的玩家請求仍要存最後一次玩家操作的時刻；只更新那一欄、不動角色版本，不會多出 409。
+- `advance` 的回應也算交付：把待交付的報告併入它的 summary、升級回報與傭兵戰報後清掉；仍沒有 `offline` 欄位。否則同一批場次會在戰報與下次彈窗各出現一次，看著玩 3 小時也會被當成離開 3 小時。
+- 轉生的回應也交付（它本來就帶 `offline`）。
+- 傭兵戰報一起累計；期間換了傭兵只留後面那一位。
+- 期間轉職：等級與成長照加，熟練度只報後面那個職業。期間交任務升的級不在這份回報裡（交任務自己回報過），等級前後的差可能比成長合計多，接受。
+- 每一段都先併入報告，交付時在套用改動的那個交易取出並清掉；結算後才被拒絕的請求（解放條件不足、轉生等級不夠、版本衝突）報告留著。
+- 用道具的先結算移到它自己的交易之前；結算後才被拒時結算保留。
+- 換裝現況不先結算，這次不改。
+- `character_away_reports` 四欄：`character_id`（主鍵、外鍵到 `characters`）、`started_at DATETIME(6)`、`level_before INT`、`gains JSON`（其餘累計；轉換與鍵名集中在 Infrastructure，同 `liberation_progress`、`bag_expansions` 的做法）。
+- region-liberation 與 inn 各有一條條文跟新上限不符，補了規格差異。
+
 ### 待交付的離開期間報告
 
 每個角色最多一份，存在新資料表 `character_away_reports`。內容：開始時刻（這份報告第一次累計時角色的結算點）、開始時的等級與現職熟練度、累計的摘要（`AdvanceSummary` 各欄位相加）、進背包的道具（依第一次掉落的順序、數量相加）、丟棄件數、進度有增加的任務編號、期間的升級紀錄（組升級回報要用的）。
 
-- 不在帶 `offline` 的回應裡交付的結算（排程、沒補完的 `offline`、不回報告的先結算動作），結果併入這份報告。
-- 帶 `offline` 的回應（補完的 `offline`、用道具、移動、換星數、解放）把這份報告和自己這次的結算合併後回傳，並在同一個交易清掉。
+- 每一段結算的結果都先併入這份報告。
+- 交付的回應（補完的 `offline`、`advance`、用道具、移動、換星數、解放、轉生）回報整份並清掉；其餘留到下一次交付。
 - `awaySeconds` 從報告的開始時刻算到請求時刻；沒有待交付的報告時照舊從角色的結算點算。
 - 道具名稱、任務標題與進度在交付時現查，不存。
 - 回應沒送到（例如前端逾時）時這份報告就看不到了，收穫本身不受影響。接受這個風險：要做到可重送需要前端確認機制，這次不做。
@@ -100,7 +113,7 @@ Application 定義 `ISettlementLog`（一次結算一筆：角色編號、來源
 - 一段：從結算點起最多 `AdventureSimulator.MaxSettledSecondsPerPass = 14_400` 秒的沒在看的時間，且不超過離開上限、不超過現在。傭兵時間軸結算到同一個終點。
 - 玩家的請求（`advance`、`offline` 與各先結算的動作）：更新 `LastSeenAt` 為請求時刻；`offline` 補一段，其餘補到當下（每段各自一個交易）。
 - `POST /api/adventure/offline` 的 `offline` 物件多一個欄位 `caughtUp`（布林）：這次回應後已補到請求時刻（或已套用離開上限）為 true。false 時不清待交付的報告，回應裡的報告欄位是到目前為止的累計。
-- 用道具、移動、換星數、解放的回應裡的 `offline` 也有 `caughtUp`，一律為 true。
+- 用道具、移動、換星數、解放、轉生的回應裡的 `offline` 也有 `caughtUp`，一律為 true。
 
 **資料**
 

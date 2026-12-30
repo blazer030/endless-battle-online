@@ -7,8 +7,8 @@
 ## 2. 最後一次玩家操作與離開上限
 
 - [ ] 2.1 新增 `characters.last_seen_at`：寫 `backend/db/ddl/V000000047__add_character_last_seen_at.sql`（`DATETIME(6) NOT NULL`，既有資料列填 `last_settled_at`；不用 `DROP`／`TRUNCATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。完成時 `./scripts/check-sql.sh` 通過、後端 build 無警告，Domain 的 `Character` 有 `LastSeenAt` 並由 Repository 讀寫（先寫一條 Testcontainers 測試：存入再讀出的 `LastSeenAt` 相同）。產生檔不手改。
-- [ ] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：`advance`、`offline` 與一個先結算的動作各自把它設成請求時刻；不更新的那條留到 5.1 一起驗。
-- [ ] 2.3 [after: 2.2] 上限改從最後一次玩家操作算起（「Offline time is capped at 24 hours」與情境「Thirty hours offline」「A watching player is never capped」）。先寫失敗測試（規格例子：最後一次操作與結算點都在 108000 秒前，只模擬前 86400 秒、後 21600 秒捨棄、結算點是請求時刻、`capped` 為 true），再改 `AdventureService` 與 `AdventureSimulator` 的起訖點算法（design「24 小時上限改從最後一次玩家操作算起」；「Time without a watching request is settled at the idle pace」改成受離開上限與一段的長度限制，該條原有的情境都要仍然通過）。現有測「只模擬最後 86400 秒」的測試要改成新規則，改了哪些在回報列出。傭兵時間軸（`MercenarySimulator` 用同一個上限回溯）跟著改成不超過離開上限，並對照 `docs/spectra/specs/mercenaries/spec.md`：若該規格有條文因此不符，停下回報主 session，不要自己改規格。
+- [ ] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：`advance`、`offline` 與一個先結算的動作各自把它設成請求時刻；沒東西可結算時也照樣存、只更新那一欄、不動角色版本（「Advance simulates the elapsed time」的情境「A request before the wait is over」「No time elapsed」改成只寫這個時刻）；不更新的那條留到 5.1 一起驗。
+- [ ] 2.3 [after: 2.2] 上限改從最後一次玩家操作算起（「Offline time is capped at 24 hours」與情境「Thirty hours offline」「A watching player is never capped」）。先寫失敗測試（規格例子：最後一次操作與結算點都在 108000 秒前，只模擬前 86400 秒、後 21600 秒捨棄、結算點是請求時刻、`capped` 為 true），再改 `AdventureService` 與 `AdventureSimulator` 的起訖點算法（design「24 小時上限改從最後一次玩家操作算起」；「Time without a watching request is settled at the idle pace」改成受離開上限與一段的長度限制，該條原有的情境都要仍然通過）。現有測「只模擬最後 86400 秒」的測試要改成新規則，改了哪些在回報列出。傭兵時間軸（`MercenarySimulator` 用同一個上限回溯）跟著改成不超過離開上限，並對照 `docs/spectra/specs/mercenaries/spec.md`：已確認該規格沒有不符的條文。region-liberation「Every place is entered without a key or a pass」的情境「A long stay is settled in full」跟著改成前 86400 秒。
 
 ## 3. 一次最多四小時
 
@@ -18,11 +18,13 @@
 
 ## 4. 待交付的離開期間報告
 
-- [ ] 4.1 [after: 3.3] 先讀 `LevelUpReport`、`OfflineReport`、`AdvanceSummary` 與 `docs/spectra/specs/level-up-popup/spec.md`，列出跨多次結算要保存哪些資料才能組出同樣的回應，把清單與資料表欄位的存法回報主 session，確認後再寫 migration。這一項的完成是那份回報，不寫程式。
+- [x] 4.1 [after: 3.3] （已完成：清單與存法見 design「動工前對照後補的決定」）先讀 `LevelUpReport`、`OfflineReport`、`AdvanceSummary` 與 `docs/spectra/specs/level-up-popup/spec.md`，列出跨多次結算要保存哪些資料才能組出同樣的回應，把清單與資料表欄位的存法回報主 session，確認後再寫 migration。這一項的完成是那份回報，不寫程式。
 - [ ] 4.2 [after: 4.1] 新增 `character_away_reports`：`backend/db/ddl/V000000048__create_character_away_reports_table.sql` → `docker compose up -d` → `./scripts/scaffold-db.sh`；Application 的 Repository 介面與 Infrastructure 的實作（轉換只在 Infrastructure）。先寫 Testcontainers 測試：存入、累加、讀出、清除。
-- [ ] 4.3 [after: 4.2] 不交付完整報告的結算把結果併入待交付的報告（「Gains settled between reports are kept for the next report」第一段；情境「Changing a skill slot keeps the gains for later」）。先寫失敗測試，再實作；什麼都沒結算時不建立報告也要有測試。
-- [ ] 4.4 [after: 4.3] 帶 `offline` 的回應合併並清掉待交付的報告（同一條的第二段；情境「Using an item delivers the pending report」；`awaySeconds`、`levelBefore`、`items`、`discardedItems`、`missions` 與升級回報的新定義見「Entering the adventure settles and reports the time away」）。先寫失敗測試，再實作。
-- [ ] 4.5 [after: 4.4] `offline` 一次只補一段並回 `caughtUp`（「Entering the adventure settles and reports the time away」；情境「Ten hours away take three requests」「Away longer than the cap」「Nothing to settle」「Returning after an hour」）。先寫「Ten hours away take three requests」的失敗測試；`caughtUp` 為 false 時不清報告。用道具、移動、換星數、解放的回應的 `offline.caughtUp` 一律為 true，各補一條斷言。`dotnet build` 後更新 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 更新 `schema.ts`（都不手改）。
+- [ ] 4.3 [after: 4.2] 每一段結算把結果併入待交付的報告，含傭兵戰報（「Gains settled between reports are kept for the next report」第一段；情境「Changing a skill slot keeps the gains for later」「The mercenary's fights from several passes」）。先寫失敗測試，再實作；什麼都沒結算時不建立報告也要有測試。
+- [ ] 4.4 [after: 4.3] 交付的回應回報整份並清掉待交付的報告，`advance` 與轉生也算（同一條的第二、三段；情境「Using an item delivers the pending report」「An advance that settles a missed fight leaves nothing pending」「A rebirth delivers the pending report」；期間轉職、換傭兵、道具已從內容移除各一條測試；`awaySeconds`、`levelBefore`、`items`、`discardedItems`、`missions` 與升級回報的新定義見「Entering the adventure settles and reports the time away」）。先寫失敗測試，再實作。
+- [ ] 4.5 [after: 4.4] `offline` 一次只補一段並回 `caughtUp`（「Entering the adventure settles and reports the time away」；情境「Ten hours away take three requests」「Away longer than the cap」「Nothing to settle」「Returning after an hour」）。先寫「Ten hours away take three requests」的失敗測試；`caughtUp` 為 false 時不清報告。用道具、移動、換星數、解放、轉生的回應的 `offline.caughtUp` 一律為 true，各補一條斷言。`dotnet build` 後更新 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 更新 `schema.ts`（都不手改）。
+
+- [ ] 4.6 [after: 4.5] 入住時刪舊住宿的門檻（inn「Old stays are removed when booking」的新情境「A stay that unsettled time still needs is kept」）：先寫失敗測試，再改刪除門檻為「入住時刻 − 86400 秒」與角色結算點兩者較早的。
 
 ## 5. 排程、閘門與紀錄
 

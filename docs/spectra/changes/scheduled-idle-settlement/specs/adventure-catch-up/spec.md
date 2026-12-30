@@ -83,7 +83,7 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 #### Scenario: Entering opens no encounter
 
 - **WHEN** a character whose wait ended 1 second ago requests `POST /api/adventure/offline`
-- **THEN** the response has no events, an empty summary and `waitSecondsLeft` 0, and nothing is written
+- **THEN** the response has no events, an empty summary and `waitSecondsLeft` 0, and nothing but the moment of the last player request is written
 
 #### Scenario: Advance has no offline report
 
@@ -106,7 +106,7 @@ When the settlement simulates nothing (no time elapsed, or the character was mov
 
 Every settlement of the adventure (the two adventure requests, and the settlements made before a move, a settings change, the use of an item that settles first and a skill slot change) and every settlement the schedule makes (see the `scheduled-settlement` capability) SHALL first settle the idle time: the time from the character's settled time to the current time, in every place alike, bounded by the away limit (see "Offline time is capped at 24 hours") and settled one pass at a time (see "A settlement advances at most four hours at a time"). Idle encounters SHALL be placed by the server's clock at the idle pace of `battle-pacing` "Idle waits are one and a half times as long": the first begins when the idle length of the wait the character is in has passed, and each following one begins when the idle length of the wait before it has passed. An idle encounter that begins before the end of the idle time SHALL be settled in full, with the rest or interval that follows it, even when it ends later; one that would begin at or after that end SHALL NOT be settled. Idle encounters SHALL be settled without events.
 
-After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing.
+After a settlement that settled at least one idle encounter, the character's settled time SHALL be the moment the last wait began plus that wait's watched length (5, 10 or 20 seconds), and the stored wait SHALL be that wait with its watched length. A settlement that finds no idle encounter to settle and opens none SHALL write nothing, except that one made for a player request SHALL still store the moment of the last player request; storing that moment alone SHALL NOT count as a change of the character for the conflict response.
 
 A character's adventure time SHALL begin with its first adventure request (`POST /api/adventure/offline` or `POST /api/adventure/advance`): that request SHALL treat its own moment as the settled time, with no stored wait, and SHALL settle no idle encounter. Until that request, every other caller that settles first SHALL settle nothing for the character.
 
@@ -130,7 +130,7 @@ A character's adventure time SHALL begin with its first adventure request (`POST
 #### Scenario: A little late is not idle time
 
 - **WHEN** that character is settled at second 2 instead
-- **THEN** no encounter is settled and nothing is written
+- **THEN** no encounter is settled and nothing but the moment of the last player request is written
 
 #### Scenario: An idle battle under way is settled in full
 
@@ -142,13 +142,73 @@ A character's adventure time SHALL begin with its first adventure request (`POST
 - **WHEN** a character with no stored wait is settled 10 seconds after its settled time
 - **THEN** the first idle encounter begins at the settled time itself
 
+### Requirement: Advance simulates the elapsed time
+
+`POST /api/adventure/advance` is the request of a player who is watching the adventure. It SHALL first settle the idle time (see "Time without a watching request is settled at the idle pace"). Then, when the current time is at or after the character's settled time, it SHALL open exactly one encounter at the request time and settle it in full: a rest alone when the character meets the automatic rest conditions before fighting; otherwise an NPC encounter with the interval after it, or one fight with the rest or interval that follows it. It SHALL save the resulting character, and the settled time SHALL become the request time plus the length of that encounter plus the watched length of the wait that closes it. One request SHALL NOT open more than one encounter. When the settled time is still in the future it SHALL open nothing; when it then also settled no idle encounter, it SHALL change nothing and return no events.
+
+#### Scenario: One request, one battle
+
+- **WHEN** a character whose settled time has just been reached requests an advance, and the fight it opens lasts 1.5 seconds without a rest
+- **THEN** the response carries that one fight with its interval, the settled time is 6.5 seconds after the request, and `waitSecondsLeft` is 6.5
+
+#### Scenario: A request before the wait is over
+
+- **WHEN** an advance is requested 2.5 seconds before the settled time
+- **THEN** the response has no events and an empty summary, `waitSecondsLeft` is 2.5 and nothing but the moment of the last player request is written
+
+#### Scenario: No time elapsed
+
+- **WHEN** two advance requests arrive at the same moment
+- **THEN** the second returns no events, an empty summary and writes nothing but the moment of the last player request
+
+#### Scenario: A request that comes a little late
+
+- **WHEN** an advance is requested 1.5 seconds after a settled time whose stored wait is an interval of 5 seconds
+- **THEN** no idle encounter is settled and one fight is opened at the request time
+
+#### Scenario: A request that comes after the idle wait
+
+##### Example: one-hit fights, settled time at second 6.5 after an interval of 5 seconds
+
+| Advance requested at second | Idle fights settled | Encounter opened | `waitSecondsLeft` |
+| --- | --- | --- | --- |
+| 4 | 0 | none | 2.5 |
+| 6.6 | 0 | at 6.6 | 6.5 |
+| 8 | 0 | at 8 | 6.5 |
+| 12 | 1 (at 9.0) | none | 3.5 |
+| 16 | 1 (at 9.0) | at 16 | 6.5 |
+
+- **WHEN** an advance is requested at each of the listed moments, with no other request in between
+- **THEN** the idle fights, the opened encounter and `waitSecondsLeft` are as listed
+
+#### Scenario: A character who must rest first
+
+- **WHEN** a defeated character whose settled time has passed requests an advance
+- **THEN** the response carries a rest event at second 0 with a wait of 20 seconds and no fight, and the next advance that opens an encounter is one requested at least 20 seconds later
+
+#### Scenario: Switching between requests cannot fight more
+
+- **WHEN** a character sends `POST /api/adventure/offline` and `POST /api/adventure/advance` alternately as fast as it can for 60 seconds
+- **THEN** it has fought no more fights than a character that sent an advance each time its wait ended
+
+#### Scenario: Two windows cannot fight more
+
+- **WHEN** two clients for the same character each send `POST /api/adventure/advance` as soon as their own playback ends, and extra advances as fast as they can, for 60 seconds
+- **THEN** the character has fought no more fights than a character with one client that sent an advance each time its wait ended, and every fight's rewards are granted once
+
+##### Example: Two advances for the same wait
+
+- **GIVEN** a character whose wait ends at second 6.5 and who defeats every monster in one action
+- **WHEN** one advance arrives at second 6.6 and a second advance arrives at second 6.7
+- **THEN** the first response carries the events of one encounter, the second response has no events and a `waitSecondsLeft` of about 6.4, and the character has gained the rewards of one fight
+
 ## ADDED Requirements
 
 ### Requirement: A settlement advances at most four hours at a time
 
 One pass of a settlement SHALL settle the idle time from the character's settled time up to the earliest of: 14400 seconds after that settled time, the away limit, and the current time. An idle encounter that begins before that end SHALL be settled in full as before. Each pass SHALL be stored in its own transaction, with the mercenary's timeline settled to the same end.
 
-`POST /api/adventure/offline` and a settlement the schedule makes SHALL run one pass. `POST /api/adventure/advance` and every request that settles first SHALL run passes one after another until nothing is left to settle before the request time, and only then open the encounter or apply the change.
+`POST /api/adventure/offline` and a settlement the schedule makes SHALL run one pass. `POST /api/adventure/advance` and every request that settles first (changing equipment does not settle) SHALL run passes one after another until nothing is left to settle before the request time, and only then open the encounter or apply the change.
 
 #### Scenario: A pass stops after four hours
 
@@ -169,9 +229,11 @@ One pass of a settlement SHALL settle the idle time from the character's settled
 
 ### Requirement: Gains settled between reports are kept for the next report
 
-The server SHALL keep at most one pending away report for each character. Every settlement whose response does not deliver a complete `offline` object — a settlement the schedule makes, a `POST /api/adventure/offline` response with `caughtUp` false, a `POST /api/adventure/advance` pass before the request's own encounter, and a request that settles first without returning an `offline` object — SHALL add its results to the pending away report in the transaction that stores the settlement: the summary counts added together, the items put into the bag in the order each first dropped with their quantities added, the discarded items counted, the missions whose kill progress grew, and the levels gained. The pending away report SHALL remember the settled time and the level the character had when the report began.
+The server SHALL keep at most one pending away report for each character. Every settlement pass SHALL add its results to the pending away report in the transaction that stores the pass: the summary counts added together, the items put into the bag in the order each first dropped with their quantities added, the discarded items counted, the missions whose kill progress grew, the levels gained with their growth, the proficiency gained, and the mercenary's battle report (fights, wins, experience, money and levels added together; battles left and whether the mercenary was dismissed taken from the latest pass; the latest five fights). The pending away report SHALL remember the settled time and the level the character had when the report began. A pass that settles nothing SHALL NOT create a pending away report.
 
-A response that delivers a complete `offline` object (a `POST /api/adventure/offline` response with `caughtUp` true, and the responses of using an item, a move, a star change and a liberation) SHALL merge the pending away report into what it reports — the summary, the `offline` fields and the level-up report — and SHALL clear it in the same transaction. A settlement that settles nothing SHALL NOT create a pending away report.
+A response that delivers the report SHALL report the whole pending away report — in its summary, its level-up report, its mercenary report and, where the response has one, its `offline` object — and SHALL clear it in the transaction that applies the request's own change. These responses deliver: `POST /api/adventure/offline` with `caughtUp` true, `POST /api/adventure/advance` (which keeps its response without `offline`), and the responses of using an item, a move, a star change, a liberation and a rebirth. Every other settlement — one the schedule makes, a `POST /api/adventure/offline` response with `caughtUp` false, a request that settles first without reporting the settlement, and a request refused after it had settled — SHALL leave the pending away report in place for the next delivery.
+
+When the character changed job while the report was pending, the levels and growth SHALL be reported in full and the proficiency SHALL be reported for the later job only. When the mercenary under contract changed while the report was pending, only the later mercenary's battle report SHALL be kept. An item that has since been removed from the content SHALL be reported by its id in place of its name.
 
 #### Scenario: Two scheduled passes then a return
 
@@ -184,6 +246,24 @@ A response that delivers a complete `offline` object (a `POST /api/adventure/off
 - **GIVEN** a character with a pending away report from the schedule
 - **WHEN** it uses an item that settles first
 - **THEN** the `offline` object of that response includes the pending report's gains and the pending away report is gone
+
+#### Scenario: An advance that settles a missed fight leaves nothing pending
+
+- **GIVEN** a watching character whose request came late, so one idle encounter is settled before the encounter the request opens
+- **WHEN** it requests `POST /api/adventure/advance` and later `POST /api/adventure/offline`
+- **THEN** the advance summary counts both fights, and the later offline response reports neither of them
+
+#### Scenario: The mercenary's fights from several passes
+
+- **GIVEN** a character whose mercenary won 4 fights in one scheduled pass and 3 in the next
+- **WHEN** the character requests `POST /api/adventure/offline` and the response has `caughtUp` true
+- **THEN** the mercenary report counts 7 fights and lists the latest five
+
+#### Scenario: A rebirth delivers the pending report
+
+- **GIVEN** a character with a pending away report from the schedule
+- **WHEN** it is reborn
+- **THEN** the `offline` object of the rebirth response includes the pending report's gains, with `caughtUp` true, and the pending away report is gone
 
 #### Scenario: Changing a skill slot keeps the gains for later
 
