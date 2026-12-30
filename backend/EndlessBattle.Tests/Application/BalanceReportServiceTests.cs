@@ -16,15 +16,21 @@ namespace EndlessBattle.Tests.Application;
 
 public class BalanceReportServiceTests
 {
-    private static readonly BalanceReportService Service = new();
+    // 只驗配點、技能、單挑及敏感度時給固定經驗。冒險串接另以一職業、一地點驗證。
+    private static readonly BalanceReportService Service = new(_ => 1_200);
 
     [Fact]
     public void Build_SameInputGivesTheSameReport()
     {
-        var first = JsonSerializer.Serialize(Service.Build(TestGameContent.Instance, new BalanceReportOptions()));
-        var second = JsonSerializer.Serialize(Service.Build(TestGameContent.Instance, new BalanceReportOptions()));
+        var content = new ReportContent(TestGameContent.Instance);
+        var real = new BalanceReportService();
+        var first = real.Build(content, new BalanceReportOptions());
+        var second = real.Build(content, new BalanceReportOptions());
 
-        Assert.Equal(first, second);
+        Assert.Single(first.Matchups);
+        Assert.Equal((20261104, 8d, 100, 50), (first.Assumptions.Seed, first.Assumptions.SimulatedHours,
+            first.Assumptions.DuelsPerMonster, first.Assumptions.SensitivityDuelsPerMonster));
+        Assert.Equal(JsonSerializer.Serialize(first), JsonSerializer.Serialize(second));
     }
 
     // 規格 job-mastery-rewards 的 design「平衡報告不套等級獎勵」：等級獎勵改成力量 +5,000，報告數字不變
@@ -32,7 +38,7 @@ public class BalanceReportServiceTests
     public void Build_IgnoresLevelBonuses()
     {
         using var directories = new AdminContentDirectories();
-        var before = JsonSerializer.Serialize(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5)));
+        var before = JsonSerializer.Serialize(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1)));
         Edit(directories, "jobs.json", root =>
         {
             foreach (var job in root["jobs"]!.AsArray())
@@ -42,9 +48,19 @@ public class BalanceReportServiceTests
             }
         });
 
-        var after = JsonSerializer.Serialize(Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5)));
+        var content = JsonGameContent.Load(directories.Official);
+        var after = JsonSerializer.Serialize(Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1)));
 
         Assert.Equal(before, after);
+        AssertPlainExperienceUnchanged(content);
+    }
+
+    // 除了比較所有職業的單挑，也保留實際冒險，以獨立驗證過的平原戰士經驗為準。
+    private static void AssertPlainExperienceUnchanged(JsonGameContent content)
+    {
+        var report = new BalanceReportService().Build(new ReportContent(content),
+            new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+        Assert.Equal(66_878 / 8d, Assert.Single(report.Matchups).ExpPerHour);
     }
 
     // 戰士的被動技能「硬甲」改成整場（開場 40 回合＝回合上限）每次都讓怪物暈眩（常駐的暈眩必須有 openingRounds），測試平原的怪 HP 降到 5：怪物一下都打不到戰士，而且一定被打倒。
@@ -71,7 +87,7 @@ public class BalanceReportServiceTests
             }
         });
 
-        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
 
         var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
         Assert.Equal(1, plain.WinRate);
@@ -91,7 +107,7 @@ public class BalanceReportServiceTests
             (rows[1]["minimumLevel"], rows[1]["maximumLevel"]) = (second.Minimum, second.Maximum);
         });
 
-        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
         return report.Matchups.Where(row => row.PlaceId == 1).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
     }
 
@@ -121,11 +137,25 @@ public class BalanceReportServiceTests
             (rows[1]["minimumLevel"], rows[1]["maximumLevel"]) = (5, 9);
         });
 
-        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5));
+        var report = Service.Build(JsonGameContent.Load(directories.Official), new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
         var widened = report.Matchups.Where(row => row.PlaceId == 1).Select(row => (row.WinRate, row.DamagePerSecond, row.RoundsSurvived)).ToList();
 
         Assert.Equal(PlainDuelsWithSpriteAt((5, 5), (5, 5)), widened);
         Assert.NotEqual(PlainDuelsWithSpriteAt((1, 1), (1, 1)), widened);
+    }
+
+    [Fact]
+    public void DuelTotals_HandlesZeroAndKnownTotals()
+    {
+        var duels = new DuelTotals(10, 4, 12_000, 300, 2_000, 80, 500);
+        Assert.Equal(0.4, duels.WinRate);
+        Assert.Equal(40, duels.DamagePerSecond);
+        Assert.Equal(20, duels.RoundsSurvived);
+
+        var empty = new DuelTotals(0, 0, 0, 0, 0, 0, 500);
+        Assert.Equal(0, empty.WinRate);
+        Assert.Equal(0, empty.DamagePerSecond);
+        Assert.Null(empty.RoundsSurvived);
     }
 
     // 規格 Example「damage per second」
@@ -371,9 +401,11 @@ public class BalanceReportServiceTests
         var options = new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 1);
 
         var official = Service.Build(TestGameContent.Instance, options);
-        var changed = Service.Build(JsonGameContent.Load(directories.Official), options);
+        var content = JsonGameContent.Load(directories.Official);
+        var changed = Service.Build(content, options);
 
         Assert.Equal(JsonSerializer.Serialize(official.Matchups), JsonSerializer.Serialize(changed.Matchups));
+        AssertPlainExperienceUnchanged(content);
     }
 
     [Fact]
@@ -447,12 +479,38 @@ public class BalanceReportServiceTests
             masterySkillName: null,
             bonus);
 
-        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+        var report = new BalanceReportService().Build(new ReportContent(content),
+            new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
 
-        var plain = report.Matchups.Single(row => row.PlaceId == 1 && row.JobId == "warrior");
+        var plain = Assert.Single(report.Matchups);
+        Assert.Equal((1, "warrior"), (plain.PlaceId, plain.JobId));
         // 固定種子的結果（3,517 勝，測試雪精 14、測試寒狼 28 等混合），比對的不是兩個 0；monster-levels 金錢不再擲骰、亂數序列錯開、升級改成回滿、暴擊也擲傷害骰後各重新釘過
         Assert.Equal((66_878, 3_517), (run.Summary.Experience, run.Summary.Wins));
         Assert.Equal(run.Summary.Experience / BalanceReportService.SimulatedHours, plain.ExpPerHour);
+    }
+
+    [Fact]
+    public void Matchups_CoversEligiblePairsOnceWithoutAdventure()
+    {
+        var source = TestGameContent.Instance;
+        var content = new ReportContent(source)
+        {
+            AllJobs = [source.GetJob("warrior"), source.GetJob("berserker")],
+            AllPlaces = [source.GetPlace(1), source.GetPlace(1) with { Id = ReportContent.EmptyPlaceId }, source.GetPlace(2)],
+        };
+        var calls = new List<(int Place, string Job)>();
+        var reports = new BalanceReportService(adventure =>
+        {
+            calls.Add((adventure.Place.Id, adventure.Job.Id));
+            return 1_200;
+        });
+
+        var report = reports.Build(content, new BalanceReportOptions(DuelsPerMonster: 1, SensitivityDuelsPerMonster: 1));
+
+        (int, string)[] expected = [(1, "warrior"), (1, "berserker"), (2, "warrior"), (2, "berserker")];
+        Assert.Equal(expected, calls);
+        Assert.Equal(expected, report.Matchups.Select(row => (row.PlaceId, row.JobId)));
+        Assert.All(report.Matchups, row => Assert.Equal(150, row.ExpPerHour));
     }
 
     [Fact]
@@ -460,9 +518,9 @@ public class BalanceReportServiceTests
     {
         var content = TestGameContent.Instance;
 
-        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5));
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1));
 
-        // TestContent：4 個有怪物的地區；初階 4 個、進階 3 個職業；順序是地區再職業（內容順序）
+        // TestContent：所有有怪物的地點與各階職業，順序是地點再職業（內容順序）
         var places = content.AllPlaces.Where(place => content.EncountersOf(place.Id).Count > 0).Select(place => place.Id);
         var jobs = content.AllJobs.Select(job => job.Id).ToList();
         Assert.Contains(content.AllJobs, job => job.Tier > 1);
@@ -484,7 +542,7 @@ public class BalanceReportServiceTests
                 level!["conditions"]![0]!["percent"] = 100;
             }
         });
-        var options = new BalanceReportOptions(DuelsPerMonster: 5);
+        var options = new BalanceReportOptions(DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1);
 
         var official = Service.Build(TestGameContent.Instance, options).Matchups;
         var changed = Service.Build(JsonGameContent.Load(directories.Official), options).Matchups;
@@ -500,8 +558,8 @@ public class BalanceReportServiceTests
     [Fact]
     public void Matchups_SkillLevelOptionChangesTheResults()
     {
-        var first = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 5)).Matchups;
-        var max = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 5)).Matchups;
+        var first = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.First, DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1)).Matchups;
+        var max = Service.Build(TestGameContent.Instance, new BalanceReportOptions(BalanceSkillLevel.Max, DuelsPerMonster: 5, SensitivityDuelsPerMonster: 1)).Matchups;
 
         Assert.NotEqual(DuelMetrics(first, "warrior"), DuelMetrics(max, "warrior"));
     }
@@ -511,7 +569,7 @@ public class BalanceReportServiceTests
     {
         var content = TestGameContent.Instance;
 
-        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 2));
+        var report = Service.Build(content, new BalanceReportOptions(DuelsPerMonster: 2, SensitivityDuelsPerMonster: 2));
 
         var stats = Enum.GetValues<BaseStat>().Select(BaseStatCode.Of).ToList();
         Assert.Equal(content.AllJobs.Count * Enum.GetValues<BaseStat>().Length, report.Sensitivities.Count);
