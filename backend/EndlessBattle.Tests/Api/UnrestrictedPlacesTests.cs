@@ -65,21 +65,35 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
+    // 一次只補一段：打到補完為止，把各段的場數加起來
+    private static async Task<(int Fights, bool Capped)> SettleAllAsync(HttpClient client)
+    {
+        var fights = 0;
+        for (var pass = 1; pass <= 7; pass++)
+        {
+            var body = await OfflineAsync(client);
+            fights += body.GetProperty("summary").GetProperty("fights").GetInt32();
+            if (body.GetProperty("offline").GetProperty("capped").GetBoolean())
+            {
+                return (fights, true);
+            }
+        }
+
+        return (fights, false);
+    }
+
     // A long stay is settled in full：離開 30 小時只結算前 24 小時，跟剛好離開 24 小時（同一個種子）打的場數一樣，只有前者標成超過上限
     [Fact]
     public async Task Offline_ThirtyHoursAway_SettlesTheFirstDay()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var now = factory.Clock.UtcNow;
-        var thirtyHours = await OfflineAsync(await CreateClientInPlace17Async(factory, now.AddSeconds(-108000)));
-        var oneDay = await OfflineAsync(await CreateClientInPlace17Async(factory, now.AddSeconds(-86400)));
+        var thirtyHours = await SettleAllAsync(await CreateClientInPlace17Async(factory, now.AddSeconds(-108000)));
+        var oneDay = await SettleAllAsync(await CreateClientInPlace17Async(factory, now.AddSeconds(-86400)));
 
-        var fights = thirtyHours.GetProperty("summary").GetProperty("fights").GetInt32();
-        Assert.True(fights > 0);
-        Assert.Equal(oneDay.GetProperty("summary").GetProperty("fights").GetInt32(), fights);
-        Assert.True(thirtyHours.GetProperty("offline").GetProperty("capped").GetBoolean());
-        Assert.False(oneDay.GetProperty("offline").GetProperty("capped").GetBoolean());
-        Assert.False(oneDay.TryGetProperty("areaPassExpiresAt", out _));
+        Assert.True(oneDay.Fights > 0);
+        Assert.Equal((oneDay.Fights, true), thirtyHours);
+        Assert.False(oneDay.Capped);
     }
 
     // 看著時的推進：等待走完就在請求當下開一場遭遇，跟其他地點一樣

@@ -46,25 +46,25 @@ public sealed class AdventureService(
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: true, startsAdventure: true, cancellationToken);
+        SettleAsync(accountId, opensEncounter: true, startsAdventure: true, double.PositiveInfinity, cancellationToken);
 
-    // 進冒險頁、回到前景：只結算沒在看的時間、不開遭遇；角色的第一次進場從這一刻開始算
+    // 進冒險頁、回到前景：只結算沒在看的時間、不開遭遇，一次最多一段；角色的第一次進場從這一刻開始算
     public Task<AdvanceResult> EnterAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: false, startsAdventure: true, cancellationToken);
+        SettleAsync(accountId, opensEncounter: false, startsAdventure: true, AdventureSimulator.MaxSettledSecondsPerPass, cancellationToken);
 
     // 移動、改設定、用道具、換技能前的先結算：只結算沒在看的時間、不開遭遇；還沒進過冒險頁的角色什麼都不結算
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, opensEncounter: false, startsAdventure: false, cancellationToken);
+        SettleAsync(accountId, opensEncounter: false, startsAdventure: false, double.PositiveInfinity, cancellationToken);
 
-    private Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken) =>
-        SettlePassAsync(accountId, clock.UtcNow, opensEncounter, startsAdventure, cancellationToken);
+    private Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, double maxSeconds, CancellationToken cancellationToken) =>
+        SettlePassAsync(accountId, clock.UtcNow, opensEncounter, startsAdventure, maxSeconds, cancellationToken);
 
-    // 一段結算：重新讀角色，從結算點算到 now，自己一個交易存下。
+    // 一段結算：重新讀角色，從結算點算到 now（最多 maxSeconds 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
     private async Task<AdvanceResult> SettlePassAsync(
-        long accountId, DateTimeOffset now, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken)
+        long accountId, DateTimeOffset now, bool opensEncounter, bool startsAdventure, double maxSeconds, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -79,7 +79,9 @@ public sealed class AdventureService(
         var bonusAt = EquipmentBonusLoader.BonusAt(startingProficiency, equipped, content);
         var bonus = bonusAt(character, jobProficiency);
         // 這次結算的離開上限從上一次玩家請求算起，之後的從這一次算起
+        var lastSeenBefore = character.LastSeenAt;
         var awayLimit = character.AwayLimit;
+        var beyondLimit = now > awayLimit;
         character = character with { LastSeenAt = now };
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
@@ -94,6 +96,7 @@ public sealed class AdventureService(
 
             character = character.StartAdventure(now);
             awayLimit = character.AwayLimit;
+            beyondLimit = false;
         }
 
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
@@ -107,17 +110,25 @@ public sealed class AdventureService(
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(awaySeconds, character.Level));
         }
 
-        // 沒在看的時間從離線開打的時刻算起，最多結算到離開上限；上限之後到現在的時間捨棄
+        // 沒在看的時間從離線開打的時刻算起，最多結算到離開上限，也不超過這一段的長度；上限之後到現在的時間捨棄
         var from = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
-        var settleUntil = now < awayLimit ? now : awayLimit;
+        var settleUntil = beyondLimit ? awayLimit : now;
+        var reachesEnd = (settleUntil - character.LastSettledAt).TotalSeconds <= maxSeconds;
+        if (!reachesEnd)
+        {
+            settleUntil = character.LastSettledAt.AddSeconds(maxSeconds);
+            // 補到離開上限之前不動最後一次玩家請求的時刻，上限才不會跟著往後移
+            character = beyondLimit ? character with { LastSeenAt = lastSeenBefore } : character;
+        }
+
         var idleUntil = settleUntil > from ? settleUntil : from;
-        var beyondLimit = now > awayLimit;
-        var openAt = opensEncounter ? now : (DateTimeOffset?)null;
+        var discards = beyondLimit && reachesEnd;
+        var openAt = opensEncounter && reachesEnd ? now : (DateTimeOffset?)null;
 
         // 沒有沒在看的時間可結算、也開不了遭遇時，只存最後一次玩家請求的時刻
         var settlesIdleTime = idleUntil > from;
         var opens = openAt is { } at && at >= character.LastSettledAt;
-        if (!settlesIdleTime && !opens && !(beyondLimit && character.LastSettledAt < now))
+        if (!settlesIdleTime && !opens && !(discards && character.LastSettledAt < now))
         {
             // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
             if (starts)
@@ -204,7 +215,7 @@ public sealed class AdventureService(
         // 沒開遭遇時結算點移到現在、不留等待，傭兵也從現在之後的格點接著打
         var opened = run.Events.Count > 0;
         var readyAt = run.ReadyAt ?? character.LastSettledAt;
-        var capped = beyondLimit && (opened || readyAt < now);
+        var capped = discards && (opened || readyAt < now);
         var savedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait);
         if (capped && !opened)
         {

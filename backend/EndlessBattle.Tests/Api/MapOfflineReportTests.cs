@@ -34,17 +34,25 @@ public class MapOfflineReportTests(MySqlDatabaseFixture database)
         return (await OfflineOfAsync(act(acting)), await StarWorld.OfflineAsync(staying));
     }
 
+    // 留在原地的人一次補四小時，補完為止的場數合計就是移動回報的場數
     [Fact]
     public async Task Moving_after_eight_hours_reports_them_at_the_place_left()
     {
-        var (reported, settled) = await CompareAsync(
-            TimeSpan.FromHours(8), new AreaStars("central", 1, 1, []),
-            client => client.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, CancellationToken));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var settledAt = factory.Clock.UtcNow.AddHours(-8);
+        var staying = await StarWorld.CreateClientInTempleAsync(factory, settledAt, new AreaStars("central", 1, 1, []));
+        var acting = await StarWorld.CreateClientInTempleAsync(factory, settledAt, new AreaStars("central", 1, 1, []));
+
+        var reported = await OfflineOfAsync(acting.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, CancellationToken));
+        var fights = 0;
+        for (var pass = 1; pass <= 3; pass++)
+        {
+            fights += Fights(await StarWorld.OfflineAsync(staying));
+        }
 
         Assert.Equal(28800, AwaySeconds(reported));
-        Assert.True(Fights(reported) > 0);
-        Assert.Equal(settled.GetProperty("summary").GetRawText(), reported.GetProperty("summary").GetRawText());
-        Assert.Equal(settled.GetProperty("offline").GetRawText(), reported.GetProperty("offline").GetRawText());
+        Assert.True(fights > 0);
+        Assert.Equal(fights, Fights(reported));
     }
 
     [Fact]

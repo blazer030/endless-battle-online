@@ -677,6 +677,71 @@ public class AdventureServiceTests
         Assert.Equal((clock.UtcNow, clock.UtcNow, SavedWait.None), (stored.LastSettledAt, stored.LastSeenAt, stored.SavedWait));
     }
 
+    // 規格「A pass stops after four hours」：36000 秒前離開，進場一次只結算前 14400 秒，跟直接模擬那 14400 秒相同
+    [Fact]
+    public async Task Enter_TenHoursAway_SettlesOnlyTheFirstFourHours()
+    {
+        var character = await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(36_000));
+
+        var result = await service.EnterAsync(AccountId, CancellationToken);
+
+        var expected = AdventureSimulator.Run(
+            character, Content.GetJob("warrior"), [], Content.GetPlace(1), Content.EncountersOf(1), Content.GetItem, [],
+            Start, Start.AddSeconds(14_400), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
+        Assert.Equal(expected.Summary with { Drops = 0 }, result.Summary with { Drops = 0 });
+        Assert.False(result.Offline.Capped);
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((expected.ReadyAt, clock.UtcNow), (stored.LastSettledAt, stored.LastSeenAt));
+        Assert.InRange(stored.LastSettledAt, Start.AddSeconds(14_390), Start.AddSeconds(14_420));
+    }
+
+    // 傭兵的時間軸結算到同一個終點
+    [Fact]
+    public async Task Enter_TenHoursAway_StopsTheMercenaryAtTheSameEnd()
+    {
+        var character = await AddCharacterAsync();
+        await DeployMercenaryAsync(character, remaining: 1_000, Start.AddSeconds(100));
+        clock.Advance(TimeSpan.FromSeconds(36_000));
+
+        await service.EnterAsync(AccountId, CancellationToken);
+
+        Assert.Equal(Start.AddSeconds(14_500), (await mercenaries.FindAsync(character.Id, CancellationToken))!.NextFightAt);
+    }
+
+    // 規格「A short absence is one pass」
+    [Fact]
+    public async Task Enter_AnHourAway_SettlesTheWholeHourAtOnce()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(3_600));
+
+        var result = await service.EnterAsync(AccountId, CancellationToken);
+
+        Assert.InRange(result.Character.LastSettledAt, clock.UtcNow.AddSeconds(-BattleTiming.FightIntervalSeconds), clock.UtcNow.AddSeconds(20));
+    }
+
+    // 規格「The limit does not move while catching up」：超過離開上限的請求，補到上限之前不改最後一次玩家請求的時刻
+    [Fact]
+    public async Task Enter_ThirtyHoursAway_KeepsTheLastSeenMomentUntilCaughtUp()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(108_000));
+
+        var passes = new List<AdvanceResult>();
+        do
+        {
+            passes.Add(await service.EnterAsync(AccountId, CancellationToken));
+        }
+        while (!passes[^1].Offline.Capped && passes.Count < 10);
+
+        // 86400 秒是六段；每段停在最後一個等待的看著長度，差的幾秒可能多出一段
+        Assert.InRange(passes.Count, 6, 7);
+        Assert.All(passes[..^1], pass => Assert.Equal(Start, pass.Character.LastSeenAt));
+        Assert.Equal((clock.UtcNow, clock.UtcNow, true), (passes[^1].Character.LastSeenAt, passes[^1].Character.LastSettledAt, passes[^1].Offline.Capped));
+    }
+
     // 已經結算到離開上限（例如排程結算的）：回來時沒有東西可打，只捨棄上限之後的時間；傭兵也從請求時刻之後的格點接著打
     [Fact]
     public async Task Settle_AlreadySettledToTheAwayLimit_OnlyDiscards()

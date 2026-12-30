@@ -18,6 +18,9 @@ public static class AdventureSimulator
     // 最後一次玩家請求之後，沒在看的時間最多結算這麼久
     public const double MaxSimulatedSeconds = 86_400;
 
+    // 一段結算最多推進這麼久，更久的分成好幾段、各自存檔
+    public const double MaxSettledSecondsPerPass = 14_400;
+
     // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變（只有裝備是否有效會算進升級新拿到的，見 equipmentAt）；
     // waitMultiplier：等待乘上的倍率，看著的節奏是 1，沒在看的時間用 BattleTiming.IdleWaitMultiplier；
     // reportEvents：沒在看的時間不輸出事件，只進摘要

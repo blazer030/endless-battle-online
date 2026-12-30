@@ -13,7 +13,7 @@
 ## 3. 一次最多四小時
 
 - [x] 3.1 [after: 2.3] 結構性變更：把 `AdventureService.SettleAsync` 裡「讀資料→模擬→寫入」的一次結算抽成可重複呼叫的一段，行為不變，前後測試都綠；單獨以結構性變更 commit。
-- [ ] 3.2 [after: 3.1] 一段最多 14400 秒（「A settlement advances at most four hours at a time」）。常數 `AdventureSimulator.MaxSettledSecondsPerPass` 放 Domain。先寫失敗測試：情境「A pass stops after four hours」；再寫「A short absence is one pass」。
+- [x] 3.2 [after: 3.1] 一段最多 14400 秒（「A settlement advances at most four hours at a time」）。常數 `AdventureSimulator.MaxSettledSecondsPerPass` 放 Domain。先寫失敗測試：情境「A pass stops after four hours」；再寫「A short absence is one pass」。
 - [ ] 3.3 [after: 3.2] `advance` 與各先結算的動作一段一段補到當下、每段各自一個交易（情境「A move after ten hours settles everything first」：36000 秒落後的角色移動，存了三段後才套用移動）。先寫這條失敗測試（Testcontainers），再實作；請求在段與段之間被取消時不再開始下一段（接 1.1 的行為，補一條測試）。
 
 ## 4. 待交付的離開期間報告
