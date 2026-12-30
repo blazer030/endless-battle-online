@@ -1,5 +1,5 @@
-using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Adventure;
+using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Inventory;
 using EndlessBattle.Application.Items;
@@ -10,6 +10,7 @@ using EndlessBattle.Domain.Content;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Randomness;
+using EndlessBattle.Infrastructure.Concurrency;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -44,7 +45,7 @@ public class InventoryServiceTests
         adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, random, unitOfWork);
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, random, unitOfWork, new CharacterSettlementGate());
         service = new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure,
             new LevelUpProficiencyService(proficiency, buffs, new InMemoryLodgingRepository(), Content));

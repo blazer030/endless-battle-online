@@ -5,6 +5,7 @@ using EndlessBattle.Domain;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.World;
+using EndlessBattle.Infrastructure.Concurrency;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Api;
 using EndlessBattle.Tests.Support;
@@ -39,7 +40,7 @@ public class LiberateOnceTests
         var adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
             inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), areaStars, new InMemoryAwayReportRepository(),
-            Content, new FakeClock(Now), new CallbackRandomFactory(), unitOfWork);
+            Content, new FakeClock(Now), new CallbackRandomFactory(), unitOfWork, new CharacterSettlementGate());
         var service = new WorldService(characters, areaStars, inventory, equipment, Content, unitOfWork, adventure);
         var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);
         await areaStars.SaveAsync(character.Id, new AreaStars(areaId, unlocked, 1, []), CancellationToken);

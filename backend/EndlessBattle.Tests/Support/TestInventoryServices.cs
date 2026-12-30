@@ -3,6 +3,7 @@ using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using EndlessBattle.Application.Inventory;
+using EndlessBattle.Infrastructure.Concurrency;
 
 namespace EndlessBattle.Tests.Support;
 
@@ -25,7 +26,7 @@ public static class TestInventoryServices
         var adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
-            lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), content, clock, random, unitOfWork);
+            lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), content, clock, random, unitOfWork, new CharacterSettlementGate());
         return new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, content, clock, random, unitOfWork, adventure,
             new LevelUpProficiencyService(proficiency, buffs, lodgings, content));

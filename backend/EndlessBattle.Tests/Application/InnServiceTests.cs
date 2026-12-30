@@ -5,6 +5,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Equipment;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Rest;
+using EndlessBattle.Infrastructure.Concurrency;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -41,7 +42,7 @@ public class InnServiceTests
         unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, equipment, missions, pets, mercenaries, buffs, lodgings);
         adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
-            missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
+            missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate());
         service = new InnService(characters, lodgings, Content, unitOfWork, clock);
     }
 

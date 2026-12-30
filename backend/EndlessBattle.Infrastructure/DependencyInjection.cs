@@ -15,6 +15,7 @@ using EndlessBattle.Application.Rest;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Application.World;
 using EndlessBattle.Infrastructure.Balance;
+using EndlessBattle.Infrastructure.Concurrency;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Infrastructure.Randomness;
@@ -74,6 +75,7 @@ public static class DependencyInjection
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IDatabaseStatus, EfDatabaseStatus>();
         services.AddSingleton<IPasswordHashing, IdentityPasswordHashing>();
+        services.AddSingleton<ICharacterSettlementGate, CharacterSettlementGate>();
         services.AddSingleton<IClock, SystemClock>();
         services.AddSingleton<IRandomSourceFactory, SystemRandomSourceFactory>();
         return services;

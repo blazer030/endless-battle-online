@@ -8,6 +8,7 @@ using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
 using EndlessBattle.Domain.Skills;
+using EndlessBattle.Infrastructure.Concurrency;
 using EndlessBattle.Infrastructure.Content;
 using EndlessBattle.Tests.Support;
 
@@ -41,7 +42,7 @@ public class SkillServiceTests
         adventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
             new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork, new CharacterSettlementGate());
         service = WithContent(Content);
     }
 

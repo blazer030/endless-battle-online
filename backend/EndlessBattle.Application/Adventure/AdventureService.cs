@@ -43,7 +43,8 @@ public sealed class AdventureService(
     IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ICharacterSettlementGate gate)
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
@@ -64,9 +65,13 @@ public sealed class AdventureService(
     // 回應帶了先結算的報告（移動、換星數、解放、用道具、轉生）：在套用改動的交易裡、寫入角色之後呼叫，報告就算交付了
     public Task MarkReportedAsync(long characterId, CancellationToken cancellationToken) => awayReports.RemoveAsync(characterId, cancellationToken);
 
-    // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段
+    // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段。
+    // 同一個角色正在結算時等它存好，之後才定請求時刻、重新讀角色，前一份算完的不會重算
     private async Task<AdvanceResult> SettleAsync(long accountId, Settlement settlement, CancellationToken cancellationToken)
     {
+        var found = await characters.FindByAccountAsync(accountId, cancellationToken)
+            ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
+        using var turn = await gate.EnterAsync(found.Id, cancellationToken);
         var now = clock.UtcNow;
         while (true)
         {
