@@ -1,0 +1,42 @@
+## 1. 取消仍存檔（缺陷修正，先做）
+
+開始前先讀 design 的「使用者定的」與「主 session 定的（列給使用者，可以改）」：前者不能改，後者有疑慮先回報主 session。
+
+- [ ] 1.1 請求被取消時，已算完的那一段照樣存檔（adventure-catch-up「A finished pass is stored even when its request was cancelled」）。修缺陷兩條測試：先寫 API 層級的失敗測試（Testcontainers；角色有 7200 秒沒在看的時間，`offline` 的請求在模擬進行中被取消，下一次 `offline` 沒有那 7200 秒可補），再寫最小重現（直接呼叫 `AdventureService`，取消權杖在讀完資料後取消，角色的結算點有前進）。讓模擬進行中取消的方法（例如測試用的亂數來源在第一次擲骰時取消）由你決定並在回報裡說明。兩條一起轉綠；讀資料階段被取消時什麼都不存也要有一條測試。
+
+## 2. 最後一次玩家操作與離開上限
+
+- [ ] 2.1 新增 `characters.last_seen_at`：寫 `backend/db/ddl/V000000047__add_character_last_seen_at.sql`（`DATETIME(6) NOT NULL`，既有資料列填 `last_settled_at`；不用 `DROP`／`TRUNCATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。完成時 `./scripts/check-sql.sh` 通過、後端 build 無警告，Domain 的 `Character` 有 `LastSeenAt` 並由 Repository 讀寫（先寫一條 Testcontainers 測試：存入再讀出的 `LastSeenAt` 相同）。產生檔不手改。
+- [ ] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：`advance`、`offline` 與一個先結算的動作各自把它設成請求時刻；不更新的那條留到 5.1 一起驗。
+- [ ] 2.3 [after: 2.2] 上限改從最後一次玩家操作算起（「Offline time is capped at 24 hours」與情境「Thirty hours offline」「A watching player is never capped」）。先寫失敗測試（規格例子：最後一次操作與結算點都在 108000 秒前，只模擬前 86400 秒、後 21600 秒捨棄、結算點是請求時刻、`capped` 為 true），再改 `AdventureService` 與 `AdventureSimulator` 的起訖點算法（design「24 小時上限改從最後一次玩家操作算起」；「Time without a watching request is settled at the idle pace」改成受離開上限與一段的長度限制，該條原有的情境都要仍然通過）。現有測「只模擬最後 86400 秒」的測試要改成新規則，改了哪些在回報列出。傭兵時間軸（`MercenarySimulator` 用同一個上限回溯）跟著改成不超過離開上限，並對照 `docs/spectra/specs/mercenaries/spec.md`：若該規格有條文因此不符，停下回報主 session，不要自己改規格。
+
+## 3. 一次最多四小時
+
+- [ ] 3.1 [after: 2.3] 結構性變更：把 `AdventureService.SettleAsync` 裡「讀資料→模擬→寫入」的一次結算抽成可重複呼叫的一段，行為不變，前後測試都綠；單獨以結構性變更 commit。
+- [ ] 3.2 [after: 3.1] 一段最多 14400 秒（「A settlement advances at most four hours at a time」）。常數 `AdventureSimulator.MaxSettledSecondsPerPass` 放 Domain。先寫失敗測試：情境「A pass stops after four hours」；再寫「A short absence is one pass」。
+- [ ] 3.3 [after: 3.2] `advance` 與各先結算的動作一段一段補到當下、每段各自一個交易（情境「A move after ten hours settles everything first」：36000 秒落後的角色移動，存了三段後才套用移動）。先寫這條失敗測試（Testcontainers），再實作；請求在段與段之間被取消時不再開始下一段（接 1.1 的行為，補一條測試）。
+
+## 4. 待交付的離開期間報告
+
+- [ ] 4.1 [after: 3.3] 先讀 `LevelUpReport`、`OfflineReport`、`AdvanceSummary` 與 `docs/spectra/specs/level-up-popup/spec.md`，列出跨多次結算要保存哪些資料才能組出同樣的回應，把清單與資料表欄位的存法回報主 session，確認後再寫 migration。這一項的完成是那份回報，不寫程式。
+- [ ] 4.2 [after: 4.1] 新增 `character_away_reports`：`backend/db/ddl/V000000048__create_character_away_reports_table.sql` → `docker compose up -d` → `./scripts/scaffold-db.sh`；Application 的 Repository 介面與 Infrastructure 的實作（轉換只在 Infrastructure）。先寫 Testcontainers 測試：存入、累加、讀出、清除。
+- [ ] 4.3 [after: 4.2] 不交付完整報告的結算把結果併入待交付的報告（「Gains settled between reports are kept for the next report」第一段；情境「Changing a skill slot keeps the gains for later」）。先寫失敗測試，再實作；什麼都沒結算時不建立報告也要有測試。
+- [ ] 4.4 [after: 4.3] 帶 `offline` 的回應合併並清掉待交付的報告（同一條的第二段；情境「Using an item delivers the pending report」；`awaySeconds`、`levelBefore`、`items`、`discardedItems`、`missions` 與升級回報的新定義見「Entering the adventure settles and reports the time away」）。先寫失敗測試，再實作。
+- [ ] 4.5 [after: 4.4] `offline` 一次只補一段並回 `caughtUp`（「Entering the adventure settles and reports the time away」；情境「Ten hours away take three requests」「Away longer than the cap」「Nothing to settle」「Returning after an hour」）。先寫「Ten hours away take three requests」的失敗測試；`caughtUp` 為 false 時不清報告。用道具、移動、換星數、解放的回應的 `offline.caughtUp` 一律為 true，各補一條斷言。`dotnet build` 後更新 `backend/openapi/EndlessBattle.Api.json`，`cd frontend && pnpm generate:api` 更新 `schema.ts`（都不手改）。
+
+## 5. 排程、閘門與紀錄
+
+- [ ] 5.1 [after: 4.5] 同一個角色同時只有一份結算（「One settlement at a time for a character」）：Application 的 `ICharacterSettlementGate`、Infrastructure 的行程內實作（單例）。先寫失敗測試：情境「A retry does not simulate the same time twice」（兩個並行的 `offline`，那段時間只模擬一次、都不回 409）；不同角色互不等待也要有一條。
+- [ ] 5.2 [after: 5.1] 排程用例（scheduled-settlement「The server settles idle time on a schedule」「One character's failure does not stop the round」；adventure-catch-up 情境「The schedule stops at the away limit」「Two scheduled passes then a return」「What the schedule settled is reported on return」「The schedule skips a character being settled」；pets「Hunger lowers satiety only」的情境「The schedule does not make the pet hungry」）。Application 新增一個用例：列出要結算的角色、各結算一段、不開遭遇、不更新 `LastSeenAt`、不擲寵物飢餓、結果併入待交付的報告、單一角色失敗記警告後繼續。每個情境先寫失敗測試再實作（Testcontainers，直接呼叫用例，不靠計時）。
+- [ ] 5.3 [after: 5.2] Api 的背景服務依 `Adventure:IdleSettlement:Enabled` 與 `Adventure:IdleSettlement:IntervalSeconds` 定期呼叫 5.2 的用例（情境「The schedule is turned off」）。`appsettings.json` 預設啟用、300 秒；測試主機關閉。先寫測試：關閉時不註冊或不執行；啟用時用可控制的計時觸發一輪。背景服務裡不寫遊戲規則。
+- [ ] 5.4 [after: 5.2] 結算紀錄（design「結算紀錄經由 Application 的介面輸出」；scheduled-settlement「Every settlement pass is recorded」）：Application 的 `ISettlementLog`、Api 以 `ILogger`（Information，類別不在 `Microsoft.AspNetCore` 底下）實作。先寫測試：排程的一段記一筆（角色編號、來源、秒數、毫秒、是否還有剩）、沒結算時不記、內容不含帳號名稱與角色名稱。
+
+## 6. 前端
+
+- [ ] 6.1 [after: 4.5] `offline` 回應的轉換加上 `caughtUp`（Converter.toVo；缺欄位照現有規則報錯）。先寫轉換的失敗測試。
+- [ ] 6.2 [after: 6.1] 進冒險頁時 `caughtUp` 為 false 就立刻再打，直到 true；期間維持讀取中的畫面並顯示「結算離開期間的冒險」；離開期間彈窗與升級彈窗只用 `caughtUp` 為 true 的回應判斷（adventure-screen「Loading and connection states」的兩個新情境）。狀態放 `src/game` 的純 TS 物件，先寫那裡的失敗測試，再接畫面；文字是否出現可以測，樣式不寫測試。新的時間常數（若需要）放 `src/motion/timings.ts`。
+
+## 7. 收尾
+
+- [ ] 7.1 [after: 5.3, 5.4, 6.2] 本機實機確認並截圖：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
+- [ ] 7.2 [after: 7.1] `./scripts/check.sh` exit code 0。
