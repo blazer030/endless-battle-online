@@ -80,6 +80,16 @@ public class AwayReportTests
         Assert.Equal(new LevelUpTotals(9, 11, new BaseStats(4, 2, 2, 0), 80, 12, "mage", 0, 300), total.LevelUps);
     }
 
+    // 有一段捨棄過時間，整份就是超過上限
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void Adding_is_capped_when_either_was(bool first, bool second, bool expected)
+    {
+        Assert.Equal(expected, (Report() with { Capped = first }).Add(Report() with { Capped = second }).Capped);
+    }
+
     [Fact]
     public void Adding_nothing_keeps_what_is_there()
     {

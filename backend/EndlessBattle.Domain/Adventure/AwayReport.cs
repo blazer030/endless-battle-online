@@ -15,6 +15,9 @@ public sealed record AwayReport(
     LevelUpTotals? LevelUps,
     MercenaryReport? Mercenary)
 {
+    // 其中有一段捨棄了離開上限之後的時間
+    public bool Capped { get; init; }
+
     // 接上後面一段的收穫
     public AwayReport Add(AwayReport next) => this with
     {
@@ -24,6 +27,7 @@ public sealed record AwayReport(
             .Select(group => new AwayItem(group.Key, group.Sum(item => item.Quantity)))
             .ToList(),
         DiscardedItems = DiscardedItems + next.DiscardedItems,
+        Capped = Capped || next.Capped,
         MissionIds = MissionIds.Union(next.MissionIds).ToList(),
         LevelUps = LevelUps is null ? next.LevelUps : next.LevelUps is null ? LevelUps : LevelUps.Add(next.LevelUps),
         Mercenary = Mercenary is null ? next.Mercenary : next.Mercenary is null ? Mercenary : Mercenary.Add(next.Mercenary),

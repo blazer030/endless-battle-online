@@ -28,12 +28,17 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
         }
 
         factory.Clock.Advance(TimeSpan.FromHours(1));
+        await ChangeSettingsAsync(client);
+        return client;
+    }
+
+    private static async Task ChangeSettingsAsync(HttpClient client)
+    {
         var settings = await client.PutAsJsonAsync("/api/characters/me/settings", new
         {
             potionHealthPointsPercent = 15, potionManaPointsPercent = 100, restHealthPointsPercent = 50, restManaPointsPercent = 15, escapeHealthPointsPercent = 0,
         }, CancellationToken);
         settings.EnsureSuccessStatusCode();
-        return client;
     }
 
     private static async Task AssertDeliversAsync(HttpClient client, Task<HttpResponseMessage> request)
@@ -131,6 +136,26 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
 
         Assert.True(levelUp.GetProperty("levelAfter").GetInt32() > levelUp.GetProperty("levelBefore").GetInt32());
         Assert.Equal(("sorcerer", 0L), (levelUp.GetProperty("jobId").GetString(), levelUp.GetProperty("proficiency").GetInt64()));
+    }
+
+    // 改設定時捨棄了超過 24 小時的部分：之後交付的報告還是說得出來。settledHours 是 24 時，那之前的都已經結算過，只剩捨棄
+    [Theory]
+    [InlineData(0)]
+    [InlineData(24)]
+    public async Task Time_discarded_before_the_delivery_is_still_reported_as_capped(int settledHours)
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow);
+        await SetAsync(factory, client, character => character with { LastSettledAt = character.LastSettledAt.AddHours(settledHours) });
+        factory.Clock.Advance(TimeSpan.FromHours(30));
+        await ChangeSettingsAsync(client);
+
+        var first = (await StarWorld.OfflineAsync(client)).GetProperty("offline");
+        var second = (await StarWorld.OfflineAsync(client)).GetProperty("offline");
+
+        Assert.True(first.GetProperty("capped").GetBoolean());
+        Assert.Equal((30 - settledHours) * 3600, first.GetProperty("awaySeconds").GetInt64());
+        Assert.False(second.GetProperty("capped").GetBoolean());
     }
 
     // 讀不懂的報告丟掉，不擋任何請求：收穫早就存進角色了

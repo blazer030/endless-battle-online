@@ -353,13 +353,16 @@ public sealed class AdventureService(
                 drops.Discarded,
                 AdvancedMissionIds(tracked, run.Missions),
                 LevelUpTotals.From([.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job.Id, jobProficiency),
-                report);
+                report)
+            {
+                Capped = capped,
+            };
             var delivers = settlement.Reports && reachesEnd;
             var pending = await TakePendingAsync(updated.Id, delivers, cancellationToken);
-            // 只捨棄時間、什麼都沒打的一段沒有收穫可記
-            var gainedAny = run.ReadyAt is not null || report is not null;
-            var total = gainedAny ? pending?.Add(settled) ?? settled : pending;
-            if (gainedAny && !delivers)
+            // 什麼都沒打、也沒捨棄時間的一段不用記
+            var reportable = run.ReadyAt is not null || report is not null || capped;
+            var total = reportable ? pending?.Add(settled) ?? settled : pending;
+            if (reportable && !delivers)
             {
                 await awayReports.SaveAsync(updated.Id, total!, cancellationToken);
             }
@@ -371,7 +374,6 @@ public sealed class AdventureService(
             {
                 Events = drops.Events,
                 EventsCoverAll = run.EventsCoverAll && pending is not { Summary.Fights: > 0 },
-                Offline = result.Offline with { Capped = capped },
                 CaughtUp = reachesEnd,
             };
         }, CancellationToken.None);
@@ -411,7 +413,7 @@ public sealed class AdventureService(
 
         var offline = new OfflineReport(
             awaySeconds,
-            Capped: false,
+            gains.Capped,
             gains.LevelBefore,
             gains.Items.Select(item => new OfflineItem(item.ItemId, content.FindItem(item.ItemId)?.Name ?? item.ItemId, item.Quantity)).ToList(),
             gains.DiscardedItems,

@@ -25,7 +25,10 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
         DiscardedItems: 2,
         ["test-hunt", "test-bounty"],
         new LevelUpTotals(9, 12, new BaseStats(6, 1, 4, 2), 126, 18, "warrior", 3_500, 1_200),
-        new MercenaryReport("test-mercenary", "阿傭", 7, 6, 42, 12, 1, 3, Dismissed: false, [Won, Lost]));
+        new MercenaryReport("test-mercenary", "阿傭", 7, 6, 42, 12, 1, 3, Dismissed: false, [Won, Lost]))
+    {
+        Capped = true,
+    };
 
     private readonly RecordingLogger<AwayReportRepository> logger = new();
 
@@ -54,8 +57,8 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
     private static void AssertSame(AwayReport expected, AwayReport? actual)
     {
         Assert.NotNull(actual);
-        Assert.Equal((expected.StartedAt, expected.LevelBefore, expected.Summary, expected.DiscardedItems, expected.LevelUps),
-            (actual.StartedAt, actual.LevelBefore, actual.Summary, actual.DiscardedItems, actual.LevelUps));
+        Assert.Equal((expected.StartedAt, expected.LevelBefore, expected.Summary, expected.DiscardedItems, expected.Capped, expected.LevelUps),
+            (actual.StartedAt, actual.LevelBefore, actual.Summary, actual.DiscardedItems, actual.Capped, actual.LevelUps));
         Assert.Equal(expected.Items, actual.Items);
         Assert.Equal(expected.MissionIds, actual.MissionIds);
         Assert.Equivalent(expected.Mercenary, actual.Mercenary, strict: true);
@@ -137,6 +140,7 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
               },
               "items": [{ "itemId": "test-ore", "quantity": 3 }, { "itemId": "test-mushroom", "quantity": 1 }],
               "discardedItems": 2,
+              "capped": true,
               "missionIds": ["test-hunt", "test-bounty"],
               "levelUps": {
                 "levelBefore": 9, "levelAfter": 12, "growth": { "strength": 6, "intelligence": 1, "agility": 4, "spirit": 2 },

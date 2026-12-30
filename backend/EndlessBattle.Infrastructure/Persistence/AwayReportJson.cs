@@ -23,6 +23,7 @@ internal static class AwayReportJson
         [JsonPropertyName("summary")] public SummaryJson Summary { get; init; } = new();
         [JsonPropertyName("items")] public IReadOnlyList<ItemJson> Items { get; init; } = [];
         [JsonPropertyName("discardedItems")] public int DiscardedItems { get; init; }
+        [JsonPropertyName("capped")] public bool Capped { get; init; }
         [JsonPropertyName("missionIds")] public IReadOnlyList<string> MissionIds { get; init; } = [];
         [JsonPropertyName("levelUps")] public LevelUpsJson? LevelUps { get; init; }
         [JsonPropertyName("mercenary")] public MercenaryJson? Mercenary { get; init; }
@@ -32,6 +33,7 @@ internal static class AwayReportJson
             Summary = SummaryJson.Of(report.Summary),
             Items = report.Items.Select(item => new ItemJson { ItemId = item.ItemId, Quantity = item.Quantity }).ToList(),
             DiscardedItems = report.DiscardedItems,
+            Capped = report.Capped,
             MissionIds = report.MissionIds,
             LevelUps = report.LevelUps is { } levelUps ? LevelUpsJson.Of(levelUps) : null,
             Mercenary = report.Mercenary is { } mercenary ? MercenaryJson.Of(mercenary) : null,
@@ -45,7 +47,10 @@ internal static class AwayReportJson
             DiscardedItems,
             MissionIds,
             LevelUps?.ToDomain(),
-            Mercenary?.ToDomain());
+            Mercenary?.ToDomain())
+        {
+            Capped = Capped,
+        };
     }
 
     private sealed record ItemJson

@@ -765,22 +765,35 @@ public class AdventureServiceTests
         Assert.Equal((AdvanceSummary.Empty, 0L), (again.Summary, again.Offline.AwaySeconds));
     }
 
-    // 規格「A pass that settles nothing SHALL NOT create a pending away report」：等待還沒過、只捨棄時間都算沒結算
-    [Theory]
-    [InlineData(6.5, 4)]
-    [InlineData(86_403, 90_000)]
-    public async Task Settle_WithoutAnyBattle_CreatesNoReport(double settledSecond, double requestSecond)
+    // 規格「A pass that settles nothing SHALL NOT create a pending away report」：等待還沒過
+    [Fact]
+    public async Task Settle_WithoutAnyBattle_CreatesNoReport()
     {
-        var character = await AddCharacterAsync(character => character with
-        {
-            LastSettledAt = Start.AddSeconds(settledSecond), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
-        });
-        clock.Advance(TimeSpan.FromSeconds(requestSecond));
+        var character = await AddWaitingCharacterAsync(settledSecond: 6.5);
+        clock.Advance(TimeSpan.FromSeconds(4));
 
         await service.SettleAsync(AccountId, CancellationToken);
 
         Assert.Null(await awayReports.FindAsync(character.Id, CancellationToken));
     }
+
+    // 只捨棄時間、什麼都沒打：記得超過上限，之後交付時說得出來
+    [Fact]
+    public async Task Settle_OnlyDiscarding_RemembersThatItWasCapped()
+    {
+        var character = await AddWaitingCharacterAsync(settledSecond: 86_403);
+        clock.Advance(TimeSpan.FromSeconds(90_000));
+
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        var pending = (await awayReports.FindAsync(character.Id, CancellationToken))!;
+        Assert.Equal((AdvanceSummary.Empty, true, Start.AddSeconds(86_403)), (pending.Summary, pending.Capped, pending.StartedAt));
+    }
+
+    private Task<Character> AddWaitingCharacterAsync(double settledSecond) => AddCharacterAsync(character => character with
+    {
+        LastSettledAt = Start.AddSeconds(settledSecond), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+    });
 
     // 規格「The mercenary's fights from several passes」：4 場加 3 場 → 7 場、列最後五場
     [Fact]
