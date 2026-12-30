@@ -1418,6 +1418,25 @@ test("GameScreen_DeviceBackWhileArriving_DoesNothing", async () => {
   expect(pressBack()).toBe("none")
 })
 
+// 還在展開時按得到設施的話，離開期間的回報會延到下次回城鎮
+test("GameScreen_WhileArriving_TheTownCannotBePressed", async () => {
+  render(
+    <GameScreen
+      api={createApi()}
+      initialCharacter={character}
+      awayReport={eightHours}
+      onSignOut={vi.fn()}
+      arrival={<p>歡迎回來</p>}
+    />,
+  )
+
+  expect(allShown("button")).toEqual([])
+  await revealed()
+  goOn()
+  goOn()
+  expect(allShown("button", { name: "市集" })).toHaveLength(1)
+})
+
 // 進遊戲時補算完的報告（規格 town-screen「The time away is reported on arriving in the town」）
 const arriveInTown = async (awayReport: AdventureOfflineVo) => {
   const api = createApi()

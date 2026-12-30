@@ -233,7 +233,7 @@ export const GameScreen = ({
       {showTown && (
         // 進城展開時套圓形展開的樣式；展開完只拿掉樣式，城鎮不重新掛載
         <div
-          inert={view.name === "revealed"}
+          inert={arriving || view.name === "revealed"}
           className={isRevealing ? "reveal-layer" : undefined}
           style={isRevealing ? arrivalReveal : undefined}
         >
