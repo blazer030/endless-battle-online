@@ -48,6 +48,32 @@ public class IdleSettlementScheduleTests(MySqlDatabaseFixture database)
         Assert.True((await WaitForSettlementAfterAsync(factory, first)).LastSettledAt > first.LastSettledAt);
     }
 
+    // 整輪失敗（例如資料庫連不上）：排程不會停，下一輪照常
+    [Fact]
+    public async Task A_round_that_fails_does_not_stop_the_schedule()
+    {
+        var timers = new ManualTimerProvider();
+        var writes = new WriteInterruptions();
+        await using var factory = new EndlessBattleApiFactory(database)
+        {
+            Content = StarWorld.Content, ConnectionString = await database.CreateOwnDatabaseAsync(), Timers = timers, IdleSettlementSeconds = 120, CharacterWrites = writes,
+        };
+        var before = await AddDueCharacterAsync(factory);
+        var failed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        writes.BeforeList = () =>
+        {
+            failed.SetResult();
+            throw new InvalidOperationException("資料庫連不上");
+        };
+
+        timers.Tick();
+        await failed.Task.WaitAsync(Timeout, CancellationToken);
+        Assert.Equal(before.LastSettledAt, (await StoredAsync(factory, before.AccountId)).LastSettledAt);
+        timers.Tick();
+
+        Assert.True((await WaitForSettlementAfterAsync(factory, before)).LastSettledAt > before.LastSettledAt);
+    }
+
     // 情境「The schedule is turned off」：沒有排程在跑
     [Fact]
     public async Task Turned_off_there_is_no_schedule()

@@ -139,6 +139,21 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
         await AssertDeliversOnceAsync(client, writes, takenFirst, () => client.PostAsync("/api/rebirth", null, CancellationToken));
     }
 
+    // 情境「Changing a skill slot keeps the gains for later」
+    [Fact]
+    public async Task Changing_a_skill_slot_keeps_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+
+        (await client.PutAsJsonAsync("/api/skills/slots", new { slots = Array.Empty<object>() }, CancellationToken)).EnsureSuccessStatusCode();
+
+        var (awaySeconds, fights) = await RemainingAsync(client);
+        Assert.Equal(3600, awaySeconds);
+        Assert.True(fights > 0);
+    }
+
     // 結算之後才被拒的請求不交付，留到下一次
     [Fact]
     public async Task A_refused_rebirth_keeps_it()

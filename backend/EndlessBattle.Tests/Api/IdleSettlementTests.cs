@@ -119,6 +119,36 @@ public class IdleSettlementTests(MySqlDatabaseFixture database)
         Assert.Empty(world.Log.Failures);
     }
 
+    // 上面那條 59 秒的另一邊：剛好 60 秒就結算
+    [Fact]
+    public async Task A_character_settled_a_minute_ago_is_due()
+    {
+        await using var world = await World.CreateAsync(database);
+        var (_, accountId) = await world.AddAsync(settledSecondsAgo: 60, seenSecondsAgo: 1800);
+        var before = await world.StoredAsync(accountId);
+
+        await world.RunScheduleAsync();
+
+        Assert.True((await world.StoredAsync(accountId)).LastSettledAt > before.LastSettledAt);
+    }
+
+    // adventure-catch-up 情境「A player in town is not away」：三十小時沒進冒險頁、但一直在城鎮活動，排程照樣結算
+    [Fact]
+    public async Task A_player_in_town_keeps_being_settled()
+    {
+        await using var world = await World.CreateAsync(database);
+        var (client, accountId) = await world.AddAsync(settledSecondsAgo: 0, seenSecondsAgo: 0);
+        for (var hours = 0; hours < 30; hours += 3)
+        {
+            world.Clock.Advance(TimeSpan.FromHours(3));
+            (await client.GetAsync("/api/inn", CancellationToken)).EnsureSuccessStatusCode();
+            await world.RunScheduleAsync();
+        }
+
+        Assert.InRange((await world.StoredAsync(accountId)).LastSettledAt, world.Clock.UtcNow.AddSeconds(-30), world.Clock.UtcNow.AddSeconds(30));
+        Assert.Empty(world.Log.Failures);
+    }
+
     // 規格「No settlement SHALL settle idle time after the away limit」：只補到離開上限，捨棄留給玩家的請求；再排一輪什麼都不寫
     [Fact]
     public async Task The_schedule_settles_only_up_to_the_away_limit()

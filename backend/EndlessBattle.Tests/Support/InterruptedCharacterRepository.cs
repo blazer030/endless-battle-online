@@ -3,20 +3,30 @@ using EndlessBattle.Domain.Characters;
 
 namespace EndlessBattle.Tests.Support;
 
-// 某一次寫入之前插進別的請求：BeforeUpdate、BeforeStoreLastSeen 各執行一次就清掉
+// 某一次寫入（或列出角色）之前插進別的請求或失敗：各執行一次就清掉
 public sealed class WriteInterruptions
 {
     public Func<Task>? BeforeUpdate { get; set; }
 
     public Func<Task>? BeforeStoreLastSeen { get; set; }
+
+    public Func<Task>? BeforeList { get; set; }
 }
 
 public sealed class InterruptedCharacterRepository(ICharacterRepository inner, WriteInterruptions interruptions) : ICharacterRepository
 {
     public Task<Character?> FindByAccountAsync(long accountId, CancellationToken cancellationToken) => inner.FindByAccountAsync(accountId, cancellationToken);
 
-    public Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken) =>
-        inner.ListAdventuringAsync(settledAt, cancellationToken);
+    public async Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken)
+    {
+        if (interruptions.BeforeList is { } interrupt)
+        {
+            interruptions.BeforeList = null;
+            await interrupt();
+        }
+
+        return await inner.ListAdventuringAsync(settledAt, cancellationToken);
+    }
 
     public Task<Character> AddAsync(Character character, CancellationToken cancellationToken) => inner.AddAsync(character, cancellationToken);
 
