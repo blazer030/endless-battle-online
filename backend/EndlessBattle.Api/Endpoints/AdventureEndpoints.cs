@@ -27,7 +27,7 @@ public static class AdventureEndpoints
                 content));
         });
 
-        // 進冒險頁、回到前景時打：只結算沒在看的時間、不開遭遇，另外回離開期間報告
+        // 進冒險頁、回到前景時打：只結算沒在看的時間、不開遭遇，一次最多補一段，另外回離開期間報告
         adventure.MapPost("/offline", async (
             ClaimsPrincipal user, AdventureService service, CurrentAreaStarsReader areaStars, ActiveMissionsReader activeMissions, IGameContent content,
             CancellationToken cancellationToken) =>
@@ -66,7 +66,7 @@ public static class AdventureEndpoints
             advance.Mercenary,
             advance.WaitSecondsLeft,
             advance.WaitEvent,
-            OfflineReportResponse.From(result.Offline),
+            OfflineReportResponse.From(result.Offline, result.CaughtUp),
             advance.LevelUp,
             advance.AreaStars,
             advance.ActiveMissions);

@@ -65,21 +65,10 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
-    // 一次只補一段：打到補完為止，把各段的場數加起來
     private static async Task<(int Fights, bool Capped)> SettleAllAsync(HttpClient client)
     {
-        var fights = 0;
-        for (var pass = 1; pass <= 7; pass++)
-        {
-            var body = await OfflineAsync(client);
-            fights += body.GetProperty("summary").GetProperty("fights").GetInt32();
-            if (body.GetProperty("offline").GetProperty("capped").GetBoolean())
-            {
-                return (fights, true);
-            }
-        }
-
-        return (fights, false);
+        var body = (await StarWorld.OfflineUntilCaughtUpAsync(client))[^1];
+        return (body.GetProperty("summary").GetProperty("fights").GetInt32(), body.GetProperty("offline").GetProperty("capped").GetBoolean());
     }
 
     // A long stay is settled in full：離開 30 小時只結算前 24 小時，跟剛好離開 24 小時（同一個種子）打的場數一樣，只有前者標成超過上限

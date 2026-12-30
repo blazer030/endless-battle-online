@@ -7903,7 +7903,8 @@
           "levelBefore",
           "items",
           "discardedItems",
-          "missions"
+          "missions",
+          "caughtUp"
         ],
         "type": "object",
         "properties": {
@@ -7933,6 +7934,9 @@
             "items": {
               "$ref": "#/components/schemas/OfflineMissionResponse"
             }
+          },
+          "caughtUp": {
+            "type": "boolean"
           }
         }
       },

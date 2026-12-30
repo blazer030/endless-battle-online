@@ -4174,6 +4174,7 @@ export interface components {
             /** Format: int32 */
             discardedItems: number;
             missions: components["schemas"]["OfflineMissionResponse"][];
+            caughtUp: boolean;
         };
         OptionResponse: {
             /** Format: int32 */

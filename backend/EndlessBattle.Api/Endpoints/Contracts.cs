@@ -262,7 +262,8 @@ public sealed record CurrentAreaStarsResponse(int Selected, int Total, bool Libe
     internal static CurrentAreaStarsResponse From(CurrentAreaStars stars) => new(stars.Selected, stars.Total, stars.LiberationReady);
 }
 
-// AwaySeconds 是上次結算到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、最舊的時間被捨棄；
+// AwaySeconds 是沒回報過的時間從哪裡開始、到現在的整秒數（不受 24 小時上限影響）；Capped 表示超過上限、上限之後的時間被捨棄；
+// CaughtUp 為 false 表示一次只補一段、還沒補到現在，要再送一次；
 // Items 依道具彙總、照第一次掉落的順序；Missions 只列擊殺進度有增加的任務
 public sealed record OfflineReportResponse(
     long AwaySeconds,
@@ -270,15 +271,17 @@ public sealed record OfflineReportResponse(
     int LevelBefore,
     IReadOnlyList<OfflineItemResponse> Items,
     int DiscardedItems,
-    IReadOnlyList<OfflineMissionResponse> Missions)
+    IReadOnlyList<OfflineMissionResponse> Missions,
+    bool CaughtUp)
 {
-    internal static OfflineReportResponse From(OfflineReport report) => new(
+    internal static OfflineReportResponse From(OfflineReport report, bool caughtUp) => new(
         report.AwaySeconds,
         report.Capped,
         report.LevelBefore,
         report.Items.Select(item => new OfflineItemResponse(item.ItemId, item.Name, item.Quantity)).ToList(),
         report.DiscardedItems,
-        report.Missions.Select(mission => new OfflineMissionResponse(mission.MissionId, mission.Title, mission.Progress, mission.Required, mission.TargetsMet)).ToList());
+        report.Missions.Select(mission => new OfflineMissionResponse(mission.MissionId, mission.Title, mission.Progress, mission.Required, mission.TargetsMet)).ToList(),
+        caughtUp);
 }
 
 public sealed record OfflineItemResponse(string ItemId, string Name, int Quantity);

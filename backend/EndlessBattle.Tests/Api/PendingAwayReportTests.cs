@@ -42,6 +42,7 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
 
         Assert.Equal(3600, AwaySeconds(reported));
         Assert.True(Fights(reported) > 0);
+        Assert.True(reported.GetProperty("offline").GetProperty("caughtUp").GetBoolean());
         Assert.Equal((0L, 0), await RemainingAsync(client));
     }
 

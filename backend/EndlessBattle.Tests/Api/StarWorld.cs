@@ -126,6 +126,20 @@ internal static class StarWorld
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
+    // 一次補一段，送到補完為止；回傳每一次的回應
+    public static async Task<IReadOnlyList<JsonElement>> OfflineUntilCaughtUpAsync(HttpClient client)
+    {
+        var responses = new List<JsonElement>();
+        do
+        {
+            Assert.True(responses.Count < 10, "補了十次還沒補完");
+            responses.Add(await OfflineAsync(client));
+        }
+        while (!responses[^1].GetProperty("offline").GetProperty("caughtUp").GetBoolean());
+
+        return responses;
+    }
+
     public static void AssertEveryWinAtLevel(int level, JsonElement summary)
     {
         var wins = summary.GetProperty("wins").GetInt32();

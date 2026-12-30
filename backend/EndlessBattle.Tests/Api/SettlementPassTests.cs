@@ -34,4 +34,22 @@ public class SettlementPassTests(MySqlDatabaseFixture database)
         Assert.All(stored, pass => Assert.Equal(20, pass.PlaceId));
         Assert.Equal(1, (await StarWorld.StoredCharacterAsync(factory, client)).PlaceId);
     }
+
+    // 情境「Ten hours away take three requests」
+    [Fact]
+    public async Task Ten_hours_away_take_three_offline_requests()
+    {
+        var passes = 0;
+        await using var factory = new EndlessBattleApiFactory(database) { Random = new CallbackRandomFactory { OnEachCreate = () => passes++ } };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddSeconds(-36_000));
+
+        var responses = await StarWorld.OfflineUntilCaughtUpAsync(client);
+
+        Assert.Equal((3, 3), (responses.Count, passes));
+        var fights = responses.Select(response => response.GetProperty("summary").GetProperty("fights").GetInt32()).ToList();
+        Assert.True(0 < fights[0] && fights[0] < fights[1] && fights[1] < fights[2]);
+        Assert.Equal(36_000, responses[2].GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        var after = await StarWorld.OfflineAsync(client);
+        Assert.Equal((0, true), (after.GetProperty("summary").GetProperty("fights").GetInt32(), after.GetProperty("offline").GetProperty("caughtUp").GetBoolean()));
+    }
 }
