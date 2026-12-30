@@ -48,3 +48,16 @@
 
 - [x] 7.1 [after: 5.3, 5.4, 6.2, 6.4, 6.5] 本機實機確認並截圖（逐格記錄讀取中、結算中文字、歡迎回來、城鎮回報各出現了什麼）：把測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前後重新整理頁面，看到三次 `catch-up`、歡迎回來、城鎮上主角回報整段；長時間隱藏後回到歡迎回來。另外：把一個測試角色的 `last_settled_at`、`last_seen_at` 調到 10 小時前，進冒險頁，網路面板看到三次 `offline` 後進場、離開期間彈窗顯示整段；啟用排程、間隔調短後等一輪，API 紀錄出現來源為排程的一行。把觀察到的每次耗時寫進回報。測試帳密只放在暫存檔、不印出。
 - [x] 7.2 [after: 7.1] `./scripts/check.sh` exit code 0。
+
+## 8. 審查後的修正（2026-12-30）
+
+- [x] 8.1 待交付報告用 Infrastructure 自己的儲存形狀，讀不懂的記警告後丟棄（adventure-catch-up「Gains settled between reports are kept for the next report」）。驗證：讀固定 JSON 字串的測試、壞資料不讓請求失敗的測試。
+- [x] 8.2 最外層交易結束後清追蹤：兩段結算之間有別的請求改了同一列，第二段的掉落仍寫進去。驗證：重現的測試先失敗後通過。
+- [x] 8.3 最後操作時間只往後寫。驗證：較舊的寫入後到，時間不變。
+- [x] 8.4 轉職後交付的升級回報只報後面職業的熟練度（level-up-popup「Responses that gain levels carry a level-up report」的轉職情境）。
+- [x] 8.5 報告在套用改動的交易裡取出，移動、換星數、解放、用道具、轉生與同時的 `offline` 不會各報一次。
+- [x] 8.6 `capped` 跟著報告存，只捨棄時間的那一段也留下報告。
+- [x] 8.7 城鎮展開期間設施不能按（town-screen「The time away is reported on arriving in the town」）。
+- [x] 8.8 補測試：排程 59／60 秒、換技能欄位後的收穫、在城鎮的玩家仍被排程結算、整輪失敗後下一輪照常。
+- [x] 8.9 開啟流程的請求最多送 3 次（title-and-character-creation「Load the character before entering」的三個新情境）。
+- [ ] 8.10 [after: 8.9] 修正後 `./scripts/check.sh` exit code 0，並在本機重做實機確認。
