@@ -193,5 +193,15 @@ public class ProtectionEndpointsTests(MySqlDatabaseFixture database)
             await resume.WaitAsync(cancellationToken);
             return await inner.UpdateAsync(character, cancellationToken);
         }
+
+        public Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken) =>
+            inner.ListAdventuringAsync(settledAt, cancellationToken);
+
+        public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
+            inner.StoreLastSeenAsync(characterId, lastSeenAt, cancellationToken);
+
+        public Task StoreLastSeenByAccountAsync(
+            long accountId, DateTimeOffset lastSeenAt, DateTimeOffset earliest, DateTimeOffset latest, CancellationToken cancellationToken) =>
+            inner.StoreLastSeenByAccountAsync(accountId, lastSeenAt, earliest, latest, cancellationToken);
     }
 }

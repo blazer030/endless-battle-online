@@ -28,7 +28,8 @@ public class MigrationTests(MySqlDatabaseFixture database)
         await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, beforeLocks);
         await ExecuteAsync(connectionString, """
             INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'keeper', 'hash', UTC_TIMESTAMP(6));
-            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '玩家', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, last_seen_at, created_at)
+            VALUES (1, 1, '玩家', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
             INSERT INTO character_pets (id, character_id, monster_id, name, personality, satiety, intimacy, carried, born_at, hunger_since)
             VALUES (12, 1, 'wolf', '小白', 1, 90, 10, TRUE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
             INSERT INTO character_inventory (id, character_id, item_id, refine_level) VALUES (34, 1, 'sword', 3);
