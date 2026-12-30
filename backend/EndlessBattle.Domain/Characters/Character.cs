@@ -25,7 +25,7 @@ public sealed record Character(
     int PlaceId,
     int? SubPlace,
     DateTimeOffset LastSettledAt,
-    // 最後一次玩家請求造成結算的時刻；排程的結算不改它
+    // 玩家最後一次送請求的時刻（任何遊戲請求都算，記到分鐘）；補算到離開上限之前與排程的結算都不改它
     DateTimeOffset LastSeenAt,
     BagExpansions BagExpansions,
     int Version)

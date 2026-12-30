@@ -1,6 +1,6 @@
 namespace EndlessBattle.Application.Adventure;
 
-// 離開期間報告（只有 offline 端點會輸出）。AwaySeconds 是沒回報過的時間從哪裡開始、到現在的整秒數，不受 24 小時上限影響；
+// 離開期間報告：offline、catch-up 與會先結算的動作（移動、換星數、解放、用道具、轉生）的回應會輸出。AwaySeconds 是沒回報過的時間從哪裡開始、到現在的整秒數，不受 24 小時上限影響；
 // Capped 表示經過時間超過上限、上限之後的時間被捨棄；LevelBefore 是那段時間開始前的等級；
 // Items 是進背包的掉落（角色與傭兵一起），依道具彙總、照第一次掉落的順序；DiscardedItems 是背包滿丟掉的件數；
 // Missions 只列這次擊殺進度有增加的任務
