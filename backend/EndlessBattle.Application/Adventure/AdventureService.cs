@@ -83,8 +83,13 @@ public sealed class AdventureService(
         }
     }
 
-    // 回應帶了先結算的報告（移動、換星數、解放、用道具、轉生）：在套用改動的交易裡、寫入角色之後呼叫，報告就算交付了
-    public Task MarkReportedAsync(long characterId, CancellationToken cancellationToken) => awayReports.RemoveAsync(characterId, cancellationToken);
+    // 回應會帶先結算的報告時（移動、換星數、解放、用道具、轉生），在套用改動的交易裡、寫入角色之後呼叫：
+    // 取出待交付的報告，用取出的那份組回應。結算到這裡之間被別的請求交付過就沒有收穫可報，不會報兩次
+    public async Task<AdvanceResult> DeliverAsync(AdvanceResult settled, CancellationToken cancellationToken)
+    {
+        var pending = await awayReports.TakeAsync(settled.Character.Id, cancellationToken);
+        return await ResultAsync(settled.SettledAt, settled.Character, settled.JobProficiency, settled.Equipment, pending, settled.SettledAt, cancellationToken);
+    }
 
     // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段。
     // 同一個角色正在結算時等它存好，之後才定請求時刻、重新讀角色，前一份算完的不會重算
@@ -386,17 +391,9 @@ public sealed class AdventureService(
         return stored;
     }
 
-    // 讀還沒交付的報告；take 表示這次的回應會交付，順便清掉
-    private async Task<AwayReport?> TakePendingAsync(long characterId, bool take, CancellationToken cancellationToken)
-    {
-        var pending = await awayReports.FindAsync(characterId, cancellationToken);
-        if (pending is not null && take)
-        {
-            await awayReports.RemoveAsync(characterId, cancellationToken);
-        }
-
-        return pending;
-    }
+    // 還沒交付的報告；take 表示這次的回應會交付，順便清掉
+    private Task<AwayReport?> TakePendingAsync(long characterId, bool take, CancellationToken cancellationToken) =>
+        take ? awayReports.TakeAsync(characterId, cancellationToken) : awayReports.FindAsync(characterId, cancellationToken);
 
     // 回報到目前為止還沒交付的收穫；名稱、任務的標題與進度在這裡現查。
     // 離開秒數取整秒、不小於 0，不受模擬上限影響：從報告的開始時刻算，沒有報告時從 settledAt 算

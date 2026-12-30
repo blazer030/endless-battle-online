@@ -17,10 +17,10 @@ public sealed class InMemoryAwayReportRepository : IAwayReportRepository, IResto
         return Task.CompletedTask;
     }
 
-    public Task RemoveAsync(long characterId, CancellationToken cancellationToken)
+    public Task<AwayReport?> TakeAsync(long characterId, CancellationToken cancellationToken)
     {
-        reports.Remove(characterId);
-        return Task.CompletedTask;
+        reports.Remove(characterId, out var taken);
+        return Task.FromResult(taken);
     }
 
     public Action Snapshot()

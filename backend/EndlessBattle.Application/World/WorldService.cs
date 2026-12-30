@@ -212,9 +212,10 @@ public sealed class WorldService(
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             var updated = await characters.UpdateAsync(change(settled.Character), cancellationToken);
+            // 任務進度要照改動之前的回報，所以先取再改
+            var delivered = await adventure.DeliverAsync(settled, cancellationToken);
             await store(updated.Id, cancellationToken);
-            await adventure.MarkReportedAsync(updated.Id, cancellationToken);
-            return new MoveResult(new CharacterProfile(updated, settled.JobProficiency, settled.Equipment), settled);
+            return new MoveResult(new CharacterProfile(updated, settled.JobProficiency, settled.Equipment), delivered);
         }, cancellationToken);
     }
 

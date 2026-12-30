@@ -166,10 +166,7 @@ public sealed class InventoryService(
             }
 
             var updated = await characters.UpdateAsync(outcome.Character, cancellationToken);
-            if (settled is not null)
-            {
-                await adventure.MarkReportedAsync(updated.Id, cancellationToken);
-            }
+            var delivered = settled is null ? null : await adventure.DeliverAsync(settled, cancellationToken);
 
             if (entry.Quantity > 1)
             {
@@ -209,7 +206,7 @@ public sealed class InventoryService(
             return new ItemUseResult(
                 await ViewAsync(updated, cancellationToken), outcome.GrantedItemIds,
                 hatched is null ? null : new HatchedPet(hatched, content.GetMonster(hatched.MonsterId).Rarity), outcome.LevelsGained,
-                outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled,
+                outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, delivered,
                 levelUpProficiency.Report(context.Character, outcome.LevelUps, context.Proficiency));
         }, cancellationToken);
     }

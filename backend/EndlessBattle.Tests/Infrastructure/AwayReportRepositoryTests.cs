@@ -106,17 +106,43 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
     }
 
     [Fact]
-    public async Task A_removed_report_is_gone()
+    public async Task A_report_can_be_taken_only_once()
     {
         var characterId = await CreateCharacterAsync();
         await SaveAsync(characterId, Full);
         await using var context = database.CreateDbContext();
         var repository = new AwayReportRepository(context, logger);
 
-        await repository.RemoveAsync(characterId, CancellationToken);
-        await repository.RemoveAsync(characterId, CancellationToken);
+        var first = await repository.TakeAsync(characterId, CancellationToken);
+        var second = await repository.TakeAsync(characterId, CancellationToken);
 
+        AssertSame(Full, first);
+        Assert.Null(second);
         Assert.Null(await FindAsync(characterId));
+    }
+
+    // 兩個交易同時取：後到的等前一個提交，然後拿不到
+    [Fact]
+    public async Task Two_transactions_taking_at_once_get_it_once()
+    {
+        var characterId = await CreateCharacterAsync();
+        await SaveAsync(characterId, Full);
+        await using var context = database.CreateDbContext();
+        await using var otherContext = database.CreateDbContext();
+        Task<AwayReport?>? other = null;
+
+        var first = await new EfUnitOfWork(context).RunAsync(async cancellationToken =>
+        {
+            var taken = await new AwayReportRepository(context, logger).TakeAsync(characterId, cancellationToken);
+            other = new EfUnitOfWork(otherContext).RunAsync(
+                token => new AwayReportRepository(otherContext, logger).TakeAsync(characterId, token), cancellationToken);
+            await Task.Delay(300, cancellationToken);
+            Assert.False(other.IsCompleted);
+            return taken;
+        }, CancellationToken);
+
+        Assert.NotNull(first);
+        Assert.Null(await other!);
     }
 
     private async Task StoreGainsAsync(long characterId, string gains)

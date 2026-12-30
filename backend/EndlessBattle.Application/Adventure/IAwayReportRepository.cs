@@ -10,6 +10,6 @@ public interface IAwayReportRepository
     // 有就整份換掉，沒有就新增
     Task SaveAsync(long characterId, AwayReport report, CancellationToken cancellationToken);
 
-    // 沒有時什麼都不做
-    Task RemoveAsync(long characterId, CancellationToken cancellationToken);
+    // 讀出來並清掉，沒有時 null。同時有兩個請求要交付時只有一個拿得到
+    Task<AwayReport?> TakeAsync(long characterId, CancellationToken cancellationToken);
 }
