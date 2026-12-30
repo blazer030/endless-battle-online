@@ -109,6 +109,7 @@ public class CharacterRepositoryTests(MySqlDatabaseFixture database)
             PlaceId: 16,
             SubPlace: 3,
             LastSettledAt: now,
+            LastSeenAt: now.AddMinutes(-7),
             BagExpansions: BagExpansions.None,
             Version: 0);
 

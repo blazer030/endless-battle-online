@@ -75,6 +75,7 @@ public sealed class JobAbilitiesService
         PlaceId: 0,
         SubPlace: null,
         LastSettledAt: DateTimeOffset.UnixEpoch,
+        LastSeenAt: DateTimeOffset.UnixEpoch,
         BagExpansions: BagExpansions.None,
         Version: 0);
 }

@@ -19,6 +19,8 @@ public partial class Character
 
     public DateTime LastSettledAt { get; set; }
 
+    public DateTime LastSeenAt { get; set; }
+
     public int Version { get; set; }
 
     public DateTime CreatedAt { get; set; }

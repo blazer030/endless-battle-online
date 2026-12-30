@@ -26,6 +26,7 @@ public static class TestCharacters
         PlaceId: placeId,
         SubPlace: subPlace,
         LastSettledAt: lastSettledAt,
+        LastSeenAt: lastSettledAt,
         BagExpansions: BagExpansions.None,
         Version: 0);
 }

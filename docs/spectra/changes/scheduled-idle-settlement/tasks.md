@@ -6,7 +6,7 @@
 
 ## 2. 最後一次玩家操作與離開上限
 
-- [ ] 2.1 新增 `characters.last_seen_at`：寫 `backend/db/ddl/V000000047__add_character_last_seen_at.sql`（`DATETIME(6) NOT NULL`，既有資料列填 `last_settled_at`；不用 `DROP`／`TRUNCATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。完成時 `./scripts/check-sql.sh` 通過、後端 build 無警告，Domain 的 `Character` 有 `LastSeenAt` 並由 Repository 讀寫（先寫一條 Testcontainers 測試：存入再讀出的 `LastSeenAt` 相同）。產生檔不手改。
+- [x] 2.1 新增 `characters.last_seen_at`：寫 `backend/db/ddl/V000000047__add_character_last_seen_at.sql`（`DATETIME(6) NOT NULL`，既有資料列填 `last_settled_at`；不用 `DROP`／`TRUNCATE`）→ `docker compose up -d` → `./scripts/scaffold-db.sh`。完成時 `./scripts/check-sql.sh` 通過、後端 build 無警告，Domain 的 `Character` 有 `LastSeenAt` 並由 Repository 讀寫（先寫一條 Testcontainers 測試：存入再讀出的 `LastSeenAt` 相同）。產生檔不手改。
 - [ ] 2.2 [after: 2.1] 玩家的請求更新 `LastSeenAt`、排程用的結算不更新（「Offline time is capped at 24 hours」第一段）。先寫失敗測試：`advance`、`offline` 與一個先結算的動作各自把它設成請求時刻；沒東西可結算時也照樣存、只更新那一欄、不動角色版本（「Advance simulates the elapsed time」的情境「A request before the wait is over」「No time elapsed」改成只寫這個時刻）；不更新的那條留到 5.1 一起驗。
 - [ ] 2.3 [after: 2.2] 上限改從最後一次玩家操作算起（「Offline time is capped at 24 hours」與情境「Thirty hours offline」「A watching player is never capped」）。先寫失敗測試（規格例子：最後一次操作與結算點都在 108000 秒前，只模擬前 86400 秒、後 21600 秒捨棄、結算點是請求時刻、`capped` 為 true），再改 `AdventureService` 與 `AdventureSimulator` 的起訖點算法（design「24 小時上限改從最後一次玩家操作算起」；「Time without a watching request is settled at the idle pace」改成受離開上限與一段的長度限制，該條原有的情境都要仍然通過）。現有測「只模擬最後 86400 秒」的測試要改成新規則，改了哪些在回報列出。傭兵時間軸（`MercenarySimulator` 用同一個上限回溯）跟著改成不超過離開上限，並對照 `docs/spectra/specs/mercenaries/spec.md`：已確認該規格沒有不符的條文。region-liberation「Every place is entered without a key or a pass」的情境「A long stay is settled in full」跟著改成前 86400 秒。
 

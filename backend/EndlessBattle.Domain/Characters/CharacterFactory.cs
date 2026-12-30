@@ -50,6 +50,7 @@ public static class CharacterFactory
             PlaceId: startingPlaceId,
             SubPlace: startingSubPlace,
             LastSettledAt: now,
+            LastSeenAt: now,
             BagExpansions: BagExpansions.None,
             Version: 0)
         {

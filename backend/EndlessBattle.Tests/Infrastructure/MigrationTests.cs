@@ -16,6 +16,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private const long VersionBeforeUnusedMaterials = 43;
     private const long VersionBeforeMagicStones = 44;
     private const long VersionBeforePotions = 45;
+    private const long VersionBeforeLastSeen = 46;
 
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
@@ -353,6 +354,24 @@ public class MigrationTests(MySqlDatabaseFixture database)
                 connectionString,
                 "SELECT COALESCE(health_potion_item_id, ''), COALESCE(mana_potion_item_id, ''), potion_hp_percent, potion_sp_percent FROM characters ORDER BY id",
                 reader => (reader.GetString(0), reader.GetString(1), Convert.ToInt32(reader.GetValue(2)), Convert.ToInt32(reader.GetValue(3)))));
+    }
+
+    // 規格 adventure-catch-up「Offline time is capped at 24 hours」：這條規則之前存下的角色，以結算點當作最後一次玩家請求
+    [Fact]
+    public async Task Existing_characters_were_last_seen_when_they_were_last_settled()
+    {
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, VersionBeforeLastSeen);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'veteran', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '老角色', '2026-03-04 05:06:07.123456', UTC_TIMESTAMP(6));
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, VersionBeforeLastSeen);
+
+        Assert.Equal(
+            [new DateTime(2026, 3, 4, 5, 6, 7).AddTicks(1234560)],
+            await RowsAsync(connectionString, "SELECT last_seen_at FROM characters", reader => reader.GetDateTime(0)));
     }
 
     private static async Task<List<T>> RowsAsync<T>(string connectionString, string sql, Func<System.Data.Common.DbDataReader, T> read)

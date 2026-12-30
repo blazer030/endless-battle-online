@@ -25,6 +25,8 @@ public sealed record Character(
     int PlaceId,
     int? SubPlace,
     DateTimeOffset LastSettledAt,
+    // 最後一次玩家請求造成結算的時刻；排程的結算不改它
+    DateTimeOffset LastSeenAt,
     BagExpansions BagExpansions,
     int Version)
 {

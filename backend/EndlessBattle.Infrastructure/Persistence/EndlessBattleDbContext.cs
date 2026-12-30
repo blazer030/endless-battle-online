@@ -128,6 +128,9 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasMaxLength(32)
                 .HasDefaultValueSql("'job-6'")
                 .HasColumnName("job_id");
+            entity.Property(e => e.LastSeenAt)
+                .HasMaxLength(6)
+                .HasColumnName("last_seen_at");
             entity.Property(e => e.LastSettledAt)
                 .HasMaxLength(6)
                 .HasColumnName("last_settled_at");

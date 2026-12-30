@@ -88,6 +88,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         row.CurrentPlaceId = character.PlaceId;
         row.CurrentSubPlace = (sbyte?)character.SubPlace;
         row.LastSettledAt = character.LastSettledAt.UtcDateTime;
+        row.LastSeenAt = character.LastSeenAt.UtcDateTime;
         row.BagExpansions = BagExpansionsJson.Serialize(character.BagExpansions);
         var settings = character.Settings;
         row.PotionHpPercent = (sbyte)settings.PotionHealthPointsPercent;
@@ -133,6 +134,7 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         PlaceId: row.CurrentPlaceId,
         SubPlace: row.CurrentSubPlace,
         LastSettledAt: ToUtc(row.LastSettledAt),
+        LastSeenAt: ToUtc(row.LastSeenAt),
         BagExpansions: BagExpansionsJson.Deserialize(row.BagExpansions),
         Version: row.Version)
     {
