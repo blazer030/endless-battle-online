@@ -8,246 +8,93 @@ Defines the bag contents the game API returns for each item and the rules for eq
 
 ### Requirement: Bag contents
 
-`GET /api/inventory` SHALL return the bag as twelve categories in the order Weapon, Head, Body, Hand, Foot, Accessory, Consumable, Stone, RefineStone, Material, Medal, Key, each with its capacity and its items not currently equipped, ordered by inventory id ascending; the equipment as every occupied slot of the six equipment slots; and `bonus`, the sum of the six equipment slots' item bonus, refine bonus and socketed stone bonus. Every item SHALL carry its inventory id, item id, name, category, consumable kind, quantity, bonus, requirements, job id, supply health and mana points, amount, refine level, refine maximum, refine bonus, holes, sockets (hole, stone id, stone name, rolled bonus), price, bound flag, refine stone level, enhanced flag and weapon skill.
+`GET /api/inventory` SHALL return the bag as twelve categories in the order Weapon, Head, Body, Hand, Foot, Accessory, Consumable, Stone, RefineStone, Material, Medal, Key, each with its capacity and its items not currently equipped, ordered by inventory id ascending; the equipment as every occupied slot of the six equipment slots; and `bonus`, the sum of the six equipment slots' item bonus, refine bonus and socketed stone bonus. Every item SHALL carry its inventory id, item id, name, category, consumable kind, quantity, bonus, requirements, job id, supply health and mana points, amount, refine level, refine maximum, refine bonus, holes, sockets (hole, stone id, stone name, rolled bonus), price, bound flag, refine stone level, enhanced flag, boolean `locked` flag and weapon skill. The lock SHALL be reported for bag and equipped items. Items outside the six equipment categories SHALL report false.
 
 #### Scenario: Bag and loadout
 
 - **WHEN** a character with a sword in the bag and an equipped armour requests the inventory
 - **THEN** the Weapon category lists the sword, the Body category does not list the armour, the equipment lists the armour in the Body slot and `bonus` includes the armour's bonus
 
+#### Scenario: Inventory reports each lock
+
+- **WHEN** the player reads the inventory after equipping a locked helmet
+- **THEN** the equipped helmet reports `locked: true` and an unrelated potion reports false
+
 
 <!-- @trace
-source: potions-by-kind
-updated: 2026-12-29
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - frontend/src/ui/adventure/LocationBar.tsx
-  - frontend/src/ui/adventure/HeroTalk.tsx
-  - frontend/src/game/character.ts
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/BattleOutcome.cs
-  - frontend/src/ui/adventure/testing.ts
-  - frontend/src/assets/adventure/sub-place-card-selected.webp
-  - frontend/src/ui/adventure/AdventureScreen.css
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/ui/adventure/AdventureLog.tsx
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - frontend/src/ui/town/useBonuses.ts
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/ui/kit/SegmentedControl.stories.tsx
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - frontend/src/game/bag.ts
-  - frontend/src/game/world.ts
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - frontend/src/game/adventureTalk.ts
-  - frontend/src/game/inn.ts
-  - backend/EndlessBattle.Domain/Characters/AdventureSettings.cs
-  - frontend/src/ui/adventure/AdventureBonuses.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleSnapshotTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - frontend/src/ui/adventure/LiberationSlip.css
-  - frontend/src/ui/kit/classes.ts
-  - frontend/src/ui/adventure/MissionPlaque.tsx
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Application/Adventure/PotionListService.cs
-  - frontend/src/game/bagCard.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
   - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/EndlessBattle.Tests/Api/AdventurePotionsTests.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Api/Errors/RequestErrors.cs
-  - frontend/src/ui/adventure/AdventureSheet.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/game/skills.ts
-  - frontend/src/ui/temple/templeScreenTesting.tsx
-  - frontend/src/assets/adventure/sub-place-card.webp
-  - frontend/src/ui/adventure/AdventureSettings.css
-  - frontend/src/ui/adventure/MapPin.tsx
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/ui/town/TownScreen.tsx
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureFight.cs
-  - backend/EndlessBattle.Tests/Api/BattleSimulationEndpointsTests.cs
-  - frontend/src/game/infoGuidePage.ts
-  - frontend/src/game/bagTalk.ts
-  - frontend/src/ui/adventure/AwayLevelUpCard.tsx
-  - frontend/src/ui/adventure/useFailureTalk.ts
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/assets/adventure/ribbon.webp
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - frontend/src/assets/adventure/map-table.webp
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - frontend/src/ui/adventure/AdventureLog.css
-  - backend/EndlessBattle.Domain/Battle/PotionRules.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
-  - frontend/src/ui/adventure/TopLists.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleTimingTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - frontend/src/assets/adventure/map-tab.webp
-  - backend/EndlessBattle.Tests/Support/TestPotions.cs
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - backend/EndlessBattle.Domain/Missions/Delivery.cs
-  - backend/EndlessBattle.Domain/Equipment/EquipmentSlot.cs
-  - backend/EndlessBattle.Application/Adventure/SupplySlot.cs
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/adventure/useCapsule.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/game/adventureSettings.ts
-  - frontend/src/ui/kit/BottomPanel.tsx
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StunnedCombatantTests.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/EndlessBattle.Api/Endpoints/AdventurePotionsContracts.cs
-  - backend/db/ddl/V000000046__add_character_potions.sql
-  - frontend/src/ui/simulation/SimulationScreen.css
-  - backend/EndlessBattle.Infrastructure/Persistence/EquipmentRepository.cs
-  - backend/EndlessBattle.Application/Adventure/BagPotions.cs
-  - backend/EndlessBattle.Domain/Equipment/Loadout.cs
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - frontend/src/game/worldMap.ts
-  - frontend/src/ui/adventure/AdventureSettings.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/ui/adventure/MissionPlaque.css
-  - frontend/src/assets/adventure/map-tab-selected.webp
-  - backend/EndlessBattle.Tests/Support/InMemoryEquipmentRepository.cs
-  - backend/EndlessBattle.Tests/Domain/AdventureSettingsTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/adventure/MapStars.tsx
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Api/RequestErrorsTests.cs
-  - frontend/src/ui/adventure/PlacePanel.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Application/Adventure/BattleSimulationService.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - frontend/src/ui/kit/BottomPanel.stories.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
-  - frontend/src/assets/adventure/gear-base.webp
-  - frontend/src/ui/shop/testing.ts
-  - frontend/src/game/skillPage.ts
-  - frontend/src/api/client.ts
-  - frontend/src/ui/adventure/AdventureMap.css
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - frontend/src/ui/adventure/AdventureSkillRail.css
-  - frontend/src/assets/adventure/gear.webp
-  - frontend/src/ui/kit/SegmentedControl.tsx
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/ui/adventure/LiberationPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/IEquipmentRepository.cs
-  - frontend/src/ui/adventure/AdventureSkillPage.tsx
-  - frontend/src/ui/kit/PanelButton.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/ui/adventure/AwayCard.tsx
-  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
-  - frontend/src/game/adventureScreen.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureStatus.tsx
-  - frontend/src/game/inactiveConfirm.ts
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - frontend/src/ui/adventure/AdventureStatus.css
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - frontend/src/ui/adventure/AreaStarCapsule.tsx
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - frontend/src/ui/adventure/Capsule.tsx
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - frontend/src/ui/town/TownBonuses.tsx
-  - backend/EndlessBattle.Application/Inventory/BagReader.cs
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/game/settings.ts
-  - frontend/src/ui/adventure/AreaStarCapsule.css
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/adventure/AdventureSheet.tsx
-  - frontend/src/ui/kit/Panel.tsx
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/game/bagCard.test.ts
-  - frontend/src/game/world.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/adventureSettings.test.ts
-  - frontend/src/game/inn.test.ts
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/adventure/AdventureMissions.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/ui/kit/BottomPanel.test.tsx
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/honour/Exchanging.test.tsx
-  - frontend/src/game/honourTalk.test.ts
-  - frontend/src/ui/adventure/AdventureLog.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/test/fixtures.ts
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/game/adventureScreen.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillPage.test.tsx
-  - frontend/src/ui/adventure/AwayTalk.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/ui/adventure/MissionPlaque.test.tsx
-  - frontend/src/game/adventureTalk.test.ts
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/worldMap.test.ts
-  - frontend/src/ui/adventure/AreaStars.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/ui/temple/ChangingJob.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/adventure/Liberation.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/bagTalk.test.ts
-  - frontend/src/game/skills.test.ts
-  - frontend/src/game/settings.test.ts
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/game/skillPage.test.ts
-  - frontend/src/ui/kit/SegmentedControl.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---
@@ -1038,7 +885,7 @@ tests:
 ---
 ### Requirement: Selling an item
 
-`POST /api/shop/sell` with an `inventoryId` and a `quantity` SHALL remove that quantity from the bag stack, add `floor(price × 0.5 × quantity)` money, and return the inventory; bound items SHALL be sellable. The request SHALL be refused with HTTP 400 and SHALL change nothing when: the item is equipped (`EQUIPPED`); the item is not in the character's bag (`ITEM_NOT_FOUND`); the item is a medal (`NOT_FOR_SALE`); the quantity is not 1 for equipment or not between 1 and the stack's quantity for other items (`INVALID_QUANTITY`). `NOT_FOR_SALE` SHALL be reported before `INVALID_QUANTITY`.
+`POST /api/shop/sell` with an `inventoryId` and a `quantity` SHALL remove that quantity from the bag stack, add `floor(price × 0.5 × quantity)` money, and return the inventory; bound items SHALL be sellable. The request SHALL be refused with HTTP 400 and SHALL change nothing when: the item is equipped (`EQUIPPED`); the item is not in the character's bag (`ITEM_NOT_FOUND`); the item is a medal (`NOT_FOR_SALE`); the equipment in the bag is locked (`EQUIPMENT_LOCKED`); the quantity is not 1 for equipment or not between 1 and the stack's quantity for other items (`INVALID_QUANTITY`). For a valid sale entry, the equipped and missing checks SHALL precede item checks. `NOT_FOR_SALE` and `EQUIPMENT_LOCKED` SHALL precede `INVALID_QUANTITY`.
 
 #### Scenario: Selling part of a stack
 
@@ -1060,97 +907,86 @@ tests:
 | a sword with quantity 2 | `INVALID_QUANTITY` |
 | 31 of 30 small potions | `INVALID_QUANTITY` |
 
+#### Scenario: A lock protects the individual sword
+
+- **WHEN** the player tries to sell a locked bag sword with quantity 2
+- **THEN** the request fails with `EQUIPMENT_LOCKED`, the sword remains and money does not change
+
+
 <!-- @trace
-source: bag-screen
-updated: 2026-12-03
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - frontend/src/ui/ShopAndForgeScreen.css
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/bag/DetailActions.tsx
-  - frontend/src/motion/timings.ts
-  - frontend/src/assets/bag/icon-foot.webp
-  - frontend/src/ui/ShopAndForgeScreen.tsx
-  - frontend/src/assets/bag/icon-consumable.webp
-  - frontend/src/ui/stage/screenImages.ts
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/assets/bag/gem-purple.webp
-  - frontend/src/game/bagStats.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - frontend/src/ui/GameScreen.tsx
-  - frontend/src/ui/bag/ExpansionDialog.tsx
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/bag/StatsPanel.tsx
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - docs/superpowers/specs/2026-10-23-deferred-backlog.md
-  - frontend/src/ui/AdventureScreen.tsx
-  - frontend/src/assets/bag/socket-empty.webp
-  - frontend/src/game/bagText.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/assets/bag/icon-refine-stone.webp
-  - frontend/src/assets/bag/gem-yellow.webp
-  - frontend/src/ui/ForgePage.tsx
-  - frontend/src/ui/bag/ItemDetails.tsx
-  - frontend/src/assets/bag/icon-hand.webp
-  - frontend/src/assets/bag/tray-wood.webp
-  - frontend/src/assets/bag/icon-body.webp
-  - frontend/src/ui/bag/BagCell.tsx
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
-  - frontend/src/ui/bag/useScrollHints.ts
-  - frontend/src/assets/bag/gem-white.webp
-  - frontend/src/assets/bag/tag.webp
-  - frontend/src/assets/bag/armory.webp
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/bag/BagDialog.tsx
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - frontend/src/assets/bag/icon-medal.webp
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/assets/bag/gem-red.webp
-  - frontend/src/api/client.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
   - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/assets/bag/icon-weapon.webp
-  - frontend/src/assets/bag/icon-key.webp
-  - frontend/src/assets/bag/gem-green.webp
-  - frontend/src/ui/bag/gemImages.ts
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/bagWidgets.tsx
-  - frontend/src/assets/bag/icon-accessory.webp
-  - frontend/src/assets/bag/icon-material.webp
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - frontend/src/ui/BagScreen.css
-  - frontend/src/ui/BagScreen.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/bag/SaleDialog.tsx
-  - frontend/src/ui/bag/SortSlip.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - docs/art/README.md
-  - frontend/src/ui/bag/BagScreen.css
-  - frontend/src/assets/bag/icon-stone.webp
-  - frontend/src/assets/bag/icon-head.webp
-  - frontend/src/assets/bag/gem-blue.webp
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/bag/BagScreen.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/ui/bagWidgets.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/ShopAndForgeScreen.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---
@@ -1195,3 +1031,84 @@ tests:
 | an entry with `inventoryId` 999999 | `ITEM_NOT_FOUND` |
 | an entry selling 31 of 30 small potions | `INVALID_QUANTITY` |
 | an entry selling 2 of one sword | `INVALID_QUANTITY` |
+
+#### Scenario: One locked item blocks the entire sale
+
+- **WHEN** the player sells three potions and a locked bag helmet in one batch
+- **THEN** the server returns HTTP 400 with `EQUIPMENT_LOCKED`, keeps the potions and helmet and pays nothing
+
+<!-- @trace
+source: pet-equipment-locks
+updated: 2026-12-30
+code:
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
+tests:
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
+-->

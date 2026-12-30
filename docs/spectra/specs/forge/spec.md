@@ -729,9 +729,11 @@ code:
 ---
 ### Requirement: Synthesizing from a recipe
 
-`POST /api/forge/synthesize` with `recipeId` and `attempts` SHALL attempt the recipe `attempts` times; `recipeId` SHALL be the id of a recipe of the content or of a refine stone recipe. An unknown recipe SHALL be answered with 404 and reason `RECIPE_UNKNOWN`. The checks SHALL report only the first failing reason, in this order: `MISSION_INCOMPLETE`, `INVALID_QUANTITY` (`attempts` below 1), `MISSING_MATERIALS` (the bag, not counting equipped items, has fewer than each material's quantity × `attempts`), `NOT_ENOUGH_MONEY` (money below the recipe's cost × `attempts`), `BAG_FULL` (the result category has no room for the result quantity × `attempts` after the materials are taken). Money and room SHALL be checked as if every attempt succeeds.
+`POST /api/forge/synthesize` with `recipeId` and `attempts` SHALL attempt the recipe `attempts` times; `recipeId` SHALL be the id of a recipe of the content or of a refine stone recipe. An unknown recipe SHALL be answered with 404 and reason `RECIPE_UNKNOWN`. The checks SHALL report only the first failing reason, in this order: `MISSION_INCOMPLETE`, `INVALID_QUANTITY` (`attempts` below 1), `MISSING_MATERIALS` (the bag, excluding equipped and locked items, has fewer than each material's quantity × `attempts`), `NOT_ENOUGH_MONEY` (money below the recipe's cost × `attempts`), `BAG_FULL` (the result category has no room for the result quantity × `attempts` after the materials are taken). Money and room SHALL be checked as if every attempt succeeds.
 
-Each attempt SHALL succeed when an integer roll from 1 to 100 is at most the recipe's success rate. The materials SHALL be taken for every attempt, from bag entries in bag order, whether it succeeds or not; the recipe's cost SHALL be charged only for each successful attempt; the bag SHALL gain the result quantity for each success. The cost of a recipe of the content is 1,000; the cost of a refine stone recipe is given by "Refine stone recipes". The response SHALL carry `successes`, `attempts`, `cost` and the updated inventory.
+Each attempt SHALL succeed when an integer roll from 1 to 100 is at most the recipe's success rate. The materials SHALL be taken for every attempt, from unlocked bag entries in bag order, whether it succeeds or not; the recipe's cost SHALL be charged only for each successful attempt; the bag SHALL gain the result quantity for each success. The cost of a recipe of the content is 1,000; the cost of a refine stone recipe is given by "Refine stone recipes". The response SHALL carry `successes`, `attempts`, `cost` and the updated inventory.
+
+The check, the simulated deduction for capacity and the actual deduction SHALL skip exactly the same locked entries. A locked item SHALL still occupy space when testing capacity. Insufficient eligible materials SHALL cause no attempt, charge, output or deduction.
 
 #### Scenario: Materials for every attempt, money for successes
 
@@ -767,35 +769,98 @@ Each attempt SHALL succeed when an integer roll from 1 to 100 is at most the rec
 - **WHEN** the player synthesizes `stone-combine-sun-2` with `attempts` 2
 - **THEN** the response is 400 with reason `NOT_ENOUGH_MONEY` and nothing is taken
 
+#### Scenario: Failed rolls cannot consume the protected copy
+
+- **GIVEN** the first matching bag sword is locked and the second is unlocked
+- **WHEN** a recipe consumes one sword and the roll fails
+- **THEN** only the unlocked sword is taken and no equipment lock changes
+
+#### Scenario: A protected item still occupies space
+
+- **GIVEN** the weapon category is full including a locked sword
+- **WHEN** the player attempts to make a weapon with otherwise sufficient non-weapon materials
+- **THEN** the request fails with `BAG_FULL` and nothing is taken
+
+#### Scenario: Check totals before any rolls
+
+- **WHEN** the player attempts a recipe twice with one unlocked and one locked sword for a cost of one sword per attempt
+- **THEN** the response is `MISSING_MATERIALS` and both swords and the money are unchanged
+
 
 <!-- @trace
-source: refine-stone-recipes
-updated: 2026-12-26
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - backend/content/recipes.json
-  - backend/openapi/EndlessBattle.Api.json
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/RefineStoneRecipes.cs
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - backend/EndlessBattle.Domain/Items/Recipe.cs
-  - backend/EndlessBattle.Tests/Infrastructure/RefineStoneRecipeContentTests.cs
-  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - DESIGN.md
-  - backend/EndlessBattle.Tests/Domain/Forge/RefineStoneRecipesTests.cs
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Content/IGameContent.cs
-  - backend/EndlessBattle.Tests/TestContent/recipes.json
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
+tests:
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---

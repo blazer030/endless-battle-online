@@ -7971,7 +7971,7 @@ tests:
 
 While the adventure screen is open and the character has at least one active mission, the screen SHALL show a mission plaque at the right end of the bonus row's line, under the settings gear. With no active mission the plaque SHALL NOT be shown at all. The missions come from `activeMissions` of the adventure settlement responses (see the `missions` capability); the screen SHALL NOT call the mission board API for it. Liberation missions SHALL NOT appear on the plaque.
 
-The collapsed plaque SHALL show a scroll icon and one thin bar per active mission, in the order of `activeMissions`, each filled by the mission's progress ratio: the sum over its kill targets of min(progress, count), plus the sum over its delivery items of min(owned, quantity), plus 1 for a carried delivery pet and 1 for a met skill requirement, divided by the sum of all counts and quantities plus 1 for each of those two conditions the mission has. A mission with nothing to count has ratio 1 when `ready` and 0 otherwise. A mission whose `ready` is true SHALL have its bar in gold, and the plaque SHALL carry a red check seal while any mission is ready.
+The collapsed plaque SHALL show a scroll icon and one thin bar per active mission, in the order of `activeMissions`, each filled by the mission's progress ratio: the sum over its kill targets of min(progress, count), plus the sum over its delivery items of min(owned, quantity), plus 1 for a matching carried delivery pet only when `locked` is false and 1 for a met skill requirement, divided by the sum of all counts and quantities plus 1 for each of those two conditions the mission has. A mission with nothing to count has ratio 1 when `ready` and 0 otherwise. A mission whose `ready` is true SHALL have its bar in gold, and the plaque SHALL carry a red check seal while any mission is ready.
 
 The plaque SHALL be a button. Its accessible name SHALL be "任務" followed by the number of active missions, and it SHALL expose whether the list is open. The row of active bonus timers SHALL NOT be drawn under the plaque.
 
@@ -7993,241 +7993,89 @@ The plaque SHALL be a button. Its accessible name SHALL be "任務" followed by 
 | kill 史萊姆 5 of 5 and deliver 蜘蛛絲 owned 2 of 10 | (5 + 2) / (5 + 10) = 7 / 15 |
 | deliver 蜘蛛絲 owned 14 of 10 | min(14, 10) / 10 = 1 |
 | kill 史萊姆 5 of 5 with a skill requirement that is not met | 5 / (5 + 1) = 5 / 6 |
-| a delivery pet that is carried, nothing else | 1 / 1 = 1 |
+| a delivery pet that is carried and unlocked, nothing else | 1 / 1 = 1 |
+| a delivery pet that is carried and locked, nothing else | 0 / 1 = 0 |
+
+#### Scenario: A protected pet does not fill the plaque
+
+- **WHEN** the only objective returned by the settlement has `carried: true` and `locked: true`
+- **THEN** the progress ratio is zero and the plaque shows no completion mark
 
 
 <!-- @trace
-source: adventure-talk-screen
-updated: 2026-12-29
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - frontend/src/assets/adventure/map-tab.webp
-  - backend/EndlessBattle.Domain/Characters/AdventureSettings.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StunnedCombatantTests.cs
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - backend/EndlessBattle.Domain/Equipment/Loadout.cs
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/adventure/AdventureSettings.tsx
-  - frontend/src/ui/adventure/AdventureSheet.tsx
-  - frontend/src/ui/adventure/AdventureSkillRail.css
-  - frontend/src/ui/kit/icons.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/adventure/LiberationSlip.css
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - frontend/src/ui/adventure/TopLists.tsx
-  - backend/EndlessBattle.Domain/Missions/Delivery.cs
-  - frontend/src/game/adventureScreen.ts
-  - backend/EndlessBattle.Tests/Api/AdventurePotionsTests.cs
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Domain/Equipment/EquipmentBonus.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/game/inn.ts
-  - frontend/src/ui/adventure/LiberationPanel.tsx
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - frontend/src/ui/adventure/AdventureBonuses.tsx
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - frontend/src/game/bagStats.ts
-  - frontend/src/game/bag.ts
-  - frontend/src/game/skillPage.ts
-  - frontend/src/ui/adventure/AdventureSkillPage.tsx
-  - frontend/src/ui/adventure/AwayCard.tsx
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - frontend/src/ui/kit/classes.ts
-  - backend/EndlessBattle.Api/Errors/RequestErrors.cs
-  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-  - frontend/src/assets/adventure/gear.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleTimingTests.cs
-  - frontend/src/ui/adventure/AdventureMap.css
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - frontend/src/ui/bag/BagScreen.tsx
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - frontend/src/game/skills.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - frontend/src/ui/adventure/OfflineSummaryPopup.css
-  - backend/EndlessBattle.Application/Inventory/InventoryView.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleDelayedStrikeTests.cs
-  - backend/EndlessBattle.Application/Adventure/BagPotions.cs
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/ui/adventure/AdventureMap.tsx
-  - frontend/src/assets/adventure/gear-base.webp
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/kit/BottomPanel.tsx
-  - frontend/src/ui/adventure/AdventureStatus.tsx
-  - frontend/src/ui/town/TownBonuses.tsx
-  - backend/EndlessBattle.Tests/Application/HonourServiceTests.cs
-  - frontend/src/game/bagTalk.ts
-  - backend/EndlessBattle.Tests/Api/JobEndpointsTests.cs
-  - frontend/src/game/worldMap.ts
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - frontend/src/ui/adventure/MissionPlaque.css
-  - frontend/src/api/characterData.ts
-  - frontend/src/ui/adventure/Capsule.tsx
-  - backend/EndlessBattle.Application/Adventure/PotionListService.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Api/Endpoints/AdventurePotionsContracts.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
   - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - frontend/src/ui/shop/testing.ts
-  - backend/EndlessBattle.Tests/Api/RequestErrorsTests.cs
-  - frontend/src/game/adventureSettings.ts
-  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
-  - frontend/src/game/inactiveConfirm.ts
-  - frontend/src/ui/theme.css
-  - backend/EndlessBattle.Tests/Domain/Progression/RebirthTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterPhysicalStrikeTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePetTests.cs
-  - frontend/src/ui/adventure/LiberationSlip.tsx
-  - frontend/src/ui/town/TownScreen.tsx
-  - frontend/src/ui/adventure/OfflineSummaryPopup.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - frontend/src/assets/adventure/ribbon.webp
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - frontend/src/ui/kit/BottomPanel.stories.tsx
-  - frontend/src/game/settings.ts
-  - frontend/src/ui/bag/EquipmentPage.tsx
-  - backend/EndlessBattle.Application/Inventory/IEquipmentRepository.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - frontend/src/ui/adventure/useCapsule.ts
-  - frontend/src/ui/adventure/AwayLevelUpCard.tsx
-  - frontend/src/ui/adventure/MapPin.tsx
-  - frontend/src/ui/adventure/AdventureSheet.css
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - backend/EndlessBattle.Tests/Support/TestPotions.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MagePartsBesidePriestAndBardTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - frontend/src/game/adventureTalk.ts
-  - frontend/src/ui/bag/PickListPanel.tsx
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - frontend/src/assets/adventure/sub-place-card-selected.webp
-  - backend/EndlessBattle.Tests/Domain/Battle/LayeredDamageOverTimeTests.cs
-  - backend/EndlessBattle.Domain/Equipment/EquipmentSlot.cs
-  - backend/EndlessBattle.Application/Adventure/SupplySlot.cs
-  - frontend/src/ui/bag/testing.ts
-  - frontend/src/ui/adventure/HeroTalk.tsx
-  - frontend/src/ui/adventure/AdventureSettings.css
-  - frontend/src/game/character.ts
-  - frontend/src/ui/kit/Tabs.tsx
-  - backend/db/ddl/V000000046__add_character_potions.sql
-  - backend/EndlessBattle.Tests/Domain/AdventureSettingsTests.cs
-  - frontend/src/ui/adventure/AdventureStatus.css
-  - backend/EndlessBattle.Application/Adventure/BattleSimulationService.cs
-  - backend/EndlessBattle.Domain/Battle/PotionRules.cs
-  - frontend/src/ui/adventure/AdventureSkillSlot.css
-  - frontend/src/ui/adventure/LocationBar.tsx
-  - backend/EndlessBattle.Domain/Battle/BattleOutcome.cs
-  - backend/EndlessBattle.Application/Inventory/BagReader.cs
-  - frontend/src/ui/kit/SegmentedControl.tsx
-  - frontend/src/ui/simulation/SimulationScreen.css
-  - frontend/src/ui/adventure/AreaStarCapsule.css
-  - frontend/src/ui/kit/PanelButton.tsx
-  - backend/EndlessBattle.Tests/Support/InMemoryEquipmentRepository.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterSkillPartsTests.cs
-  - frontend/src/ui/adventure/AdventureLog.tsx
-  - frontend/src/ui/adventure/MissionPlaque.tsx
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - frontend/src/ui/temple/templeScreenTesting.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/BattleSnapshotTests.cs
-  - frontend/src/api/client.ts
-  - frontend/src/ui/town/useBonuses.ts
-  - frontend/src/ui/adventure/AreaStarCapsule.tsx
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - frontend/src/ui/adventure/useFailureTalk.ts
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.tsx
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - frontend/src/ui/adventure/AdventureLog.css
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillActivationChanceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/MonsterMagicDrainTests.cs
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentActivityTests.cs
-  - frontend/src/game/bagCard.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
   - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - frontend/src/assets/adventure/map-tab-selected.webp
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/assets/adventure/sub-place-card.webp
-  - frontend/src/ui/adventure/PlacePanel.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - backend/EndlessBattle.Tests/Api/BattleSimulationEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Domain/Equipment/EquipmentBonusTests.cs
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Infrastructure/Persistence/EquipmentRepository.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
   - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
   - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureFight.cs
-  - backend/EndlessBattle.Tests/Application/JobServiceTests.cs
-  - frontend/src/assets/adventure/map-table.webp
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/kit/SegmentedControl.stories.tsx
-  - frontend/src/ui/adventure/MapStars.tsx
-  - frontend/src/ui/adventure/AdventureScreen.css
-  - frontend/src/game/world.ts
-  - frontend/src/game/infoGuidePage.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/bag/BagEntrance.test.tsx
-  - frontend/src/ui/bag/BagActions.test.tsx
-  - frontend/src/ui/shop/ShopBuying.test.tsx
-  - frontend/src/game/adventureTalk.test.ts
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/ui/adventure/AdventureMissions.test.tsx
-  - frontend/src/game/skills.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/ui/temple/ChangingJob.test.tsx
-  - frontend/src/ui/adventure/AdventureLog.test.tsx
-  - frontend/src/ui/adventure/Liberation.test.tsx
-  - frontend/src/game/inn.test.ts
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/kit/SegmentedControl.test.tsx
-  - frontend/src/game/bagTalk.test.ts
-  - frontend/src/game/settings.test.ts
-  - frontend/src/game/bagText.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/bag/BagSelling.test.tsx
-  - frontend/src/game/world.test.ts
-  - frontend/src/ui/adventure/MissionPlaque.test.tsx
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/kit/BottomPanel.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - frontend/src/game/worldMap.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/ui/bag/BagItemCard.test.tsx
-  - frontend/src/game/honourTalk.test.ts
-  - frontend/src/api/inventoryData.test.ts
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AreaStars.test.tsx
-  - frontend/src/game/adventureScreen.test.ts
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/adventureSettings.test.ts
-  - frontend/src/ui/bag/BagEquipment.test.tsx
-  - frontend/src/game/bagStats.test.ts
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
-  - frontend/src/game/equipmentActivity.test.ts
-  - frontend/src/ui/honour/Exchanging.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/bag.test.ts
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/adventure/OfflineSummary.test.tsx
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/ui/adventure/AwayTalk.test.tsx
-  - frontend/src/ui/adventure/LiberationSlip.test.tsx
-  - frontend/src/game/skillPage.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/game/bagCard.test.ts
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---

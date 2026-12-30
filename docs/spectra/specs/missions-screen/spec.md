@@ -408,7 +408,7 @@ tests:
 
 The panel SHALL show one card per `activeLimit` (3 while the board has not arrived), side by side in equal widths: the active missions in acceptance order, then empty cards that cannot be pressed. A card SHALL show the picture of the mission's first objective, the title without `[每日]`, a `每日` tag for a daily mission, the first objective that is not yet met with its progress, and a progress bar. Pressing a card SHALL open that mission's page.
 
-The objective line SHALL be `<monster> <progress>/<count>` for a kill target, `<item> <owned>/<quantity>` (owned capped at quantity) for a delivery item, `寵物 攜帶中` or `寵物 未攜帶` for a pet, and `<skill> Lv<learned>/<level>` (`<skill> 未學會` when not learned) for a required skill. The progress bar SHALL be the sum of met amounts over the sum of needed amounts, counting each kill and delivery by its number and the pet and the skill as 1 each. When the mission is ready the card SHALL take the ready look and its line SHALL read `可交付` for a mission with a delivery or a pet and `達成` otherwise; a mission that only lacks its required skill level SHALL NOT take the ready look.
+The objective line SHALL be `<monster> <progress>/<count>` for a kill target, `<item> <owned>/<quantity>` (owned capped at quantity) for a delivery item, `寵物 攜帶中` for an unlocked matching carried pet, `寵物 已鎖定` for a locked match or `寵物 未攜帶` otherwise, and `<skill> Lv<learned>/<level>` (`<skill> 未學會` when not learned) for a required skill. The progress bar SHALL be the sum of met amounts over the sum of needed amounts, counting kills and eligible delivery quantities by number and the pet and skill as 1 each. A locked pet SHALL contribute zero progress. When the mission is ready the card SHALL take the ready look and its line SHALL read `可交付` for a mission with a delivery or a pet and `達成` otherwise; a mission that only lacks its required skill level SHALL NOT take the ready look.
 
 #### Scenario: Cards and empty cards
 
@@ -432,101 +432,86 @@ The objective line SHALL be `<monster> <progress>/<count>` for a kill target, `<
 | kill 泥蟾 10 of 10, nothing else | 達成 |
 | pet 草原飛兔 not carried | 寵物 未攜帶 |
 
+#### Scenario: A locked match is not ready
+
+- **WHEN** a card has only a locked carried pet to deliver
+- **THEN** it reads `寵物 已鎖定`, the progress bar is empty and no ready tag appears
+
 
 <!-- @trace
-source: mission-talk-screen
+source: pet-equipment-locks
 updated: 2026-12-30
 code:
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/missions/board-frame.webp
-  - frontend/src/ui/companions/HeadCard.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/api/forgeData.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/missions/pin-red.webp
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/game/companionsPlaces.ts
-  - frontend/src/ui/SourceVisit.tsx
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/kit/Tabs.stories.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/ui/missions/MissionHand.tsx
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/ui/missions/MissionPanel.tsx
-  - frontend/src/api/missionData.ts
-  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
-  - frontend/src/assets/missions/board-wall.webp
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/companions/PetFeedingPanel.tsx
-  - frontend/src/ui/companions/PetPanel.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/stage/screenImages.ts
-  - docs/art/README.md
-  - frontend/src/ui/kit/HeadCard.tsx
-  - frontend/src/ui/missions/MissionsWithSources.tsx
-  - frontend/src/ui/missions/missionScreenTesting.tsx
-  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/companions/PetMeters.tsx
-  - frontend/src/ui/forge/ForgeWithSources.tsx
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - frontend/src/ui/missions/LiseSay.tsx
-  - frontend/src/ui/missions/CompletedPanel.tsx
-  - frontend/src/ui/items/SourceLines.tsx
-  - frontend/src/ui/missions/MissionPicture.tsx
-  - frontend/src/ui/kit/ConditionTag.tsx
-  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - frontend/src/ui/missions/MissionPage.tsx
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/assets/missions/cork.webp
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/missions/MissionTalkCards.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/assets/missions/guild-wall.webp
-  - frontend/src/ui/companions/ContractPanel.tsx
-  - frontend/src/ui/clerk/ClerkTalk.tsx
-  - frontend/src/game/missionTalk.ts
-  - frontend/src/ui/companions/PetFruitsPanel.tsx
-  - frontend/src/game/missions.ts
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - backend/EndlessBattle.Application/Missions/MissionService.cs
-  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/missions/HandCards.tsx
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
   - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/forge/ForgeArrival.test.tsx
-  - frontend/src/ui/feedback/useLoad.test.tsx
-  - frontend/src/ui/missions/LiseSay.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/game/companionsPlaces.test.ts
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/game/missionTalk.test.ts
-  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---
@@ -534,9 +519,11 @@ tests:
 
 A mission's page SHALL have a fixed heading, a scrolling content and, unless it is a completed view, a fixed action row. The heading SHALL show the picture of the first objective, the title without `[每日]`, `Lv <level>`, `委託者　<giver>`, and for a daily mission a `每日` tag and `N 小時後重置` (as on the tab row; on the completed view of a daily mission completed in the current period as well). When an active mission is ready the heading SHALL also carry a `可交付` or `達成` tag by the same rule as its card. For a mission not yet accepted the heading SHALL list its conditions other than the level as outlined tags: `限<job>`, `限男性` or `限女性`, `限<birth>出身`, `先完成「<title>」`.
 
-The content SHALL show the description with its line breaks, every objective and the rewards. Objectives SHALL read `擊敗 <monster>`, `交付 <item>`, `交付寵物 <species>` and `技能 <skill> Lv<level>`. Before accepting, a kill and a delivery SHALL show `×<count>` and a pet SHALL show `寵物`; once accepted they SHALL show `<progress> / <count>`, `<owned> / <quantity>` (owned capped at quantity) and `攜帶中` or `未攜帶`, in the met colour when met and the failure colour when not. A required skill SHALL show `目前 Lv<learned>` or `未學會` in the failure colour while it is not met, before accepting as well. Rewards SHALL be rows: `經驗`, `金錢` and `技能 <skill> Lv<level>` as name and value; each item with its picture and `×<quantity>`; a pet with its picture and `寵物 Lv <level>`.
+The content SHALL show the description with its line breaks, every objective and the rewards. Objectives SHALL read `擊敗 <monster>`, `交付 <item>`, `交付寵物 <species>` and `技能 <skill> Lv<level>`. Before accepting, a kill and a delivery SHALL show `×<count>` and a pet SHALL show `寵物`; once accepted they SHALL show `<progress> / <count>`, `<owned> / <quantity>` (owned capped at quantity) and `攜帶中` for an unlocked match, `已鎖定` for a locked match or `未攜帶` otherwise, in the met colour when met and the failure colour when not. A required skill SHALL show `目前 Lv<learned>` or `未學會` in the failure colour while it is not met, before accepting as well. Rewards SHALL be rows: `經驗`, `金錢` and `技能 <skill> Lv<level>` as name and value; each item with its picture and `×<quantity>`; a pet with its picture and `寵物 Lv <level>`.
 
 The action row of an available mission SHALL show `手邊 <active count> / <activeLimit>` and the button `接取`; with `activeLimit` missions in hand the button SHALL be disabled and the text SHALL read `手邊已有 <activeLimit> 張` in the failure colour. The action row of an active mission SHALL show `放棄` and `交付` (when the mission has a delivery or a pet) or `完成`; that button SHALL be disabled until the mission is ready. A completed view SHALL show the giver's completion message when there is one and the mission's rewards, and no action row.
+
+A locked matching carried pet SHALL be unmet, show only its lock status without directions and keep `交付` disabled. Item progress SHALL use the eligible quantity from the board. While a required board reload is pending on a delivery page, the shared waiting layer and keyboard guards SHALL prevent item and pet submissions without changing the button appearance. The failure dialogue SHALL remain dismissible.
 
 #### Scenario: Page of an available mission
 
@@ -565,101 +552,86 @@ The action row of an available mission SHALL show `手邊 <active count> / <acti
 - **WHEN** the player opens a mission from the completed list
 - **THEN** the page shows the giver's completion message and the rewards, has no action row, and its back control reads `已完成`
 
+#### Scenario: Explain why a carried pet is ineligible
+
+- **WHEN** the player opens a mission targeting their locked carried pet
+- **THEN** the page shows `已鎖定` without instructions with `交付` disabled
+
 
 <!-- @trace
-source: mission-talk-screen
+source: pet-equipment-locks
 updated: 2026-12-30
 code:
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/missions/board-frame.webp
-  - frontend/src/ui/companions/HeadCard.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/api/forgeData.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/missions/pin-red.webp
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/game/companionsPlaces.ts
-  - frontend/src/ui/SourceVisit.tsx
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/kit/Tabs.stories.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/ui/missions/MissionHand.tsx
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/ui/missions/MissionPanel.tsx
-  - frontend/src/api/missionData.ts
-  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
-  - frontend/src/assets/missions/board-wall.webp
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/companions/PetFeedingPanel.tsx
-  - frontend/src/ui/companions/PetPanel.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/stage/screenImages.ts
-  - docs/art/README.md
-  - frontend/src/ui/kit/HeadCard.tsx
-  - frontend/src/ui/missions/MissionsWithSources.tsx
-  - frontend/src/ui/missions/missionScreenTesting.tsx
-  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/companions/PetMeters.tsx
-  - frontend/src/ui/forge/ForgeWithSources.tsx
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - frontend/src/ui/missions/LiseSay.tsx
-  - frontend/src/ui/missions/CompletedPanel.tsx
-  - frontend/src/ui/items/SourceLines.tsx
-  - frontend/src/ui/missions/MissionPicture.tsx
-  - frontend/src/ui/kit/ConditionTag.tsx
-  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - frontend/src/ui/missions/MissionPage.tsx
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/assets/missions/cork.webp
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/missions/MissionTalkCards.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/assets/missions/guild-wall.webp
-  - frontend/src/ui/companions/ContractPanel.tsx
-  - frontend/src/ui/clerk/ClerkTalk.tsx
-  - frontend/src/game/missionTalk.ts
-  - frontend/src/ui/companions/PetFruitsPanel.tsx
-  - frontend/src/game/missions.ts
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - backend/EndlessBattle.Application/Missions/MissionService.cs
-  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/missions/HandCards.tsx
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
   - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/forge/ForgeArrival.test.tsx
-  - frontend/src/ui/feedback/useLoad.test.tsx
-  - frontend/src/ui/missions/LiseSay.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/game/companionsPlaces.test.ts
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/game/missionTalk.test.ts
-  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---
@@ -834,6 +806,7 @@ Sending SHALL use the shared action waiting (see the `action-feedback` capabilit
 | completed | `完成委託` | `辛苦了！／委託者的謝禮已經幫您收好了。` | panel |
 | `ITEMS_MISSING` | `東西不夠` | `交付的東西／好像還差一點呢……` | page |
 | `OBJECTIVE_INCOMPLETE` | `還沒達成` | `討伐的數量／好像還差一點呢……` | page |
+| `PET_LOCKED` | `寵物已鎖定` | `這隻寵物無法交付。` | page |
 | `PET_MISSING` | `沒帶寵物` | `咦，您身邊／沒有帶著<species>呢……` | page |
 | `SKILL_TOO_LOW` | `技能等級不足` | `<skill>要練到 Lv<level> 才行喔。` | page |
 | `BAG_FULL` | `背包滿了` | `哎呀，<category>的格子已經滿了……／先整理一下再來吧。` | page |
@@ -869,7 +842,7 @@ After a success the screen SHALL use the returned board. The completed result SH
 
 #### Scenario: Level-up after the result
 
-- **WHEN** a completion raises the character's level and the player presses the dialogue box on the completed result
+- **WHEN** a completion raises the character from level 8 to 9 and the player presses the dialogue box on the completed result
 - **THEN** the mission panel is shown and the level-up popup opens over it
 
 #### Scenario: Bag full names the category
@@ -883,101 +856,86 @@ After a success the screen SHALL use the returned board. The completed result SH
 - **WHEN** an accept gets no response
 - **THEN** Lise says `咦，剛剛沒送出去……／再試一次吧？` under `沒有送出` and the page is shown again afterwards
 
+#### Scenario: A stale hand-in fails safely
+
+- **WHEN** the player confirms delivery after another session locks the matching carried pet
+- **THEN** Lise reports `寵物已鎖定`, the board is reloaded, and no second delivery is sent
+
 
 <!-- @trace
-source: mission-talk-screen
+source: pet-equipment-locks
 updated: 2026-12-30
 code:
-  - frontend/src/ui/shop/ShopScreen.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/honour/honourScreenTesting.tsx
-  - frontend/src/assets/missions/board-frame.webp
-  - frontend/src/ui/companions/HeadCard.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/api/forgeData.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/assets/missions/pin-red.webp
-  - frontend/src/game/shopTalk.ts
-  - frontend/src/game/companionsPlaces.ts
-  - frontend/src/ui/SourceVisit.tsx
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/kit/Tabs.stories.tsx
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/missions/MissionBoard.tsx
-  - frontend/src/ui/missions/MissionHand.tsx
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/ui/missions/MissionPanel.tsx
-  - frontend/src/api/missionData.ts
-  - backend/EndlessBattle.Domain/Pets/EggHatching.cs
-  - frontend/src/assets/missions/board-wall.webp
-  - frontend/src/ui/missions/MissionSheet.tsx
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/companions/PetFeedingPanel.tsx
-  - frontend/src/ui/companions/PetPanel.tsx
-  - frontend/src/ui/honour/ClerkTalk.tsx
-  - frontend/src/ui/feedback/useLoad.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/ui/stage/screenImages.ts
-  - docs/art/README.md
-  - frontend/src/ui/kit/HeadCard.tsx
-  - frontend/src/ui/missions/MissionsWithSources.tsx
-  - frontend/src/ui/missions/missionScreenTesting.tsx
-  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/companions/PetMeters.tsx
-  - frontend/src/ui/forge/ForgeWithSources.tsx
-  - backend/EndlessBattle.Application/Forge/ForgeListService.cs
-  - frontend/src/ui/missions/LiseSay.tsx
-  - frontend/src/ui/missions/CompletedPanel.tsx
-  - frontend/src/ui/items/SourceLines.tsx
-  - frontend/src/ui/missions/MissionPicture.tsx
-  - frontend/src/ui/kit/ConditionTag.tsx
-  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
-  - frontend/src/ui/missions/MissionPage.tsx
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/assets/missions/cork.webp
-  - frontend/src/ui/honour/HonourScreen.tsx
-  - frontend/src/ui/missions/MissionTalkCards.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/assets/missions/guild-wall.webp
-  - frontend/src/ui/companions/ContractPanel.tsx
-  - frontend/src/ui/clerk/ClerkTalk.tsx
-  - frontend/src/game/missionTalk.ts
-  - frontend/src/ui/companions/PetFruitsPanel.tsx
-  - frontend/src/game/missions.ts
-  - frontend/src/ui/kit/ProgressBar.tsx
-  - backend/EndlessBattle.Application/Missions/MissionService.cs
-  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Tabs.tsx
-  - frontend/src/ui/missions/HandCards.tsx
-  - frontend/src/ui/missions/MissionsScreen.css
-  - frontend/src/ui/missions/MissionsScreen.tsx
-  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
   - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - frontend/src/motion/timings.ts
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/forge/ForgeArrival.test.tsx
-  - frontend/src/ui/feedback/useLoad.test.tsx
-  - frontend/src/ui/missions/LiseSay.test.tsx
-  - frontend/src/ui/companions/CompanionsScreen.test.tsx
-  - frontend/src/game/missions.test.ts
-  - frontend/src/ui/shop/ShopArrival.test.tsx
-  - frontend/src/game/companionsPlaces.test.ts
-  - frontend/src/api/missionData.test.ts
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/honour/HonourScreen.test.tsx
-  - frontend/src/game/shopTalk.test.ts
-  - frontend/src/ui/missions/MissionsScreen.test.tsx
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/game/missionTalk.test.ts
-  - frontend/src/ui/MissionSourceVisits.test.tsx
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - frontend/src/ui/App.test.tsx
 -->
 
 ---

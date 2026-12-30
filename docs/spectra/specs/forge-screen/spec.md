@@ -1699,13 +1699,13 @@ The synthesis list SHALL have six tabs; the first five group the recipes of the 
 | 其他 | every other category |
 | 精鍊石 | (the refine stone recipes) |
 
-Opening the list SHALL select 魔石. A tab SHALL list its recipes in the order the API gives them. Each row SHALL show the result's picture and name (followed by ` ×q` when the result quantity is above 1), the result's stats as stat tags (an equipment's bonus, a magic stone's effect, a refine stone's ranges), each material as `name owned/needed` (red when owned is below needed), and the success rate at the right (red when below 50). A row SHALL carry the tag `可以做 N` when N is above 0, where N is the make count: the smallest of ⌊owned / needed⌋ over the materials (adding up a material listed more than once, counting only the bag) and, when the recipe's cost per attempt is above 0, ⌊money / cost per attempt⌋. A recipe whose required mission is not completed SHALL be dimmed, SHALL show `需完成「mission title」` and SHALL NOT show the make count. Every row SHALL open its recipe page when pressed. A tab with no recipe SHALL show `沒有配方`.
+Opening the list SHALL select 魔石. A tab SHALL list its recipes in the order the API gives them. Each row SHALL show the result's picture and name (followed by ` ×q` when the result quantity is above 1), the result's stats as stat tags (an equipment's bonus, a magic stone's effect, a refine stone's ranges), each material as `name owned/needed` (red when owned is below needed), and the success rate at the right (red when below 50). A row SHALL carry the tag `可以做 N` when N is above 0, where N is the make count: the smallest of ⌊owned / needed⌋ over the materials (adding up a material listed more than once, counting only unlocked entries in the bag) and, when the recipe's cost per attempt is above 0, ⌊money / cost per attempt⌋. A recipe whose required mission is not completed SHALL be dimmed, SHALL show `需完成「mission title」` and SHALL NOT show the make count. Every row SHALL open its recipe page when pressed. A tab with no recipe SHALL show `沒有配方`.
 
 The 精鍊石 tab SHALL show a level row with the levels 1 to 10 under the tabs and SHALL list the refine stone recipes whose result is of the selected level. Selecting the tab SHALL select the lowest level that has a recipe with a make count above 0, or level 1 when there is none. In the row of a recipe that combines stones of several kinds, the material names SHALL be written without their trailing `精鍊石LV<n>`.
 
 #### Scenario: The armour tab groups four categories
 
-- **WHEN** the player selects the 防具 tab
+- **WHEN** the player selects the 防具 tab with recipes for 1 helmet, 1 coat, a pair of gloves and a pair of boots
 - **THEN** the list shows the recipes whose results are head, body, hand or foot items, in the API's order
 
 #### Scenario: Make count of a row
@@ -1744,121 +1744,86 @@ The 精鍊石 tab SHALL show a level row with the levels 1 to 10 under the tabs 
 - **WHEN** the level 2 list shows the recipe making 白陽精鍊石LV2 from 白精鍊石LV2 and 黃精鍊石LV2
 - **THEN** its materials read `白 0/1` and `黃 0/1`
 
+#### Scenario: The list counts only usable equipment
+
+- **WHEN** a recipe requires one sword and the player has enough money and materials for two attempts except one of the two swords is locked
+- **THEN** the sword shows 1/1 and the recipe shows `可以做 1`
+
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
   - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
 -->
 
 ---
@@ -1868,7 +1833,7 @@ Pressing a recipe SHALL open its recipe page: the result pinned at the top (not 
 
 The result's details SHALL be: for equipment, every stat of its bonus as a stat tag with a signed value (`+21`, `-3`; negative values included), `N 孔`, `精鍊上限 +N`, and its requirements as `需要` followed by requirement tags, a requirement the character does not meet in red; for a magic stone, the effect it gives when socketed; for a refine stone, its stat ranges; for every other result, nothing.
 
-Each material SHALL show its picture, its name and, at the right, `owned/needed`, where needed is the recipe's quantity for one attempt and owned counts only the bag, red when owned is below needed. Under the name the material's sources SHALL be listed (see "Sources of materials and refine stones").
+Each material SHALL show its picture, its name and, at the right, `owned/needed`, where needed is the recipe's quantity for one attempt and owned counts only unlocked bag entries, red when owned is below needed. Under the name the material's sources SHALL be listed (see "Sources of materials and refine stones").
 
 The bottom of the panel SHALL hold a bar that does not scroll, with the button `合成` and, at its left, one of: `需完成「mission title」` for a locked recipe; otherwise `材料不足` when a material is short; otherwise `金錢不足` when the money is below the cost per attempt; otherwise `可以做 N 次`. The button SHALL be enabled only when the bar reads `可以做 N 次`; pressing it SHALL open the synthesis confirmation.
 
@@ -1897,121 +1862,87 @@ The bottom of the panel SHALL hold a bar that does not scroll, with the button `
 - **WHEN** the player opens a recipe whose required mission "玉鋼之力" is not completed
 - **THEN** the bar reads `需完成「玉鋼之力」` and `合成` is disabled
 
+#### Scenario: The page matches the material check
+
+- **GIVEN** all other conditions for one attempt are met
+- **WHEN** the only sword for a recipe is locked
+- **THEN** the material shows 0/1, the bar reads `材料不足` and `合成` is disabled
+
 
 <!-- @trace
-source: forge-talk-screen
-updated: 2026-12-27
+source: pet-equipment-locks
+updated: 2026-12-30
 code:
-  - frontend/src/ui/kit/Slider.tsx
-  - docs/art/prompts/demo/README.md
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - frontend/src/game/forgeRules.ts
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/assets/forge/ledger-socket.webp
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/assets/forge/ledger-refine.webp
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/ui/theme.css
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/kit/kit.css
-  - frontend/src/ui/forge/testing.ts
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - admin/src/content/skills/skillFormTest.tsx
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - scripts/check.sh
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - scripts/check-timings.test.mjs
+  - scripts/compare-test-cases.test.mjs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - scripts/compare-test-cases.mjs
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - frontend/src/game/battleEvents.ts
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - tools/assets/src/testing/images.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
   - frontend/src/motion/timings.ts
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/api/forgeData.ts
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/game/inventory.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - frontend/src/game/forgeCards.ts
-  - docs/art/README.md
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/Amount.tsx
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/api/client.ts
-  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
 tests:
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/game/forge.test.ts
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - tools/assets/src/portrait.test.ts
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - admin/src/content/skills/SkillEffect.test.tsx
   - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/api/client.test.ts
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
+  - tools/assets/src/cli.test.ts
+  - tools/assets/src/design.test.ts
+  - admin/src/content/jobs/JobListPage.test.tsx
   - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
 -->
 
 ---
