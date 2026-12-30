@@ -47,6 +47,7 @@ public sealed class RebirthService(
 
             // 角色的版本更新是交易裡第一個寫入；結算後若有並行變更，由版本鎖擋下
             var updated = await characters.UpdateAsync(result.Character, cancellationToken);
+            await adventure.MarkReportedAsync(updated.Id, cancellationToken);
             var bonus = await equipment.LoadBonusAsync(updated, levelBonuses, content, cancellationToken);
             return new RebirthOutcome(
                 new CharacterProfile(updated, settled.JobProficiency, bonus), result.RetainPercent, result.Abilities, WithWaitOf(settled, updated));

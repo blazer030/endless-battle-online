@@ -424,7 +424,7 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 規格 rebirth「When the request is rejected because the settled level is below 100, the settlement SHALL still be stored」：
-    // Lv 99 離開 2 小時 → 409，但那 2 小時已結算（結算點移到現在，接著進冒險頁沒有戰鬥）
+    // Lv 99 離開 2 小時 → 409，但那 2 小時已結算（結算點移到現在）；被拒的回應沒有回報，留到接著進冒險頁時回報一次
     [Fact]
     public async Task Rebirth_Rejected_StillStoresSettlement()
     {
@@ -442,8 +442,17 @@ public class RebirthEndpointsTests(MySqlDatabaseFixture database)
 
         Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
         Assert.Equal(["LEVEL_TOO_LOW"], await response.ReadReasonsAsync());
+        await using (var context = database.CreateDbContext())
+        {
+            var settledAt = await context.Characters.Where(character => character.Id == characterId).Select(character => character.LastSettledAt).SingleAsync(CancellationToken);
+            Assert.InRange(settledAt, factory.Clock.UtcNow.UtcDateTime.AddSeconds(-30), factory.Clock.UtcNow.UtcDateTime.AddSeconds(30));
+        }
+
         var entered = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
-        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(7200, entered.GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        Assert.True(entered.GetProperty("summary").GetProperty("fights").GetInt32() > 0);
+        var again = await ReadAsync(await client.PostAsync("/api/adventure/offline", null, CancellationToken));
+        Assert.Equal(0, again.GetProperty("summary").GetProperty("fights").GetInt32());
     }
 
     // 戰敗住宿還剩 12 秒：下一場的時刻在 12 秒後、存的等待是付了 3,780 的戰敗住宿

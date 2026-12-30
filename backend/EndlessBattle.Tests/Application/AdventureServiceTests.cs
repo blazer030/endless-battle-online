@@ -39,6 +39,7 @@ public class AdventureServiceTests
     private readonly InMemoryMissionRepository missions;
     private readonly InMemoryPetRepository pets;
     private readonly InMemoryMercenaryRepository mercenaries;
+    private readonly InMemoryAwayReportRepository awayReports = new();
     private readonly InMemoryBuffRepository buffs = new();
     private readonly InMemoryLodgingRepository lodgings = new();
     private readonly FakeClock clock = new(Start);
@@ -53,16 +54,16 @@ public class AdventureServiceTests
         missions = new InMemoryMissionRepository(log);
         pets = new InMemoryPetRepository(log);
         mercenaries = new InMemoryMercenaryRepository(log);
-        unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, buffs);
+        unitOfWork = new InMemoryUnitOfWork(repository, proficiencies, inventory, missions, pets, mercenaries, buffs, awayReports);
         service = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new ScriptedRandomFactory(), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new ScriptedRandomFactory(), unitOfWork);
     }
 
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     // 用同一組儲存庫、換一份內容的服務
     private AdventureService ServiceWith(JsonGameContent content) => new(
-        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), content, clock, new ScriptedRandomFactory(), unitOfWork);
+        repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, content, clock, new ScriptedRandomFactory(), unitOfWork);
 
     // TestContent 的副本：改寫指定內容檔的清單（例如 monsters.json 的 monsters）後載入，載入完就刪掉暫存目錄
     // 改內容檔裡和檔名同名的清單（monsters.json 的 monsters）
@@ -506,7 +507,7 @@ public class AdventureServiceTests
         await AddCharacterAsync();
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new LoggingRandomFactory(unitOfWork.Log), unitOfWork);
 
         await advance.AdvanceAsync(AccountId, CancellationToken);
 
@@ -521,7 +522,7 @@ public class AdventureServiceTests
         clock.Advance(TimeSpan.FromSeconds(7200));
         using var cancelled = new CancellationTokenSource();
         var enter = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new HookRandomFactory(cancelled.Cancel), unitOfWork);
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock, new HookRandomFactory(cancelled.Cancel), unitOfWork);
 
         await enter.EnterAsync(AccountId, cancelled.Token);
 
@@ -740,6 +741,149 @@ public class AdventureServiceTests
         Assert.InRange(passes.Count, 6, 7);
         Assert.All(passes[..^1], pass => Assert.Equal(Start, pass.Character.LastSeenAt));
         Assert.Equal((clock.UtcNow, clock.UtcNow, true), (passes[^1].Character.LastSeenAt, passes[^1].Character.LastSettledAt, passes[^1].Offline.Capped));
+    }
+
+    // 規格「Changing a skill slot keeps the gains for later」：不回報的先結算把收穫留著，下一次進場整份回報、回報完就清掉
+    [Fact]
+    public async Task Enter_AfterASettleFirstRequest_ReportsWhatItSettled()
+    {
+        var character = await AddCharacterAsync(character => character with { Experience = 999 });
+        clock.Advance(TimeSpan.FromSeconds(3_600));
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+        Assert.NotNull(await awayReports.FindAsync(character.Id, CancellationToken));
+
+        var entered = await service.EnterAsync(AccountId, CancellationToken);
+
+        Assert.Equal(settled.Summary, entered.Summary);
+        Assert.True(entered.Summary.Fights > 0);
+        Assert.Equal((3_600L, 1), (entered.Offline.AwaySeconds, entered.Offline.LevelBefore));
+        Assert.Equal(settled.Offline.Items, entered.Offline.Items);
+        Assert.Equal((1, entered.Character.Level), (entered.LevelUp!.LevelBefore, entered.LevelUp.LevelAfter));
+        Assert.Null(await awayReports.FindAsync(character.Id, CancellationToken));
+        var again = await service.EnterAsync(AccountId, CancellationToken);
+        Assert.Equal((AdvanceSummary.Empty, 0L), (again.Summary, again.Offline.AwaySeconds));
+    }
+
+    // 規格「A pass that settles nothing SHALL NOT create a pending away report」：等待還沒過、只捨棄時間都算沒結算
+    [Theory]
+    [InlineData(6.5, 4)]
+    [InlineData(86_403, 90_000)]
+    public async Task Settle_WithoutAnyBattle_CreatesNoReport(double settledSecond, double requestSecond)
+    {
+        var character = await AddCharacterAsync(character => character with
+        {
+            LastSettledAt = Start.AddSeconds(settledSecond), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+        });
+        clock.Advance(TimeSpan.FromSeconds(requestSecond));
+
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Null(await awayReports.FindAsync(character.Id, CancellationToken));
+    }
+
+    // 規格「The mercenary's fights from several passes」：4 場加 3 場 → 7 場、列最後五場
+    [Fact]
+    public async Task Enter_AfterSeveralSettlements_AddsUpTheMercenarysFights()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        await DeployMercenaryAsync(character, remaining: 10, Start.AddSeconds(100));
+        clock.Advance(TimeSpan.FromSeconds(450));
+        await service.SettleAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(300));
+        await service.SettleAsync(AccountId, CancellationToken);
+
+        var report = (await service.EnterAsync(AccountId, CancellationToken)).Mercenary!;
+
+        Assert.Equal((7, 7, 49L, 14L, 3), (report.Fights, report.Wins, report.Experience, report.Money, report.Remaining));
+        Assert.Equal([300, 400, 500, 600, 700], report.Recent.Select(fight => (int)(fight.At - Start).TotalSeconds));
+    }
+
+    // 規格「An advance that settles a missed fight leaves nothing pending」：推進的摘要含還沒回報的收穫，之後的進場不再回報
+    [Fact]
+    public async Task Advance_DeliversThePendingReport()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        clock.Advance(TimeSpan.FromSeconds(20));
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(7));
+
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Equal(settled.Summary.Fights + 1, advanced.Summary.Fights);
+        Assert.Single(advanced.Events.OfType<EncounterEvent>());
+        Assert.False(advanced.EventsCoverAll);
+        Assert.Null(await awayReports.FindAsync(character.Id, CancellationToken));
+        Assert.Equal(AdvanceSummary.Empty, (await service.EnterAsync(AccountId, CancellationToken)).Summary);
+    }
+
+    // 沒東西可結算的推進也交付
+    [Fact]
+    public async Task Advance_WithNothingToSettle_StillDeliversThePendingReport()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        clock.Advance(TimeSpan.FromSeconds(20));
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+
+        var advanced = await service.AdvanceAsync(AccountId, CancellationToken);
+
+        Assert.Empty(advanced.Events);
+        Assert.Equal((settled.Summary, false), (advanced.Summary, advanced.EventsCoverAll));
+        Assert.Null(await awayReports.FindAsync(character.Id, CancellationToken));
+    }
+
+    // 規格「When `caughtUp` is false … the pending away report SHALL be kept」：進場補完前每次都是到目前為止的合計，補完那次才清掉
+    [Fact]
+    public async Task Enter_TenHoursAway_KeepsTheReportUntilCaughtUp()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+        clock.Advance(TimeSpan.FromSeconds(36_000));
+
+        var results = new List<AdvanceResult>();
+        for (var pass = 1; pass <= 3; pass++)
+        {
+            results.Add(await service.EnterAsync(AccountId, CancellationToken));
+            Assert.Equal(pass < 3, await awayReports.FindAsync(character.Id, CancellationToken) is not null);
+        }
+
+        Assert.Equal([false, false, true], results.Select(result => result.CaughtUp));
+        Assert.All(results, result => Assert.Equal((36_000L, 1), (result.Offline.AwaySeconds, result.Offline.LevelBefore)));
+        Assert.True(results[0].Summary.Fights < results[1].Summary.Fights && results[1].Summary.Fights < results[2].Summary.Fights);
+        Assert.InRange(results[2].Summary.Fights, 3_990, 4_010);
+    }
+
+    // 規格「When the character changed job while the report was pending」：等級與成長全算，熟練度只算後面那個職業
+    [Fact]
+    public async Task Enter_AfterAJobChangeInBetween_ReportsTheLaterJobsProficiency()
+    {
+        await AddCharacterAsync(character => character with { Experience = 999 });
+        clock.Advance(TimeSpan.FromSeconds(5));
+        var first = await service.SettleAsync(AccountId, CancellationToken);
+        await repository.UpdateAsync(first.Character with { JobId = "sorcerer", Experience = first.Character.NextLevelExperience - 1 }, CancellationToken);
+        clock.Advance(TimeSpan.FromSeconds(9));
+
+        var levelUp = (await service.EnterAsync(AccountId, CancellationToken)).LevelUp!;
+
+        Assert.Equal((1, 3, "sorcerer"), (levelUp.LevelBefore, levelUp.LevelAfter, levelUp.JobId));
+        Assert.Equal((await proficiencies.ListAsync(first.Character.Id, CancellationToken)).Single(entry => entry.JobId == "sorcerer").Proficiency, levelUp.Proficiency);
+    }
+
+    // 規格「An item that has since been removed from the content SHALL be reported by its id」；已放棄的任務不列
+    [Fact]
+    public async Task Enter_ReportsARemovedItemByItsIdAndLeavesOutAbandonedMissions()
+    {
+        var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
+        await AddMissionAsync(character, ActiveRecord("test-hunt"));
+        clock.Advance(TimeSpan.FromSeconds(20));
+        var settled = await service.SettleAsync(AccountId, CancellationToken);
+        Assert.Equal("test-hunt", Assert.Single(settled.Offline.Missions).MissionId);
+        await missions.RemoveAsync(character.Id, "test-hunt", CancellationToken);
+        var pending = (await awayReports.FindAsync(character.Id, CancellationToken))!;
+        await awayReports.SaveAsync(character.Id, pending with { Items = [new AwayItem("removed-item", 2)] }, CancellationToken);
+
+        var entered = await service.EnterAsync(AccountId, CancellationToken);
+
+        Assert.Equal([new OfflineItem("removed-item", "removed-item", 2)], entered.Offline.Items);
+        Assert.Empty(entered.Offline.Missions);
     }
 
     // 已經結算到離開上限（例如排程結算的）：回來時沒有東西可打，只捨棄上限之後的時間；傭兵也從請求時刻之後的格點接著打
@@ -1239,7 +1383,7 @@ public class AdventureServiceTests
         await AddMissionAsync(character, ActiveRecord("test-sprite-bounty"));
         clock.Advance(TimeSpan.FromSeconds(20));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock,
             new HookRandomFactory(() =>
             {
                 missions.RemoveAsync(character.Id, "test-hunt", CancellationToken).GetAwaiter().GetResult();
@@ -1489,7 +1633,7 @@ public class AdventureServiceTests
         var sharedInventory = new InMemoryInventoryRepository(log);
         var sharedEquipment = new InMemoryEquipmentRepository(sharedInventory);
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
+            repository, proficiencies, skillBook, loadout, sharedInventory, sharedEquipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock,
             new ScriptedRandomFactory(), new InMemoryUnitOfWork(repository, proficiencies, sharedInventory, missions, pets, mercenaries, buffs));
         var character = await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000 });
         clock.Advance(TimeSpan.FromSeconds(20));
@@ -1603,7 +1747,7 @@ public class AdventureServiceTests
         clock.Advance(TimeSpan.FromSeconds(20));
         await DeployMercenaryAsync(character, remaining: 10, clock.UtcNow.AddSeconds(-200));
         var advance = new AdventureService(
-            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock,
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), awayReports, Content, clock,
             new HookRandomFactory(() =>
             {
                 mercenaries.RemoveAsync(character.Id, CancellationToken).GetAwaiter().GetResult();

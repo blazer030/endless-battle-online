@@ -86,44 +86,34 @@ public sealed class InventoryService(
             return await ViewAsync(character, cancellationToken);
         }, cancellationToken);
 
-    // 一筆交易：讀角色、背包（寵物蛋另讀寵物數）→ CanUse →（魔石寶箱先檢查最壞情況）→ Apply（擲骰）→ 開出的道具放進「扣掉這一個道具後」的背包，放不下 400 BAG_FULL、
+    // 讀角色、背包（寵物蛋另讀寵物數）→ CanUse → 先結算（各段自己提交，之後才被拒時結算保留）→
+    // 一筆交易：（魔石寶箱先檢查最壞情況）→ Apply（擲骰）→ 開出的道具放進「扣掉這一個道具後」的背包，放不下 400 BAG_FULL、
     // 什麼都不寫 → 以版本鎖寫入角色 → 背包（扣道具、加結果）→ 寵物 → 熟練度 → 密藥。衝突時道具不動
-    public Task<ItemUseResult> UseAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>
-        unitOfWork.RunAsync(async cancellationToken =>
+    public async Task<ItemUseResult> UseAsync(long accountId, long inventoryId, CancellationToken cancellationToken)
+    {
+        var before = await FindCharacterAsync(accountId, cancellationToken);
+        var item = content.GetItem(FindInBag(await LoadAsync(before.Id, cancellationToken), inventoryId).ItemId);
+        var petCount = item.Consumable == ConsumableKind.PetEgg ? (await pets.ListAsync(before.Id, cancellationToken)).Count : 0;
+        // 熟練度與裝備相關的值只有經驗膠囊用得到，結算後才讀（見下方）
+        var useContext = new UseContext(
+            before, content.GetJob(before.JobId), petCount, content.AllItems, EggEncounters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null,
+            (_, _) => EquipmentBonus.Zero);
+        var reasons = ConsumableUse.CanUse(useContext, item);
+        if (reasons.Count > 0)
         {
-            var character = await FindCharacterAsync(accountId, cancellationToken);
+            throw new InputValidationException("這個道具不能使用", reasons);
+        }
+
+        // 膠囊、能力藥水、密藥不回溯：先以使用前的角色與密藥把經過的時間結算到現在（同改設定），之後以結算後的角色與背包使用
+        // 先結算的道具以結算用的時刻當作使用時刻：密藥從那一刻開始，結算後的下一場一定吃得到
+        var settled = ConsumableUse.SettlesFirst(item.Consumable) ? await adventure.SettleAsync(accountId, cancellationToken) : null;
+        var character = settled?.Character ?? before;
+        var usedAt = settled?.SettledAt ?? clock.UtcNow;
+        return await unitOfWork.RunAsync(async cancellationToken =>
+        {
             var state = await LoadAsync(character.Id, cancellationToken);
             var entry = FindInBag(state, inventoryId);
-            var item = content.GetItem(entry.ItemId);
-            var petCount = item.Consumable == ConsumableKind.PetEgg ? (await pets.ListAsync(character.Id, cancellationToken)).Count : 0;
-            // 熟練度與裝備相關的值只有經驗膠囊用得到，結算後才讀（見下方）
-            var context = new UseContext(
-                character, content.GetJob(character.JobId), petCount, content.AllItems, EggEncounters(item), Proficiency: 0, JobExperienceMultiplier: 1, MasterySkillName: null,
-                (_, _) => EquipmentBonus.Zero);
-            var reasons = ConsumableUse.CanUse(context, item);
-            if (reasons.Count > 0)
-            {
-                throw new InputValidationException("這個道具不能使用", reasons);
-            }
-
-            // 膠囊、能力藥水、密藥不回溯：先以使用前的角色與密藥把經過的時間結算到現在（同改設定），
-            // 推進的角色寫入就是交易裡第一個寫入（之前不能加寫入，否則模擬期間一直持有列鎖）；之後以結算後的角色與背包使用
-            // 先結算的道具以結算用的時刻當作使用時刻：密藥從那一刻開始，結算後的下一場一定吃得到
-            DateTimeOffset usedAt;
-            AdvanceResult? settled = null;
-            if (ConsumableUse.SettlesFirst(item.Consumable))
-            {
-                settled = await adventure.SettleAsync(accountId, cancellationToken);
-                character = settled.Character;
-                usedAt = settled.SettledAt;
-                state = await LoadAsync(character.Id, cancellationToken);
-                entry = FindInBag(state, inventoryId);
-                context = context with { Character = character };
-            }
-            else
-            {
-                usedAt = clock.UtcNow;
-            }
+            var context = useContext with { Character = character };
 
             // 經驗膠囊的升級給熟練度：用結算後的熟練度與使用時刻的倍率
             if (item.Consumable == ConsumableKind.ExperienceCapsule)
@@ -158,6 +148,11 @@ public sealed class InventoryService(
             }
 
             var updated = await characters.UpdateAsync(outcome.Character, cancellationToken);
+            if (settled is not null)
+            {
+                await adventure.MarkReportedAsync(updated.Id, cancellationToken);
+            }
+
             if (entry.Quantity > 1)
             {
                 await inventory.UpdateQuantityAsync(updated.Id, entry.Id, entry.Quantity - 1, cancellationToken);
@@ -199,6 +194,7 @@ public sealed class InventoryService(
                 outcome.Buff is { } drunk ? BuffView.Of(drunk, content) : null, settled,
                 levelUpProficiency.Report(context.Character, outcome.LevelUps, context.Proficiency));
         }, cancellationToken);
+    }
 
     // 用背包裡的一張擴充券擴充指定分類：以版本鎖寫入角色的擴充 → 扣一張券。拒絕時什麼都不寫
     public Task<InventoryView> ExpandAsync(long accountId, long inventoryId, ItemCategory category, CancellationToken cancellationToken) =>

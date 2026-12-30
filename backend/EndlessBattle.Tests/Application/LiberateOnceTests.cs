@@ -38,7 +38,7 @@ public class LiberateOnceTests
         var unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory, areaStars);
         var adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
-            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), areaStars,
+            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), areaStars, new InMemoryAwayReportRepository(),
             Content, new FakeClock(Now), new CallbackRandomFactory(), unitOfWork);
         var service = new WorldService(characters, areaStars, inventory, equipment, Content, unitOfWork, adventure);
         var character = await characters.AddAsync(TestCharacters.Default(AccountId, "測試者", 1, 1, Now), CancellationToken);

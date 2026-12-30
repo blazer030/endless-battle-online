@@ -39,6 +39,7 @@ public sealed class AdventureService(
     IBuffRepository buffs,
     ILodgingRepository lodgings,
     IAreaStarsRepository areaStars,
+    IAwayReportRepository awayReports,
     IGameContent content,
     IClock clock,
     IRandomSourceFactory randomFactory,
@@ -46,45 +47,46 @@ public sealed class AdventureService(
 {
     // 看著的玩家要的推進：先結算沒在看的時間，等待已過、在這裡能打時，在請求當下開一次遭遇
     public Task<AdvanceResult> AdvanceAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, new Settlement(OpensEncounter: true, StartsAdventure: true, OnePass: false), cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: true, StartsAdventure: true, OnePass: false, Reports: true), cancellationToken);
 
     // 進冒險頁、回到前景：只結算沒在看的時間、不開遭遇，一次最多一段；角色的第一次進場從這一刻開始算
     public Task<AdvanceResult> EnterAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: true, OnePass: true), cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: true, OnePass: true, Reports: true), cancellationToken);
 
     // 移動、改設定、用道具、換技能前的先結算：只結算沒在看的時間、不開遭遇；還沒進過冒險頁的角色什麼都不結算
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
-        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: false), cancellationToken);
+        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: false, Reports: false), cancellationToken);
 
-    // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段。前一段的收穫接著算進同一份報告
+    // 回應帶了先結算的報告（移動、換星數、解放、用道具、轉生）：在套用改動的交易裡、寫入角色之後呼叫，報告就算交付了
+    public Task MarkReportedAsync(long characterId, CancellationToken cancellationToken) => awayReports.RemoveAsync(characterId, cancellationToken);
+
+    // 一段一段補到請求時刻，每段各自存下；OnePass 只補一段
     private async Task<AdvanceResult> SettleAsync(long accountId, Settlement settlement, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
-        AwayReport? pending = null;
         while (true)
         {
-            var (result, gains) = await SettlePassAsync(accountId, now, settlement, pending, cancellationToken);
+            var result = await SettlePassAsync(accountId, now, settlement, cancellationToken);
             if (result.CaughtUp || settlement.OnePass)
             {
                 return result;
             }
 
-            pending = gains;
             // 請求已經取消：算完的那一段存下了，不再開始下一段
             cancellationToken.ThrowIfCancellationRequested();
         }
     }
 
-    // 一種請求怎麼結算：OpensEncounter 補完後在請求當下開一場；StartsAdventure 讓第一次進場的角色從這一刻開始算；OnePass 一次只補一段
-    private sealed record Settlement(bool OpensEncounter, bool StartsAdventure, bool OnePass);
+    // 一種請求怎麼結算：OpensEncounter 補完後在請求當下開一場；StartsAdventure 讓第一次進場的角色從這一刻開始算；OnePass 一次只補一段；
+    // Reports 表示回應會把收穫告訴玩家：補完的那一段在同一個交易裡清掉還沒交付的報告，其他都留著給下一次
+    private sealed record Settlement(bool OpensEncounter, bool StartsAdventure, bool OnePass, bool Reports);
 
     // 一段結算：重新讀角色，從結算點算到 now（最多 MaxSettledSecondsPerPass 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
-    // pending 是還沒回報的收穫，回傳的是接上這一段之後的合計。
+    // 收穫接到還沒交付的報告後面，回傳的是到這一段為止的合計。
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
-    private async Task<(AdvanceResult Result, AwayReport? Gains)> SettlePassAsync(
-        long accountId, DateTimeOffset now, Settlement settlement, AwayReport? pending, CancellationToken cancellationToken)
+    private async Task<AdvanceResult> SettlePassAsync(long accountId, DateTimeOffset now, Settlement settlement, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -110,8 +112,7 @@ public sealed class AdventureService(
             if (!settlement.StartsAdventure)
             {
                 await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
-                return (new AdvanceResult(now, [], AdvanceSummary.Empty, EventsCoverAll: true, character,
-                    startingProficiency, bonus, OfflineReport.Nothing(0, character.Level)), null);
+                return await ResultAsync(now, character, startingProficiency, bonus, gains: null, settledAt: now, cancellationToken);
             }
 
             character = character.StartAdventure(now);
@@ -119,17 +120,19 @@ public sealed class AdventureService(
             beyondLimit = false;
         }
 
-        // 離開秒數取整秒、不小於 0，不受模擬上限影響；有還沒回報的收穫時從那份報告的開始時刻算
-        var awaySeconds = (long)Math.Max(0, Math.Floor((now - (pending?.StartedAt ?? character.LastSettledAt)).TotalSeconds));
+        var settledAt = character.LastSettledAt;
 
         // 內容移除了目前地區：送回起始地區，那段時間不模擬
         if (PlaceRecovery.Relocate(character, content.AllPlaces.Select(place => place.Id), content.StartingPlaceId, content.StartingSubPlace, now) is { } relocated)
         {
-            var saved = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(relocated, cancellationToken), cancellationToken);
-            return (await ResultAsync(now, saved, startingProficiency, bonus, pending, awaySeconds, cancellationToken), pending);
+            return await unitOfWork.RunAsync(async cancellationToken =>
+            {
+                var saved = await characters.UpdateAsync(relocated, cancellationToken);
+                var pending = await TakePendingAsync(saved.Id, settlement.Reports, cancellationToken);
+                return await ResultAsync(now, saved, startingProficiency, bonus, pending, settledAt, cancellationToken);
+            }, cancellationToken);
         }
 
-        var settledAt = character.LastSettledAt;
         // 沒在看的時間從離線開打的時刻算起，最多結算到離開上限，也不超過這一段的長度；上限之後到現在的時間捨棄
         var from = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
         var settleUntil = beyondLimit ? awayLimit : now;
@@ -150,17 +153,29 @@ public sealed class AdventureService(
         var opens = openAt is { } at && at >= character.LastSettledAt;
         if (!settlesIdleTime && !opens && !(discards && character.LastSettledAt < now))
         {
-            // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
-            if (starts)
-            {
-                character = await unitOfWork.RunAsync(cancellationToken => characters.UpdateAsync(character, cancellationToken), cancellationToken);
-            }
-            else
+            if (!starts && !settlement.Reports)
             {
                 await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
+                var kept = await awayReports.FindAsync(character.Id, cancellationToken);
+                return await ResultAsync(now, character, startingProficiency, bonus, kept, settledAt: now, cancellationToken);
             }
 
-            return (await ResultAsync(now, character, startingProficiency, bonus, pending, pending is null ? 0 : awaySeconds, cancellationToken), pending);
+            return await unitOfWork.RunAsync(async cancellationToken =>
+            {
+                // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
+                var current = character;
+                if (starts)
+                {
+                    current = await characters.UpdateAsync(character, cancellationToken);
+                }
+                else
+                {
+                    await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
+                }
+
+                var pending = await TakePendingAsync(character.Id, settlement.Reports, cancellationToken);
+                return await ResultAsync(now, current, startingProficiency, bonus, pending, settledAt: now, cancellationToken);
+            }, cancellationToken);
         }
 
         var stars = await areaStars.ListAsync(character.Id, cancellationToken);
@@ -300,26 +315,48 @@ public sealed class AdventureService(
                 AdvancedMissionIds(tracked, run.Missions),
                 LevelUpTotals.From([.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job.Id, jobProficiency),
                 report);
+            var delivers = settlement.Reports && reachesEnd;
+            var pending = await TakePendingAsync(updated.Id, delivers, cancellationToken);
             // 只捨棄時間、什麼都沒打的一段沒有收穫可記
-            var gained = run.ReadyAt is not null || report is not null ? pending?.Add(settled) ?? settled : pending;
+            var gainedAny = run.ReadyAt is not null || report is not null;
+            var total = gainedAny ? pending?.Add(settled) ?? settled : pending;
+            if (gainedAny && !delivers)
+            {
+                await awayReports.SaveAsync(updated.Id, total!, cancellationToken);
+            }
+
             var result = await ResultAsync(
                 now, updated, await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)),
-                gained, awaySeconds, cancellationToken);
-            return (result with
+                total, settledAt, cancellationToken);
+            return result with
             {
                 Events = drops.Events,
                 EventsCoverAll = run.EventsCoverAll && pending is not { Summary.Fights: > 0 },
                 Offline = result.Offline with { Capped = capped },
                 CaughtUp = reachesEnd,
-            }, gained);
+            };
         }, CancellationToken.None);
     }
 
-    // 回報到目前為止還沒回報的收穫；名稱、任務的標題與進度在這裡現查
+    // 讀還沒交付的報告；take 表示這次的回應會交付，順便清掉
+    private async Task<AwayReport?> TakePendingAsync(long characterId, bool take, CancellationToken cancellationToken)
+    {
+        var pending = await awayReports.FindAsync(characterId, cancellationToken);
+        if (pending is not null && take)
+        {
+            await awayReports.RemoveAsync(characterId, cancellationToken);
+        }
+
+        return pending;
+    }
+
+    // 回報到目前為止還沒交付的收穫；名稱、任務的標題與進度在這裡現查。
+    // 離開秒數取整秒、不小於 0，不受模擬上限影響：從報告的開始時刻算，沒有報告時從 settledAt 算
     private async Task<AdvanceResult> ResultAsync(
-        DateTimeOffset now, Character character, IReadOnlyList<JobProficiency> jobProficiency, EquipmentBonus bonus, AwayReport? gains, long awaySeconds,
+        DateTimeOffset now, Character character, IReadOnlyList<JobProficiency> jobProficiency, EquipmentBonus bonus, AwayReport? gains, DateTimeOffset settledAt,
         CancellationToken cancellationToken)
     {
+        var awaySeconds = (long)Math.Max(0, Math.Floor((now - (gains?.StartedAt ?? settledAt)).TotalSeconds));
         if (gains is null)
         {
             return new AdvanceResult(

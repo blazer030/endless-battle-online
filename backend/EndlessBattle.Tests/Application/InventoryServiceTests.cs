@@ -44,7 +44,7 @@ public class InventoryServiceTests
         adventure = new AdventureService(
             characters, proficiency, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(), inventory, equipment,
             new InMemoryMissionRepository(), pets, new InMemoryMercenaryRepository(), buffs,
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), Content, clock, random, unitOfWork);
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, random, unitOfWork);
         service = new InventoryService(
             characters, inventory, equipment, pets, proficiency, buffs, Content, clock, random, unitOfWork, adventure,
             new LevelUpProficiencyService(proficiency, buffs, new InMemoryLodgingRepository(), Content));
@@ -424,11 +424,11 @@ public class InventoryServiceTests
         Assert.Empty(log);
     }
 
-    // 力量藥水已寫進角色、扣藥水失敗：整筆回滾，角色能力與版本、背包都回到原狀
+    // 力量藥水已寫進角色、扣藥水失敗：使用的那一筆回滾，角色能力與版本、背包都回到原狀
     [Fact]
     public async Task Use_RollsBackCharacterWhenBagWriteFails()
     {
-        var character = await AddCharacterAsync();
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now });
         var potion = await GiveAsync(character, "test-str-potion");
         var bag = await RowsAsync(character);
         inventory.FailWrite = "remove";

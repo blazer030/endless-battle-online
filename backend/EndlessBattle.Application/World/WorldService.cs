@@ -213,6 +213,7 @@ public sealed class WorldService(
         {
             var updated = await characters.UpdateAsync(change(settled.Character), cancellationToken);
             await store(updated.Id, cancellationToken);
+            await adventure.MarkReportedAsync(updated.Id, cancellationToken);
             return new MoveResult(new CharacterProfile(updated, settled.JobProficiency, settled.Equipment), settled);
         }, cancellationToken);
     }

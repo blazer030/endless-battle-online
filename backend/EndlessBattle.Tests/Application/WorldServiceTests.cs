@@ -36,7 +36,7 @@ public class WorldServiceTests
         var unitOfWork = new InMemoryUnitOfWork(characters, proficiencies, inventory);
         adventure = new AdventureService(
             characters, proficiencies, new InMemorySkillBookRepository(), new InMemorySkillLoadoutRepository(),
-            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(),
+            inventory, equipment, new InMemoryMissionRepository(), new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(), new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(),
             Content, clock, new ZeroRandomFactory(), unitOfWork);
         service = new WorldService(characters, new InMemoryAreaStarsRepository(), inventory, equipment, Content, unitOfWork, adventure);
     }

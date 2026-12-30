@@ -3,6 +3,7 @@ using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Skills;
 using EndlessBattle.Domain.Adventure;
+using EndlessBattle.Domain.Battle;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Domain.Randomness;
@@ -40,7 +41,7 @@ public class SkillServiceTests
         adventure = new AdventureService(
             characters, proficiencies, skillBook, loadout, inventory, new InMemoryEquipmentRepository(inventory), new InMemoryMissionRepository(),
             new InMemoryPetRepository(), new InMemoryMercenaryRepository(), new InMemoryBuffRepository(),
-            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
+            new InMemoryLodgingRepository(), new InMemoryAreaStarsRepository(), new InMemoryAwayReportRepository(), Content, clock, new ZeroRandomFactory(), unitOfWork);
         service = WithContent(Content);
     }
 
@@ -176,7 +177,8 @@ public class SkillServiceTests
     }
 
     // 規格 skill-learning「Battles after the change use the new slots」：欄位 1 裝著爆氣、等待在 60 秒前結束的角色換欄位，
-    // 時鐘撥到等待結束再推進，只開那一場：清空欄位 1 時不施放爆氣，不換（照樣裝爆氣）的對照組會施放
+    // 時鐘撥到等待結束再推進，只開那一場：清空欄位 1 時不施放爆氣，不換（照樣裝爆氣）的對照組會施放。
+    // 換欄位前結算的收穫由推進一起回報，所以只看事件
     [Theory]
     [InlineData(true, 0)]
     [InlineData(false, 1)]
@@ -195,7 +197,8 @@ public class SkillServiceTests
 
         var opened = await adventure.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal((1, skillsCast), (opened.Summary.Fights, opened.Summary.SkillsCast));
+        Assert.Single(opened.Events.OfType<EncounterEvent>());
+        Assert.Equal(skillsCast, opened.Events.OfType<SkillEvent>().Count());
     }
 
     // 規格 skill-learning「Idle time before the change is fought with the old slots」：等待在 60 秒前結束、欄位 1 裝爆氣的角色清空欄位 1：

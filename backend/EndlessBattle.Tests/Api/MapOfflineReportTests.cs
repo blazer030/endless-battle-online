@@ -34,7 +34,7 @@ public class MapOfflineReportTests(MySqlDatabaseFixture database)
         return (await OfflineOfAsync(act(acting)), await StarWorld.OfflineAsync(staying));
     }
 
-    // 留在原地的人一次補四小時，補完為止的場數合計就是移動回報的場數
+    // 留在原地的人一次補四小時，兩次補完；補完那次的報告就是移動回報的那一份
     [Fact]
     public async Task Moving_after_eight_hours_reports_them_at_the_place_left()
     {
@@ -44,15 +44,12 @@ public class MapOfflineReportTests(MySqlDatabaseFixture database)
         var acting = await StarWorld.CreateClientInTempleAsync(factory, settledAt, new AreaStars("central", 1, 1, []));
 
         var reported = await OfflineOfAsync(acting.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, CancellationToken));
-        var fights = 0;
-        for (var pass = 1; pass <= 3; pass++)
-        {
-            fights += Fights(await StarWorld.OfflineAsync(staying));
-        }
+        await StarWorld.OfflineAsync(staying);
+        var settled = await StarWorld.OfflineAsync(staying);
 
         Assert.Equal(28800, AwaySeconds(reported));
-        Assert.True(fights > 0);
-        Assert.Equal(fights, Fights(reported));
+        Assert.True(Fights(reported) > 0);
+        Assert.Equal(settled.GetProperty("summary").GetRawText(), reported.GetProperty("summary").GetRawText());
     }
 
     [Fact]

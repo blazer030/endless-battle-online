@@ -1,0 +1,125 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using EndlessBattle.Application.Characters;
+using EndlessBattle.Domain.World;
+using EndlessBattle.Tests.Support;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace EndlessBattle.Tests.Api;
+
+// 規格 adventure-catch-up「Gains settled between reports are kept for the next report」：改設定結算了一小時、不回報，由下一個會回報的回應交付
+public class PendingAwayReportTests(MySqlDatabaseFixture database)
+{
+    private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
+
+    private static int Fights(JsonElement settled) => settled.GetProperty("summary").GetProperty("fights").GetInt32();
+
+    private static long AwaySeconds(JsonElement settled) => settled.GetProperty("offline").GetProperty("awaySeconds").GetInt64();
+
+    private static async Task<HttpClient> CreateClientWithPendingReportAsync(EndlessBattleApiFactory factory, Func<HttpClient, Task>? prepare = null, params AreaStars[] stars)
+    {
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow, stars);
+        if (prepare is not null)
+        {
+            await prepare(client);
+        }
+
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        var settings = await client.PutAsJsonAsync("/api/characters/me/settings", new
+        {
+            potionHealthPointsPercent = 15, potionManaPointsPercent = 100, restHealthPointsPercent = 50, restManaPointsPercent = 15, escapeHealthPointsPercent = 0,
+        }, CancellationToken);
+        settings.EnsureSuccessStatusCode();
+        return client;
+    }
+
+    private static async Task AssertDeliversAsync(HttpClient client, Task<HttpResponseMessage> request)
+    {
+        var response = await request;
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var reported = (await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken)).GetProperty("offline");
+
+        Assert.Equal(3600, AwaySeconds(reported));
+        Assert.True(Fights(reported) > 0);
+        Assert.Equal((0L, 0), await RemainingAsync(client));
+    }
+
+    private static async Task<(long AwaySeconds, int Fights)> RemainingAsync(HttpClient client)
+    {
+        var entered = await StarWorld.OfflineAsync(client);
+        return (AwaySeconds(entered), Fights(entered));
+    }
+
+    // 情境「Using an item delivers the pending report」
+    [Fact]
+    public async Task Using_an_item_delivers_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory, client => StarWorld.GiveAsync(factory, client, "test-exp-elixir", 1));
+        var bag = await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken);
+        var elixir = bag.GetProperty("bag").EnumerateArray().SelectMany(category => category.GetProperty("items").EnumerateArray())
+            .Single(item => item.GetProperty("itemId").GetString() == "test-exp-elixir").GetProperty("inventoryId").GetInt64();
+
+        await AssertDeliversAsync(client, client.PostAsJsonAsync("/api/inventory/use", new { inventoryId = elixir }, CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_move_delivers_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory);
+
+        await AssertDeliversAsync(client, client.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_star_change_delivers_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory, stars: new AreaStars("central", 2, 1, []));
+
+        await AssertDeliversAsync(client, client.PutAsJsonAsync("/api/world/areas/central/stars", new { stars = 2 }, CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_liberation_delivers_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory);
+
+        await AssertDeliversAsync(client, client.PostAsync("/api/world/areas/central/liberation", null, CancellationToken));
+    }
+
+    // 情境「A rebirth delivers the pending report」
+    [Fact]
+    public async Task A_rebirth_delivers_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory, client => SetLevelAsync(factory, client, 180));
+
+        await AssertDeliversAsync(client, client.PostAsync("/api/rebirth", null, CancellationToken));
+    }
+
+    // 結算之後才被拒的請求不交付，留到下一次
+    [Fact]
+    public async Task A_refused_rebirth_keeps_it()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory);
+
+        var refused = await client.PostAsync("/api/rebirth", null, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode);
+        var (awaySeconds, fights) = await RemainingAsync(client);
+        Assert.Equal(3600, awaySeconds);
+        Assert.True(fights > 0);
+    }
+
+    private static async Task SetLevelAsync(EndlessBattleApiFactory factory, HttpClient client, int level)
+    {
+        var character = await StarWorld.StoredCharacterAsync(factory, client);
+        using var scope = factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ICharacterRepository>().UpdateAsync(character with { Level = level }, CancellationToken);
+    }
+}
