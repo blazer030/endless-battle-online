@@ -274,6 +274,7 @@ test("ItemUseConverter_ConvertsTheSettledTimeAway", () => {
     offline: {
       awaySeconds: 7200,
       capped: false,
+      caughtUp: true,
       levelBefore: 1,
       items: [],
       discardedItems: 0,

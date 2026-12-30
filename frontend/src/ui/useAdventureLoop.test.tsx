@@ -58,6 +58,7 @@ const offlineResponse = AdventureOfflineVo.create({
   offline: {
     awaySeconds: 0,
     capped: false,
+    caughtUp: true,
     items: [],
     discardedItems: 0,
     missions: [],

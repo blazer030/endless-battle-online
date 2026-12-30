@@ -50,7 +50,14 @@ describe("adventure talk", () => {
 })
 
 describe("awaySteps", () => {
-  const offline = { awaySeconds: 720, capped: false, items: [], discardedItems: 0, missions: [] }
+  const offline = {
+    awaySeconds: 720,
+    capped: false,
+    caughtUp: true,
+    items: [],
+    discardedItems: 0,
+    missions: [],
+  }
   const settled = (overrides = {}) =>
     makeOffline({ summary: makeSummary({ fights: 5, wins: 5 }), offline, ...overrides })
 

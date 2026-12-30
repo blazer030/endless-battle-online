@@ -420,10 +420,12 @@ export type OfflineMission = {
 }
 
 // awaySeconds 是上次結算到現在的秒數（不受 24 小時上限影響）；capped 表示超過上限、最舊的時間被捨棄；
+// caughtUp 是 false 時還沒結算到現在，內容是到目前為止的累計，要再請求一次；
 // items 同名不同編號的道具分開列
 export type OfflineReport = {
   readonly awaySeconds: number
   readonly capped: boolean
+  readonly caughtUp: boolean
   readonly items: readonly OfflineItem[]
   readonly discardedItems: number
   readonly missions: readonly OfflineMission[]

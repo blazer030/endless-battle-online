@@ -71,6 +71,7 @@ const offlineDto = {
   offline: {
     awaySeconds: 7200,
     capped: false,
+    caughtUp: true,
     levelBefore: 180,
     items: [],
     discardedItems: 0,

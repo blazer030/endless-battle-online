@@ -11,6 +11,7 @@ import { offlineSummary } from "./offlineSummary"
 const report = (overrides: Partial<OfflineReport> = {}): OfflineReport => ({
   awaySeconds: 720,
   capped: false,
+  caughtUp: true,
   items: [],
   discardedItems: 0,
   missions: [],

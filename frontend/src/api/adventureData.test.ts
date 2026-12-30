@@ -571,6 +571,7 @@ test("AdvanceConverter_IgnoresUnknownFields", () => {
 const offline = {
   awaySeconds: 720,
   capped: false,
+  caughtUp: false,
   levelBefore: 11,
   items: [
     { itemId: "item-56", name: "冒險靴", quantity: 1 },
@@ -608,6 +609,17 @@ test("AdventureOfflineConverter_MissingOfflineFieldNamesThePath", () => {
 
   expect(failure).toBeInstanceOf(ParseError)
   expect((failure as ParseError).path).toBe("adventure.offline.items[0].quantity")
+})
+
+// 規格 Long idle time is settled in passes：還沒補到當下的回應 caughtUp 是 false
+test("AdventureOfflineConverter_RequiresCaughtUp", () => {
+  expect(AdventureOfflineConverter.toVo({ ...advanceDto, offline }).offline.caughtUp).toBe(false)
+
+  const { caughtUp: _removed, ...withoutIt } = offline
+  void _removed
+  expect(() => AdventureOfflineConverter.toVo({ ...advanceDto, offline: withoutIt })).toThrow(
+    "adventure.offline.caughtUp",
+  )
 })
 
 // 規格 Adventure settlements carry the active missions

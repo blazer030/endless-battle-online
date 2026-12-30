@@ -80,6 +80,7 @@ export const settledOffline = makeOffline({
   offline: {
     awaySeconds: 7200,
     capped: false,
+    caughtUp: true,
     items: [],
     discardedItems: 0,
     missions: [],

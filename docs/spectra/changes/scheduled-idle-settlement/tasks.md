@@ -37,7 +37,7 @@
 
 ## 6. 前端
 
-- [ ] 6.1 [after: 4.5] `offline` 回應的轉換加上 `caughtUp`（Converter.toVo；缺欄位照現有規則報錯）。先寫轉換的失敗測試。
+- [x] 6.1 [after: 4.5] `offline` 回應的轉換加上 `caughtUp`（Converter.toVo；缺欄位照現有規則報錯）。先寫轉換的失敗測試。
 - [ ] 6.2 [after: 6.1] 進冒險頁時 `caughtUp` 為 false 就立刻再打，直到 true；期間維持讀取中的畫面並顯示「結算離開期間的冒險」；離開期間彈窗與升級彈窗只用 `caughtUp` 為 true 的回應判斷（adventure-screen「Loading and connection states」的兩個新情境）。狀態放 `src/game` 的純 TS 物件，先寫那裡的失敗測試，再接畫面；文字是否出現可以測，樣式不寫測試。新的時間常數（若需要）放 `src/motion/timings.ts`。
 
 - [ ] 6.3 [after: 4.7, 6.1] 進遊戲就結算（title-and-character-creation「Load the character before entering」的兩個新情境）：讀到角色後打 `catch-up` 直到 `caughtUp` 為 true 才顯示歡迎回來，期間墨點下顯示「結算離開期間的冒險」，失敗照讀取失敗處理。狀態放 `src/game`，先寫那裡的失敗測試再接畫面。

@@ -876,6 +876,7 @@ export const makeOffline = (
     offline: {
       awaySeconds: 0,
       capped: false,
+      caughtUp: true,
       items: [],
       discardedItems: 0,
       missions: [],

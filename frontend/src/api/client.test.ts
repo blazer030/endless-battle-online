@@ -43,6 +43,7 @@ const settledBody = {
   offline: {
     awaySeconds: 0,
     capped: false,
+    caughtUp: true,
     levelBefore: 1,
     items: [],
     discardedItems: 0,
@@ -636,6 +637,7 @@ test("enterAdventure_PostsOfflineAndReadsTheReport", async () => {
   const offline = {
     awaySeconds: 720,
     capped: false,
+    caughtUp: true,
     levelBefore: 1,
     items: [],
     discardedItems: 0,
@@ -779,6 +781,7 @@ test("rebirth_PostsWithoutABody", async () => {
       offline: {
         awaySeconds: 0,
         capped: false,
+        caughtUp: true,
         levelBefore: 180,
         items: [],
         discardedItems: 0,
