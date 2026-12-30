@@ -18,6 +18,8 @@ public partial class EndlessBattleDbContext : DbContext
 
     public virtual DbSet<CharacterAreaStar> CharacterAreaStars { get; set; }
 
+    public virtual DbSet<CharacterAwayReport> CharacterAwayReports { get; set; }
+
     public virtual DbSet<CharacterBuff> CharacterBuffs { get; set; }
 
     public virtual DbSet<CharacterEquipment> CharacterEquipments { get; set; }
@@ -196,6 +198,27 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasForeignKey(d => d.CharacterId)
                 .OnDelete(DeleteBehavior.ClientSetNull)
                 .HasConstraintName("fk_character_area_stars_character");
+        });
+
+        modelBuilder.Entity<CharacterAwayReport>(entity =>
+        {
+            entity.HasKey(e => e.CharacterId).HasName("PRIMARY");
+
+            entity.ToTable("character_away_reports");
+
+            entity.Property(e => e.CharacterId).HasColumnName("character_id");
+            entity.Property(e => e.Gains)
+                .HasColumnType("json")
+                .HasColumnName("gains");
+            entity.Property(e => e.LevelBefore).HasColumnName("level_before");
+            entity.Property(e => e.StartedAt)
+                .HasMaxLength(6)
+                .HasColumnName("started_at");
+
+            entity.HasOne(d => d.Character).WithOne(p => p.CharacterAwayReport)
+                .HasForeignKey<CharacterAwayReport>(d => d.CharacterId)
+                .OnDelete(DeleteBehavior.ClientSetNull)
+                .HasConstraintName("fk_character_away_reports_character");
         });
 
         modelBuilder.Entity<CharacterBuff>(entity =>

@@ -1,6 +1,7 @@
 using EndlessBattle.Application.Admin.Content;
 using EndlessBattle.Application.Accounts;
 using EndlessBattle.Application.Admin;
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Balance;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
@@ -69,6 +70,7 @@ public static class DependencyInjection
         services.AddScoped<IBuffRepository, BuffRepository>();
         services.AddScoped<ILodgingRepository, LodgingRepository>();
         services.AddScoped<IAreaStarsRepository, AreaStarsRepository>();
+        services.AddScoped<IAwayReportRepository, AwayReportRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IDatabaseStatus, EfDatabaseStatus>();
         services.AddSingleton<IPasswordHashing, IdentityPasswordHashing>();

@@ -103,6 +103,8 @@ public partial class Character
 
     public virtual ICollection<CharacterAreaStar> CharacterAreaStars { get; set; } = new List<CharacterAreaStar>();
 
+    public virtual CharacterAwayReport? CharacterAwayReport { get; set; }
+
     public virtual ICollection<CharacterBuff> CharacterBuffs { get; set; } = new List<CharacterBuff>();
 
     public virtual ICollection<CharacterEquipment> CharacterEquipments { get; set; } = new List<CharacterEquipment>();
