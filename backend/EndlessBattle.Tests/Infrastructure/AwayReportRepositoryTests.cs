@@ -1,9 +1,12 @@
+using System.Globalization;
 using EndlessBattle.Domain.Adventure;
 using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.Mercenaries;
 using EndlessBattle.Domain.Progression;
 using EndlessBattle.Infrastructure.Persistence;
 using EndlessBattle.Tests.Support;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EndlessBattle.Tests.Infrastructure;
 
@@ -24,6 +27,8 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
         new LevelUpTotals(9, 12, new BaseStats(6, 1, 4, 2), 126, 18, "warrior", 3_500, 1_200),
         new MercenaryReport("test-mercenary", "阿傭", 7, 6, 42, 12, 1, 3, Dismissed: false, [Won, Lost]));
 
+    private readonly RecordingLogger<AwayReportRepository> logger = new();
+
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
     private async Task<long> CreateCharacterAsync()
@@ -37,13 +42,13 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
     private async Task SaveAsync(long characterId, AwayReport report)
     {
         await using var context = database.CreateDbContext();
-        await new AwayReportRepository(context).SaveAsync(characterId, report, CancellationToken);
+        await new AwayReportRepository(context, logger).SaveAsync(characterId, report, CancellationToken);
     }
 
     private async Task<AwayReport?> FindAsync(long characterId)
     {
         await using var context = database.CreateDbContext();
-        return await new AwayReportRepository(context).FindAsync(characterId, CancellationToken);
+        return await new AwayReportRepository(context, logger).FindAsync(characterId, CancellationToken);
     }
 
     private static void AssertSame(AwayReport expected, AwayReport? actual)
@@ -103,11 +108,85 @@ public class AwayReportRepositoryTests(MySqlDatabaseFixture database)
         var characterId = await CreateCharacterAsync();
         await SaveAsync(characterId, Full);
         await using var context = database.CreateDbContext();
-        var repository = new AwayReportRepository(context);
+        var repository = new AwayReportRepository(context, logger);
 
         await repository.RemoveAsync(characterId, CancellationToken);
         await repository.RemoveAsync(characterId, CancellationToken);
 
         Assert.Null(await FindAsync(characterId));
+    }
+
+    private async Task StoreGainsAsync(long characterId, string gains)
+    {
+        await SaveAsync(characterId, Full);
+        await using var context = database.CreateDbContext();
+        await context.CharacterAwayReports.Where(row => row.CharacterId == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Gains, gains), CancellationToken);
+    }
+
+    // 已經存在資料庫裡的報告：Domain 的屬性改名不能讓它讀不回來
+    [Fact]
+    public async Task The_stored_keys_do_not_change()
+    {
+        var characterId = await CreateCharacterAsync();
+        await StoreGainsAsync(characterId, """
+            {
+              "summary": {
+                "fights": 1, "wins": 2, "losses": 3, "timeouts": 4, "experience": 5, "money": 6, "proficiency": 7, "levelsGained": 8,
+                "skillsCast": 9, "drops": 10, "potionsUsed": 11, "missionKills": 12, "escapes": 13, "rests": 14, "restCost": 15, "restPenalties": 16
+              },
+              "items": [{ "itemId": "test-ore", "quantity": 3 }, { "itemId": "test-mushroom", "quantity": 1 }],
+              "discardedItems": 2,
+              "missionIds": ["test-hunt", "test-bounty"],
+              "levelUps": {
+                "levelBefore": 9, "levelAfter": 12, "growth": { "strength": 6, "intelligence": 1, "agility": 4, "spirit": 2 },
+                "maxHealthPointsGrowth": 126, "maxManaPointsGrowth": 18, "jobId": "warrior", "proficiencyBefore": 3500, "proficiency": 1200
+              },
+              "mercenary": {
+                "mercenaryId": "test-mercenary", "name": "阿傭", "fights": 7, "wins": 6, "experience": 42, "money": 12,
+                "levelsGained": 1, "remaining": 3, "dismissed": false,
+                "recent": [
+                  { "at": "2026-03-04T05:07:47.123456+00:00", "monsterId": "test-bat", "result": "Won", "experience": 7, "money": 2, "drops": ["test-ore"] },
+                  { "at": "2026-03-04T05:09:27.123456+00:00", "monsterId": "test-wolf", "result": "Lost", "experience": 0, "money": 0, "drops": [] }
+                ]
+              }
+            }
+            """);
+
+        AssertSame(Full, await FindAsync(characterId));
+    }
+
+    // 以後加的欄位，舊報告裡沒有：用預設值，不是讀不懂
+    [Fact]
+    public async Task Missing_fields_take_their_defaults()
+    {
+        var characterId = await CreateCharacterAsync();
+        await StoreGainsAsync(characterId, """{ "summary": { "fights": 4 } }""");
+
+        AssertSame(
+            new AwayReport(StartedAt, Full.LevelBefore, AdvanceSummary.Empty with { Fights = 4 }, [], 0, [], null, null), await FindAsync(characterId));
+        Assert.Empty(logger.Entries);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("null")]
+    [InlineData("""{ "summary": "?" }""")]
+    [InlineData("""{ "items": null }""")]
+    [InlineData("""{ "items": [{ "quantity": 1 }] }""")]
+    [InlineData("""{ "mercenary": { "mercenaryId": "guard", "name": "阿傭", "recent": [{ "at": "2026-03-04T05:07:47Z", "monsterId": "test-bat", "result": "?" }] } }""")]
+    public async Task An_unreadable_report_is_warned_about_and_dropped(string gains)
+    {
+        var characterId = await CreateCharacterAsync();
+        await StoreGainsAsync(characterId, gains);
+
+        Assert.Null(await FindAsync(characterId));
+        Assert.Null(await FindAsync(characterId));
+
+        var (level, message, _) = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, level);
+        Assert.Contains(characterId.ToString(CultureInfo.InvariantCulture), message, StringComparison.Ordinal);
+        await SaveAsync(characterId, Full);
+        AssertSame(Full, await FindAsync(characterId));
     }
 }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace EndlessBattle.Tests.Api;
@@ -115,6 +116,31 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
         var (awaySeconds, fights) = await RemainingAsync(client);
         Assert.Equal(3600, awaySeconds);
         Assert.True(fights > 0);
+    }
+
+    // 讀不懂的報告丟掉，不擋任何請求：收穫早就存進角色了
+    [Theory]
+    [InlineData("POST", "/api/adventure/offline")]
+    [InlineData("POST", "/api/adventure/catch-up")]
+    [InlineData("POST", "/api/adventure/advance")]
+    [InlineData("PUT", "/api/world/location")]
+    public async Task A_report_that_cannot_be_read_blocks_nothing(string method, string path)
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory);
+        var characterId = (await StarWorld.StoredCharacterAsync(factory, client)).Id;
+        await using var context = database.CreateDbContext();
+        await context.CharacterAwayReports.Where(row => row.CharacterId == characterId)
+            .ExecuteUpdateAsync(update => update.SetProperty(row => row.Gains, """{"summary":"?"}"""), CancellationToken);
+
+        using var request = new HttpRequestMessage(new HttpMethod(method), path)
+        {
+            Content = method == "PUT" ? JsonContent.Create(new { placeId = 1, subPlace = 1 }) : null,
+        };
+        var response = await client.SendAsync(request, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.False(await context.CharacterAwayReports.AnyAsync(row => row.CharacterId == characterId, CancellationToken));
     }
 
     private static async Task SetLevelAsync(EndlessBattleApiFactory factory, HttpClient client, int level)

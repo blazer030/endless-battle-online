@@ -1,20 +1,16 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Domain;
 using EndlessBattle.Domain.Adventure;
-using EndlessBattle.Domain.Mercenaries;
-using EndlessBattle.Domain.Progression;
 using EndlessBattle.Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 namespace EndlessBattle.Infrastructure.Persistence;
 
-public sealed class AwayReportRepository(EndlessBattleDbContext context) : IAwayReportRepository
+public sealed partial class AwayReportRepository(EndlessBattleDbContext context, ILogger<AwayReportRepository> logger) : IAwayReportRepository
 {
-    private static readonly JsonSerializerOptions GainsOptions = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-
     public async Task<AwayReport?> FindAsync(long characterId, CancellationToken cancellationToken)
     {
         var row = await context.CharacterAwayReports.AsNoTracking().SingleOrDefaultAsync(row => row.CharacterId == characterId, cancellationToken);
@@ -23,10 +19,19 @@ public sealed class AwayReportRepository(EndlessBattleDbContext context) : IAway
             return null;
         }
 
-        var gains = JsonSerializer.Deserialize<Gains>(row.Gains, GainsOptions)
-            ?? throw new InvalidOperationException("離開期間報告的收穫是空的");
-        return new AwayReport(
-            new DateTimeOffset(row.StartedAt, TimeSpan.Zero), row.LevelBefore, gains.Summary, gains.Items, gains.DiscardedItems, gains.MissionIds, gains.LevelUps, gains.Mercenary);
+        try
+        {
+            return AwayReportJson.Deserialize(new DateTimeOffset(row.StartedAt, TimeSpan.Zero), row.LevelBefore, row.Gains);
+        }
+        catch (JsonException exception)
+        {
+            // 收穫早就存進角色了，少的只是回報：丟掉，不讓每個請求都卡在這一列
+            LogUnreadable(logger, characterId, exception);
+            await context.CharacterAwayReports
+                .Where(stored => stored.CharacterId == characterId && stored.StartedAt == row.StartedAt)
+                .ExecuteDeleteAsync(cancellationToken);
+            return null;
+        }
     }
 
     public async Task SaveAsync(long characterId, AwayReport report, CancellationToken cancellationToken)
@@ -40,8 +45,7 @@ public sealed class AwayReportRepository(EndlessBattleDbContext context) : IAway
 
         row.StartedAt = report.StartedAt.UtcDateTime;
         row.LevelBefore = report.LevelBefore;
-        row.Gains = JsonSerializer.Serialize(
-            new Gains(report.Summary, report.Items, report.DiscardedItems, report.MissionIds, report.LevelUps, report.Mercenary), GainsOptions);
+        row.Gains = AwayReportJson.Serialize(report);
         try
         {
             await context.SaveChangesAsync(cancellationToken);
@@ -61,12 +65,6 @@ public sealed class AwayReportRepository(EndlessBattleDbContext context) : IAway
         }
     }
 
-    // gains 欄的形狀；鍵名就是這裡與各 Domain 型別的屬性名稱（camelCase）
-    private sealed record Gains(
-        AdvanceSummary Summary,
-        IReadOnlyList<AwayItem> Items,
-        int DiscardedItems,
-        IReadOnlyList<string> MissionIds,
-        LevelUpTotals? LevelUps,
-        MercenaryReport? Mercenary);
+    [LoggerMessage(LogLevel.Warning, "角色 {CharacterId} 待交付的離開期間報告讀不懂，已丟棄")]
+    private static partial void LogUnreadable(ILogger logger, long characterId, Exception exception);
 }
