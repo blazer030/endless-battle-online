@@ -45,6 +45,24 @@ public sealed class InventoryService(
         return await ViewAsync(character, cancellationToken);
     }
 
+    public Task<InventoryView> SetLockedAsync(long accountId, long inventoryId, bool locked, CancellationToken cancellationToken) =>
+        unitOfWork.RunAsync(async cancellationToken =>
+        {
+            var character = await FindCharacterAsync(accountId, cancellationToken);
+            // 穿戴中的裝備也在同一張表，鎖定不受欄位或穿戴條件限制。
+            var entries = await inventory.ListAsync(character.Id, cancellationToken);
+            var entry = entries.FirstOrDefault(entry => entry.Id == inventoryId)
+                ?? throw new InputValidationException("找不到道具", [ErrorCodes.ItemNotFound]);
+            if (!content.GetItem(entry.ItemId).IsEquipment)
+            {
+                throw new InputValidationException("只能鎖定裝備", [ErrorCodes.NotEquipment]);
+            }
+
+            await LockAsync(character, cancellationToken);
+            await inventory.SetLockedAsync(character.Id, entry.Id, locked, cancellationToken);
+            return await ViewAsync(character, cancellationToken);
+        }, cancellationToken);
+
     public Task<InventoryView> EquipAsync(long accountId, long inventoryId, CancellationToken cancellationToken) =>
         unitOfWork.RunAsync(async cancellationToken =>
         {

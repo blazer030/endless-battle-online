@@ -39,5 +39,7 @@ public partial class CharacterPet
 
     public short FruitEntry { get; set; }
 
+    public bool IsLocked { get; set; }
+
     public virtual Character Character { get; set; } = null!;
 }

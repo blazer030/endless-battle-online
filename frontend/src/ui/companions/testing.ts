@@ -29,6 +29,7 @@ export const createCompanionsApi = (
   carryPet: vi.fn(),
   storePet: vi.fn(),
   releasePet: vi.fn(),
+  setPetLocked: vi.fn(),
   renamePet: vi.fn(),
   feedPet: vi.fn(),
   absorbPets: vi.fn(),

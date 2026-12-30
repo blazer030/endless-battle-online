@@ -147,3 +147,16 @@ test("ReconcileSelection_DropsMissingAndLowersToTheStack", () => {
   // 沒超過的數量不動
   expect(reconcileSelection(new Map([[4, 5]]), now).get(4)).toBe(5)
 })
+
+test("BatchSale_ReloadPrunesProtectedRows", () => {
+  const locked = { ...woodenBow, locked: true }
+  const refreshed = makeInventory([locked, { ...potions, quantity: 8, price: 30 }])
+  const initial = select(woodenSword, woodenBow, potions)
+  expect(selectedCellCount(initial, [locked])).toBe(0)
+  expect(batchTotals(saleRows(initial, refreshed))).toEqual({ quantity: 8, money: 120 })
+  const reconciled = reconcileSelection(initial, refreshed)
+  expect([...reconciled]).toEqual([[4, 8]])
+  expect([...reconcileSelection(reconciled, inventory)]).toEqual([[4, 8]])
+  expect(toggleCell(noSelection, locked).size).toBe(0)
+  expect(toggleAll(noSelection, [locked, woodenSword, steelSword])).toEqual(select(woodenSword))
+})

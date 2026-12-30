@@ -105,10 +105,14 @@ export type OutcomeStep = {
   readonly next: BagStep | null
 }
 
+// 重讀失敗先留住原本看的內容，只能重讀，不能重送動作
+export type PendingStep =
+  ItemCardStep | SaleStep | ExpansionStep | { readonly kind: "batchSale" } | null
+
 // 主角在前層說的事；serial 是第幾次的結果
 export type BagStep =
   | { readonly kind: "entrance" }
-  | { readonly kind: "loadFailure"; readonly serial: number }
+  | { readonly kind: "loadFailure"; readonly serial: number; readonly pending?: PendingStep }
   | ItemCardStep
   | InactiveQuestionStep
   | OutcomeStep
@@ -122,7 +126,8 @@ export type BagStep =
 
 export type BagStepActions = {
   readonly openPlace: (place: "equipment" | "bag") => void
-  readonly retry: () => void
+  readonly retry: (pending?: PendingStep) => void
+  readonly toggleLock: (card: ItemCardStep) => void
   readonly leave: () => void
   readonly chooseOnCard: (action: ItemCardAction, card: ItemCardStep) => void
   readonly answerQuestion: (action: "confirm" | "cancel", question: InactiveQuestionStep) => void
@@ -216,12 +221,19 @@ const dialogueOf = (props: Props): Dialogue => {
     case "entrance":
       return atEntrance
     case "loadFailure":
-      return choice(
-        name,
-        loadFailureTalk,
-        (action) => (action === "retry" ? actions.retry() : actions.leave()),
-        step.serial,
-      )
+      return {
+        ...choice(
+          name,
+          loadFailureTalk,
+          (action) => (action === "retry" ? actions.retry(step.pending) : actions.leave()),
+          step.serial,
+        ),
+        card: step.pending && (
+          <fieldset className="m-0 min-w-0 border-0 p-0" disabled>
+            {dialogueOf({ ...props, step: step.pending }).card}
+          </fieldset>
+        ),
+      }
     case "card": {
       if (data === null) return atEntrance
       const { item, location, origin } = step
@@ -229,7 +241,14 @@ const dialogueOf = (props: Props): Dialogue => {
         ...choice(name, itemCardTalk(item, location, origin, data), (action) =>
           actions.chooseOnCard(action, step),
         ),
-        card: <ItemCard item={item} location={location} data={data} />,
+        card: (
+          <ItemCard
+            item={item}
+            location={location}
+            data={data}
+            onToggleLock={() => actions.toggleLock(step)}
+          />
+        ),
       }
     }
     case "question":

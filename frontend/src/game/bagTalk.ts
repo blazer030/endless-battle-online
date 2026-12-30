@@ -109,7 +109,15 @@ export const itemCardTalk = (
         ]
   const sellOption: BagOption<ItemCardAction>[] =
     sell && origin === "bag"
-      ? [{ action: "sell", label: "賣出", kind: "secondary", sharesRow: true }]
+      ? [
+          {
+            action: "sell",
+            label: "賣出",
+            kind: "secondary",
+            disabled: item.locked,
+            sharesRow: true,
+          },
+        ]
       : []
   return {
     ...talk,
@@ -204,10 +212,18 @@ const failure = (text: string, line = "我等一下再試試看吧。"): BagTalk
 })
 
 // reasons 為 null 表示沒連到伺服器
-export const actionFailureTalk = (reasons: readonly string[] | null) =>
-  firstKnownReason(reasons) === "BAG_FULL"
-    ? failure(failureText(reasons), "我得先騰出一些位置。")
-    : failure(failureText(reasons))
+export const actionFailureTalk = (reasons: readonly string[] | null) => {
+  switch (firstKnownReason(reasons)) {
+    case "EQUIPMENT_LOCKED":
+      return failure(failureText(reasons), "得先解鎖才能賣出。")
+    case "CONCURRENT_UPDATE":
+      return failure("資料已更新", "再確認一次背包吧。")
+    case "BAG_FULL":
+      return failure(failureText(reasons), "我得先騰出一些位置。")
+    default:
+      return failure(failureText(reasons))
+  }
+}
 
 // 蛋孵不出來是因為獸欄住滿了：可以直接過去整理
 export const isStableFull = (reasons: readonly string[] | null) =>

@@ -20,6 +20,35 @@ public class MigrationTests(MySqlDatabaseFixture database)
     private static string DatabaseDirectory => Path.Combine(BackendPaths.BackendDirectory, "db");
 
     [Fact]
+    public async Task PetAndEquipmentLocks_DefaultToFalse()
+    {
+        const long beforeLocks = 46;
+        var connectionString = await CreateEmptySchemaAsync();
+        await MigrationRunner.ApplyUpToAsync(connectionString, DatabaseDirectory, beforeLocks);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO accounts (id, username, password_hash, created_at) VALUES (1, 'keeper', 'hash', UTC_TIMESTAMP(6));
+            INSERT INTO characters (id, account_id, name, last_settled_at, created_at) VALUES (1, 1, '玩家', UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_pets (id, character_id, monster_id, name, personality, satiety, intimacy, carried, born_at, hunger_since)
+            VALUES (12, 1, 'wolf', '小白', 1, 90, 10, TRUE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_inventory (id, character_id, item_id, refine_level) VALUES (34, 1, 'sword', 3);
+            """);
+
+        await MigrationRunner.ApplyAfterAsync(connectionString, DatabaseDirectory, beforeLocks);
+        await ExecuteAsync(connectionString, """
+            INSERT INTO character_pets (id, character_id, monster_id, name, personality, satiety, intimacy, carried, born_at, hunger_since)
+            VALUES (13, 1, 'wolf', '小灰', 1, 90, 10, FALSE, UTC_TIMESTAMP(6), UTC_TIMESTAMP(6));
+            INSERT INTO character_inventory (id, character_id, item_id) VALUES (35, 1, 'sword');
+            """);
+
+        Assert.Equal([(12L, "小白", false), (13L, "小灰", false)], await RowsAsync(connectionString,
+            "SELECT id, name, is_locked FROM character_pets ORDER BY id",
+            reader => (reader.GetInt64(0), reader.GetString(1), reader.GetBoolean(2))));
+        Assert.Equal([(34L, 3, false), (35L, 0, false)], await RowsAsync(connectionString,
+            "SELECT id, refine_level, is_locked FROM character_inventory ORDER BY id",
+            reader => (reader.GetInt64(0), reader.GetInt32(1), reader.GetBoolean(2))));
+    }
+
+    [Fact]
     public async Task Migration_BackfillsPlaceForExistingCharacters()
     {
         var connectionString = await CreateEmptySchemaAsync();

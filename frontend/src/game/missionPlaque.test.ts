@@ -25,7 +25,12 @@ const web = (owned: number, quantity: number) => ({
   quantity,
   owned,
 })
-const pet = (carried: boolean) => ({ monsterId: "monster-pet", name: "小白", carried })
+const pet = (carried: boolean) => ({
+  monsterId: "monster-pet",
+  name: "小白",
+  carried,
+  locked: false,
+})
 const skill = (met: boolean) => ({ skillId: "skill-1", name: "爆氣", level: 3, met })
 
 const mission = (overrides: Partial<ActiveMission> = {}): ActiveMission => ({
@@ -78,6 +83,17 @@ describe("bars", () => {
     const shown = row(overrides)
     expect(shown.ratio).toBeCloseTo(done / total)
     expect(shown.amount).toBe(`${done} / ${total}`)
+  })
+
+  test("a locked carried pet gives no progress or completion mark", () => {
+    const deliverPet = { ...pet(true), locked: true }
+    expect(row({ kills: [], deliverPet })).toMatchObject({
+      amount: "0 / 1",
+      ratio: 0,
+      ready: false,
+      stamp: null,
+    })
+    expect(row({ kills: [kill(5, 5)], deliverPet }).ratio).toBeCloseTo(5 / 6)
   })
 
   test("nothing to count follows ready", () => {

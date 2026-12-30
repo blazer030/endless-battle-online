@@ -183,5 +183,5 @@ export const MaxRefineStoneLevel = 10
 
 export const countInBag = (inventory: InventoryVo, itemId: string) =>
   bagItems(inventory)
-    .filter((item) => item.itemId === itemId)
+    .filter((item) => item.itemId === itemId && !item.locked)
     .reduce((total, item) => total + item.quantity, 0)

@@ -143,8 +143,12 @@ export const ForgeScreen = ({
     serial: 0,
   })
   const feedback = useActionFeedback()
-  // 成功過幾次操作：從別的地方回來重讀時，用來判斷讀到的是不是已經舊了
-  const completedActions = useRef(0)
+  // 從別的地方回來重讀時，辨別操作或拒絕後的重讀是否已換上更新的背包。
+  const inventoryVersion = useRef(0)
+  const applyInventory = (inventory: InventoryVo) => {
+    inventoryVersion.current += 1
+    setData((current) => (current === null ? current : { ...current, inventory }))
+  }
 
   const places = existingPlaces(openedPlaces, data)
   const hasArrived = arrivalRecipeId !== null
@@ -208,11 +212,10 @@ export const ForgeScreen = ({
     if (!hasLeft.current) return
     let isCurrent = true
     const reload = async (): Promise<void> => {
-      const completed = completedActions.current
+      const version = inventoryVersion.current
       const [character, inventory] = await Promise.all([api.getMyCharacter(), api.getInventory()])
       if (!isCurrent || character === null) return
-      // 讀取期間有操作成功，讀到的可能比它舊：再讀一次；操作失敗的不影響
-      if (completedActions.current !== completed) return reload()
+      if (inventoryVersion.current !== version) return reload()
       setData((current) => (current === null ? current : { ...current, character, inventory }))
       onCharacterChange(character)
     }
@@ -231,19 +234,27 @@ export const ForgeScreen = ({
     const answer = await feedback.run(() => sendStep(api, step, data))
     if (!answer.ok) {
       const reasons = answer.error instanceof ApiError ? answer.error.reasons : null
+      // 另一頁可能已鎖住材料，先重讀再決定確認卡能否送出。
+      let back: Talk | null = from.kind === "outcome" ? { ...from, attempt: 1 } : from
+      if (
+        step.kind === "synthesis" &&
+        (reasons?.includes("MISSING_MATERIALS") || reasons?.includes("CONCURRENT_UPDATE"))
+      ) {
+        const refreshed = await feedback.run(() => api.getInventory())
+        if (refreshed.ok) applyInventory(refreshed.value)
+        else back = null
+      }
       showResult((serial) => ({
         kind: "failure",
         ...failureTalk(reasons, bagCategoryOf(step, data)),
         serial,
-        // 連續次數從頭算
-        back: from.kind === "outcome" ? { ...from, attempt: 1 } : from,
+        back: back ?? { kind: "loadFailure", serial: -serial },
       }))
       if (reasons?.includes("NOT_ENOUGH_MONEY")) rereadCharacter()
       return
     }
-    completedActions.current += 1
     const { inventory, outcome, character } = answer.value
-    setData((current) => (current === null ? current : { ...current, inventory }))
+    applyInventory(inventory)
     if (character !== null) changeCharacter(character)
     // 孔裡有東西了，後面換回鑲嵌頁
     if (step.kind === "socket") setOpenedPlaces(places.slice(0, -1))
@@ -394,6 +405,7 @@ export const ForgeScreen = ({
           onClose={unlessBusy(close)}
           onRetryLoad={() => {
             close()
+            setData(null)
             setLoadAttempt((count) => count + 1)
           }}
           leaveLabel={hasArrived ? "回任務板" : "回市集"}

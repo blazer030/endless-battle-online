@@ -16,6 +16,40 @@ public class CompleteLiberationTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public async Task Liberate_LockedLastCopyPreservesSettlement()
+    {
+        var content = StarWorld.With(StarWorld.Liberation("central", 2,
+            """{ "title": "解放", "kills": [{ "monsterId": "test-guardian", "count": 1 }], "deliver": [{ "itemId": "test-sword", "quantity": 2 }] }"""));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = content };
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddMinutes(-10), new AreaStars("central", 1, 1, [0]));
+        var before = await StarWorld.StoredCharacterAsync(factory, client);
+        using var scope = factory.Services.CreateScope();
+        var bag = scope.ServiceProvider.GetRequiredService<IInventoryRepository>();
+        var favorite = await bag.AddAsync(before.Id, TestItems.Entry(0, "test-sword") with { Locked = true }, CancellationToken);
+        var spare = await bag.AddAsync(before.Id, TestItems.Entry(0, "test-sword"), CancellationToken);
+
+        var response = await CompleteAsync(client);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["ITEMS_MISSING"], await response.ReadReasonsAsync());
+        var stars = await StarWorld.StoredStarsAsync(factory, client, "central");
+        Assert.Equal(1, stars.Unlocked);
+        Assert.Equal([1], stars.LiberationProgress);
+        Assert.True((await StarWorld.StoredCharacterAsync(factory, client)).Money > before.Money);
+        var liberation = (await AreaAsync(client, "central")).GetProperty("liberation");
+        Assert.Equal(1, liberation.GetProperty("deliver")[0].GetProperty("owned").GetInt32());
+        Assert.False(liberation.GetProperty("ready").GetBoolean());
+        var settled = await StarWorld.OfflineAsync(client);
+        Assert.False(settled.GetProperty("areaStars").GetProperty("liberationReady").GetBoolean());
+        var moved = await client.PutAsJsonAsync("/api/world/location", new { placeId = 1, subPlace = 1 }, CancellationToken);
+        var body = await moved.EnsureSuccessStatusCode().Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.False(body.GetProperty("areaStars").GetProperty("liberationReady").GetBoolean());
+        var remaining = await bag.ListAsync(before.Id, CancellationToken);
+        Assert.Contains(remaining, item => item.Id == favorite && item.Locked);
+        Assert.Contains(remaining, item => item.Id == spare);
+    }
+
     private static readonly JsonGameContent Content = StarWorld.With(
         StarWorld.Liberation(
             "central", 2, """{ "title": "解放", "kills": [{ "monsterId": "test-guardian", "count": 30 }], "deliver": [{ "itemId": "test-ore", "quantity": 5 }] }"""),

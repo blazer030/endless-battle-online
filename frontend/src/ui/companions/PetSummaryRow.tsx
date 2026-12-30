@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import type { Pet } from "../../game/pets"
 import { ContentImage } from "../ContentImage"
 import { CardHeading } from "../kit/CardHeading"
+import { LockMark } from "../kit/InstanceLock"
 import { PetRow } from "../kit/PetRow"
 import { PictureFrame } from "../kit/PictureFrame"
 import { RarityTag } from "../kit/RarityTag"
@@ -26,7 +27,12 @@ export const PetSummaryRow = ({ pet, tags, ...row }: Props) => (
     picture={<PetPicture {...pet} />}
     name={pet.name}
     level={pet.level}
-    status={pet.carried && <StatusTag>攜帶中</StatusTag>}
+    status={
+      <>
+        {pet.locked && <LockMark className="mr-[4px]" />}
+        {pet.carried && <StatusTag>攜帶中</StatusTag>}
+      </>
+    }
     tags={
       <>
         <RarityTag rarity={pet.rarity} />
@@ -39,7 +45,7 @@ export const PetSummaryRow = ({ pet, tags, ...row }: Props) => (
 )
 
 // 資料卡最上面：是哪一隻
-export const PetHeading = ({ pet }: { pet: Pet }) => (
+export const PetHeading = ({ pet, showRarity = false }: { pet: Pet; showRarity?: boolean }) => (
   <CardHeading
     picture={
       <PictureFrame>
@@ -47,6 +53,15 @@ export const PetHeading = ({ pet }: { pet: Pet }) => (
       </PictureFrame>
     }
     title={pet.name}
-    subtitle={`Lv ${pet.level}・${pet.species}`}
+    subtitle={
+      <>
+        {`Lv ${pet.level}・${pet.species}`}
+        {showRarity && (
+          <span className="ml-[6px]">
+            {pet.rarity === "Common" ? "普通" : <RarityTag rarity={pet.rarity} />}
+          </span>
+        )}
+      </>
+    }
   />
 )

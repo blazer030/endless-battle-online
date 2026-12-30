@@ -14,7 +14,7 @@ export type MissionKill = {
   readonly progress: number
 }
 
-// owned 是背包裡目前持有的數量；sources 是去哪裡拿
+// owned 是背包裡可交付的數量；sources 是去哪裡拿
 export type MissionDeliver = {
   readonly itemId: string
   readonly name: string
@@ -66,6 +66,7 @@ export type MissionPet = {
   readonly monsterId: string
   readonly name: string
   readonly carried: boolean
+  readonly locked: boolean
 }
 
 export type EggPlace = { readonly placeId: number; readonly placeName: string }
@@ -107,7 +108,7 @@ export type Mission = {
 export type MissionObjectives = {
   readonly kills: readonly Pick<MissionKill, "monsterName" | "count" | "progress">[]
   readonly deliver: readonly Pick<MissionDeliver, "name" | "quantity" | "owned">[]
-  readonly deliverPet: Pick<MissionPet, "name" | "carried"> | null
+  readonly deliverPet: Pick<MissionPet, "name" | "carried" | "locked"> | null
   readonly requiredSkill: Pick<MissionRequiredSkill, "name" | "level" | "met"> | null
   readonly ready: boolean
 }
@@ -215,10 +216,13 @@ export const needsAttention = (board: MissionBoardVo) =>
 
 const clampRatio = (value: number) => Math.min(Math.max(value, 0), 1)
 
+export const canDeliverPet = (pet: Pick<MissionPet, "carried" | "locked">) =>
+  pet.carried && !pet.locked
+
 // 擊殺、交付、寵物與技能合計，全部都滿才會相等（同後端的 Ready）
 export const progressCounts = (mission: MissionObjectives) => {
   const conditions = [
-    ...(mission.deliverPet === null ? [] : [mission.deliverPet.carried]),
+    ...(mission.deliverPet === null ? [] : [canDeliverPet(mission.deliverPet)]),
     ...(mission.requiredSkill === null ? [] : [mission.requiredSkill.met]),
   ]
   return {

@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest"
 import { makePet } from "../test/fixtures"
-import { defaultFeedingView, feedingPreview, feedingRows, toggleFedPet } from "./petFeeding"
+import {
+  feedingBulkAction,
+  defaultFeedingView,
+  feedingPreview,
+  feedingRows,
+  toggleFedPet,
+} from "./petFeeding"
 
 // 普通寵物給的經驗是 100 × 等級
 const common = (id: number, name: string, level: number, carried = false) =>
@@ -94,5 +100,72 @@ describe("feedingRows", () => {
     const view = { ...defaultFeedingView, filter: "Rare" } as const
     expect(summary(feedingRows(breeze, pets, view, [2]))).toEqual([["阿焰", false, false]])
     expect(feedingPreview(breeze, pets, [2]).fed).toEqual([bubble])
+  })
+})
+
+describe("SelectAll_StopsAtCapAcrossFilters", () => {
+  const recipient = { ...breeze, level: 149, experience: 14600 }
+  const pets = [common(11, "甲", 1), common(12, "乙", 2), common(13, "丙", 4)]
+
+  test.each([
+    { descending: false, expected: [11, 12] },
+    { descending: true, expected: [13] },
+  ])("stops on the first sufficient pet in order $descending", ({ descending, expected }) => {
+    const view = { ...defaultFeedingView, sort: { ...defaultFeedingView.sort, descending } }
+    const batch = feedingBulkAction(
+      recipient,
+      feedingRows(recipient, pets, view, []),
+      feedingPreview(recipient, pets, []),
+    )
+    expect(batch.next).toEqual(expected)
+    expect(feedingPreview(recipient, pets, batch.next).experienceAfter).toBe("MAX")
+  })
+
+  test("a hidden selection counts toward the cap and cannot be cleared by another filter", () => {
+    const list = [...pets, { ...shell, rarity: "Rare" as const }]
+    const selected = [13]
+    const rows = feedingRows(recipient, list, { ...defaultFeedingView, filter: "Rare" }, selected)
+    expect(rows.every((row) => row.disabled)).toBe(true)
+    expect(feedingBulkAction(recipient, rows, feedingPreview(recipient, list, selected))).toEqual({
+      label: "全選",
+      disabled: true,
+      next: selected,
+    })
+  })
+
+  test("counts hidden worth before appending in the visible order", () => {
+    const list = [
+      pets[0],
+      { ...pets[1], rarity: "Rare" as const },
+      { ...pets[2], rarity: "Rare" as const },
+    ]
+    const view = { ...defaultFeedingView, filter: "Rare" } as const
+    const next = (pet: typeof recipient, selected: number[]) =>
+      feedingBulkAction(
+        pet,
+        feedingRows(pet, list, view, selected),
+        feedingPreview(pet, list, selected),
+      ).next
+    expect(next(recipient, [11])).toEqual([11, 12])
+    expect(next(breeze, [11])).toEqual([11, 12, 13])
+    expect(next(breeze, [11, 12, 13])).toEqual([11])
+  })
+
+  test("a stale batch omits the recipient, locked, missing and carried pets", () => {
+    const list = [recipient, { ...pets[0], carried: true }, { ...pets[1], locked: true }, pets[2]]
+    expect(feedingPreview(recipient, list, [1, 11, 12, 13, 14]).fed).toEqual([pets[2]])
+  })
+
+  test("ties use newest first and clearing does not select a replacement", () => {
+    const target = { ...recipient, experience: 0 }
+    const list = [5, 7, 9].map((id) => common(id, "同名", 149))
+    const rows = (selected: number[]) => feedingRows(target, list, defaultFeedingView, selected)
+    expect(feedingBulkAction(target, rows([]), feedingPreview(target, list, [])).next).toEqual([9])
+    expect(feedingBulkAction(target, rows([9]), feedingPreview(target, list, [9]))).toEqual({
+      label: "全不選",
+      disabled: false,
+      next: [],
+    })
+    expect(rows([]).every((row) => !row.disabled && !row.selected)).toBe(true)
   })
 })

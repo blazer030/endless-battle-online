@@ -7,6 +7,9 @@ public static class MissionRules
 {
     public const int MaxActive = 3;
 
+    public static string? PetDeliveryError(string species, string? carriedSpecies, bool locked) =>
+        species != carriedSpecies ? ErrorCodes.PetMissing : locked ? ErrorCodes.PetLocked : null;
+
     // 沒有技能條件也算；比對同一技能的已學等級（WOG mission_check）
     public static bool HasRequiredSkill(MissionDefinition mission, IReadOnlyList<LearnedSkill> learned) =>
         mission.RequiredSkill is not { } required

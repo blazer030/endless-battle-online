@@ -143,9 +143,11 @@ export const MissionsScreen = ({
 
   const askedMission =
     step?.kind === "question"
-      ? (board.value?.active.find(({ id }) => id === step.missionId) ?? null)
+      ? (board.value?.active.find(
+          ({ id, ready }) => id === step.missionId && (step.ask !== "handOver" || ready),
+        ) ?? null)
       : null
-  // 問到一半委託已經不在手邊：不用再問
+  // 委託已不在手邊或重讀後已不可交付，收起舊的確認卡
   if (step?.kind === "question" && askedMission === null) setStep(null)
 
   const speechOf = (): Speech<MissionAction> | null => {
@@ -258,6 +260,9 @@ export const MissionsScreen = ({
         onAccept={() => void accept(mission)}
         onAbandon={ask("abandon")}
         // 交出去的寵物不會回來，先問一次
+        checkingDelivery={
+          board.rereading === true && (mission.deliverPet !== null || mission.deliver.length > 0)
+        }
         onComplete={mission.deliverPet === null ? () => void complete(mission) : ask("handOver")}
         onOpenSource={(destination) => unlessBusy(() => onOpenSource(destination))()}
       />

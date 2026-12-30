@@ -1,4 +1,4 @@
-import { experienceBar } from "./companions"
+import { canFeedPet, experienceBar } from "./companions"
 import { arrangedPets, defaultPetView, type PetView } from "./petList"
 import { experienceToNextLevel, levelAfterAbsorbing, type Pet } from "./pets"
 
@@ -13,12 +13,15 @@ export const defaultFeedingView: PetView = {
 export const toggleFedPet = (selected: readonly number[], petId: number): readonly number[] =>
   selected.includes(petId) ? selected.filter((id) => id !== petId) : [...selected, petId]
 
-// 重讀之後不在清單上、或改成攜帶中的，不能再算在選取裡
+// 重讀之後已離開、改成攜帶中或鎖定的，不能再算在選取裡
 export const stillFeedable = (
   selected: readonly number[],
   pets: readonly Pet[],
-): readonly number[] =>
-  selected.filter((selectedId) => pets.some(({ id, carried }) => id === selectedId && !carried))
+  pet: Pet,
+): readonly number[] => {
+  const eligible = new Set(pets.filter((other) => canFeedPet(other, pet)).map(({ id }) => id))
+  return selected.filter((id) => eligible.has(id))
+}
 
 export type FeedingPreview = {
   readonly fed: readonly Pet[]
@@ -36,7 +39,11 @@ export const feedingPreview = (
   pets: readonly Pet[],
   selected: readonly number[],
 ): FeedingPreview => {
-  const fed = selected.flatMap((id) => pets.find((candidate) => candidate.id === id) ?? [])
+  const byId = new Map(pets.map((other) => [other.id, other]))
+  const fed = selected.flatMap((id) => {
+    const candidate = byId.get(id)
+    return candidate && canFeedPet(candidate, pet) ? [candidate] : []
+  })
   const worth = fed.reduce((sum, { absorbWorth }) => sum + absorbWorth, 0)
   const { level, experience } = levelAfterAbsorbing(pet, worth)
   const { maxLevel } = pet
@@ -71,17 +78,44 @@ export const feedingRows = (
   pets: readonly Pet[],
   view: PetView,
   selected: readonly number[],
+  { reachesHighest } = feedingPreview(pet, pets, selected),
 ): FeedingRow[] => {
-  const { reachesHighest } = feedingPreview(pet, pets, selected)
+  const picked = new Set(selected)
   const { carried, others } = arrangedPets(
     pets.filter(({ id }) => id !== pet.id),
     view,
   )
   return [
     ...others.map((other) => {
-      const isSelected = selected.includes(other.id)
-      return { pet: other, selected: isSelected, disabled: !isSelected && reachesHighest }
+      const isSelected = !other.locked && picked.has(other.id)
+      return {
+        pet: other,
+        selected: isSelected,
+        disabled: other.locked || (!isSelected && reachesHighest),
+      }
     }),
     ...(carried === null ? [] : [{ pet: carried, selected: false, disabled: true }]),
   ]
+}
+
+// 畫面只列這個篩選下的寵物，但已選的順序與經驗包含其他篩選的選取
+export const feedingBulkAction = (
+  pet: Pet,
+  rows: readonly FeedingRow[],
+  preview: FeedingPreview,
+) => {
+  const selected = preview.fed.map(({ id }) => id)
+  const next = [...selected]
+  let worth = preview.worth
+  for (const row of rows) {
+    if (row.selected || row.disabled) continue
+    next.push(row.pet.id)
+    worth += row.pet.absorbWorth
+    if (levelAfterAbsorbing(pet, worth).level >= pet.maxLevel) break
+  }
+  if (next.length > selected.length) return { label: "全選", disabled: false, next }
+
+  const visible = new Set(rows.filter((row) => row.selected).map(({ pet }) => pet.id))
+  if (visible.size === 0) return { label: "全選", disabled: true, next: selected }
+  return { label: "全不選", disabled: false, next: selected.filter((id) => !visible.has(id)) }
 }

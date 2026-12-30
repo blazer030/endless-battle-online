@@ -284,6 +284,7 @@ export const emptyBonus: StatBonus = {
 
 export const makeItem = (overrides: Partial<InventoryItem> = {}): InventoryItem => ({
   inventoryId: 1,
+  locked: false,
   itemId: "test-sword",
   name: "測試劍",
   category: "Weapon",
@@ -444,6 +445,7 @@ export const makePet = (overrides: Partial<Pet> = {}): Pet => ({
   satiety: 80,
   intimacy: 3,
   carried: false,
+  locked: false,
   age: 2,
   nextFeedAt: new Date("2026-10-21T00:00:00Z"),
   activationPercent: 1.2,

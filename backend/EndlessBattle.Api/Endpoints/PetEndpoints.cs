@@ -18,6 +18,13 @@ public static class PetEndpoints
         pets.MapGet("/", async (ClaimsPrincipal user, PetService service, IGameContent content, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.GetAsync(user.GetAccountId(), cancellationToken), content)));
 
+        pets.MapPost("/lock", async (PetLockRequest request, ClaimsPrincipal user, PetService service, IGameContent content, CancellationToken cancellationToken) =>
+        {
+            var petId = request.PetId ?? throw RequestErrors.Invalid("缺少寵物 id");
+            var locked = request.Locked ?? throw RequestErrors.Invalid("缺少鎖定狀態");
+            return TypedResults.Ok(ToResponse(await service.SetLockedAsync(user.GetAccountId(), petId, locked, cancellationToken), content));
+        });
+
         pets.MapPost("/carry", async (PetRequest request, ClaimsPrincipal user, PetService service, IGameContent content, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.CarryAsync(user.GetAccountId(), PetIdOf(request), cancellationToken), content)));
 
@@ -67,6 +74,7 @@ public static class PetEndpoints
             view.Pet.Satiety,
             view.Pet.Intimacy,
             view.Pet.Carried,
+            view.Pet.Locked,
             view.Age,
             view.NextFeedAt,
             view.Abilities?.MaxHealthPoints,

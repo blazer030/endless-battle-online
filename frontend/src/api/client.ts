@@ -122,6 +122,7 @@ export type ApiClient = {
   // 完成大區下一顆星的解放任務
   liberate: (areaId: string) => Promise<MoveVo>
   getInventory: () => Promise<InventoryVo>
+  setEquipmentLocked: (inventoryId: number, locked: boolean) => Promise<InventoryVo>
   equip: (inventoryId: number) => Promise<InventoryVo>
   unequip: (slot: EquipmentSlot) => Promise<InventoryVo>
   useItem: (inventoryId: number) => Promise<ItemUseVo>
@@ -150,6 +151,7 @@ export type ApiClient = {
   abandonMission: (missionId: string) => Promise<MissionBoardVo>
   completeMission: (missionId: string) => Promise<MissionCompletionVo>
   getPets: () => Promise<PetsVo>
+  setPetLocked: (petId: number, locked: boolean) => Promise<PetsVo>
   carryPet: (petId: number) => Promise<PetsVo>
   storePet: (petId: number) => Promise<PetsVo>
   releasePet: (petId: number) => Promise<PetsVo>
@@ -339,6 +341,8 @@ export const createApiClient = (options: {
         ),
       ),
     getInventory: () => requestInventory("/api/inventory", "GET"),
+    setEquipmentLocked: (inventoryId, locked) =>
+      requestInventory("/api/inventory/lock", "POST", { inventoryId, locked }),
     equip: (inventoryId) => requestInventory("/api/inventory/equip", "POST", { inventoryId }),
     unequip: (slot) => requestInventory("/api/inventory/unequip", "POST", { slot }),
     useItem: async (inventoryId) =>
@@ -394,6 +398,7 @@ export const createApiClient = (options: {
         await requestJson<unknown>("/api/missions/complete", "POST", { missionId }),
       ),
     getPets: () => requestPets("/api/pets", "GET"),
+    setPetLocked: (petId, locked) => requestPets("/api/pets/lock", "POST", { petId, locked }),
     carryPet: (petId) => requestPets("/api/pets/carry", "POST", { petId }),
     storePet: (petId) => requestPets("/api/pets/store", "POST", { petId }),
     releasePet: (petId) => requestPets("/api/pets/release", "POST", { petId }),

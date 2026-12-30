@@ -7,6 +7,21 @@ namespace EndlessBattle.Tests.Domain.Missions;
 public class DeliveryTests
 {
     [Fact]
+    public void Delivery_SkipsLockedCopiesWithoutFreeingCapacity()
+    {
+        var favorite = TestItems.Entry(1, "test-sword") with { Locked = true };
+        var refined = TestItems.Entry(2, "test-sword") with { RefineLevel = 1 };
+        var spare = TestItems.Entry(3, "test-sword");
+        InventoryEntry[] bag = [favorite, refined, spare];
+
+        Assert.Equal(2, Delivery.Owned(bag)["test-sword"]);
+        var plan = Delivery.Plan(bag, [new ItemQuantity("test-sword", 2)]);
+        Assert.Equal([3L, 2L], plan.Removed);
+        Assert.Equal([favorite], Delivery.After(bag, plan));
+        Assert.Equal(["test-sword"], Delivery.Plan(bag, [new ItemQuantity("test-sword", 3)]).Missing);
+    }
+
+    [Fact]
     public void Plan_TakesSmallerStacksFirst()
     {
         IReadOnlyList<InventoryEntry> bag = [TestItems.Entry(2, "test-ore", 2), TestItems.Entry(1, "test-ore", 2)];

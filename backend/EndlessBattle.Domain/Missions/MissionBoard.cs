@@ -7,7 +7,7 @@ namespace EndlessBattle.Domain.Missions;
 
 public sealed record MissionEntry(MissionDefinition Definition, MissionObjective Objective, MissionRecord? Record, bool Ready, DateTimeOffset? ExpiresAt);
 
-// Owned：建看板時的背包道具總數、CarriedPetMonsterId：攜帶中寵物的物種、Learned：已學的技能，回應交付進度與技能條件用；
+// Owned：建看板時的可交付道具總數、CarriedPetMonsterId：攜帶中寵物的物種、Learned：已學的技能，回應交付進度與技能條件用；
 // FirstDailyLevel：內容裡每日任務的最低等級（沒有每日任務為 null）
 public sealed record MissionBoardView(
     IReadOnlyList<MissionEntry> Available,
@@ -17,7 +17,8 @@ public sealed record MissionBoardView(
     IReadOnlyDictionary<string, int> Owned,
     string? CarriedPetMonsterId = null,
     IReadOnlyList<LearnedSkill>? Learned = null,
-    int? FirstDailyLevel = null)
+    int? FirstDailyLevel = null,
+    bool CarriedPetLocked = false)
 {
     public IReadOnlyList<LearnedSkill> Learned { get; init; } = Learned ?? [];
 
@@ -32,7 +33,7 @@ public sealed record MissionBoardView(
 
 public static class MissionBoard
 {
-    // owned：背包中各道具的總數、carriedPetMonsterId：攜帶中寵物的物種、learned：已學的技能（算 Ready 用）；records 為原始紀錄，這裡負責去掉過期與未知
+    // owned：背包中可交付的各道具總數、carriedPetMonsterId：攜帶中寵物的物種、learned：已學的技能（算 Ready 用）；records 為原始紀錄，這裡負責去掉過期與未知
     public static MissionBoardView Build(
         Character character,
         IReadOnlyList<MissionDefinition> missions,
@@ -40,7 +41,8 @@ public static class MissionBoard
         IReadOnlyDictionary<string, int> owned,
         DateTimeOffset now,
         string? carriedPetMonsterId = null,
-        IReadOnlyList<LearnedSkill>? learned = null)
+        IReadOnlyList<LearnedSkill>? learned = null,
+        bool carriedPetLocked = false)
     {
         learned ??= [];
         var current = Current(records, missions, now);
@@ -59,17 +61,17 @@ public static class MissionBoard
         var active = current
             .Where(record => record.State == MissionState.Active)
             .OrderBy(record => record.AcceptedAt)
-            .Select(record => Entry(character, byId[record.MissionId], record, owned, carriedPetMonsterId, learned))
+            .Select(record => Entry(character, byId[record.MissionId], record, owned, carriedPetMonsterId, learned, carriedPetLocked))
             .ToList();
 
         var completed = current
             .Where(record => record.State == MissionState.Completed)
             .OrderByDescending(record => record.CompletedAt)
-            .Select(record => Entry(character, byId[record.MissionId], record, owned, carriedPetMonsterId, learned))
+            .Select(record => Entry(character, byId[record.MissionId], record, owned, carriedPetMonsterId, learned, carriedPetLocked))
             .ToList();
 
         var firstDailyLevel = missions.Where(mission => mission.Daily).Select(mission => (int?)mission.Level).Min();
-        return new MissionBoardView(available, active, completed, nextReset, owned, carriedPetMonsterId, learned, firstDailyLevel);
+        return new MissionBoardView(available, active, completed, nextReset, owned, carriedPetMonsterId, learned, firstDailyLevel, carriedPetLocked);
     }
 
     // 未知任務、過期每日紀錄，以及與定義種類不符（每日卻無週期、一般卻有週期）的紀錄一律忽略
@@ -104,13 +106,13 @@ public static class MissionBoard
 
     private static MissionEntry Entry(
         Character character, MissionDefinition mission, MissionRecord record, IReadOnlyDictionary<string, int> owned, string? carriedPetMonsterId,
-        IReadOnlyList<LearnedSkill> learned)
+        IReadOnlyList<LearnedSkill> learned, bool carriedPetLocked)
     {
         var objective = DailyMissions.Resolve(mission, character.Id, record.DailyPeriod);
         var ready = record.State == MissionState.Active
             && Ready(objective, record)
             && objective.Deliver.All(item => owned.GetValueOrDefault(item.ItemId) >= item.Quantity)
-            && (objective.DeliverPet is null || objective.DeliverPet == carriedPetMonsterId)
+            && (objective.DeliverPet is null || MissionRules.PetDeliveryError(objective.DeliverPet, carriedPetMonsterId, carriedPetLocked) is null)
             && MissionRules.HasRequiredSkill(mission, learned);
         var expiresAt = record.DailyPeriod is { } period ? DailyMissions.PeriodStart(period.AddDays(1)) : (DateTimeOffset?)null;
         return new MissionEntry(mission, objective, record, ready, expiresAt);

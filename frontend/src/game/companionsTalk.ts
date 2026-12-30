@@ -96,6 +96,7 @@ export const fullPetTalk = (name: string): KeeperLines => ({
 type Refusals = Readonly<Record<string, (name: string) => KeeperLines>>
 
 const petRefusals: Refusals = {
+  PET_LOCKED: () => failure("寵物已鎖定", "先到寵物資訊解鎖吧。"),
   FULL: fullPetTalk,
   TOO_SOON: () => ({ line: "慢慢來，\n讓牠先嚼完這顆。" }),
   NOT_ENOUGH_MONEY: () => shortOfMoney("哎呀，\n這顆果實的錢好像不太夠。"),

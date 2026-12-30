@@ -13,6 +13,7 @@ import {
 } from "../../game/companions"
 import { personalityLabel, petBonusKinds, type Pet } from "../../game/pets"
 import { serif } from "../kit/classes"
+import { LockButton } from "../kit/InstanceLock"
 import { Panel } from "../kit/Panel"
 import { PanelButton } from "../kit/PanelButton"
 import { RarityTag } from "../kit/RarityTag"
@@ -28,6 +29,8 @@ type Props = {
   pet: Pet
   // 全部的寵物：看有沒有能餵的
   pets: readonly Pet[]
+  checking: boolean
+  onLock: () => void
   onRename: () => void
   onFeedPets: () => void
   onFeedFruits: () => void
@@ -53,6 +56,8 @@ export const PetPanel = ({
   open,
   pet,
   pets,
+  checking,
+  onLock,
   onRename,
   onFeedPets,
   onFeedFruits,
@@ -73,10 +78,21 @@ export const PetPanel = ({
           picture={<PetPicture {...pet} />}
           name={pet.name}
           level={pet.level}
-          status={pet.carried && <StatusTag>攜帶中</StatusTag>}
+          wraps
+          status={
+            <span className="ml-[6px] flex">
+              <LockButton
+                name={pet.name}
+                locked={pet.locked}
+                onClick={onLock}
+                disabled={checking}
+              />
+            </span>
+          }
           subtitle={`${pet.species}・${pet.age} 歲`}
           tags={
             <>
+              {pet.carried && <StatusTag>攜帶中</StatusTag>}
               <RarityTag rarity={pet.rarity} />
               <StatTag
                 name={`${personalityLabel(pet.personality)}\u3000${bonus.slice(0, valueStart).trimEnd()}`}
@@ -98,7 +114,7 @@ export const PetPanel = ({
       }
       footer={
         <ActionRow
-          danger={{ label: "放生", onAction: onRelease }}
+          danger={{ label: "放生", disabled: pet.locked || checking, onAction: onRelease }}
           action={
             pet.carried
               ? { label: "放回獸欄", onAction: onStore }
@@ -112,7 +128,11 @@ export const PetPanel = ({
           title="餵養"
           actions={
             <>
-              <PanelButton kind="plain" disabled={!canAbsorbAny(pets, pet)} onClick={onFeedPets}>
+              <PanelButton
+                kind="plain"
+                disabled={checking || !canAbsorbAny(pets, pet)}
+                onClick={onFeedPets}
+              >
                 餵寵物
               </PanelButton>
               <PanelButton kind="plain" onClick={onFeedFruits}>

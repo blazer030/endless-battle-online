@@ -60,6 +60,9 @@ public sealed class PetService(
             return await OverviewAsync(character, cancellationToken);
         }, cancellationToken);
 
+    public Task<PetOverview> SetLockedAsync(long accountId, long petId, bool locked, CancellationToken cancellationToken) =>
+        WriteAsync(accountId, petId, pet => pet with { Locked = locked }, cancellationToken);
+
     public Task<PetOverview> StoreAsync(long accountId, long petId, CancellationToken cancellationToken) =>
         WriteAsync(accountId, petId, pet => pet with { Carried = false }, cancellationToken);
 
@@ -79,7 +82,8 @@ public sealed class PetService(
         unitOfWork.RunAsync(async cancellationToken =>
         {
             var character = await FindCharacterAsync(accountId, cancellationToken);
-            FindPet(await pets.ListAsync(character.Id, cancellationToken), petId);
+            var pet = FindPet(await pets.ListAsync(character.Id, cancellationToken), petId);
+            Check(PetRules.CanRelease(pet), "無法放生寵物");
             await characters.UpdateAsync(character, cancellationToken);
             await pets.RemoveAsync(character.Id, petId, cancellationToken);
             return await OverviewAsync(character, cancellationToken);

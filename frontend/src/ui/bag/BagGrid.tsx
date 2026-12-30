@@ -5,6 +5,7 @@ import { categoryLabel, isEquipment, refinedName } from "../../game/inventory"
 import type { InventoryItem, ItemCategory } from "../../game/inventory"
 import { PlaceholderPulseMilliseconds } from "../../motion/timings"
 import { plainButton, sans } from "../kit/classes"
+import { LockMark } from "../kit/InstanceLock"
 import { CheckIcon, PlusIcon } from "../kit/icons"
 import { BagItemPicture } from "./BagItemPicture"
 import { categoryIcons } from "./categoryIcons"
@@ -15,7 +16,7 @@ type Props = {
   // 讀取中：空格一明一暗
   loading: boolean
   // 現在穿不上的裝備
-  lockedIds: ReadonlySet<number>
+  unwearableIds: ReadonlySet<number>
   // 批次賣出選了哪些；null 是平常
   selection: BatchSelection | null
   // 正開著卡的那一格
@@ -32,7 +33,7 @@ const cornerText = `absolute z-1 ${sans} text-[12px] leading-none font-bold tabu
 
 type ItemCellProps = {
   item: InventoryItem
-  locked: boolean
+  unmet: boolean
   // null：不在批次賣出模式
   selected: boolean | null
   opened: boolean
@@ -40,21 +41,28 @@ type ItemCellProps = {
 }
 
 // 一格道具；批次賣出時按了是勾選，不能賣的變淡、停用
-const ItemCell = ({ item, locked, selected, opened, onPress }: ItemCellProps) => {
+const ItemCell = ({ item, unmet, selected, opened, onPress }: ItemCellProps) => {
   const batching = selected !== null
   const sellable = isBatchSellable(item)
   const disabled = batching && !sellable
   return (
     <button
       type="button"
-      className={`${plainButton} ${cellLook} bg-secondary-100 text-secondary-900 transition-[scale,filter,opacity] duration-100 [&>img]:absolute [&>img]:inset-[7px] [&>img]:size-[calc(100%-14px)] [&>img]:object-contain ${disabled ? "opacity-38" : "active:scale-95 active:brightness-88"} ${selected || opened ? "shadow-[0_0_0_2px_var(--color-secondary-900),0_0_0_4px_var(--color-tertiary-300)]" : ""} ${locked && !batching ? "before:absolute before:inset-0 before:z-1 before:rounded-[5px] before:bg-error-600/55" : ""}`}
+      className={`${plainButton} ${cellLook} bg-secondary-100 text-secondary-900 transition-[scale,filter,opacity] duration-100 [&>img]:absolute [&>img]:inset-[7px] [&>img]:size-[calc(100%-14px)] [&>img]:object-contain ${disabled ? "opacity-38" : "active:scale-95 active:brightness-88"} ${selected || opened ? "shadow-[0_0_0_2px_var(--color-secondary-900),0_0_0_4px_var(--color-tertiary-300)]" : ""} ${unmet && !batching ? "before:absolute before:inset-0 before:z-1 before:rounded-[5px] before:bg-error-600/55" : ""}`}
       aria-label={refinedName(item)}
       aria-pressed={selected ?? undefined}
+      aria-describedby={item.locked || unmet ? `bag-state-${item.inventoryId}` : undefined}
       disabled={disabled}
-      data-locked={locked ? "" : undefined}
+      data-unmet={unmet ? "" : undefined}
       onClick={onPress}
     >
       <BagItemPicture item={item} />
+      {(item.locked || unmet) && (
+        <span id={`bag-state-${item.inventoryId}`}>
+          {item.locked && <LockMark className="absolute top-[2px] right-[2px] z-2" />}
+          {unmet && <span className="sr-only">裝備條件不足</span>}
+        </span>
+      )}
       {item.refineLevel > 0 && (
         <span className={`${cornerText} top-[4px] left-[4px] text-primary-700`}>
           +{item.refineLevel}
@@ -80,7 +88,7 @@ export const BagGrid = ({
   category,
   cells,
   loading,
-  lockedIds,
+  unwearableIds,
   selection,
   openedId,
   onOpen,
@@ -105,7 +113,7 @@ export const BagGrid = ({
             <ItemCell
               key={item.inventoryId}
               item={item}
-              locked={lockedIds.has(item.inventoryId)}
+              unmet={unwearableIds.has(item.inventoryId)}
               selected={selection && selection.has(item.inventoryId)}
               opened={item.inventoryId === openedId}
               onPress={() => (selection === null ? onOpen(item) : onToggle(item))}

@@ -23,6 +23,8 @@ public sealed record Pet(
     // 拿到時決定、之後不變（1～200）；能力由物種、等級、親密度現算（PetAbilities）
     public int Level { get; init; } = 1;
 
+    public bool Locked { get; init; }
+
     // 帶著打贏的冒險戰鬥場數，滿 50 場親密度加 1、歸零（0～49）
     public int IntimacyWins { get; init; }
 

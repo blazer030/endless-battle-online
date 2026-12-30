@@ -5,6 +5,17 @@ namespace EndlessBattle.Tests.Domain.Pets;
 
 public class PetRulesTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Release_RequiresAnUnlockedPet(bool carried)
+    {
+        var pet = TestPets.Create(carried: carried);
+
+        Assert.Equal(["PET_LOCKED"], PetRules.CanRelease(pet with { Locked = true }));
+        Assert.Empty(PetRules.CanRelease(pet));
+    }
+
     [Fact]
     public void Carry_StoresThePreviouslyCarried()
     {

@@ -29,6 +29,7 @@ export type CompanionsApi = Pick<
   | "carryPet"
   | "storePet"
   | "releasePet"
+  | "setPetLocked"
   | "renamePet"
   | "feedPet"
   | "absorbPets"

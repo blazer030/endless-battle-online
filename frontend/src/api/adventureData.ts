@@ -428,6 +428,7 @@ const toActiveMission = (value: unknown, path: string): ActiveMission => {
       monsterId: parseString(pet.monsterId, `${path}.deliverPet.monsterId`),
       name: parseString(pet.name, `${path}.deliverPet.name`),
       carried: parseBoolean(pet.carried, `${path}.deliverPet.carried`),
+      locked: parseBoolean(pet.locked, `${path}.deliverPet.locked`),
     },
     requiredSkill: skill && {
       skillId: parseString(skill.skillId, `${path}.requiredSkill.skillId`),

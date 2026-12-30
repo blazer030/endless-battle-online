@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { formatNumber } from "../../game/format"
 import {
+  feedingBulkAction,
   feedingPreview,
   feedingRows,
   hasLongLevels,
@@ -12,6 +13,7 @@ import { CardBlock } from "../kit/CardBlock"
 import { number, sans, serif } from "../kit/classes"
 import { ArrowIcon } from "../kit/icons"
 import { EmptyList, RowList } from "../kit/ListRow"
+import { PanelButton } from "../kit/PanelButton"
 import { Panel } from "../kit/Panel"
 import { PictureFrame } from "../kit/PictureFrame"
 import { RarityTag } from "../kit/RarityTag"
@@ -29,7 +31,9 @@ type Props = {
   view: PetView
   selected: readonly number[]
   onViewChange: (view: PetView) => void
+  onSelect: (ids: readonly number[]) => void
   onToggle: (pet: Pet) => void
+  checking: boolean
   onFeed: () => void
 }
 
@@ -43,16 +47,16 @@ export const PetFeedingPanel = ({
   view,
   selected,
   onViewChange,
+  onSelect,
   onToggle,
+  checking,
   onFeed,
 }: Props) => {
   const others = pets.filter(({ id }) => id !== pet.id)
-  const rows = feedingRows(pet, pets, view, selected)
-  const { fed, worth, levelBefore, levelAfter, reachesHighest } = feedingPreview(
-    pet,
-    pets,
-    selected,
-  )
+  const preview = feedingPreview(pet, pets, selected)
+  const { fed, worth, levelBefore, levelAfter, reachesHighest } = preview
+  const rows = feedingRows(pet, pets, view, selected, preview)
+  const bulk = feedingBulkAction(pet, rows, preview)
   return (
     <Panel
       label="餵寵物"
@@ -62,14 +66,23 @@ export const PetFeedingPanel = ({
       scrollKey={`${view.filter}-${view.sort.key}-${view.sort.descending}`}
       header={
         <>
-          <HeadCard picture={<PetPicture {...pet} />} name={pet.name} level={pet.level}>
+          <HeadCard wraps picture={<PetPicture {...pet} />} name={pet.name} level={pet.level}>
             <ExperienceMeter pet={pet} />
           </HeadCard>
-          <h3
-            className={`m-0 flex h-[36px] flex-none items-center px-[14px] ${serif} text-[15px] leading-none font-bold text-tertiary-100`}
-          >
-            要餵的寵物
-          </h3>
+          <div className="flex h-[44px] flex-none items-center justify-between pr-[10px]">
+            <h3
+              className={`m-0 flex h-[36px] flex-none items-center px-[14px] ${serif} text-[15px] leading-none font-bold text-tertiary-100`}
+            >
+              要餵的寵物
+            </h3>
+            <PanelButton
+              kind="plain"
+              disabled={checking || bulk.disabled}
+              onClick={() => onSelect(bulk.next)}
+            >
+              {bulk.label}
+            </PanelButton>
+          </div>
           {others.length > 0 && (
             <PetFilterBar pets={others} view={view} onViewChange={onViewChange} />
           )}
@@ -84,7 +97,7 @@ export const PetFeedingPanel = ({
           after={`Lv ${levelAfter}${reachesHighest ? " MAX" : ""}`}
           raised={levelAfter > levelBefore}
           action="餵"
-          disabled={fed.length === 0}
+          disabled={checking || fed.length === 0}
           onAction={onFeed}
         />
       }
@@ -97,7 +110,10 @@ export const PetFeedingPanel = ({
           <li key={other.id}>
             <PetSummaryRow
               pet={other}
-              tags={!other.carried && <StatTag name="經驗" value={worthText(other.absorbWorth)} />}
+              tags={
+                !other.carried &&
+                !other.locked && <StatTag name="經驗" value={worthText(other.absorbWorth)} />
+              }
               {...row}
               onPress={() => onToggle(other)}
             />
@@ -143,7 +159,7 @@ export const FeedingCard = ({ pet, preview }: { pet: Pet; preview: FeedingPrevie
   if (fed.length === 1)
     return (
       <>
-        <PetHeading pet={fed[0]} />
+        <PetHeading pet={fed[0]} showRarity />
         <CardBlock>
           <Outcome pet={pet} preview={preview} />
         </CardBlock>
@@ -170,7 +186,7 @@ export const FeedingCard = ({ pet, preview }: { pet: Pet; preview: FeedingPrevie
                 </span>
               </span>
               <span className="flex items-center gap-[6px] text-[13px]">
-                <RarityTag rarity={other.rarity} />
+                {other.rarity === "Common" ? "普通" : <RarityTag rarity={other.rarity} />}
                 <b className="font-bold text-success-200">{worthText(other.absorbWorth)}</b>
               </span>
             </span>

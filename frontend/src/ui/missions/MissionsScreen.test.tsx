@@ -205,6 +205,24 @@ describe("missions in hand", () => {
     expect(cards().map((card) => within(card).queryAllByRole("button").length)).toEqual([1, 1, 0])
   })
 
+  test("MissionProgress_LockedPetIsNotReady", async () => {
+    const mission = daily("mission-1", 1, {
+      kills: [],
+      deliverPet: { ...makePet(true), locked: true },
+    })
+    const { api } = await renderPanel({ board: makeMissionBoard({ active: [mission] }) })
+
+    const card = within(cards()[0]).getByRole("button")
+    expect(card).toHaveTextContent("寵物 已鎖定")
+    expect(card).not.toHaveAttribute("data-ready")
+    await pressCard()
+    const objective = within(shown("list", "目標"))
+    expect(objective.getByText("已鎖定")).toHaveAttribute("data-tone", "bad")
+    expect(objective.getByText("請先到寵物資訊解鎖")).toBeInTheDocument()
+    expect(shown("button", "交付")).toBeDisabled()
+    expect(api.completeMission).not.toHaveBeenCalled()
+  })
+
   test("only the skill is missing", async () => {
     const mission = regular("mission-1", 30, {
       kills: [],
@@ -357,6 +375,7 @@ const makePet = (carried: boolean) => ({
   monsterId: "monster-1",
   name: "草原飛兔",
   carried,
+  locked: false,
   eggPlaces: [],
 })
 const cardLines = (name: string) =>
@@ -461,6 +480,49 @@ describe("actions", () => {
     await click("交付")
     await click("交出去")
     expect(api.completeMission).toHaveBeenCalledWith("mission-1")
+  })
+
+  test("a stale hand-in explains the lock, reloads the board and never resends", async () => {
+    const mission = { ...ready, kills: [], deliverPet: makePet(true) }
+    const { api } = await openActive(mission)
+    await click("交付")
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(400, ["PET_LOCKED"]))
+    vi.mocked(api.getMissions).mockResolvedValue(
+      makeMissionBoard({
+        active: [{ ...mission, ready: false, deliverPet: { ...mission.deliverPet, locked: true } }],
+      }),
+    )
+
+    await click("交出去")
+
+    expect(spoken("alert")).toBe("寵物已鎖定請先到寵物資訊解鎖。")
+    expect(api.getMissions).toHaveBeenCalledTimes(2)
+    await pressBackground()
+    expect(shown("button", "交付")).toBeDisabled()
+    expect(api.completeMission).toHaveBeenCalledTimes(1)
+  })
+
+  test("a stale hand-in cannot be repeated while the board is being reloaded", async () => {
+    const mission = { ...ready, kills: [], deliverPet: makePet(true) }
+    const { api } = await openActive(mission)
+    vi.mocked(api.completeMission).mockRejectedValue(new ApiError(400, ["PET_LOCKED"]))
+    let arrive: (board: MissionBoardVo) => void = () => {}
+    vi.mocked(api.getMissions).mockReturnValueOnce(new Promise((resolve) => (arrive = resolve)))
+    await click("交付")
+    await click("交出去")
+    await pressBackground()
+    expect(shown("button", "交付")).toBeDisabled()
+
+    arrive(
+      makeMissionBoard({
+        active: [{ ...mission, ready: false, deliverPet: { ...mission.deliverPet, locked: true } }],
+      }),
+    )
+    await wait()
+
+    expect(allShown("button", { name: "交出去" })).toHaveLength(0)
+    expect(shown("button", "交付")).toBeDisabled()
+    expect(api.completeMission).toHaveBeenCalledTimes(1)
   })
 
   test("the completed result lists the rewards and hands back the character", async () => {

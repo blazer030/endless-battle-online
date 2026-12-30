@@ -105,8 +105,11 @@ public sealed class MissionService(
             Pet? deliveredPet = null;
             if (objective.DeliverPet is { } species)
             {
-                deliveredPet = owned.FirstOrDefault(pet => pet.Carried && pet.MonsterId == species)
-                    ?? throw new InputValidationException("無法完成任務", [ErrorCodes.PetMissing]);
+                deliveredPet = owned.FirstOrDefault(pet => pet.Carried);
+                if (MissionRules.PetDeliveryError(species, deliveredPet?.MonsterId, deliveredPet?.Locked ?? false) is { } reason)
+                {
+                    throw new InputValidationException("無法完成任務", [reason]);
+                }
             }
 
             var learned = await skillBook.ListAsync(character.Id, cancellationToken);

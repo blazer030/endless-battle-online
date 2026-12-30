@@ -261,6 +261,7 @@ public partial class EndlessBattleDbContext : DbContext
             entity.Property(e => e.Id).HasColumnName("id");
             entity.Property(e => e.CharacterId).HasColumnName("character_id");
             entity.Property(e => e.Holes).HasColumnName("holes");
+            entity.Property(e => e.IsLocked).HasColumnName("is_locked");
             entity.Property(e => e.ItemId)
                 .HasMaxLength(32)
                 .HasColumnName("item_id");
@@ -412,6 +413,7 @@ public partial class EndlessBattleDbContext : DbContext
                 .HasColumnName("hunger_since");
             entity.Property(e => e.Intimacy).HasColumnName("intimacy");
             entity.Property(e => e.IntimacyWins).HasColumnName("intimacy_wins");
+            entity.Property(e => e.IsLocked).HasColumnName("is_locked");
             entity.Property(e => e.Level)
                 .HasDefaultValueSql("'1'")
                 .HasColumnName("level");

@@ -11,7 +11,7 @@ const daily = makeMission({
   id: "test-daily",
   daily: true,
   expiresAt: new Date("2026-10-23T01:00:00Z"),
-  deliverPet: { monsterId: "monster-3", name: "飛兔", carried: true, eggPlaces: [] },
+  deliverPet: { monsterId: "monster-3", name: "飛兔", carried: true, locked: false, eggPlaces: [] },
   requiredSkill: { skillId: "skill-1", name: "爆氣", level: 2, met: false, learnedLevel: null },
   rewards: {
     experience: 0,
@@ -203,7 +203,13 @@ test("MissionBoardConverter_ReadsWhereObjectivesComeFrom", () => {
   }
   const eggPlaces = [{ placeId: 1, placeName: "中央平原" }]
   ;(mission.deliver as Record<string, unknown>[])[0].sources = sources
-  mission.deliverPet = { monsterId: "monster-3", name: "草原飛兔", carried: false, eggPlaces }
+  mission.deliverPet = {
+    monsterId: "monster-3",
+    name: "草原飛兔",
+    carried: false,
+    locked: false,
+    eggPlaces,
+  }
 
   const converted = MissionBoardConverter.toVo(dto).completed[0]
   expect(converted.deliver[0].sources).toEqual(sources)
@@ -237,4 +243,16 @@ test("MissionCompletionConverter_ReadsItemCategory", () => {
   )
 
   expect(MissionCompletionConverter.toVo(dto).items[0].category).toBe("Stone")
+})
+
+test("MissionPet_SeparatesCarriedFromLocked", () => {
+  const dto = asDto(boardDto)
+  const pet = (dto.active as { deliverPet: Record<string, unknown> }[])[0].deliverPet
+  pet.locked = true
+  expect(MissionBoardConverter.toVo(dto).active[0].deliverPet).toMatchObject({
+    carried: true,
+    locked: true,
+  })
+  delete pet.locked
+  expect(() => MissionBoardConverter.toVo(dto)).toThrow(ParseError)
 })

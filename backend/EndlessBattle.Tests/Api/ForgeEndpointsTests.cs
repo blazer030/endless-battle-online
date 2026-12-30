@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Domain.Items;
 using EndlessBattle.Domain.Missions;
@@ -42,10 +43,17 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
     }
 
-    private async Task<long> GiveAsync(long characterId, string itemId, int quantity = 1, int holes = 0)
+    private async Task<long> GiveAsync(long characterId, string itemId, int quantity = 1, int holes = 0, bool locked = false)
     {
         await using var context = database.CreateDbContext();
-        return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, TestItems.Entry(0, itemId, quantity) with { Holes = holes }, CancellationToken);
+        var entry = TestItems.Entry(0, itemId, quantity) with { Holes = holes, Locked = locked };
+        return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, entry, CancellationToken);
+    }
+
+    private async Task<IReadOnlyList<InventoryEntry>> EntriesAsync(long characterId)
+    {
+        await using var context = database.CreateDbContext();
+        return await new InventoryRepository(context, TestGameContent.Instance).ListAsync(characterId, CancellationToken);
     }
 
     private static async Task<JsonElement> ReadAsync(HttpResponseMessage response)
@@ -135,7 +143,28 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal("test-attack-stone-1", socket.GetProperty("stoneId").GetString());
     }
 
-    // TestContent 只有一條配方：test-ore ×3 → test-sword ×1，成功率 70
+    [Fact]
+    public async Task LockedSword_CanBeRefinedAndSocketed()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Random = new SameRollRandomFactory(0.5) };
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-sword", holes: 1, locked: true);
+        var refineStone = await GiveAsync(characterId, "test-refine-stone");
+        var stone = await GiveAsync(characterId, "test-stone");
+
+        await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/refine", new { inventoryId = sword, stoneInventoryId = refineStone, useSafeStone = false }, CancellationToken));
+        await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/socket", new { inventoryId = sword, hole = 1, stoneInventoryId = stone }, CancellationToken));
+
+        var entry = Assert.Single(await EntriesAsync(characterId));
+        Assert.Equal(sword, entry.Id);
+        Assert.True(entry.Locked);
+        Assert.Equal(1, entry.RefineLevel);
+        Assert.Equal("test-stone", Assert.Single(entry.Sockets).StoneId);
+    }
+
+    // test-ore ×3 → test-sword ×1，成功率 70
     [Fact]
     public async Task Recipes_EndpointListsAll()
     {
@@ -251,6 +280,73 @@ public class ForgeEndpointsTests(MySqlDatabaseFixture database)
             "/api/forge/synthesize", new { recipeId = "test-forge-locked", attempts = 1 }, CancellationToken));
 
         Assert.Equal(1, result.GetProperty("successes").GetInt32());
+    }
+
+    private EndlessBattleApiFactory ReforgeFactory(double roll) => new(database)
+    {
+        Random = new SameRollRandomFactory(roll),
+        Content = EditedTestContent.Load(("recipes.json", file => file["recipes"]!.AsArray().Add(JsonNode.Parse("""
+            {"id":"test-reforge","resultItemId":"test-axe","resultQuantity":1,"materials":[{"itemId":"test-sword","quantity":1}],"successRate":70}
+            """)))),
+    };
+
+    [Theory]
+    [InlineData(0.69, 1)]
+    [InlineData(0.70, 0)]
+    public async Task Synthesize_ConsumesOnlyTheUnlockedSwordEvenOnFailure(double roll, int successes)
+    {
+        await using var factory = ReforgeFactory(roll);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var locked = await GiveAsync(characterId, "test-sword", locked: true);
+        await GiveAsync(characterId, "test-sword");
+
+        var result = await ReadAsync(await client.PostAsJsonAsync(
+            "/api/forge/synthesize", new { recipeId = "test-reforge", attempts = 1 }, CancellationToken));
+
+        Assert.Equal(successes, result.GetProperty("successes").GetInt32());
+        Assert.Equal(2000 - 1000L * successes, await MoneyAsync(characterId));
+        var entries = await EntriesAsync(characterId);
+        var sword = Assert.Single(entries, entry => entry.ItemId == "test-sword");
+        Assert.Equal(locked, sword.Id);
+        Assert.True(sword.Locked);
+        Assert.Equal(Enumerable.Repeat("test-axe", successes), entries.Where(entry => !entry.Locked).Select(entry => entry.ItemId));
+    }
+
+    [Fact]
+    public async Task Synthesize_RequiresUnlockedSwordsForEveryAttempt()
+    {
+        await using var factory = ReforgeFactory(0.5);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var locked = await GiveAsync(characterId, "test-sword", locked: true);
+        var unlocked = await GiveAsync(characterId, "test-sword");
+
+        var response = await client.PostAsJsonAsync("/api/forge/synthesize", new { recipeId = "test-reforge", attempts = 2 }, CancellationToken);
+
+        Assert.Equal(["MISSING_MATERIALS"], await ReasonsAsync(response));
+        Assert.Equal(2000, await MoneyAsync(characterId));
+        Assert.Equal([(locked, true), (unlocked, false)], (await EntriesAsync(characterId)).Select(entry => (entry.Id, entry.Locked)));
+    }
+
+    [Fact]
+    public async Task Synthesize_LockedSwordOccupiesTheLastWeaponSlot()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        for (var slot = 1; slot < InventoryRules.SlotsPerCategory; slot++)
+        {
+            await GiveAsync(characterId, "test-axe");
+        }
+        var locked = await GiveAsync(characterId, "test-sword", locked: true);
+        var ore = await GiveAsync(characterId, "test-ore", 3);
+
+        var response = await client.PostAsJsonAsync("/api/forge/synthesize", new { recipeId = "test-forge-sword", attempts = 1 }, CancellationToken);
+
+        Assert.Equal(["BAG_FULL"], await ReasonsAsync(response));
+        Assert.Equal(2000, await MoneyAsync(characterId));
+        var entries = await EntriesAsync(characterId);
+        Assert.Equal(InventoryRules.SlotsPerCategory + 1, entries.Count);
+        Assert.True(entries.Single(entry => entry.Id == locked).Locked);
+        Assert.Equal(3, entries.Single(entry => entry.Id == ore).Quantity);
     }
 
     // 新角色 2000 金錢：合成 2 次，材料全扣、成功幾次就多幾把劍、扣幾個 1000

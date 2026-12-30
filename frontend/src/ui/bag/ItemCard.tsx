@@ -13,6 +13,7 @@ import {
 import { bonusTags } from "../../game/itemTags"
 import { ItemTags } from "../items/ItemTags"
 import { CardHeading } from "../kit/CardHeading"
+import { LockButton } from "../kit/InstanceLock"
 import { PictureFrame } from "../kit/PictureFrame"
 import { StatLines } from "../kit/StatLines"
 import { BagItemPicture } from "./BagItemPicture"
@@ -24,6 +25,7 @@ type Props = {
   item: InventoryItem
   location: "bag" | EquipmentSlot
   data: BagData
+  onToggleLock: () => void
 }
 
 const list = "m-0 list-none p-0 text-[13px] leading-[1.75] tabular-nums"
@@ -33,6 +35,7 @@ const subtitleOf = (item: InventoryItem, worn: boolean) =>
   [
     categoryLabel(item.category),
     ...(worn ? ["裝備中"] : []),
+    ...(item.locked ? ["已鎖定"] : []),
     ...(isEquipment(item.category) ? [] : [`持有 ${item.quantity}`]),
   ].join("・")
 
@@ -43,7 +46,12 @@ const struckProps = (struck: boolean) => ({
 })
 
 // 道具卡：這一件是什麼、換上（拿下來）會怎樣；有內容的段才出現
-export const ItemCard = ({ item, location, data: { inventory, character, jobNames } }: Props) => {
+export const ItemCard = ({
+  item,
+  location,
+  onToggleLock,
+  data: { inventory, character, jobNames },
+}: Props) => {
   const worn = location !== "bag"
   const inactive = worn && equippedIn(inventory, location)?.active === false
   const equipment = isEquipment(item.category)
@@ -57,15 +65,20 @@ export const ItemCard = ({ item, location, data: { inventory, character, jobName
   const effect = effectBlock(item)
   return (
     <div role="group" aria-label="卡片">
-      <CardHeading
-        picture={
-          <PictureFrame unmet={requirements.some(({ met }) => !met)}>
-            <BagItemPicture item={item} />
-          </PictureFrame>
-        }
-        title={refinedName(item)}
-        subtitle={subtitleOf(item, worn)}
-      />
+      <div className="flex items-center justify-between gap-[6px] wrap-anywhere">
+        <CardHeading
+          picture={
+            <PictureFrame unmet={requirements.some(({ met }) => !met)}>
+              <BagItemPicture item={item} />
+            </PictureFrame>
+          }
+          title={refinedName(item)}
+          subtitle={subtitleOf(item, worn)}
+        />
+        {equipment && (
+          <LockButton name={refinedName(item)} locked={item.locked} onClick={onToggleLock} />
+        )}
+      </div>
       {bonuses.length > 0 && (
         <CardSection title="能力">
           <StatLines

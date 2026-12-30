@@ -123,6 +123,7 @@ const toDeliverPet = (value: unknown, path: string): MissionDeliverPet | null =>
     monsterId: parseString(dto.monsterId, `${path}.monsterId`),
     name: parseString(dto.name, `${path}.name`),
     carried: parseBoolean(dto.carried, `${path}.carried`),
+    locked: parseBoolean(dto.locked, `${path}.locked`),
     eggPlaces: parseArray(dto.eggPlaces, `${path}.eggPlaces`, toEggPlace),
   }
 }

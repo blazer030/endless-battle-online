@@ -139,6 +139,7 @@ export type RefineRange = {
 
 // refineStoneLevel 只有精鍊石才有值；jobId 為 null 表示不限職業；contentOrder 是內容清單的位置，依種類排序用
 export type InventoryItem = {
+  readonly locked: boolean
   readonly inventoryId: number
   readonly itemId: string
   readonly name: string
@@ -492,6 +493,7 @@ const fixedReasonTexts: Record<string, string> = {
   WRONG_STONE_LEVEL: "精鍊石等級不符",
   BAG_FULL: "背包已滿",
   EQUIPPED: "請先卸下這件裝備",
+  EQUIPMENT_LOCKED: "裝備已鎖定",
   INVALID_LEVEL: "商店等級不正確",
   INVALID_QUANTITY: "數量不正確",
   ITEM_NOT_FOUND: "找不到這件道具",

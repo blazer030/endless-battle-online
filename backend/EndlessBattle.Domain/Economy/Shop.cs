@@ -39,13 +39,18 @@ public static class Shop
     // 商店不收勳章
     public static bool Buys(ItemDefinition item) => item.Category != ItemCategory.Medal;
 
-    // 原因代碼依序為 NOT_FOR_SALE（勳章）、INVALID_QUANTITY；
+    // 原因代碼依序為 NOT_FOR_SALE（勳章）、EQUIPMENT_LOCKED、INVALID_QUANTITY；
     // 綁定的道具也可以賣給商店（WOG 的綁定只擋贈送、轉倉、交易）
     public static IReadOnlyList<string> CanSell(InventoryEntry entry, ItemDefinition item, int quantity)
     {
         if (!Buys(item))
         {
             return [ErrorCodes.NotForSale];
+        }
+
+        if (item.IsEquipment && entry.Locked)
+        {
+            return [ErrorCodes.EquipmentLocked];
         }
 
         var valid = item.IsEquipment ? quantity == 1 : quantity >= 1 && quantity <= entry.Quantity;

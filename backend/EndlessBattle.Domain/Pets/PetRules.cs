@@ -15,6 +15,8 @@ public static class PetRules
     public static IReadOnlyList<Pet> Carry(IReadOnlyList<Pet> pets, long petId) =>
         pets.Select(pet => pet with { Carried = pet.Id == petId }).ToList();
 
+    public static IReadOnlyList<string> CanRelease(Pet pet) => pet.Locked ? [ErrorCodes.PetLocked] : [];
+
     // 去頭尾空白後 1～12 字；以字碼計算，與資料庫 VARCHAR(12) 一致
     public static IReadOnlyList<string> CanRename(string? name)
     {

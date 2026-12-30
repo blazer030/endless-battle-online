@@ -24,10 +24,11 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         return (client, characterId);
     }
 
-    private async Task<long> GiveAsync(long characterId, string itemId, int quantity = 1)
+    private async Task<long> GiveAsync(long characterId, string itemId, int quantity = 1, bool locked = false)
     {
         await using var context = database.CreateDbContext();
-        return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, TestItems.Entry(0, itemId, quantity), CancellationToken);
+        var entry = TestItems.Entry(0, itemId, quantity) with { Locked = locked };
+        return await new InventoryRepository(context, TestGameContent.Instance).AddAsync(characterId, entry, CancellationToken);
     }
 
     private async Task SetLevelAsync(long characterId, int level)
@@ -52,6 +53,14 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
 
     private static async Task<long> MoneyAsync(HttpClient client) =>
         (await client.GetFromJsonAsync<JsonElement>("/api/characters/me", CancellationToken)).GetProperty("money").GetInt64();
+
+    private async Task<(long Money, int Version)> MoneyAndVersionAsync(long characterId)
+    {
+        await using var context = database.CreateDbContext();
+        var character = await context.Characters.Where(row => row.Id == characterId)
+            .Select(row => new { row.Money, row.Version }).SingleAsync(CancellationToken);
+        return (character.Money, character.Version);
+    }
 
     private static async Task<IReadOnlyList<string>> ReasonsOf400Async(HttpResponseMessage response)
     {
@@ -296,6 +305,51 @@ public class EconomyEndpointsTests(MySqlDatabaseFixture database)
         var inventory = await ReadAsync(await client.GetAsync("/api/inventory", CancellationToken));
         Assert.Equal([("test-supply", 30), ("test-medal-a", 1)], BagItems(inventory));
         Assert.Equal(2000, await MoneyAsync(client));
+    }
+
+    [Fact]
+    public async Task SellBatch_OneLockedItemKeepsMoneyAndRows()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var supply = await GiveAsync(characterId, "test-supply", 30);
+        var helmet = await GiveAsync(characterId, "test-helm", locked: true);
+        var before = await MoneyAndVersionAsync(characterId);
+
+        Assert.Equal(["EQUIPMENT_LOCKED"], await ReasonsOf400Async(await SellBatchAsync(client, (supply, 3), (helmet, 1))));
+        Assert.Equal(["INVALID_QUANTITY"], await ReasonsOf400Async(await SellBatchAsync(client, (supply, 31), (helmet, 1))));
+        Assert.Equal(["EQUIPMENT_LOCKED"], await ReasonsOf400Async(await SellBatchAsync(client, (helmet, 1), (supply, 31))));
+        Assert.Equal(["REQUEST_INVALID"], await ReasonsOf400Async(await SellBatchAsync(client, (helmet, 1), (helmet, 1))));
+
+        Assert.Equal(before, await MoneyAndVersionAsync(characterId));
+        await using var context = database.CreateDbContext();
+        var rows = await context.CharacterInventories.Where(row => row.CharacterId == characterId)
+            .OrderBy(row => row.Id).ToListAsync(CancellationToken);
+        Assert.Equal([(supply, 30, false), (helmet, 1, true)], rows.Select(row => (row.Id, row.Quantity, row.IsLocked)));
+    }
+
+    [Fact]
+    public async Task Sell_LockedSwordChecksEquippedBeforeLockAndLockBeforeQuantity()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var (client, characterId) = await CreateCharacterAsync(factory);
+        var sword = await GiveAsync(characterId, "test-wooden-sword", locked: true);
+        var before = await MoneyAndVersionAsync(characterId);
+        Task<HttpResponseMessage> SellAsync(int quantity) =>
+            client.PostAsJsonAsync("/api/shop/sell", new { inventoryId = sword, quantity }, CancellationToken);
+
+        Assert.Equal(["EQUIPMENT_LOCKED"], await ReasonsOf400Async(await SellAsync(1)));
+        Assert.Equal(["EQUIPMENT_LOCKED"], await ReasonsOf400Async(await SellAsync(2)));
+        Assert.Equal(before, await MoneyAndVersionAsync(characterId));
+
+        await ReadAsync(await client.PostAsJsonAsync("/api/inventory/equip", new { inventoryId = sword }, CancellationToken));
+        var equipped = await MoneyAndVersionAsync(characterId);
+        Assert.Equal(["EQUIPPED"], await ReasonsOf400Async(await SellAsync(2)));
+        Assert.Equal(["EQUIPPED"], await ReasonsOf400Async(await SellBatchAsync(client, (sword, 1))));
+
+        Assert.Equal(equipped, await MoneyAndVersionAsync(characterId));
+        await using var context = database.CreateDbContext();
+        Assert.True(await context.CharacterInventories.Where(row => row.Id == sword).Select(row => row.IsLocked).SingleAsync(CancellationToken));
     }
 
     // 規格 bag-actions「batch refusals」的每一列，另加欄位不全的項目
