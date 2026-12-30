@@ -17,13 +17,7 @@ import {
 } from "../../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
 import { settlingAwayText } from "../../game/awayCatchUp"
-import {
-  awayLine,
-  awaySteps,
-  levelUpLine,
-  potionsLoadFailureTalk,
-  type AwayStep,
-} from "../../game/adventureTalk"
+import { potionsLoadFailureTalk } from "../../game/adventureTalk"
 import { describePlaybackItem, type LogEntry } from "../../game/battleLog"
 import type { CharacterVo } from "../../game/character"
 import type { SkillOverviewVo } from "../../game/skillOverview"
@@ -40,6 +34,7 @@ import { BackButton } from "../kit/BackButton"
 import { useBehindTalk } from "../kit/behindTalk"
 import { plainButton } from "../kit/classes"
 import { GearIcon } from "../kit/icons"
+import { TalkScene } from "../kit/TalkScene"
 import { TopBar } from "../kit/TopBar"
 import { adventureLayout } from "../../game/adventureScreen"
 import { PutAway } from "../stage/PutAway"
@@ -49,8 +44,6 @@ import { AdventureLog } from "./AdventureLog"
 import { AdventureMap } from "./AdventureMap"
 import { AdventureSettings } from "./AdventureSettings"
 import { AdventureSkillPage } from "./AdventureSkillPage"
-import { AwayCard } from "./AwayCard"
-import { AwayLevelUpCard } from "./AwayLevelUpCard"
 import { Capsule } from "./Capsule"
 import { useCapsule } from "./useCapsule"
 import { HeroTalk, type HeroSpeech } from "./HeroTalk"
@@ -58,6 +51,7 @@ import { LocationBar } from "./LocationBar"
 import { AdventureSkillRail } from "./AdventureSkillRail"
 import { AdventureStage } from "./AdventureStage"
 import { MarchBackground } from "./MarchBackground"
+import { useAwayTalk } from "./useAwayTalk"
 import { useFailureTalk } from "./useFailureTalk"
 import { useBattleLog } from "./useBattleLog"
 import { TopLists, type TopList } from "./TopLists"
@@ -160,16 +154,6 @@ const AdventureLoop = ({
   return <Capsule text={quiet ? null : error} />
 }
 
-const Scene = ({ children }: { children: ReactNode }) => (
-  <div
-    className="kit-scene absolute inset-0 isolate"
-    style={{ "--focus": `${TalkScrimMilliseconds}ms` } as CSSProperties}
-    {...useBehindTalk()}
-  >
-    {children}
-  </div>
-)
-
 // 別頁開著時藏起來的主畫面部分：淡出、滑鼠鍵盤都碰不到
 const whenShown = (shown: boolean) =>
   `transition-[opacity,visibility] duration-200 ${shown ? "" : "invisible opacity-0"}`
@@ -183,17 +167,6 @@ const MainPanel = ({ top, children }: { top: number; children: ReactNode }) => (
     {children}
   </div>
 )
-
-// order：第幾步；連著兩份摘要時卡片各自從頂端開始
-const speechOf = (step: AwayStep, order: number, onAdvance: () => void): HeroSpeech =>
-  step.kind === "away"
-    ? {
-        line: awayLine(step.summary.fights),
-        card: <AwayCard key={order} summary={step.summary} />,
-        reportCard: true,
-        onAdvance,
-      }
-    : { line: levelUpLine, card: <AwayLevelUpCard report={step.report} />, onAdvance }
 
 export const AdventureScreen = ({
   api,
@@ -247,14 +220,13 @@ export const AdventureScreen = ({
   const settleRef = useRef<() => Promise<void>>(() => Promise.resolve())
   const capsule = useCapsule()
   const failure = useFailureTalk()
-  // 離開回來要說的，一次一步；留存的那份先說
-  const [steps, setSteps] = useState(() => (keptOffline === null ? [] : awaySteps(keptOffline)))
-  const [toldSteps, setToldSteps] = useState(0)
+  // 離開回來要說的；留存的那份先說
+  const away = useAwayTalk(keptOffline)
   const lastOffline = useRef<AdventureOfflineVo | null>(null)
   const settledOffline = (offline: AdventureOfflineVo) => {
     if (offline === lastOffline.current) return
     lastOffline.current = offline
-    setSteps((current) => [...current, ...awaySteps(offline)])
+    away.add(offline)
   }
   const castSkillId = heroCast(marks)
   // 同時只開一頁：地圖、設定或選技能
@@ -348,7 +320,6 @@ export const AdventureScreen = ({
     "--adventure-picture-height": `${layout.stageHeight}px`,
     "--adventure-ground-line": `${layout.groundLine}px`,
   } as CSSProperties
-  const step = leaving ? undefined : steps[0]
   const potionsUnread: HeroSpeech | null =
     rereadPotions === null
       ? null
@@ -373,21 +344,13 @@ export const AdventureScreen = ({
             },
           ],
         }
-  const speech =
-    failure.speech ??
-    potionsUnread ??
-    (step === undefined
-      ? null
-      : speechOf(step, toldSteps, () => {
-          setSteps((current) => current.slice(1))
-          setToldSteps((count) => count + 1)
-        }))
+  const speech = failure.speech ?? potionsUnread ?? (leaving ? null : away.speech)
   const onMain = page === null
 
   return (
     <div className="adventure-screen" style={frame}>
       <HeroTalk character={shown} speech={speech} serial={failure.serial}>
-        <Scene>
+        <TalkScene>
           <div className="adventure-picture">
             <MarchBackground
               placeId={shown.placeId}
@@ -417,7 +380,7 @@ export const AdventureScreen = ({
               )}
             </>
           )}
-        </Scene>
+        </TalkScene>
         {!leaving && (
           <AdventureLoop
             api={api}
