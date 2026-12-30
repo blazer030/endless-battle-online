@@ -1417,8 +1417,8 @@ public class AdventureServiceTests
 
         var report = result.Mercenary!;
         Assert.Equal("阿傭", report.Name);
-        Assert.Equal([now.AddSeconds(-200), now.AddSeconds(-100), now], report.Fights.Select(fight => fight.At));
-        Assert.All(report.Fights, fight => Assert.Equal(
+        Assert.Equal([now.AddSeconds(-200), now.AddSeconds(-100), now], report.Recent.Select(fight => fight.At));
+        Assert.All(report.Recent, fight => Assert.Equal(
             ("test-sprite", MercenaryFightResult.Won, 7L, 2L), (fight.MonsterId, fight.Result, fight.Experience, fight.Money)));
         Assert.Equal((21L, 6L, 0, 7, false), (report.Experience, report.Money, report.LevelsGained, report.Remaining, report.Dismissed));
         Assert.Equal((1, 14L, 0, 1), (result.Summary.Wins, result.Summary.Experience, result.Summary.MissionKills, result.Summary.Drops));
@@ -1499,7 +1499,7 @@ public class AdventureServiceTests
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal("test-ore", Assert.Single(result.Mercenary!.Fights).Drops[^1]);
+        Assert.Equal("test-ore", Assert.Single(result.Mercenary!.Recent).Drops[^1]);
         var rewards = result.Events.OfType<RewardEvent>().ToList();
         Assert.NotEmpty(rewards);
         Assert.All(rewards, reward => Assert.Equal("test-ore", reward.Drops[^1].ItemId));
@@ -1520,7 +1520,7 @@ public class AdventureServiceTests
 
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
-        Assert.Equal(["test-supply"], Assert.Single(result.Mercenary!.Fights).Drops);
+        Assert.Equal(["test-supply"], Assert.Single(result.Mercenary!.Recent).Drops);
         Assert.Equal(InventoryRules.StackLimit, inventory.Find(character.Id, last).Quantity);
         var drops = result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops).ToList();
         Assert.Single(drops);
@@ -1541,7 +1541,7 @@ public class AdventureServiceTests
         var result = await service.AdvanceAsync(AccountId, CancellationToken);
 
         var report = result.Mercenary!;
-        Assert.Single(report.Fights);
+        Assert.Single(report.Recent);
         Assert.Equal((0, true), (report.Remaining, report.Dismissed));
         Assert.Null(await mercenaries.FindAsync(character.Id, CancellationToken));
         Assert.Equal("mercenary:remove", log[^1]);

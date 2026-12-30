@@ -21,28 +21,23 @@ public sealed record LevelUpReport(
 {
     // 沒有升級時是 null；proficiencyBefore 是第一級之前現職的熟練度
     public static LevelUpReport? From(
-        IReadOnlyList<LevelUpEvent> events, int levelBefore, JobDefinition job, long proficiencyBefore, Func<string, string> skillNameOf)
-    {
-        if (events.Count == 0)
-        {
-            return null;
-        }
+        IReadOnlyList<LevelUpEvent> events, int levelBefore, JobDefinition job, long proficiencyBefore, Func<string, string> skillNameOf) =>
+        LevelUpTotals.From(events, levelBefore, job.Id, proficiencyBefore) is { } totals ? Of(totals, job, skillNameOf) : null;
 
-        var proficiency = events.Sum(levelUp => levelUp.Proficiency);
-        var step = ProficiencyStep.Of(job, proficiencyBefore, proficiency, job.MasterySkillId is { } skillId ? skillNameOf(skillId) : null);
+    // job 是 totals.JobId 的職業
+    public static LevelUpReport Of(LevelUpTotals totals, JobDefinition job, Func<string, string> skillNameOf)
+    {
+        var step = ProficiencyStep.Of(
+            job, totals.ProficiencyBefore, totals.Proficiency, job.MasterySkillId is { } skillId ? skillNameOf(skillId) : null);
         return new LevelUpReport(
-            levelBefore,
-            events[^1].NewLevel,
-            new BaseStats(
-                events.Sum(levelUp => levelUp.Growth.Strength),
-                events.Sum(levelUp => levelUp.Growth.Intelligence),
-                events.Sum(levelUp => levelUp.Growth.Agility),
-                events.Sum(levelUp => levelUp.Growth.Spirit)),
-            events.Sum(levelUp => levelUp.MaxHealthPointsGrowth),
-            events.Sum(levelUp => levelUp.MaxManaPointsGrowth),
+            totals.LevelBefore,
+            totals.LevelAfter,
+            totals.Growth,
+            totals.MaxHealthPointsGrowth,
+            totals.MaxManaPointsGrowth,
             job.Id,
             job.Name,
-            proficiency,
+            totals.Proficiency,
             step.LevelBefore,
             step.LevelAfter,
             step.MasterySkillName);

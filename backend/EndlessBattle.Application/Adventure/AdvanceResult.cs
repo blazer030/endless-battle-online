@@ -29,7 +29,3 @@ public sealed record AdvanceResult(
     // 整段結算（含傭兵戰鬥）升的級；沒升級是 null
     public LevelUpReport? LevelUp { get; init; }
 }
-
-// Remaining 在解除僱用時為 0；Experience、Money 是打折後的合計
-public sealed record MercenaryReport(
-    string Name, IReadOnlyList<MercenaryFight> Fights, long Experience, long Money, int LevelsGained, int Remaining, bool Dismissed);

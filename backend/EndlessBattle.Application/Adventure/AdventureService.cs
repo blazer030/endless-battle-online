@@ -318,14 +318,7 @@ public sealed class AdventureService(
             return null;
         }
 
-        return new MercenaryReport(
-            before.Name,
-            run.Fights,
-            run.Fights.Sum(fight => fight.Experience),
-            run.Fights.Sum(fight => fight.Money),
-            run.LevelsGained,
-            run.Contract?.Remaining ?? 0,
-            Dismissed: run.Contract is null);
+        return MercenaryReport.Of(before, run);
     }
 
     // 結算前後比對，擊殺進度有增加的任務才列（傭兵帶回的進度也算在這次結算裡）
