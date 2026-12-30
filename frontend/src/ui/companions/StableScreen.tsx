@@ -98,19 +98,31 @@ export const StableScreen = ({
     api,
     onCharacterChange,
     sendCharacterRead,
-    onFailure: stable.refresh,
+    waitingForRead: stable.rereading,
+    onFailure: (reasons) => {
+      if (reasons?.includes("PET_LOCKED") || reasons?.includes("CONCURRENT_UPDATE")) stable.reread()
+      else stable.refresh()
+    },
   })
   // 正在問的那隻不在了：問題收掉，之後點別隻才不會又冒出來
-  if (question !== null && data !== null && requestedPet === null) ask(null)
+  if (
+    question !== null &&
+    data !== null &&
+    (requestedPet === null || (question.kind === "release" && requestedPet.locked))
+  )
+    ask(null)
   const { unlessBusy } = feedback
   // 餵寵物頁自己的篩選、排序與選了哪些；每次打開都重來
   const [feedingView, setFeedingView] = useState(defaultFeedingView)
   const [selected, setSelected] = useState<readonly number[]>([])
-  // 重讀後不能再餵的從選取裡拿掉，之後又能餵也不會自己回來；一隻都不剩就不再問要不要餵
-  const feedable = data === null ? selected : stillFeedable(selected, data.pets)
+  // 重讀後不能再餵的從選取裡拿掉，之後又能餵也不會自己回來；選取有變動就收起舊確認卡
+  const feedable =
+    data === null || requestedPet === null || selected.length === 0
+      ? selected
+      : stillFeedable(selected, data.pets, requestedPet)
   if (feedable.length < selected.length) {
     setSelected(feedable)
-    if (feedable.length === 0 && question?.kind === "feeding") ask(null)
+    if (question?.kind === "feeding") ask(null)
   }
   const [effect, setEffect] = useState<FeedEffect | null>(null)
   const goBack = unlessBusy(() => onGo(companionsPlaceBehind(place, origin)))
@@ -159,6 +171,19 @@ export const StableScreen = ({
     })
   }
 
+  const setLock = (pet: Pet) => {
+    const accept = stable.expectNewer()
+    void send({
+      request: () => api.setPetLocked(pet.id, !pet.locked),
+      onSuccess: (pets) => {
+        accept(pets)
+        return null
+      },
+      failureTalk: (reasons) => petFailureTalk(reasons, pet.name),
+      onFailure: stable.reread,
+    })
+  }
+
   const rename = (pet: Pet, name: string) =>
     change(pet, () => api.renamePet(pet.id, name), { kind: "renamed", name })
   const release = (pet: Pet) =>
@@ -172,7 +197,7 @@ export const StableScreen = ({
   const feedPets = (pet: Pet, { worth, levelBefore }: FeedingPreview) => {
     const accept = stable.expectNewer()
     return send({
-      request: () => api.absorbPets(pet.id, selected),
+      request: () => api.absorbPets(pet.id, feedable),
       onSuccess: (pets) => {
         accept(pets)
         setSelected([])
@@ -213,7 +238,15 @@ export const StableScreen = ({
         return {
           line: releaseQuestionLine(pet.name),
           card: <PetHeading pet={pet} />,
-          options: [{ label: "放生", kind: "danger", onSelect: () => void release(pet) }, cancel],
+          options: [
+            {
+              label: "放生",
+              kind: "danger",
+              disabled: pet.locked,
+              onSelect: () => void release(pet),
+            },
+            cancel,
+          ],
         }
       case "feeding": {
         const preview = feedingPreview(pet, data?.pets ?? [], selected)
@@ -222,7 +255,11 @@ export const StableScreen = ({
           card: <FeedingCard pet={pet} preview={preview} />,
           cardScrollsInside: preview.fed.length > 1,
           options: [
-            { label: "餵", kind: "danger", onSelect: () => void feedPets(pet, preview) },
+            {
+              label: "餵",
+              kind: "danger",
+              onSelect: () => void feedPets(pet, preview),
+            },
             cancel,
           ],
         }
@@ -232,6 +269,8 @@ export const StableScreen = ({
 
   const speechOf = (): KeeperSpeech | null => {
     if (!shown) return null
+    if (result !== null)
+      return { ...result.talk, serial: result.serial, onAdvance: unlessBusy(dismissResult) }
     if (stable.failure !== null)
       return {
         ...miraLoadFailure,
@@ -242,8 +281,6 @@ export const StableScreen = ({
         ],
       }
     if (data === null) return null
-    if (result !== null)
-      return { ...result.talk, serial: result.serial, onAdvance: unlessBusy(dismissResult) }
     if (place.kind === "stable")
       return {
         line: miraGreetingLine(data.pets),
@@ -286,6 +323,7 @@ export const StableScreen = ({
             open={shown && place.kind === "pet"}
             pet={keptPet}
             pets={data?.pets ?? []}
+            onLock={() => setLock(keptPet)}
             onRename={unlessBusy(() => ask({ kind: "rename", name: keptPet.name }))}
             onFeedPets={unlessBusy(() => {
               setFeedingView(defaultFeedingView)
@@ -327,9 +365,10 @@ export const StableScreen = ({
             pet={keptPet}
             pets={data?.pets ?? []}
             view={feedingView}
-            selected={selected}
-            onViewChange={setFeedingView}
-            onToggle={({ id }) => setSelected(toggleFedPet(selected, id))}
+            selected={feedable}
+            onSelect={(ids) => unlessBusy(() => setSelected(ids))()}
+            onViewChange={(view) => unlessBusy(() => setFeedingView(view))()}
+            onToggle={({ id }) => unlessBusy(() => setSelected(toggleFedPet(selected, id)))()}
             onFeed={unlessBusy(() => ask({ kind: "feeding" }))}
           />
         )}

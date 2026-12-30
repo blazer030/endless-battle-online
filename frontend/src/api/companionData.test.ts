@@ -305,3 +305,12 @@ test("HonourShopConverter_RejectsAnUnknownRequirementStat", () => {
 test("HonourShopConverter_IgnoresUnknownFields", () => {
   expect(HonourShopConverter.toVo({ ...honourDto, banner: "x" })).not.toHaveProperty("banner")
 })
+
+test("PetsConverter_RequiresAnExplicitLock", () => {
+  const dto = asDto(petsDto)
+  const pet = (dto.pets as Record<string, unknown>[])[0]
+  pet.locked = true
+  expect(PetsConverter.toVo(dto).pets[0].locked).toBe(true)
+  delete pet.locked
+  expect(() => PetsConverter.toVo(dto)).toThrow(ParseError)
+})

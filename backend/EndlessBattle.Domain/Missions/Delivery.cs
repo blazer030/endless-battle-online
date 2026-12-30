@@ -7,9 +7,11 @@ public sealed record DeliveryPlan(IReadOnlyList<InventoryEntry> Updated, IReadOn
 
 public static class Delivery
 {
+    private static IEnumerable<InventoryEntry> Available(IReadOnlyList<InventoryEntry> bag) => bag.Where(entry => !entry.Locked);
+
     // bag 只含背包，不含已裝備的
     public static IReadOnlyDictionary<string, int> Owned(IReadOnlyList<InventoryEntry> bag) =>
-        bag.GroupBy(entry => entry.ItemId).ToDictionary(group => group.Key, group => group.Sum(entry => entry.Quantity));
+        Available(bag).GroupBy(entry => entry.ItemId).ToDictionary(group => group.Key, group => group.Sum(entry => entry.Quantity));
 
     // 同一道具先拿未強化的列，再依數量少→多、id 小→大；交出的裝備連同精鍊與鑲嵌一起消失
     public static DeliveryPlan Plan(IReadOnlyList<InventoryEntry> bag, IReadOnlyList<ItemQuantity> deliver)
@@ -28,7 +30,7 @@ public static class Delivery
             }
 
             var remaining = item.Quantity;
-            var rows = bag.Where(entry => entry.ItemId == item.ItemId)
+            var rows = Available(bag).Where(entry => entry.ItemId == item.ItemId)
                 .OrderBy(InventoryEnhancement.IsEnhanced)
                 .ThenBy(entry => entry.Quantity)
                 .ThenBy(entry => entry.Id);

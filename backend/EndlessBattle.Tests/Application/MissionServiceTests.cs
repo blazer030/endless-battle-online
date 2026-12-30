@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using EndlessBattle.Application.Characters;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Missions;
@@ -606,6 +607,34 @@ public class MissionServiceTests
         await pets.AddAsync(character.Id, TestPets.Create(monsterId: monsterId, carried: carried), CancellationToken);
 
     private Task<IReadOnlyList<Pet>> PetsAsync(Character character) => pets.ListAsync(character.Id, CancellationToken);
+
+    [Fact]
+    public async Task Complete_LockedCarriedPetDoesNotConsumeSiblingOrItems()
+    {
+        var character = await AddCharacterAsync();
+        var content = EditedTestContent.Load(("missions.json", file =>
+            file["missions"]!.AsArray().Single(row => row!["id"]!.GetValue<string>() == "test-pet-delivery")!["deliver"] =
+                JsonNode.Parse("""[{"itemId":"test-sword","quantity":1}]""")));
+        var mixed = Service(content);
+        var pet = TestPets.Create(monsterId: "test-wolf", carried: true);
+        await pets.AddAsync(character.Id, pet with { Locked = true }, CancellationToken);
+        await GivePetAsync(character, "test-wolf", carried: false);
+        await GiveAsync(character, "test-sword", 1);
+        var board = await mixed.AcceptAsync(AccountId, "test-pet-delivery", CancellationToken);
+        var before = (Owner: await CurrentAsync(), Pets: await PetsAsync(character), Bag: await BagAsync(character));
+        log.Clear();
+
+        var error = await Assert.ThrowsAsync<InputValidationException>(
+            () => mixed.CompleteAsync(AccountId, "test-pet-delivery", CancellationToken));
+
+        Assert.Equal(["PET_LOCKED"], error.Reasons);
+        Assert.False(Assert.Single(board.Active).Ready);
+        Assert.Equal(before.Owner, await CurrentAsync());
+        Assert.Equal(before.Pets, await PetsAsync(character));
+        Assert.Equal(before.Bag, await BagAsync(character));
+        Assert.Equal(MissionState.Active, Assert.Single(await RecordsAsync(character)).State);
+        Assert.Empty(log);
+    }
 
     [Fact]
     public async Task Complete_DeliversCarriedPet()

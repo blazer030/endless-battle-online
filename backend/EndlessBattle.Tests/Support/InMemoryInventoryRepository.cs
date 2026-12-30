@@ -35,6 +35,13 @@ public sealed class InMemoryInventoryRepository(List<string>? log = null) : IInv
         return Task.FromResult(id);
     }
 
+    public Task SetLockedAsync(long characterId, long id, bool locked, CancellationToken cancellationToken)
+    {
+        rows[id] = (characterId, Find(characterId, id) with { Locked = locked });
+        Writes.Add($"lock:{id}");
+        return Task.CompletedTask;
+    }
+
     public Task UpdateQuantityAsync(long characterId, long id, int quantity, CancellationToken cancellationToken)
     {
         ThrowIfFailing("quantity");

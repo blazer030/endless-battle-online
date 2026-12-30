@@ -7,6 +7,20 @@ namespace EndlessBattle.Tests.Infrastructure;
 public class DatabaseSchemaTests(MySqlDatabaseFixture database)
 {
     [Fact]
+    public async Task LockMapping_ExposesBothColumns()
+    {
+        await using var context = database.CreateDbContext();
+        foreach (var type in new[] { typeof(CharacterPet), typeof(CharacterInventory) })
+        {
+            var property = context.Model.FindEntityType(type)!.FindProperty("IsLocked");
+            Assert.NotNull(property);
+            Assert.Equal("is_locked", property.GetColumnName());
+            Assert.Equal(typeof(bool), property.ClrType);
+            Assert.False(property.IsNullable);
+        }
+    }
+
+    [Fact]
     public async Task Migrations_CreateAccountsAndCharacters()
     {
         var characterId = await CreateCharacterAsync();

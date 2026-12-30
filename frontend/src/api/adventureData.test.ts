@@ -640,7 +640,7 @@ test("converts the active missions of a settlement", () => {
     id: "daily-1",
     daily: true,
     deliver: [{ itemId: "item-1", name: "蜘蛛絲", quantity: 3, owned: 1 }],
-    deliverPet: { monsterId: "monster-2", name: "小白", carried: true },
+    deliverPet: { monsterId: "monster-2", name: "小白", carried: true, locked: true },
     requiredSkill: { skillId: "skill-1", name: "爆氣", level: 3, met: false },
     expiresAt: "2026-12-27T16:00:00Z",
   }

@@ -72,12 +72,24 @@ public class ShopTests
         TestItems.Item("medal", ItemCategory.Medal) with { Price = 8 },
     }.ToDictionary(item => item.Id);
 
-    // 1：30 個藥、2：木劍、3：7 個礦、4：勳章；5 是身上的木劍
+    // 1：30 個藥、2：木劍、3：7 個礦、4：勳章；5 是身上的鎖定木劍、6 是背包裡的鎖定木劍
     private static readonly InventoryEntry[] BatchBag =
-        [TestItems.Entry(1, "potion", 30), TestItems.Entry(2, "wooden-sword"), TestItems.Entry(3, "ore", 7), TestItems.Entry(4, "medal")];
+        [TestItems.Entry(1, "potion", 30), TestItems.Entry(2, "wooden-sword"), TestItems.Entry(3, "ore", 7), TestItems.Entry(4, "medal"),
+            TestItems.Entry(6, "wooden-sword") with { Locked = true }];
 
     private static IReadOnlyList<string> BatchReasons(params Sale[] sales) =>
-        Shop.CanSellBatch(sales, BatchBag, [TestItems.Entry(5, "wooden-sword")], id => BatchItems[id]);
+        Shop.CanSellBatch(sales, BatchBag, [TestItems.Entry(5, "wooden-sword") with { Locked = true }], id => BatchItems[id]);
+
+    [Fact]
+    public void SellBatch_LockedEquipmentRespectsRefusalOrder()
+    {
+        Assert.Equal(["EQUIPMENT_LOCKED"], BatchReasons(new(1, 3), new(6, 1)));
+        Assert.Equal(["EQUIPMENT_LOCKED"], Shop.CanSell(TestItems.Entry(1, "sword") with { Locked = true }, Sword, 2));
+        Assert.Equal(["EQUIPPED"], BatchReasons(new(5, 1), new(6, 1)));
+        Assert.Equal(["EQUIPMENT_LOCKED"], BatchReasons(new(6, 1), new(5, 1)));
+        Assert.Equal(["REQUEST_INVALID"], BatchReasons(new(6, 1), new(6, 1)));
+        Assert.Empty(BatchReasons(new Sale(2, 1)));
+    }
 
     // 規格 bag-actions「money is floored per entry」：100＋7＋17，不是加總後的 125
     [Fact]

@@ -151,6 +151,7 @@ test("InventoryConverter_KeepsTheBagScreenFields", () => {
 })
 
 test.each([
+  ["locked", "inventory.bag[0].items[0].locked"],
   ["contentOrder", "inventory.bag[0].items[0].contentOrder"],
   ["elixir", "inventory.bag[0].items[0].elixir"],
   ["stone", "inventory.bag[0].items[0].stone"],

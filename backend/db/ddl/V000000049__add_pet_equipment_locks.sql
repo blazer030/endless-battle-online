@@ -1,0 +1,5 @@
+ALTER TABLE character_pets
+    ADD COLUMN is_locked BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE character_inventory
+    ADD COLUMN is_locked BOOLEAN NOT NULL DEFAULT FALSE;

@@ -162,6 +162,7 @@ export const toInventoryItem = (value: unknown, path: string): InventoryItem => 
   const dto = parseObject(value, path)
   return {
     inventoryId: parseNumber(dto.inventoryId, `${path}.inventoryId`),
+    locked: parseBoolean(dto.locked, `${path}.locked`),
     itemId: parseString(dto.itemId, `${path}.itemId`),
     name: parseString(dto.name, `${path}.name`),
     category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),
@@ -281,6 +282,7 @@ export const ShopGoodsConverter = {
     const dto = parseObject(value, path)
     return {
       inventoryId: 0,
+      locked: false,
       itemId: parseString(dto.itemId, `${path}.itemId`),
       name: parseString(dto.name, `${path}.name`),
       category: parseOneOf(dto.category, itemCategoryIds, `${path}.category`),

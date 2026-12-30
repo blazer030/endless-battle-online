@@ -106,8 +106,8 @@ test("格子有 +N、×N，條件不足的裝備蓋紅", async () => {
   ])
 
   expect(cell("鋼劍 +3")).toHaveTextContent("+3")
-  expect(cell("鋼劍 +3")).not.toHaveAttribute("data-locked")
-  expect(cell("巨斧")).toHaveAttribute("data-locked")
+  expect(cell("鋼劍 +3")).not.toHaveAttribute("data-unmet")
+  expect(cell("巨斧")).toHaveAttribute("data-unmet")
 
   await chooseCategory("材料")
   expect(cell("鐵礦石")).toHaveTextContent("×12")

@@ -46,6 +46,7 @@ public static partial class ErrorCodes
     public const string NotForSale = "NOT_FOR_SALE";
     public const string InvalidLevel = "INVALID_LEVEL";
     public const string Equipped = "EQUIPPED";
+    public const string EquipmentLocked = "EQUIPMENT_LOCKED";
     public const string LevelTooLow = "LEVEL_TOO_LOW";
     public const string UnknownRoom = "UNKNOWN_ROOM";
 
@@ -98,6 +99,7 @@ public static partial class ErrorCodes
     public const string TooSoon = "TOO_SOON";
     public const string NameInvalid = "NAME_INVALID";
     public const string PetUnknown = "PET_UNKNOWN";
+    public const string PetLocked = "PET_LOCKED";
     public const string FoodUnknown = "FOOD_UNKNOWN";
     public const string NothingToGain = "NOTHING_TO_GAIN";
     public const string SamePet = "SAME_PET";

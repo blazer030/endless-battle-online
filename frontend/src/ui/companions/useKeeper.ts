@@ -12,8 +12,9 @@ type Options = {
   onCharacterChange: (character: CharacterVo) => void
   // 角色回應的先後，兩間共用：離開的那間晚回來的重讀不能蓋掉另一間收到的
   sendCharacterRead: AnswerOrder
+  waitingForRead?: boolean
   // 動作失敗後重讀這一頁的資料：回應遺失時伺服器可能已經做了
-  onFailure: () => void
+  onFailure: (reasons: readonly string[] | null) => void
 }
 
 type Send<Value> = {
@@ -26,6 +27,8 @@ type Send<Value> = {
   keepsQuestion?: (reasons: readonly string[] | null) => boolean
   // 花錢的動作：不管怎麼失敗都重讀角色，回應遺失時伺服器可能已經收了錢
   costsMoney?: boolean
+  // 狀態不明時指定更嚴格的重讀方式
+  onFailure?: Options["onFailure"]
 }
 
 // 米菈、巴頓共用：正在問的事、剛說的結果、送出一個動作。
@@ -35,10 +38,12 @@ export const useKeeper = <Question>({
   onCharacterChange,
   sendCharacterRead,
   onFailure,
+  waitingForRead,
 }: Options) => {
   const [question, setQuestion] = useState<Question | null>(null)
   const [result, setResult] = useState<{ talk: KeeperLines; serial: number } | null>(null)
-  const feedback = useActionFeedback()
+  // 先讓玩家讀完失敗對話，回到舊資料時才需要擋操作。
+  const feedback = useActionFeedback(waitingForRead && result === null)
   const serial = useRef(0)
   // 離開後才回來的不說話，角色也不交上去（可能比外面的舊）
   const alive = useRef(true)
@@ -64,6 +69,7 @@ export const useKeeper = <Question>({
     failureTalk,
     keepsQuestion = () => true,
     costsMoney = false,
+    onFailure: reload = onFailure,
   }: Send<Value>) => {
     const answer = await feedback.run(request)
     if (!alive.current) return
@@ -81,7 +87,7 @@ export const useKeeper = <Question>({
     const reasons = error instanceof ApiError ? error.reasons : null
     if (!keepsQuestion(reasons)) setQuestion(null)
     say(failureTalk(reasons))
-    onFailure()
+    reload(reasons)
     if (costsMoney) {
       const inOrder = sendCharacterRead()
       void reloadCharacter(api, (character) => inOrder(() => changeCharacter(character)))

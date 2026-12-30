@@ -123,10 +123,10 @@ describe("progressRatio", () => {
 
     it.each([
       ["skill not met", null, { ...skill, met: false }, 3 / 4],
-      ["pet not carried", { ...pet, carried: false, eggPlaces: [] }, null, 3 / 4],
+      ["pet not carried", { ...pet, carried: false, locked: false, eggPlaces: [] }, null, 3 / 4],
       [
         "pet carried and skill met",
-        { ...pet, carried: true, eggPlaces: [] },
+        { ...pet, carried: true, locked: false, eggPlaces: [] },
         { ...skill, met: true },
         1,
       ],
@@ -137,11 +137,14 @@ describe("progressRatio", () => {
     })
 
     it("counts a carried pet without kills", () => {
-      const carried = { ...pet, carried: true, eggPlaces: [] }
+      const carried = { ...pet, carried: true, locked: false, eggPlaces: [] }
       expect(progressRatio(makeMission({ kills: [], deliverPet: carried }))).toBe(1)
       expect(
         progressRatio(
-          makeMission({ kills: [], deliverPet: { ...carried, carried: false, eggPlaces: [] } }),
+          makeMission({
+            kills: [],
+            deliverPet: { ...carried, carried: false, locked: false, eggPlaces: [] },
+          }),
         ),
       ).toBe(0)
     })
@@ -167,6 +170,7 @@ describe("actionLabel", () => {
             monsterId: "grass-slime",
             name: "草原史萊姆",
             carried: true,
+            locked: false,
             eggPlaces: [],
           },
         }),
@@ -307,7 +311,7 @@ describe("stamp and progress", () => {
       makeMission({
         kills: [],
         deliver: [deliver("火", 3, 2)],
-        deliverPet: { monsterId: "m", name: "飛兔", carried: false, eggPlaces: [] },
+        deliverPet: { monsterId: "m", name: "飛兔", carried: false, locked: false, eggPlaces: [] },
       }),
       2 / 4,
     ],

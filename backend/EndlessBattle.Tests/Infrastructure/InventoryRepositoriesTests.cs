@@ -12,6 +12,48 @@ public class InventoryRepositoriesTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    [Fact]
+    public async Task Protection_RoundTripsPerInstance()
+    {
+        var characterId = await CreateCharacterAsync();
+        var first = await AddInventoryAsync(characterId, Plain("test-sword"));
+        var second = await AddInventoryAsync(characterId, Plain("test-sword"));
+        long favorite;
+        await using (var context = database.CreateDbContext())
+        {
+            var pets = new PetRepository(context);
+            favorite = await pets.AddAsync(characterId, TestPets.Create(), CancellationToken);
+            await pets.AddAsync(characterId, TestPets.Create(carried: false), CancellationToken);
+            await context.CharacterPets.Where(pet => pet.Id == favorite)
+                .ExecuteUpdateAsync(update => update.SetProperty(pet => pet.IsLocked, true), CancellationToken);
+            await context.CharacterInventories.Where(entry => entry.Id == first)
+                .ExecuteUpdateAsync(update => update.SetProperty(entry => entry.IsLocked, true), CancellationToken);
+        }
+
+        await SetSlotAsync(characterId, EquipmentSlot.Weapon, first);
+        Assert.Equivalent(new { Id = first, Locked = true }, (await GetLoadoutAsync(characterId)).Equipped[EquipmentSlot.Weapon]);
+        await using (var context = database.CreateDbContext())
+        {
+            var pets = new PetRepository(context);
+            var pet = (await pets.ListAsync(characterId, CancellationToken)).Single(pet => pet.Id == favorite);
+            await pets.UpdateAsync(characterId, pet with { Name = "小白", Carried = false, Level = 2 }, CancellationToken);
+            await new InventoryRepository(context, TestGameContent.Instance).UpdateEnhancementAsync(
+                characterId, first, 1, StatBonus.Zero, [new SocketedStone(1, "test-stone", StatBonus.Zero)], 1, CancellationToken);
+        }
+
+        await SetSlotAsync(characterId, EquipmentSlot.Weapon, second);
+        Assert.Equivalent(new { Id = second, Locked = false }, (await GetLoadoutAsync(characterId)).Equipped[EquipmentSlot.Weapon]);
+        await SetSlotAsync(characterId, EquipmentSlot.Weapon, null);
+        var entries = await ListInventoryAsync(characterId);
+        Assert.Equivalent(new { Id = first, Locked = true, RefineLevel = 1 }, entries[0]);
+        Assert.Single(entries[0].Sockets);
+        Assert.Equivalent(new { Id = second, Locked = false }, entries[1]);
+        await using var reader = database.CreateDbContext();
+        var saved = await new PetRepository(reader).ListAsync(characterId, CancellationToken);
+        Assert.Equivalent(new { Id = favorite, Locked = true, Name = "小白", Level = 2, Carried = false }, saved[0]);
+        Assert.Equivalent(new { Locked = false }, saved[1]);
+    }
+
     private async Task<long> CreateCharacterAsync()
     {
         var now = DateTimeOffset.UtcNow;

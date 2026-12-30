@@ -268,7 +268,10 @@ const confirmSynthesis = (step: StepOf<"synthesis">, data: ForgeData): ForgeTalk
       lines: [rateLine(recipe.successRate), { label: "花費", value: costText(recipe, step.count) }],
       count: { value: step.count, maximum: Math.max(step.count, makeableCount(recipe, data)) },
     },
-    action: { label: "合成", step },
+    action: {
+      label: "合成",
+      step: materialsShort(recipe, data.inventory, step.count) ? null : step,
+    },
     close: "取消",
   }
 }

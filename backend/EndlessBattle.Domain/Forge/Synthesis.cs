@@ -59,7 +59,7 @@ public static class Synthesis
         foreach (var (itemId, quantity) in materials)
         {
             var remaining = quantity;
-            foreach (var entry in bag.Where(entry => entry.ItemId == itemId))
+            foreach (var entry in AvailableMaterials(bag, itemId))
             {
                 if (remaining == 0)
                 {
@@ -80,6 +80,10 @@ public static class Synthesis
         return changed;
     }
 
+    // 只在取料時略過鎖定品，預算成品空間時它仍佔一格。
+    private static IEnumerable<InventoryEntry> AvailableMaterials(IReadOnlyList<InventoryEntry> bag, string itemId) =>
+        bag.Where(entry => entry.ItemId == itemId && !entry.Locked);
+
     // 以 long 計算，次數極大時不會溢位
     private static IReadOnlyList<string> CheckMaterials(Recipe recipe, int attempts, IReadOnlyList<InventoryEntry> bag)
     {
@@ -89,7 +93,7 @@ public static class Synthesis
         }
 
         var missing = Required(recipe).Any(material =>
-            (long)material.Quantity * attempts > bag.Where(entry => entry.ItemId == material.ItemId).Sum(entry => (long)entry.Quantity));
+            (long)material.Quantity * attempts > AvailableMaterials(bag, material.ItemId).Sum(entry => (long)entry.Quantity));
         return missing ? [ErrorCodes.MissingMaterials] : [];
     }
 

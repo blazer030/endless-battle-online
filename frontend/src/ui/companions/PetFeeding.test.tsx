@@ -126,6 +126,7 @@ describe("確認與結果", () => {
     await click("阿焰 Lv 4")
     await click("餵")
 
+    expect(screen.getByTestId("talk-card")).toHaveTextContent("稀有")
     expect(speech()).toBe("要把阿焰餵給小風嗎？\n阿焰就不會再回來了喔。")
     expect(screen.getByTestId("talk-card")).toHaveTextContent(
       /阿焰Lv 4・綠風蜂.*Lv 10.*Lv 11.*小風的經驗\+1,600餵完之後600 \/ 1,100/,
@@ -308,4 +309,105 @@ describe("確認與結果", () => {
     expect(speech()).toBe("")
     expect(selected()).toEqual(["泡泡 Lv 2"])
   })
+})
+
+test("SelectAll_StopsAtCapAcrossFilters", async () => {
+  const { api } = await openFeeding({ ...breeze, locked: true }, [
+    shell,
+    flame,
+    stored(5, "小葉", 1, { rarity: "Uncommon" }),
+    stored(6, "金羽", 8, { rarity: "Legendary" }),
+    stored(7, "保留", 2, { locked: true }),
+    stored(8, "跟隨", 2, { carried: true }),
+  ])
+  const locked = shown("button", "保留 Lv 2")
+  expect(locked).toBeDisabled()
+  expect(locked).toHaveAccessibleDescription(/已鎖定/)
+  expect(locked).not.toHaveAccessibleDescription(/經驗/)
+  await click("全選")
+  expect(selected()).toEqual(["小葉 Lv 1", "阿殼 Lv 3", "阿焰 Lv 4", "金羽 Lv 8"])
+  expect(summary()).toContain("已選 4 隻・經驗 +2,800")
+  expect(api.absorbPets).not.toHaveBeenCalled()
+  await click("稀有")
+  await click("全不選")
+  expect(summary()).toContain("已選 3 隻")
+  await click("全選")
+  await click("餵")
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("金羽")
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("傳說")
+  await click("取消")
+  expect(api.absorbPets).not.toHaveBeenCalled()
+  await click("餵")
+  vi.mocked(api.absorbPets).mockResolvedValue(makePets([breeze]))
+  await click("餵")
+  expect(api.absorbPets).toHaveBeenCalledExactlyOnceWith(1, [5, 3, 6, 4])
+})
+
+test("Feeding_RefreshPrunesNewlyLockedPets", async () => {
+  const { api } = await openFeeding(breeze, [bubble, shell])
+  await click("全選")
+  await click("餵")
+  vi.mocked(api.absorbPets).mockRejectedValue(new ApiError(400, ["PET_LOCKED"]))
+  vi.mocked(api.getPets).mockResolvedValue(makePets([breeze, { ...bubble, locked: true }, shell]))
+  await click("餵")
+  expect(speech()).toContain("寵物已鎖定")
+  await click("繼續")
+  expect(selected()).toEqual(["阿殼 Lv 3"])
+  expect(summary()).toContain("已選 1 隻・經驗 +300")
+  expect(shown("button", "泡泡 Lv 2")).toBeDisabled()
+  await click("餵")
+  expect(api.absorbPets).toHaveBeenCalledTimes(1)
+})
+
+test("Feeding_LockRereadBlocksSelectionAndConfirmationWithoutDimming", async () => {
+  const { api } = await openFeeding(breeze, [bubble, shell])
+  let arrive = () => {}
+  vi.mocked(api.absorbPets).mockRejectedValueOnce(new ApiError(400, ["PET_LOCKED"]))
+  vi.mocked(api.getPets).mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = () => resolve(makePets([breeze, { ...bubble, locked: true }, shell]))
+    }),
+  )
+  await click("泡泡 Lv 2")
+  await click("餵")
+  await click("餵")
+  expect(speech()).toContain("寵物已鎖定")
+  expect(speech()).not.toContain("解鎖")
+  await click("繼續")
+  expect(document.querySelector(".action-wait")).toBeInTheDocument()
+  await click("全選")
+  await click("阿殼 Lv 3")
+  await click("餵")
+  expect(selected()).toEqual(["泡泡 Lv 2"])
+  expect(speech()).toBe("")
+  arrive()
+  await wait()
+  expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
+  expect(selected()).toEqual([])
+  expect(shown("button", "餵")).toBeDisabled()
+  expect(api.absorbPets).toHaveBeenCalledOnce()
+})
+
+test("Feeding_ChangedMaterialsInvalidateAnOpenConfirmation", async () => {
+  const { api } = await openFeeding(breeze, [bubble, shell])
+  let arrive = () => {}
+  vi.mocked(api.absorbPets).mockRejectedValueOnce(new TypeError())
+  vi.mocked(api.getPets).mockReturnValueOnce(
+    new Promise((resolve) => {
+      arrive = () => resolve(makePets([breeze, { ...bubble, locked: true }, shell]))
+    }),
+  )
+  await click("全選")
+  await click("餵")
+  await click("餵")
+  await click("繼續")
+  await click("餵")
+  expect(speech()).toContain("這 2 隻")
+  arrive()
+  await wait()
+  expect(speech()).toBe("")
+  expect(summary()).toContain("已選 1 隻・經驗 +300")
+  expect(api.absorbPets).toHaveBeenCalledOnce()
+  await click("餵")
+  expect(speech()).toContain("阿殼餵給小風")
 })

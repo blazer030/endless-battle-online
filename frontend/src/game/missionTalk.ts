@@ -4,6 +4,7 @@ import { placeLine, sourceLines, type SourceEntry, type SourceLine } from "./ite
 import type { ItemTag } from "./itemTags"
 import {
   actionLabel,
+  canDeliverPet,
   completedRegular,
   dailyNotes,
   displayTitle,
@@ -142,9 +143,10 @@ const deliverObjective = ({
   }
 }
 
-const petObjective = ({ monsterId, name, carried, eggPlaces }: MissionDeliverPet): Objective => {
+const petObjective = (pet: MissionDeliverPet): Objective => {
+  const { monsterId, name, carried, locked, eggPlaces } = pet
   const text = `交付寵物 ${name}`
-  const progress = carried ? "攜帶中" : "未攜帶"
+  const progress = !carried ? "未攜帶" : locked ? "已鎖定" : "攜帶中"
   return {
     picture: { kind: "monsters", id: monsterId },
     name,
@@ -153,7 +155,7 @@ const petObjective = ({ monsterId, name, carried, eggPlaces }: MissionDeliverPet
     count: "寵物",
     progress,
     short: { text: "寵物", progress },
-    met: carried,
+    met: canDeliverPet(pet),
     sourceLines:
       eggPlaces.length === 0
         ? null
@@ -526,6 +528,7 @@ const fullCategory = ({ rewards }: Mission) => {
 const refusals: readonly [string, (mission: Mission, activeLimit: number) => MissionTalk][] = [
   ["ITEMS_MISSING", () => failure("東西不夠", "交付的東西\n好像還差一點呢……")],
   ["OBJECTIVE_INCOMPLETE", () => failure("還沒達成", "討伐的數量\n好像還差一點呢……")],
+  ["PET_LOCKED", () => failure("寵物已鎖定", "這隻寵物無法交付。")],
   [
     "PET_MISSING",
     ({ deliverPet }) =>

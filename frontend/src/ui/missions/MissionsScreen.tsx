@@ -22,6 +22,7 @@ import {
   type MissionPlace,
 } from "../../game/missionTalk"
 import {
+  actionLabel,
   MaxActiveMissions,
   openingPage,
   type BoardPage,
@@ -128,7 +129,16 @@ export const MissionsScreen = ({
     else setOpenedPlaces(places.slice(0, -1))
   }
 
-  const feedback = useActionFeedback()
+  // 舊資料可交付時才擋重送。尚未達標的任務可照常開啟放棄確認。
+  const top = places.at(-1)
+  const active =
+    top?.kind === "mission" ? board.value?.active.find(({ id }) => id === top.missionId) : undefined
+  const waitingForDelivery =
+    board.rereading === true &&
+    step?.kind !== "answer" &&
+    active?.ready === true &&
+    actionLabel(active) === "交付"
+  const feedback = useActionFeedback(waitingForDelivery)
   const { unlessBusy } = feedback
   const [levelUp, setLevelUp] = useState<LevelUpReport | null>(null)
   const serial = useRef(0)
@@ -143,9 +153,11 @@ export const MissionsScreen = ({
 
   const askedMission =
     step?.kind === "question"
-      ? (board.value?.active.find(({ id }) => id === step.missionId) ?? null)
+      ? (board.value?.active.find(
+          ({ id, ready }) => id === step.missionId && (step.ask !== "handOver" || ready),
+        ) ?? null)
       : null
-  // 問到一半委託已經不在手邊：不用再問
+  // 委託已不在手邊或重讀後已不可交付，收起舊的確認卡
   if (step?.kind === "question" && askedMission === null) setStep(null)
 
   const speechOf = (): Speech<MissionAction> | null => {

@@ -9,6 +9,16 @@ public class PetGrowthTests
 {
     private static Pet At(int level, int experience) => TestPets.Create() with { Level = level, Experience = experience };
 
+    [Fact]
+    public void Absorb_LockedMaterialRefusesWholeBatch()
+    {
+        var recipient = TestPets.Create(carried: false) with { Id = 1 };
+        var eligible = recipient with { Id = 2 };
+        var locked = recipient with { Id = 3, Locked = true };
+
+        Assert.Equal(["PET_LOCKED"], PetGrowth.CanAbsorb([recipient, eligible, locked], recipient.Id, [eligible.Id, locked.Id]));
+    }
+
     private static MonsterDefinition Species(MonsterRarity? rarity, int meet = 0) =>
         new("monster-x", "測試", HealthPoints: 100, ManaPoints: 0, Attack: 10, MagicAttack: 0, Defense: 0, MagicDefense: 0, Agility: 0, Spirit: 0, Element: 0, Meet: meet)
         {

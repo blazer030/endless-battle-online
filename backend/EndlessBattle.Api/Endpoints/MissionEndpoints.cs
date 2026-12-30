@@ -76,7 +76,7 @@ public static class MissionEndpoints
                 full.Daily,
                 full.Kills.Select(kill => new ActiveMissionKillResponse(kill.MonsterId, kill.MonsterName, kill.Count, kill.Progress)).ToList(),
                 full.Deliver.Select(item => new ActiveMissionDeliverResponse(item.ItemId, item.Name, item.Quantity, item.Owned)).ToList(),
-                full.DeliverPet is { } pet ? new MissionPetResponse(pet.MonsterId, pet.Name, pet.Carried) : null,
+                full.DeliverPet is { } pet ? new MissionPetResponse(pet.MonsterId, pet.Name, pet.Carried, pet.Locked) : null,
                 full.RequiredSkill is { } skill ? new ActiveMissionRequiredSkillResponse(skill.SkillId, skill.Name, skill.Level, skill.Met) : null,
                 full.Ready,
                 full.ExpiresAt);
@@ -130,6 +130,7 @@ public static class MissionEndpoints
                     species,
                     content.GetMonster(species).Name,
                     species == carriedPetMonsterId,
+                    species == carriedPetMonsterId && board.CarriedPetLocked,
                     board.EggPlaces.GetValueOrDefault(species, []).Select(place => new EggPlaceResponse(place.Id, place.Name)).ToList())
                 : null,
             mission.RequiredSkill is { } required

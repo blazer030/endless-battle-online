@@ -37,6 +37,9 @@ import type { CharacterVo } from "../../game/character"
 import { newlyInactiveEquipment } from "../../game/equipmentActivity"
 import {
   bagSlotsOf,
+  clampQuantity,
+  equippedIn,
+  firstKnownReason,
   isStaleSale,
   sellPrice,
   type EquipmentSlot,
@@ -61,6 +64,7 @@ import {
   type ExpansionStep,
   type ItemCardStep,
   type SaleStep,
+  type PendingStep,
 } from "./BagTalkLayer"
 import { createCharacterReads } from "./characterReads"
 import { EquipmentPage, type BagData } from "./EquipmentPage"
@@ -76,6 +80,7 @@ export type BagScreenApi = Pick<
   | "useItem"
   | "sell"
   | "sellBatch"
+  | "setEquipmentLocked"
   | "expandBag"
 >
 
@@ -110,6 +115,23 @@ const loadAll = async (api: BagScreenApi): Promise<BagData> => {
 }
 
 const reasonsOf = (error: unknown) => (error instanceof ApiError ? error.reasons : null)
+
+const needsInventoryRead = (reasons: readonly string[] | null) => {
+  const reason = firstKnownReason(reasons)
+  return reason === "EQUIPMENT_LOCKED" || reason === "CONCURRENT_UPDATE"
+}
+
+// 換上新背包時按個體編號重新找卡片，不能拿同名的另一件接續動作
+const refreshedCard = (card: ItemCardStep, inventory: InventoryVo): ItemCardStep | null => {
+  const { inventoryId, category } = card.item
+  const item =
+    card.location === "bag"
+      ? bagSlotsOf(inventory, category).items.find(
+          (candidate) => candidate.inventoryId === inventoryId,
+        )
+      : equippedIn(inventory, card.location)?.item
+  return item?.inventoryId === inventoryId ? { ...card, item } : null
+}
 
 // 正在說哪一件，格子跟著標出來；失敗之後還會回到那張卡，所以也算
 const openedItemId = (step: BagStep): number | null => {
@@ -171,16 +193,20 @@ export const BagScreen = ({
   const [lastSpoken, setLastSpoken] = useState<BagStep>(entrance)
   if (speaking !== null && speaking !== lastSpoken) setLastSpoken(speaking)
 
+  const [sendInventoryRead] = useState(createAnswerOrder)
   useEffect(() => {
     let isCurrent = true
+    const accept = sendInventoryRead()
     loadAll(api).then(
       (loaded) => {
         if (!isCurrent) return
-        setData(loaded)
-        onCharacterChange(loaded.character)
+        accept(() => {
+          setData(loaded)
+          onCharacterChange(loaded.character)
+        })
       },
       () => {
-        if (isCurrent) setStep({ kind: "loadFailure", serial: nextSerial() })
+        if (isCurrent) accept(() => setStep({ kind: "loadFailure", serial: nextSerial() }))
       },
     )
     return () => {
@@ -235,24 +261,64 @@ export const BagScreen = ({
   const send = async <Answer extends { readonly inventory: InventoryVo }>(
     request: () => Promise<Answer>,
   ) => {
+    const accept = sendInventoryRead()
     const answer = await feedback.run(request)
     if (answer.ok) {
-      changeInventory(answer.value.inventory)
-      void characterReads.refresh(readCharacter)
+      accept(() => {
+        changeInventory(answer.value.inventory)
+        void characterReads.refresh(readCharacter)
+      })
     }
     return answer
+  }
+
+  // 仍由等待層擋住操作，重讀失敗只能重讀或離開
+  const reread = async (pending: PendingStep): Promise<BagStep | null> => {
+    const accept = sendInventoryRead()
+    const answer = await feedback.run(() => api.getInventory())
+    if (!answer.ok) return { kind: "loadFailure", pending, serial: nextSerial() }
+    const inventory = answer.value
+    let next: BagStep | null = null
+    accept(() => {
+      changeInventory(inventory)
+      if (pending?.kind === "batchSale" && batch !== null) {
+        const remaining = reconcileSelection(batch, inventory)
+        setBatch(remaining)
+        next = remaining.size === 0 ? null : pending
+      } else if (pending?.kind === "card") next = refreshedCard(pending, inventory)
+      else if (pending?.kind === "sale") {
+        const card = refreshedCard(pending.card, inventory)
+        next =
+          card === null || card.item.locked
+            ? card
+            : { ...pending, card, quantity: clampQuantity(pending.quantity, card.item.quantity) }
+      } else next = pending
+    })
+    return next
+  }
+
+  const toggleLock = async (card: ItemCardStep) => {
+    const { inventoryId, locked } = card.item
+    const accept = sendInventoryRead()
+    const answer = await feedback.run(() => api.setEquipmentLocked(inventoryId, !locked))
+    if (answer.ok) {
+      accept(() => {
+        changeInventory(answer.value)
+        setStep(refreshedCard(card, answer.value))
+      })
+    } else say(actionFailureTalk(reasonsOf(answer.error)), await reread(card))
   }
 
   // 失敗由主角說原因，點掉之後回到 retry；獸欄滿了改問要不要過去
   const sendOrExplain = async <Answer extends { readonly inventory: InventoryVo }>(
     request: () => Promise<Answer>,
-    retry: BagStep | null,
+    retry: PendingStep,
   ) => {
     const answer = await send(request)
     if (answer.ok) return answer.value
     const reasons = reasonsOf(answer.error)
     if (isStableFull(reasons)) setStep({ kind: "stableFull", serial: nextSerial() })
-    else say(actionFailureTalk(reasons), retry)
+    else say(actionFailureTalk(reasons), needsInventoryRead(reasons) ? await reread(retry) : retry)
     return null
   }
 
@@ -260,7 +326,7 @@ export const BagScreen = ({
     card: ItemCardStep,
     outcome: ActionOutcome,
     request: () => Promise<InventoryVo>,
-    retry: BagStep = card,
+    retry: ItemCardStep | SaleStep = card,
   ) => {
     const answer = await sendOrExplain(async () => ({ inventory: await request() }), retry)
     if (answer === null) return
@@ -276,7 +342,7 @@ export const BagScreen = ({
     if (location === "bag") return Promise.resolve()
     return sendFromCard(card, { kind: "unequip", item }, () => api.unequip(location))
   }
-  const consume = async (item: InventoryItem, retry: BagStep | null) => {
+  const consume = async (item: InventoryItem, retry: PendingStep) => {
     const result = await sendOrExplain(async () => {
       const used = await api.useItem(item.inventoryId)
       if (used.offline !== null) onAdventureSettled?.(used.offline)
@@ -303,6 +369,7 @@ export const BagScreen = ({
   const sell = (sale: SaleStep) => {
     const { card, quantity } = sale
     const { item } = card
+    if (item.locked) return
     const money = sellPrice(item.price, quantity)
     return sendFromCard(
       card,
@@ -316,34 +383,17 @@ export const BagScreen = ({
   const sellBatch = async () => {
     if (data === null || batch === null) return
     const rows = saleRows(batch, data.inventory)
-    const reloaded: InventoryVo[] = []
-    const answer = await send(async () => {
-      try {
-        return { inventory: await api.sellBatch(batchSales(rows)) }
-      } catch (error) {
-        if (isStaleSale(reasonsOf(error)))
-          await api.getInventory().then(
-            (inventory) => reloaded.push(inventory),
-            () => undefined,
-          )
-        throw error
-      }
-    })
+    if (rows.length === 0) return
+    const answer = await send(async () => ({ inventory: await api.sellBatch(batchSales(rows)) }))
     if (answer.ok) {
       setBatch(null)
       say(actionResultTalk({ kind: "sellBatch", ...batchTotals(rows) }), null)
       return
     }
-    let remaining = batch
-    for (const inventory of reloaded) {
-      changeInventory(inventory)
-      remaining = reconcileSelection(batch, inventory)
-      setBatch(remaining)
-    }
-    say(
-      batchSaleFailureTalk(reasonsOf(answer.error)),
-      remaining.size === 0 ? null : { kind: "batchSale" },
-    )
+    const reasons = reasonsOf(answer.error)
+    const retry = { kind: "batchSale" } as const
+    const reload = isStaleSale(reasons) || needsInventoryRead(reasons)
+    say(batchSaleFailureTalk(reasons), reload ? await reread(retry) : retry)
   }
 
   const expand = async ({ category: expanding, growth }: ExpansionStep) => {
@@ -399,6 +449,7 @@ export const BagScreen = ({
       case "use":
         return void consume(card.item, card)
       case "sell":
+        if (card.item.locked) return
         return setStep({ kind: "sale", card, quantity: 1 })
       case "cancel":
         return setStep(null)
@@ -446,11 +497,16 @@ export const BagScreen = ({
             setVisit((count) => count + 1)
             setPlace({ kind })
           },
-          retry: () => {
-            setStep(null)
-            setLoadAttempt((count) => count + 1)
-          },
-          leave: onBack,
+          retry: (pending) =>
+            unlessBusy(() => {
+              if (pending !== undefined) void reread(pending).then(setStep)
+              else {
+                setStep(null)
+                setLoadAttempt((count) => count + 1)
+              }
+            })(),
+          leave: unlessBusy(onBack),
+          toggleLock: (card) => unlessBusy(() => void toggleLock(card))(),
           chooseOnCard: (action, card) => unlessBusy(() => chooseOnCard(action, card))(),
           answerQuestion: (action, { action: kind, card, askedAt }) =>
             unlessBusy(() => {

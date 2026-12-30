@@ -135,12 +135,14 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
 
     // 規格 pet-growth「Absorbing removes the other pet and gives its worth」：Lv 1、0 經驗吃 Lv 1 的 Common（測試雪精）→ Lv 2、0；
     // 回傳更新後的清單，資料庫裡被餵掉的那一列不見、吃的那一列更新
-    [Fact]
-    public async Task Absorbing_returns_the_updated_listing()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Absorbing_returns_the_updated_listing(bool recipientLocked)
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var client = await CreateClientWithCharacterAsync(factory);
-        var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false));
+        var eater = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false) with { Locked = recipientLocked });
         var eaten = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false));
 
         var body = await ReadOkAsync(await client.PostAsJsonAsync("/api/pets/absorb", new { petId = eater, absorbedPetIds = new[] { eaten } }, CancellationToken));
@@ -149,6 +151,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal((eater, 2, 0), (pet.GetProperty("id").GetInt64(), pet.GetProperty("level").GetInt32(), pet.GetProperty("experience").GetInt32()));
         var stored = Assert.Single(await StoredPetsAsync(factory, client));
         Assert.Equal((eater, 2, 0), (stored.Id, stored.Level, stored.Experience));
+        Assert.Equal(recipientLocked, stored.Locked);
     }
 
     // 規格 pet-growth「Several pets in one feeding」：Lv 1 一次吃 Lv 1 與 Lv 2 的 Common（100＋200）→ Lv 3、0，兩隻都不在了
@@ -213,7 +216,12 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
     [InlineData("stored pet A", "stored pet B, not the character's", "PET_UNKNOWN")]
     [InlineData("stored pet A", "the same pet A", "SAME_PET")]
     [InlineData("stored pet A", "stored pet B, the carried pet", "PET_CARRIED")]
+    [InlineData("stored pet A", "locked pet B, the carried pet", "PET_CARRIED")]
+    [InlineData("level 150 pet", "locked pet B", "PET_LOCKED")]
     [InlineData("level 150 pet", "stored pet B", "MAX_LEVEL")]
+    [InlineData("level 150 pet", "locked pet B, the carried pet, level 150 pet, not the character's", "PET_UNKNOWN")]
+    [InlineData("level 150 pet", "locked pet B, the carried pet, level 150 pet", "SAME_PET")]
+    [InlineData("stored pet A", "stored pet B, locked pet B", "PET_LOCKED")]
     public async Task Absorbing_is_refused(string absorbing, string absorbed, string reason)
     {
         await using var factory = new EndlessBattleApiFactory(database);
@@ -223,6 +231,7 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         {
             ["stored pet A"] = await GivePetAsync(factory, client, TestPets.Create(name: "甲", carried: false)),
             ["stored pet B"] = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false)),
+            ["locked pet B"] = await GivePetAsync(factory, client, TestPets.Create(name: "乙", carried: false) with { Locked = true }),
             ["the carried pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丙")),
             ["level 150 pet"] = await GivePetAsync(factory, client, TestPets.Create(name: "丁", carried: false) with { Level = 150 }),
             ["not the character's"] = await GivePetAsync(factory, stranger, TestPets.Create(name: "戊")),
@@ -377,6 +386,22 @@ public class PetEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode);
         var problem = await again.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
         Assert.Equal(["TOO_SOON"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+    }
+
+    [Fact]
+    public async Task Release_LockedPetStaysCarried()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateClientWithCharacterAsync(factory);
+        var petId = await GivePetAsync(factory, client, TestPets.Create(carried: true) with { Locked = true });
+        var before = await StoredPetsAsync(factory, client);
+
+        var response = await client.PostAsJsonAsync("/api/pets/release", new { petId }, CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
+        Assert.Equal(["PET_LOCKED"], problem.GetProperty("reasons").EnumerateArray().Select(reason => reason.GetString()));
+        Assert.Equal(before, await StoredPetsAsync(factory, client));
     }
 
     [Fact]

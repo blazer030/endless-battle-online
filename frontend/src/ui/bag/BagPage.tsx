@@ -48,7 +48,7 @@ type Props = {
 }
 
 // 現在穿不上的裝備：每格都要重算其他有效裝備，只在背包或角色換了才重算
-const lockedItemIds = (data: BagData | null): ReadonlySet<number> =>
+const unwearableItemIds = (data: BagData | null): ReadonlySet<number> =>
   new Set(
     data === null
       ? []
@@ -78,7 +78,7 @@ export const BagPage = ({
   onOpenItem,
   onExpand,
 }: Props) => {
-  const lockedIds = useMemo(() => lockedItemIds(data), [data])
+  const unwearableIds = useMemo(() => unwearableItemIds(data), [data])
   const itemsOf = (id: ItemCategory) => (data === null ? [] : bagSlotsOf(data.inventory, id).items)
   const slots = data === null ? null : bagSlotsOf(data.inventory, category)
   const items = itemsOf(category)
@@ -139,7 +139,7 @@ export const BagPage = ({
             category={category}
             cells={cells}
             loading={data === null}
-            lockedIds={lockedIds}
+            unwearableIds={unwearableIds}
             selection={batch}
             openedId={openedId}
             onOpen={onOpenItem}

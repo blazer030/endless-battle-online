@@ -101,6 +101,7 @@ export const createBagApi = (overrides: Partial<BagScreenApi> = {}): BagScreenAp
   useItem: vi.fn(),
   sell: vi.fn(),
   sellBatch: vi.fn(),
+  setEquipmentLocked: vi.fn(),
   expandBag: vi.fn(),
   ...overrides,
 })

@@ -21,6 +21,13 @@ public static class InventoryEndpoints
         inventory.MapGet("/", async (ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(ToResponse(await service.GetAsync(user.GetAccountId(), cancellationToken))));
 
+        inventory.MapPost("/lock", async (EquipmentLockRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
+        {
+            var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id");
+            var locked = request.Locked ?? throw RequestErrors.Invalid("缺少鎖定狀態");
+            return TypedResults.Ok(ToResponse(await service.SetLockedAsync(user.GetAccountId(), inventoryId, locked, cancellationToken)));
+        });
+
         inventory.MapPost("/equip", async (EquipRequest request, ClaimsPrincipal user, InventoryService service, CancellationToken cancellationToken) =>
         {
             var inventoryId = request.InventoryId ?? throw RequestErrors.Invalid("缺少道具 id");
@@ -86,6 +93,7 @@ public static class InventoryEndpoints
 
     internal static InventoryItemResponse ToItem(InventoryItem item) => new(
         item.Entry.Id,
+        item.Entry.Locked,
         item.Item.Id,
         item.Item.Name,
         item.Item.Category,

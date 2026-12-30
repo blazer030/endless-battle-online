@@ -19,13 +19,14 @@ type Bag = Pick<InventoryVo, "bag">
 export const noSelection: BatchSelection = new Map()
 
 // 勳章伺服器不收；售價 0 的只是不讓它混進批次，單件照樣能賣
-export const isBatchSellable = (item: Pick<InventoryItem, "category" | "price">) =>
-  item.category !== "Medal" && item.price > 0
+export const isBatchSellable = (item: Pick<InventoryItem, "category" | "price" | "locked">) =>
+  item.category !== "Medal" && item.price > 0 && !item.locked
 
 const withQuantity = (selection: BatchSelection, inventoryId: number, quantity: number) =>
   new Map(selection).set(inventoryId, quantity)
 
 export const toggleCell = (selection: BatchSelection, item: InventoryItem): BatchSelection => {
+  if (!isBatchSellable(item)) return selection
   if (!selection.has(item.inventoryId))
     return withQuantity(selection, item.inventoryId, item.quantity)
   const next = new Map(selection)
@@ -58,16 +59,16 @@ export const toggleAll = (
 }
 
 export const selectedCellCount = (selection: BatchSelection, items: readonly InventoryItem[]) =>
-  items.filter((item) => selection.has(item.inventoryId)).length
+  items.filter((item) => isBatchSellable(item) && selection.has(item.inventoryId)).length
 
 // 確認視窗的列：強化過的在前，其餘照背包順序
 export const saleRows = (selection: BatchSelection, inventory: Bag): SaleRow[] =>
   bagItems(inventory)
     .flatMap((item) => {
-      const quantity = selection.get(item.inventoryId)
-      return quantity === undefined
-        ? []
-        : [{ item, quantity, money: sellPrice(item.price, quantity) }]
+      const selected = selection.get(item.inventoryId)
+      if (selected === undefined || !isBatchSellable(item)) return []
+      const quantity = clampQuantity(selected, item.quantity)
+      return [{ item, quantity, money: sellPrice(item.price, quantity) }]
     })
     .sort((left, right) => Number(right.item.enhanced) - Number(left.item.enhanced))
 
@@ -82,21 +83,16 @@ export const setSaleQuantity = (
   item: InventoryItem,
   quantity: number,
 ): BatchSelection =>
-  withQuantity(selection, item.inventoryId, clampQuantity(quantity, item.quantity))
+  isBatchSellable(item)
+    ? withQuantity(selection, item.inventoryId, clampQuantity(quantity, item.quantity))
+    : selection
 
 export const hasQuantityControl = (item: Pick<InventoryItem, "category" | "quantity">) =>
   !isEquipment(item.category) && item.quantity > 1
 
-// 重讀背包之後：不存在的拿掉、超過現有的降到現有
+// 重讀背包之後只保留仍可賣的列與現有數量，之後解鎖或補貨也不自動選回來
 export const reconcileSelection = (selection: BatchSelection, inventory: Bag): BatchSelection =>
-  new Map(
-    bagItems(inventory).flatMap((item) => {
-      const quantity = selection.get(item.inventoryId)
-      return quantity === undefined
-        ? []
-        : [[item.inventoryId, Math.min(quantity, item.quantity)] as const]
-    }),
-  )
+  new Map(saleRows(selection, inventory).map(({ item, quantity }) => [item.inventoryId, quantity]))
 
 export const batchSales = (rows: readonly SaleRow[]) =>
   rows.map(({ item, quantity }) => ({ inventoryId: item.inventoryId, quantity }))

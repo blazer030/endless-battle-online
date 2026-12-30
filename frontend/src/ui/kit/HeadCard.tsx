@@ -47,7 +47,7 @@ export const HeadCard = ({
       <span className="flex min-w-0 flex-1 flex-col justify-center">
         <span className="flex items-center gap-[8px]">
           <b
-            className={`min-w-0 ${wraps ? "" : "truncate"} ${serif} text-[16px] leading-[1.5] font-bold`}
+            className={`min-w-0 ${wraps ? "wrap-anywhere" : "truncate"} ${serif} text-[16px] leading-[1.5] font-bold`}
           >
             {name}
           </b>
@@ -87,7 +87,7 @@ type Action = { label: string; disabled?: boolean; onAction: () => void }
 // 面板底固定的一列：左邊收不回來的動作（紅），右邊平常的動作
 export const ActionRow = ({ danger, action }: { danger: Action; action: Action }) => (
   <div className="grid h-[60px] flex-none grid-cols-[104px_1fr] items-center gap-[8px] border-0 border-t border-solid border-secondary-50/18 px-[10px]">
-    <PanelButton kind="danger" size="large" onClick={danger.onAction}>
+    <PanelButton kind="danger" size="large" disabled={danger.disabled} onClick={danger.onAction}>
       {danger.label}
     </PanelButton>
     <PanelButton kind="primary" size="large" disabled={action.disabled} onClick={action.onAction}>

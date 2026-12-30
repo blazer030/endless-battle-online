@@ -8,6 +8,9 @@ public sealed record InventoryEntry(
     int RefineLevel,
     StatBonus RefineBonus,
     IReadOnlyList<SocketedStone> Sockets,
-    int Holes);
+    int Holes)
+{
+    public bool Locked { get; init; }
+}
 
 public sealed record SocketedStone(int Hole, string StoneId, StatBonus Rolled);

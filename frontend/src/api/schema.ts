@@ -1098,6 +1098,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/inventory/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["EquipmentLockRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["InventoryResponse"];
+                    };
+                };
+            };
+        };
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory/equip": {
         parameters: {
             query?: never;
@@ -1889,6 +1928,45 @@ export interface paths {
         };
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pets/lock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path?: never;
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["PetLockRequest"];
+                };
+            };
+            responses: {
+                /** @description OK */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["PetsResponse"];
+                    };
+                };
+            };
+        };
         delete?: never;
         options?: never;
         head?: never;
@@ -3211,6 +3289,11 @@ export interface components {
             placeId: number;
             placeName: string;
         };
+        EquipmentLockRequest: {
+            /** Format: int64 */
+            inventoryId: null | number;
+            locked: null | boolean;
+        };
         EquipmentRequirementResponse: {
             /** Format: int32 */
             strength: number;
@@ -3665,6 +3748,7 @@ export interface components {
         InventoryItemResponse: {
             /** Format: int64 */
             inventoryId: number;
+            locked: boolean;
             itemId: string;
             name: string;
             category: components["schemas"]["ItemCategory"];
@@ -4062,6 +4146,7 @@ export interface components {
             monsterId: string;
             name: string;
             carried: boolean;
+            locked: boolean;
             eggPlaces: components["schemas"]["EggPlaceResponse"][];
         };
         MissionDeliverResponse: {
@@ -4089,6 +4174,7 @@ export interface components {
             monsterId: string;
             name: string;
             carried: boolean;
+            locked: boolean;
         };
         MissionRequest: {
             missionId: null | string;
@@ -4245,6 +4331,11 @@ export interface components {
             /** Format: int32 */
             points: number;
         };
+        PetLockRequest: {
+            /** Format: int64 */
+            petId: null | number;
+            locked: null | boolean;
+        };
         /** @enum {unknown} */
         PetPersonality: "Aggressive" | "Cold" | "Ironwall" | "Desperate";
         PetRequest: {
@@ -4268,6 +4359,7 @@ export interface components {
             /** Format: int32 */
             intimacy: number;
             carried: boolean;
+            locked: boolean;
             /** Format: int32 */
             age: number;
             /** Format: date-time */

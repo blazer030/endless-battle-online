@@ -299,3 +299,50 @@ test("重讀也失敗：選取不動", async () => {
   await pressBackground()
   expect(cardRows()).toEqual(threeRows)
 })
+
+test("全選排除鎖定和強化品，手選只能加上未鎖定的強化品", async () => {
+  const locked = { ...woodenSword, inventoryId: 25, name: "木弓", locked: true }
+  await renderBag({ inventory: bagWith([woodenSword, refinedSword, locked]) })
+  await openBag()
+  await click("批次賣出")
+  await click("全選")
+  expect(cell("木弓")).toBeDisabled()
+  expect(cell("木弓")).toHaveAccessibleDescription(/已鎖定/)
+  expect(cell("鋼劍 +2")).toHaveAttribute("aria-pressed", "false")
+  fireEvent.click(cell("木弓"))
+  await click("鋼劍 +2")
+  expect(shown("group", "批次賣出")).toHaveTextContent("已選 2 件207")
+})
+
+test("批次鎖定衝突後重算價格、數量和強化警告，清空時關閉確認", async () => {
+  const getInventory = vi
+    .fn()
+    .mockResolvedValueOnce(fullBag())
+    .mockResolvedValueOnce(
+      bagWith([
+        { ...refinedSword, locked: true },
+        { ...potions, quantity: 8, price: 30 },
+      ]),
+    )
+    .mockResolvedValue(bagWith([refinedSword]))
+  const { api } = await openBatch({
+    getInventory,
+    sellBatch: vi
+      .fn()
+      .mockRejectedValueOnce(new ApiError(400, ["EQUIPMENT_LOCKED"]))
+      .mockRejectedValue(new ApiError(409, ["CONCURRENT_UPDATE"])),
+  })
+  await click(/^賣出/)
+  expect(spoken().result).toBe("裝備已鎖定")
+  await pressBackground()
+  expect(spoken().result).toBeNull()
+  expect(cardRows()).toEqual(["小補給藥劑1208"])
+  expect(options()).toEqual(["賣出120", "取消"])
+  expect(api.sellBatch).toHaveBeenCalledOnce()
+  await click(/^賣出/)
+  expect(api.sellBatch).toHaveBeenLastCalledWith([{ inventoryId: 24, quantity: 8 }])
+  expect(spoken().result).toBe("資料已更新")
+  await pressBackground()
+  expect(isSpeaking()).toBe(false)
+  expect(shown("group", "批次賣出")).toHaveTextContent("已選 0 件")
+})

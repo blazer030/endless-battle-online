@@ -9,6 +9,8 @@ public interface IInventoryRepository
 
     Task<long> AddAsync(long characterId, InventoryEntry entry, CancellationToken cancellationToken);
 
+    Task SetLockedAsync(long characterId, long id, bool locked, CancellationToken cancellationToken);
+
     Task UpdateQuantityAsync(long characterId, long id, int quantity, CancellationToken cancellationToken);
 
     // 一次寫入多格的新數量（背包編號 → 數量），數量 0 的那格移除

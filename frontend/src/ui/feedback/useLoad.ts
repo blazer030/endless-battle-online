@@ -6,6 +6,8 @@ type State<Value> = {
   readonly value: Value | null
   // 第幾次讀不到；沒有失敗是 null
   readonly failure: number | null
+  // 保留舊值等待確認中，會消耗個體的操作要等新清單回來
+  readonly rereading?: boolean
 }
 
 export type Loading<Value> = State<Value> & {
@@ -63,7 +65,7 @@ export const useLoad = <Value>(request: () => Promise<Value>): Loading<Value> =>
     const ifLatest = (apply: () => void) => {
       if (turn === rereads.current) inOrder(apply)
     }
-    setState(({ value }) => ({ value, failure: null }))
+    setState(({ value }) => ({ value, failure: null, rereading: true }))
     request().then(
       (value) => ifLatest(() => setState({ value, failure: null })),
       () => ifLatest(() => setState(({ value }) => ({ value, failure }))),

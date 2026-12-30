@@ -580,6 +580,7 @@ public sealed record EquippedItemResponse(EquipmentSlot Slot, InventoryItemRespo
 
 public sealed record InventoryItemResponse(
     long InventoryId,
+    bool Locked,
     string ItemId,
     string Name,
     ItemCategory Category,
@@ -655,6 +656,8 @@ public sealed record RefineRangeResponse(string Stat, int Minimum, int Maximum)
 
 // Kind 是魔石種類（九個能力名之一），沒有種類的魔石為 null；Rolled 是這顆現在加多少，固定魔石照內容
 public sealed record SocketResponse(int Hole, string StoneId, string StoneName, string? Kind, StatBonusResponse Rolled);
+
+public sealed record EquipmentLockRequest(long? InventoryId, bool? Locked);
 
 public sealed record EquipRequest(long? InventoryId);
 
@@ -826,10 +829,10 @@ public sealed record MissionResponse(
 public sealed record MissionRequiredSkillResponse(string SkillId, string Name, int Level, bool Met, int? LearnedLevel);
 
 // 要交出的寵物物種；Carried：攜帶中的寵物是這個物種
-public sealed record MissionPetResponse(string MonsterId, string Name, bool Carried);
+public sealed record MissionPetResponse(string MonsterId, string Name, bool Carried, bool Locked);
 
 // EggPlaces：哪些地點的寵物蛋孵得出這個物種，照世界的地點順序；孵不出來時是空清單
-public sealed record MissionDeliverPetResponse(string MonsterId, string Name, bool Carried, IReadOnlyList<EggPlaceResponse> EggPlaces);
+public sealed record MissionDeliverPetResponse(string MonsterId, string Name, bool Carried, bool Locked, IReadOnlyList<EggPlaceResponse> EggPlaces);
 
 public sealed record EggPlaceResponse(int PlaceId, string PlaceName);
 
@@ -869,6 +872,8 @@ public sealed record MissionCompleteResponse(
 
 // carry、store、release 只看 PetId；rename 另看 Name；feed 另看 FoodId
 // absorb 用 PetId（吃的那隻）與 AbsorbedPetIds（被餵掉的，至少一隻，重複的 id 算一次）
+public sealed record PetLockRequest(long? PetId, bool? Locked);
+
 public sealed record PetRequest(long? PetId, string? Name, string? FoodId, IReadOnlyList<long>? AbsorbedPetIds = null);
 
 public sealed record PetsResponse(IReadOnlyList<PetResponse> Pets, int MaxPets, IReadOnlyList<PetFoodResponse> Foods);
@@ -886,6 +891,7 @@ public sealed record PetResponse(
     int Satiety,
     int Intimacy,
     bool Carried,
+    bool Locked,
     int Age,
     DateTimeOffset NextFeedAt,
     int? MaxHealthPoints,

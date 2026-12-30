@@ -158,7 +158,11 @@ const actionsOf = (
     footer: (
       <ActionRow
         danger={{ label: "放棄", onAction: onAbandon }}
-        action={{ label: actions.complete, disabled: !actions.ready, onAction: onComplete }}
+        action={{
+          label: actions.complete,
+          disabled: !actions.ready,
+          onAction: onComplete,
+        }}
       />
     ),
   }

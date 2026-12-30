@@ -28,10 +28,18 @@ public sealed class InventoryRepository(EndlessBattleDbContext context, IGameCon
             RefineBonus = EnhancementJson.SerializeBonus(entry.RefineBonus),
             Sockets = EnhancementJson.SerializeSockets(entry.Sockets),
             Holes = entry.Holes,
+            IsLocked = entry.Locked,
         };
         context.CharacterInventories.Add(row);
         await context.SaveChangesAsync(cancellationToken);
         return row.Id;
+    }
+
+    public async Task SetLockedAsync(long characterId, long id, bool locked, CancellationToken cancellationToken)
+    {
+        var row = await FindAsync(characterId, id, cancellationToken);
+        row.IsLocked = locked;
+        await context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task UpdateQuantityAsync(long characterId, long id, int quantity, CancellationToken cancellationToken)
@@ -86,14 +94,13 @@ public sealed class InventoryRepository(EndlessBattleDbContext context, IGameCon
 
     // 道具 id 已不在內容裡的列回 null（資料庫保留，內容加回來就恢復）；鑲嵌的魔石不在內容裡時那個孔不回傳
     internal static InventoryEntry? ToEntry(CharacterInventory row, IGameContent content) =>
-        ToEntry(row.Id, row.ItemId, row.Quantity, row.RefineLevel, row.RefineBonus, row.Sockets, row.Holes, content);
-
-    internal static InventoryEntry? ToEntry(
-        long id, string itemId, int quantity, int refineLevel, string? refineBonus, string? sockets, int holes, IGameContent content) =>
-        content.FindItem(itemId) is null
+        content.FindItem(row.ItemId) is not { } item
             ? null
             : new InventoryEntry(
-                id, itemId, quantity, refineLevel, EnhancementJson.DeserializeBonus(refineBonus),
-                EnhancementJson.DeserializeSockets(sockets).Where(socket => content.FindItem(socket.StoneId) is not null).ToList(),
-                holes);
+                row.Id, row.ItemId, row.Quantity, row.RefineLevel, EnhancementJson.DeserializeBonus(row.RefineBonus),
+                EnhancementJson.DeserializeSockets(row.Sockets).Where(socket => content.FindItem(socket.StoneId) is not null).ToList(),
+                row.Holes)
+            {
+                Locked = item.IsEquipment && row.IsLocked,
+            };
 }

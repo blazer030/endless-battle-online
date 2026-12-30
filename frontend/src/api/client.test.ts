@@ -831,3 +831,28 @@ test("AreaRequests_EncodeTheAreaId", async () => {
     "/api/world/areas/a%2Fb%201/liberation",
   ])
 })
+
+test("LockPayload_PreservesExplicitFalse", async () => {
+  const fetchMock = vi
+    .fn()
+    .mockImplementation((path: string) =>
+      Promise.resolve(jsonResponse(path.startsWith("/api/pets") ? makePets() : makeInventory())),
+    )
+  const client = createApiClient({ fetch: fetchMock, onUnauthorized: vi.fn() })
+  await client.setPetLocked(12, false)
+  await client.setEquipmentLocked(34, false)
+  await client.setPetLocked(13, true)
+  await client.setEquipmentLocked(35, true)
+  expect(
+    (fetchMock.mock.calls as [string, RequestInit][]).map(([path, init]) => [
+      init.method,
+      path,
+      JSON.parse(init.body as string),
+    ]),
+  ).toEqual([
+    ["POST", "/api/pets/lock", { petId: 12, locked: false }],
+    ["POST", "/api/inventory/lock", { inventoryId: 34, locked: false }],
+    ["POST", "/api/pets/lock", { petId: 13, locked: true }],
+    ["POST", "/api/inventory/lock", { inventoryId: 35, locked: true }],
+  ])
+})

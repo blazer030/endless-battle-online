@@ -9,6 +9,7 @@ import {
   type InventoryItem,
 } from "../../game/inventory"
 import { tagsOf } from "../items/tagsOf"
+import { LockMark } from "../kit/InstanceLock"
 import { EmptyList, ListRow, PinnedRow, RowList } from "../kit/ListRow"
 import { Panel } from "../kit/Panel"
 import { RequirementTag } from "../kit/RequirementTag"
@@ -33,6 +34,7 @@ const rowOf = (item: InventoryItem, { character, inventory, jobNames }: BagData)
   return {
     picture: <BagItemPicture item={item} />,
     name: refinedName(item),
+    status: item.locked && <LockMark />,
     tags: tagsOf(rowTags(item)),
     requirements: requirements.length > 0 && (
       <>
@@ -63,7 +65,14 @@ export const PickListPanel = ({ open, slot, data, visit, sort, onSort, onOpenIte
           <PinnedRow
             {...rowOf(worn.item, data)}
             status={
-              worn.active ? <StatusTag>裝備中</StatusTag> : <StatusTag kind="error">失效</StatusTag>
+              <>
+                {worn.item.locked && <LockMark />}
+                {worn.active ? (
+                  <StatusTag>裝備中</StatusTag>
+                ) : (
+                  <StatusTag kind="error">失效</StatusTag>
+                )}
+              </>
             }
             onSelect={() => onOpenItem(worn.item, slot)}
           />

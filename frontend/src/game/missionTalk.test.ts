@@ -43,6 +43,7 @@ const pet = (carried = false) => ({
   monsterId: "monster-pet",
   name: "草原飛兔",
   carried,
+  locked: false,
   eggPlaces: [],
 })
 const daily = (id: string, overrides: Partial<Mission> = {}) =>

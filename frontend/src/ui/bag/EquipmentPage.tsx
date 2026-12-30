@@ -12,6 +12,7 @@ import {
 import { ItemTags } from "../items/ItemTags"
 import { useBehindTalk } from "../kit/behindTalk"
 import { plainButton, serif } from "../kit/classes"
+import { LockMark } from "../kit/InstanceLock"
 import { PictureFrame } from "../kit/PictureFrame"
 import { StatusTag } from "../kit/StatusTag"
 import { BagItemPicture } from "./BagItemPicture"
@@ -75,6 +76,7 @@ const Row = ({ row, onSelect }: { row: EquipmentRow; onSelect: () => void }) => 
             {title}
           </span>
           <span id={`${id}-state`} className="contents">
+            {worn?.item.locked && <LockMark />}
             {inactive && <StatusTag kind="error">失效</StatusTag>}
           </span>
           <span

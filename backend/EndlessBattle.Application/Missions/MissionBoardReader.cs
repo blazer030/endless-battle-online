@@ -25,6 +25,6 @@ internal static class MissionBoardReader
         var state = await BagReader.LoadAsync(inventory, equipment, character.Id, cancellationToken);
         var carried = (await pets.ListAsync(character.Id, cancellationToken)).FirstOrDefault(pet => pet.Carried);
         var learned = await skillBook.ListAsync(character.Id, cancellationToken);
-        return MissionBoard.Build(character, content.AllMissions, records, Delivery.Owned(state.Bag), now, carried?.MonsterId, learned);
+        return MissionBoard.Build(character, content.AllMissions, records, Delivery.Owned(state.Bag), now, carried?.MonsterId, learned, carried?.Locked ?? false);
     }
 }

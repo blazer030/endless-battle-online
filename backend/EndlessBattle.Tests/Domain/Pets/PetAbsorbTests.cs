@@ -33,31 +33,36 @@ public class PetAbsorbTests
     [InlineData("stored pet A", "stored pet B, not the character's", "PET_UNKNOWN")]
     [InlineData("stored pet A", "the same pet A", "SAME_PET")]
     [InlineData("stored pet A", "stored pet B, the carried pet", "PET_CARRIED")]
+    [InlineData("stored pet A", "locked pet B, the carried pet", "PET_CARRIED")]
+    [InlineData("level 150 pet", "locked pet B", "PET_LOCKED")]
     [InlineData("level 150 pet", "stored pet B", "MAX_LEVEL")]
     public void Absorbing_is_refused(string absorbing, string absorbed, string reason)
     {
-        var pets = new[] { Stored(1), Stored(2), Stored(3) with { Carried = true }, Stored(4, level: 150) };
+        var pets = new[] { Stored(1), Stored(2), Stored(3) with { Carried = true }, Stored(4, level: 150), Stored(5) with { Locked = true } };
         long IdOf(string pet) => pet switch
         {
             "not the character's" => 99,
             "stored pet" or "stored pet A" or "the same pet A" => 1,
             "stored pet B" => 2,
             "the carried pet" => 3,
-            _ => 4,
+            "level 150 pet" => 4,
+            "locked pet B" => 5,
+            _ => throw new ArgumentOutOfRangeException(nameof(pet)),
         };
 
         Assert.Equal([reason], PetGrowth.CanAbsorb(pets, IdOf(absorbing), [.. absorbed.Split(", ").Select(IdOf)]));
     }
 
-    // 好幾個原因都成立時照順序只回第一個：不認識的 → 自己 → 攜帶中 → 滿級
+    // 好幾個原因都成立時照順序只回第一個：不認識的 → 自己 → 攜帶中 → 鎖定 → 滿級
     [Theory]
     [InlineData(99, new long[] { 99 }, "PET_UNKNOWN")]
-    [InlineData(4, new long[] { 3, 4, 99 }, "PET_UNKNOWN")]
-    [InlineData(4, new long[] { 3, 4 }, "SAME_PET")]
+    [InlineData(4, new long[] { 2, 3, 4, 99 }, "PET_UNKNOWN")]
+    [InlineData(4, new long[] { 2, 3, 4 }, "SAME_PET")]
     [InlineData(4, new long[] { 2, 3 }, "PET_CARRIED")]
+    [InlineData(4, new long[] { 2 }, "PET_LOCKED")]
     public void Only_the_first_reason_is_reported(long petId, long[] absorbedPetIds, string reason)
     {
-        var pets = new[] { Stored(2), Stored(3) with { Carried = true }, Stored(4, level: 150) };
+        var pets = new[] { Stored(2) with { Locked = true }, Stored(3) with { Carried = true }, Stored(4, level: 150) };
 
         Assert.Equal([reason], PetGrowth.CanAbsorb(pets, petId, absorbedPetIds));
     }
@@ -80,6 +85,16 @@ public class PetAbsorbTests
             [Stored(1), Stored(2), Stored(3)], 1, [2, 3], pet => pet.Id == 3 ? MonsterRarity.Rare : MonsterRarity.Common);
 
         Assert.Equal([Stored(1, level: 3, experience: 200)], pets);
+    }
+
+    [Fact]
+    public void Absorb_LockedRecipientGainsExperienceAndKeepsLock()
+    {
+        var recipient = Stored(1) with { Locked = true };
+        IReadOnlyList<Pet> pets = [recipient, Stored(2)];
+
+        Assert.Empty(PetGrowth.CanAbsorb(pets, 1, [2]));
+        Assert.Equal([recipient with { Level = 2 }], PetGrowth.Absorb(pets, 1, [2], RarityOf));
     }
 
     // 攜帶中的寵物可以吃別隻：吃完仍是攜帶中

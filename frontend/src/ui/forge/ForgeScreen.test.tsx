@@ -1,10 +1,12 @@
 import { act, fireEvent, screen, within } from "@testing-library/react"
 import { expect, test, vi } from "vitest"
+import { ApiError } from "../../api/client"
 import { emptyBonus, makeInventory, makeItem, noSources, plainResult } from "../../test/fixtures"
 import {
   allShown,
   click,
   clickAndWait,
+  clickInPanel,
   fangs,
   inventoryOf,
   optionNames,
@@ -230,6 +232,65 @@ test("配方列寫材料、可以做幾次；鎖住的寫任務、不寫次數",
   click("玉刀")
   expect(panel()).toHaveAccessibleName("玉刀")
   expect(within(panel()).getByRole("button", { name: "合成" })).toBeDisabled()
+})
+
+test.each([1, 0])("RecipeCount_ExcludesProtectedEquipment (%i unlocked)", async (unlocked) => {
+  const locked = makeItem({ inventoryId: 1, locked: true })
+  const bag = [locked, ...(unlocked ? [makeItem({ inventoryId: 2 })] : [])]
+  const material = { itemId: locked.itemId, name: locked.name, quantity: 1, sources: noSources }
+  await renderForge({
+    inventory: inventoryOf([makeItem({ inventoryId: 3 })], bag),
+    recipes: [weaponRecipe("reforge", "鐵刃", {}, { materials: [material] })],
+  })
+
+  click("合成")
+  click("武器", "tab")
+  expect(rows()[0]).toContain(`${unlocked}/1`)
+  if (unlocked) expect(rows()[0]).toContain("可以做 1")
+  else expect(rows()[0]).not.toContain("可以做")
+
+  click("鐵刃")
+  const page = within(panel())
+  expect(page.getByText(`${unlocked}/1`)).toHaveAttribute("data-tone", unlocked ? "plain" : "bad")
+  expect(page.getByText(unlocked ? "可以做 1 次" : "材料不足")).toBeInTheDocument()
+  const action = page.getByRole("button", { name: "合成" })
+  if (unlocked) expect(action).toBeEnabled()
+  else expect(action).toBeDisabled()
+})
+
+test.each<[string, boolean]>([
+  ["MISSING_MATERIALS", false],
+  ["CONCURRENT_UPDATE", false],
+  ["CONCURRENT_UPDATE", true],
+])("合成遭拒後重讀背包，鎖定的劍不能再送出 %s，需重試 %s", async (reason, needsRetry) => {
+  const sword = makeItem()
+  const material = { itemId: sword.itemId, name: sword.name, quantity: 1, sources: noSources }
+  const { api } = await renderForge({
+    inventory: makeInventory([sword]),
+    recipes: [weaponRecipe("reforge", "鐵刃", {}, { materials: [material] })],
+  })
+  click("合成")
+  click("武器", "tab")
+  click("鐵刃")
+  clickInPanel("合成")
+  vi.mocked(api.synthesize).mockRejectedValue(new ApiError(409, [reason]))
+  vi.mocked(api.getInventory).mockResolvedValue(makeInventory([{ ...sword, locked: true }]))
+  if (needsRetry) vi.mocked(api.getInventory).mockRejectedValueOnce(new Error("offline"))
+
+  await clickAndWait("合成")
+
+  expect(api.getInventory).toHaveBeenCalledTimes(2)
+  click("繼續")
+  if (needsRetry) {
+    expect(optionNames()).toEqual(["再試一次", "回市集"])
+    await clickAndWait("再試一次")
+    expect(api.getInventory).toHaveBeenCalledTimes(3)
+  } else {
+    expect(shown("button", "合成")).toBeDisabled()
+    click("取消")
+  }
+  expect(panel()).toHaveTextContent("材料不足")
+  expect(api.synthesize).toHaveBeenCalledTimes(1)
 })
 
 const stoneRecipe = (level: number) =>

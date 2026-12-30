@@ -292,3 +292,137 @@ test("PetPage_SlowAnswer_ShowsTheWaitingBeforeTheResult", async () => {
   expect(allShown("status", { name: "等待中" })).toHaveLength(0)
   expect(speech()).toContain("攜帶小風")
 })
+
+test("PetLock_KeepsDetailsAndPreventsRelease", async () => {
+  const sibling = { ...breeze, id: 4, name: "小雨" }
+  const { api } = await openPet(breeze, [sibling])
+  const protectedPet = { ...breeze, locked: true }
+  vi.mocked(api.setPetLocked)
+    .mockResolvedValueOnce(makePets([protectedPet, sibling]))
+    .mockResolvedValueOnce(makePets([breeze, sibling]))
+  await click("鎖定小風")
+  expect(api.setPetLocked).toHaveBeenCalledWith(1, true)
+  expect(speech()).toBe("")
+  expect(page().getByRole("button", { name: "解鎖小風", pressed: true })).toBeEnabled()
+  expect(shown("button", "解鎖小風")).toHaveAccessibleDescription("已鎖定")
+  expect(shown("button", "放生")).toBeDisabled()
+  expect(shown("button", "攜帶")).toBeEnabled()
+  expect(shown("button", "改名")).toBeEnabled()
+  expect(shown("button", "餵果實")).toBeEnabled()
+  expect(shown("button", "餵寵物")).toBeEnabled()
+  await click("解鎖小風")
+  expect(api.setPetLocked).toHaveBeenLastCalledWith(1, false)
+  expect(shown("button", "鎖定小風")).toHaveAccessibleDescription("未鎖定")
+  expect(shown("button", "放生")).toBeEnabled()
+  expect(api.releasePet).not.toHaveBeenCalled()
+})
+
+test("PetLock_DoublePressSendsOneRequest", async () => {
+  const { api } = await openPet()
+  let resolve = () => {}
+  vi.mocked(api.setPetLocked).mockReturnValue(
+    new Promise((done) => {
+      resolve = () => done(makePets([{ ...breeze, locked: true }, shadow]))
+    }),
+  )
+  const button = shown("button", "鎖定小風")
+  fireEvent.click(button)
+  fireEvent.click(button)
+  await wait(ActionWaitDelaySeconds * 1000)
+  expect(api.setPetLocked).toHaveBeenCalledOnce()
+  expect(shown("status", "等待中")).toBeInTheDocument()
+  act(() => resolve())
+  await wait(2000)
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+})
+
+test("PetLock_LostResponseRetriesOnlyTheRead", async () => {
+  const { api } = await openPet()
+  vi.mocked(api.setPetLocked).mockRejectedValue(new TypeError())
+  vi.mocked(api.getPets)
+    .mockRejectedValueOnce(new TypeError())
+    .mockResolvedValueOnce(makePets([{ ...breeze, locked: true }, shadow]))
+  await click("鎖定小風")
+  expect(speech()).toContain("連線失敗")
+  await click("繼續")
+  expect(speech()).toContain("讀取失敗")
+  await click("再試一次")
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+  expect(shown("button", "放生")).toBeDisabled()
+  expect(api.setPetLocked).toHaveBeenCalledOnce()
+  expect(api.releasePet).not.toHaveBeenCalled()
+})
+
+test("PetLock_StaleReleaseClosesAndOnlyLockedMaterialsCannotBeFed", async () => {
+  const { api } = await openPet()
+  vi.mocked(api.releasePet).mockRejectedValue(new ApiError(400, ["PET_LOCKED"]))
+  vi.mocked(api.getPets).mockResolvedValue(
+    makePets([
+      { ...breeze, locked: true },
+      { ...shadow, locked: true },
+    ]),
+  )
+  await click("放生")
+  await click("放生")
+  expect(speech()).toContain("寵物已鎖定")
+  await click("繼續")
+  expect(shown("button", "放生")).toBeDisabled()
+  expect(shown("button", "餵寵物")).toBeDisabled()
+  expect(shown("button", "餵果實")).toBeEnabled()
+})
+
+test("PetLock_ListAnnouncesAndOpensTheProtectedPet", async () => {
+  const api = createCompanionsApi(makePets([{ ...breeze, locked: true }, shadow]))
+  await renderCompanions({ api, origin: "bag" })
+  expect(shown("button", "小風 Lv 11")).toHaveAccessibleDescription(/已鎖定/)
+  expect(shown("button", "夜影 Lv 1")).not.toHaveAccessibleDescription(/已鎖定/)
+  await click("小風 Lv 11")
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+  expect(shown("button", "放生")).toBeDisabled()
+})
+
+test("PetLock_RetryBlocksActionsWithoutDimmingTheControls", async () => {
+  const { api } = await openPet()
+  let arrive = () => {}
+  vi.mocked(api.setPetLocked).mockRejectedValueOnce(new TypeError())
+  vi.mocked(api.getPets)
+    .mockRejectedValueOnce(new TypeError())
+    .mockReturnValueOnce(
+      new Promise((resolve) => {
+        arrive = () => resolve(makePets([{ ...breeze, locked: true }, shadow]))
+      }),
+    )
+  await click("鎖定小風")
+  await click("繼續")
+  await click("再試一次")
+  expect(document.querySelector(".action-wait")).toBeInTheDocument()
+  await click("鎖定小風")
+  await click("放生")
+  await click("餵寵物")
+  expect(speech()).toBe("")
+  expect(api.setPetLocked).toHaveBeenCalledOnce()
+  expect(api.releasePet).not.toHaveBeenCalled()
+  arrive()
+  await wait()
+  expect(document.querySelector(".action-wait")).not.toBeInTheDocument()
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+  expect(shown("button", "放生")).toBeDisabled()
+})
+
+test("PetLock_OlderReadCannotUndoTheLock", async () => {
+  const { api } = await openPet()
+  let resolve = () => {}
+  vi.mocked(api.carryPet).mockRejectedValueOnce(new TypeError())
+  vi.mocked(api.getPets).mockReturnValueOnce(
+    new Promise((done) => {
+      resolve = () => done(makePets([breeze, shadow]))
+    }),
+  )
+  await click("攜帶")
+  await click("繼續")
+  vi.mocked(api.setPetLocked).mockResolvedValueOnce(makePets([{ ...breeze, locked: true }, shadow]))
+  await click("鎖定小風")
+  await act(async () => resolve())
+  expect(shown("button", "解鎖小風")).toBeEnabled()
+  expect(shown("button", "放生")).toBeDisabled()
+})

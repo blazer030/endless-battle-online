@@ -71,6 +71,7 @@ const toPet = (value: unknown, path: string): Pet => {
     satiety: parseNumber(dto.satiety, `${path}.satiety`),
     intimacy: parseNumber(dto.intimacy, `${path}.intimacy`),
     carried: parseBoolean(dto.carried, `${path}.carried`),
+    locked: parseBoolean(dto.locked, `${path}.locked`),
     age: parseNumber(dto.age, `${path}.age`),
     nextFeedAt: parseTimestamp(dto.nextFeedAt, `${path}.nextFeedAt`),
     activationPercent: parseNumber(dto.activationPercent, `${path}.activationPercent`),

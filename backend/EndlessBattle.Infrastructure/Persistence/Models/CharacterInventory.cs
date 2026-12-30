@@ -21,6 +21,8 @@ public partial class CharacterInventory
 
     public int Holes { get; set; }
 
+    public bool IsLocked { get; set; }
+
     public virtual Character Character { get; set; } = null!;
 
     public virtual ICollection<CharacterEquipment> CharacterEquipments { get; set; } = new List<CharacterEquipment>();

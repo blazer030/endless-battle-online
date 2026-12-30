@@ -36,7 +36,7 @@ public static class PetGrowth
     }
 
     // 餵寵物，一次一隻或多隻（規格 pet-growth「Absorbing a pet is refused in four cases」）：照順序只回第一個原因，
-    // 有一隻不行就整筆不行；攜帶中的可以吃別隻，但不能被吃
+    // 有一隻不行就整筆不行；攜帶中或鎖定的可以吃別隻，但不能被吃
     public static IReadOnlyList<string> CanAbsorb(IReadOnlyList<Pet> pets, long petId, IReadOnlyCollection<long> absorbedPetIds)
     {
         var pet = pets.FirstOrDefault(candidate => candidate.Id == petId);
@@ -54,6 +54,11 @@ public static class PetGrowth
         if (absorbed.Any(candidate => candidate.Carried))
         {
             return [ErrorCodes.PetCarried];
+        }
+
+        if (absorbed.Any(candidate => candidate.Locked))
+        {
+            return [ErrorCodes.PetLocked];
         }
 
         return pet.Level >= PetRules.MaximumLevel ? [ErrorCodes.MaxLevel] : [];

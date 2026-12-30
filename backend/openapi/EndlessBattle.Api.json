@@ -710,6 +710,35 @@
         }
       }
     },
+    "/api/inventory/lock": {
+      "post": {
+        "tags": [
+          "Inventory"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EquipmentLockRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/inventory/equip": {
       "post": {
         "tags": [
@@ -1262,6 +1291,35 @@
         "tags": [
           "Pets"
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PetsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pets/lock": {
+      "post": {
+        "tags": [
+          "Pets"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PetLockRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -4066,6 +4124,28 @@
           }
         }
       },
+      "EquipmentLockRequest": {
+        "required": [
+          "inventoryId",
+          "locked"
+        ],
+        "type": "object",
+        "properties": {
+          "inventoryId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "locked": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "EquipmentRequirementResponse": {
         "required": [
           "strength",
@@ -5758,6 +5838,7 @@
       "InventoryItemResponse": {
         "required": [
           "inventoryId",
+          "locked",
           "itemId",
           "name",
           "category",
@@ -5790,6 +5871,9 @@
           "inventoryId": {
             "type": "integer",
             "format": "int64"
+          },
+          "locked": {
+            "type": "boolean"
           },
           "itemId": {
             "type": "string"
@@ -7349,6 +7433,7 @@
           "monsterId",
           "name",
           "carried",
+          "locked",
           "eggPlaces"
         ],
         "type": "object",
@@ -7360,6 +7445,9 @@
             "type": "string"
           },
           "carried": {
+            "type": "boolean"
+          },
+          "locked": {
             "type": "boolean"
           },
           "eggPlaces": {
@@ -7441,7 +7529,8 @@
         "required": [
           "monsterId",
           "name",
-          "carried"
+          "carried",
+          "locked"
         ],
         "type": "object",
         "properties": {
@@ -7452,6 +7541,9 @@
             "type": "string"
           },
           "carried": {
+            "type": "boolean"
+          },
+          "locked": {
             "type": "boolean"
           }
         }
@@ -8072,6 +8164,28 @@
           }
         }
       },
+      "PetLockRequest": {
+        "required": [
+          "petId",
+          "locked"
+        ],
+        "type": "object",
+        "properties": {
+          "petId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "locked": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "PetPersonality": {
         "enum": [
           "Aggressive",
@@ -8130,6 +8244,7 @@
           "satiety",
           "intimacy",
           "carried",
+          "locked",
           "age",
           "nextFeedAt",
           "maxHealthPoints",
@@ -8190,6 +8305,9 @@
             "format": "int32"
           },
           "carried": {
+            "type": "boolean"
+          },
+          "locked": {
             "type": "boolean"
           },
           "age": {

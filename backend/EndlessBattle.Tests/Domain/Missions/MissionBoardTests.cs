@@ -212,6 +212,9 @@ public class MissionBoardTests
         var carried = MissionBoard.Build(Hero, missions, records, NothingOwned, Now, carriedPetMonsterId: "test-wolf");
         var otherSpecies = MissionBoard.Build(Hero, missions, records, NothingOwned, Now, carriedPetMonsterId: "test-sprite");
         var noPet = MissionBoard.Build(Hero, missions, records, NothingOwned, Now);
+        var locked = MissionBoard.Build(Hero, missions, records, NothingOwned, Now, carriedPetMonsterId: "test-wolf", carriedPetLocked: true);
+        Assert.True(locked.CarriedPetLocked);
+        Assert.False(Assert.Single(locked.Active).Ready);
 
         Assert.Equal("test-wolf", carried.Active.Single().Objective.DeliverPet);
         Assert.True(carried.Active.Single().Ready);

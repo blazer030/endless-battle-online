@@ -20,6 +20,39 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
 {
     private static CancellationToken CancellationToken => TestContext.Current.CancellationToken;
 
+    [Theory]
+    [InlineData("test-pet-delivery")]
+    [InlineData("test-daily-pet")]
+    public async Task Complete_LockedCarriedPetRemainsOnActiveMission(string missionId)
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await CreateCharacterAsync(factory);
+        var available = await ReadAsync(await client.GetAsync("/api/missions", CancellationToken));
+        var species = Mission(available, "available", missionId).GetProperty("deliverPet").GetProperty("monsterId").GetString()!;
+        await GivePetAsync(factory, client, species, carried: true, locked: true);
+        await GivePetAsync(factory, client, species, carried: false);
+        var accepted = await ReadAsync(await PostAsync(client, "accept", missionId));
+        var active = Mission(accepted, "active", missionId);
+        Assert.True(active.GetProperty("deliverPet").GetProperty("carried").GetBoolean());
+        Assert.True(active.GetProperty("deliverPet").GetProperty("locked").GetBoolean());
+        await client.EnterAdventureAsync();
+        var settled = await ReadAsync(await client.PostAsync("/api/adventure/advance", null, CancellationToken));
+        var summary = Assert.Single(settled.GetProperty("activeMissions").EnumerateArray());
+        Assert.True(summary.GetProperty("deliverPet").GetProperty("carried").GetBoolean());
+        Assert.True(summary.GetProperty("deliverPet").GetProperty("locked").GetBoolean());
+        Assert.False(summary.GetProperty("ready").GetBoolean());
+        Assert.False(active.GetProperty("ready").GetBoolean());
+
+        var response = await PostAsync(client, "complete", missionId);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(["PET_LOCKED"], await response.ReadReasonsAsync());
+        var board = await ReadAsync(await client.GetAsync("/api/missions", CancellationToken));
+        Assert.False(Mission(board, "active", missionId).GetProperty("ready").GetBoolean());
+        var pets = await ReadAsync(await client.GetAsync("/api/pets", CancellationToken));
+        Assert.Equal(2, pets.GetProperty("pets").GetArrayLength());
+    }
+
     private static async Task<HttpClient> CreateCharacterAsync(EndlessBattleApiFactory factory)
     {
         var client = await factory.CreateAuthenticatedClientAsync();
@@ -48,14 +81,14 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
     }
 
     // 直接寫入寵物：取得寵物要靠捕捉，這裡跳過
-    private static async Task GivePetAsync(EndlessBattleApiFactory factory, HttpClient client, string monsterId, bool carried)
+    private static async Task GivePetAsync(EndlessBattleApiFactory factory, HttpClient client, string monsterId, bool carried, bool locked = false)
     {
         var account = await client.GetFromJsonAsync<JsonElement>("/api/accounts/me", CancellationToken);
         using var scope = factory.Services.CreateScope();
         var character = await scope.ServiceProvider.GetRequiredService<ICharacterRepository>()
             .FindByAccountAsync(account.GetProperty("accountId").GetInt64(), CancellationToken);
         await scope.ServiceProvider.GetRequiredService<IPetRepository>()
-            .AddAsync(character!.Id, TestPets.Create(monsterId: monsterId, carried: carried), CancellationToken);
+            .AddAsync(character!.Id, TestPets.Create(monsterId: monsterId, carried: carried) with { Locked = locked }, CancellationToken);
     }
 
     private static JsonElement Mission(JsonElement board, string list, string missionId) =>
@@ -564,6 +597,7 @@ public class MissionEndpointsTests(MySqlDatabaseFixture database)
         var names = new Dictionary<string, string> { ["test-sprite"] = "測試雪精", ["test-wolf"] = "測試寒狼" };
         Assert.Equal(names[species], deliverPet.GetProperty("name").GetString());
         Assert.False(deliverPet.GetProperty("carried").GetBoolean());
+        Assert.False(deliverPet.GetProperty("locked").GetBoolean());
         Assert.Equal(JsonValueKind.Null, Mission(board, "available", "test-hunt").GetProperty("deliverPet").ValueKind);
 
         await GivePetAsync(factory, client, species, carried: true);

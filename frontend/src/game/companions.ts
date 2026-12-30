@@ -171,9 +171,12 @@ export const feedCooldownElapsed = (nextFeedAt: Date, now: Date) =>
     Math.max(0, FeedCooldownMilliseconds - (nextFeedAt.getTime() - now.getTime())),
   )
 
-// 餵寵物：要有另一隻沒攜帶的寵物，而且還沒到最高等級
+// 餵寵物：要有另一隻沒攜帶也沒鎖定的寵物，而且還沒到最高等級
+export const canFeedPet = (other: Pet, recipient: Pet) =>
+  other.id !== recipient.id && !other.carried && !other.locked
+
 export const canAbsorbAny = (pets: readonly Pet[], pet: Pet) =>
-  pet.level < pet.maxLevel && pets.some((other) => other.id !== pet.id && !other.carried)
+  pet.level < pet.maxLevel && pets.some((other) => canFeedPet(other, pet))
 
 // 果實停用：冷卻中、錢不夠、加成與親密都滿（吃飽不停用）
 export const fruitDisabled = (pet: Pet, food: PetFood, money: number, now: Date) =>

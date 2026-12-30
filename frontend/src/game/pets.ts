@@ -40,6 +40,7 @@ export type Pet = {
   readonly satiety: number
   readonly intimacy: number
   readonly carried: boolean
+  readonly locked: boolean
   readonly age: number
   readonly nextFeedAt: Date
   readonly activationPercent: number

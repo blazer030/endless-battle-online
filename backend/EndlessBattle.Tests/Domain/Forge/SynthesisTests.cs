@@ -8,8 +8,50 @@ namespace EndlessBattle.Tests.Domain.Forge;
 public class SynthesisTests
 {
     private static readonly Recipe OreSword = new("forge-sword", "sword", 1, [("ore", 3)], 70, 1000);
+    private static readonly Recipe Reforge = new("reforge", "sword", 1, [("sword", 1)], 70, 1000);
 
     private static double RollOf(int value) => (value - 0.5) / 100;
+
+    [Fact]
+    public void Synthesis_CanOnlySpendUnlockedCopies()
+    {
+        var locked = TestItems.Entry(1, "sword") with { Locked = true };
+        var first = TestItems.Entry(3, "sword");
+        var last = TestItems.Entry(2, "sword");
+        var bag = new[] { locked, first, last };
+
+        Assert.Empty(Check(Reforge, 1, bag));
+        foreach (var roll in new[] { 1, 100 })
+        {
+            var outcome = Synthesis.Attempt(Reforge, 1, bag, new ScriptedRandom(RollOf(roll)));
+
+            Assert.Equal(roll == 1 ? 1 : 0, outcome.Successes);
+            Assert.Equal([first with { Quantity = 0 }], Synthesis.TakeMaterials(bag, outcome.MaterialsConsumed));
+            Assert.Equal([locked, last], Synthesis.AfterTaking(bag, outcome.MaterialsConsumed));
+        }
+    }
+
+    [Fact]
+    public void Synthesis_RejectsInsufficientUnlockedCopiesBeforeRolling()
+    {
+        var bag = new[] { TestItems.Entry(1, "sword") with { Locked = true }, TestItems.Entry(2, "sword") };
+        var random = new ScriptedRandom(0);
+
+        Assert.Equal(["MISSING_MATERIALS"], Check(Reforge, 2, bag, money: 0));
+        Assert.Throws<InvalidOperationException>(() => Synthesis.Attempt(Reforge, 2, bag, random));
+        Assert.Equal(0, random.Consumed);
+        Assert.Throws<InvalidOperationException>(() => Synthesis.TakeMaterials(bag, [("sword", 2)]));
+    }
+
+    [Fact]
+    public void Synthesis_LockedEquipmentStillOccupiesSpace()
+    {
+        var swords = Enumerable.Range(1, InventoryRules.SlotsPerCategory).Select(id => TestItems.Entry(id, "sword")).ToList();
+        swords[0] = swords[0] with { Locked = true };
+
+        Assert.Equal(["BAG_FULL"], Check(OreSword, 1, [.. swords, TestItems.Entry(100, "ore", 3)]));
+        Assert.Empty(Check(Reforge, 1, swords));
+    }
 
     [Fact]
     public void Synthesis_ConsumesMaterialsEvenOnFailure()
