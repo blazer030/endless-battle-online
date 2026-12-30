@@ -513,6 +513,36 @@ public class AdventureServiceTests
         Assert.Equal(["simulate", "begin", "commit"], unitOfWork.Log);
     }
 
+    // 規格 adventure-catch-up「A finished pass is stored even when its request was cancelled」：讀完資料、開始模擬時請求被取消，算完的照樣存下
+    [Fact]
+    public async Task Enter_CancelledWhileSimulating_StoresThePass()
+    {
+        await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(7200));
+        using var cancelled = new CancellationTokenSource();
+        var enter = new AdventureService(
+            repository, proficiencies, skillBook, loadout, inventory, equipment, missions, pets, mercenaries, buffs, lodgings, new InMemoryAreaStarsRepository(), Content, clock, new HookRandomFactory(cancelled.Cancel), unitOfWork);
+
+        await enter.EnterAsync(AccountId, cancelled.Token);
+
+        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
+        Assert.True(stored!.LastSettledAt >= Start.AddSeconds(7190), $"結算到 {stored.LastSettledAt}");
+        Assert.Equal(["begin", "commit"], unitOfWork.Log);
+    }
+
+    // 同一條規格：還沒開始模擬就取消的請求什麼都不存
+    [Fact]
+    public async Task Enter_CancelledBeforeSimulating_StoresNothing()
+    {
+        var added = await AddCharacterAsync();
+        clock.Advance(TimeSpan.FromSeconds(7200));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.EnterAsync(AccountId, new CancellationToken(canceled: true)));
+
+        Assert.Equal(added, await repository.FindByAccountAsync(AccountId, CancellationToken));
+        Assert.Empty(unitOfWork.Log);
+    }
+
     // 看著 21 秒：HP 0 → 第一次推進先住宿 20 秒回滿 350／91；第 20 秒再推進開的那場擊倒雪精：999 + 14 > 1000 → Lv2 剩 13，成長取下限（力量 2、敏捷 1、HP 40、SP 2），升級回滿到 390／93。
     [Fact]
     public async Task Advance_PersistsHpAndLevel()

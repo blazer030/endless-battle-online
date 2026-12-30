@@ -2,7 +2,7 @@
 
 開始前先讀 design 的「使用者定的」與「主 session 定的（列給使用者，可以改）」：前者不能改，後者有疑慮先回報主 session。
 
-- [ ] 1.1 請求被取消時，已算完的那一段照樣存檔（adventure-catch-up「A finished pass is stored even when its request was cancelled」）。修缺陷兩條測試：先寫 API 層級的失敗測試（Testcontainers；角色有 7200 秒沒在看的時間，`offline` 的請求在模擬進行中被取消，下一次 `offline` 沒有那 7200 秒可補），再寫最小重現（直接呼叫 `AdventureService`，取消權杖在讀完資料後取消，角色的結算點有前進）。讓模擬進行中取消的方法（例如測試用的亂數來源在第一次擲骰時取消）由你決定並在回報裡說明。兩條一起轉綠；讀資料階段被取消時什麼都不存也要有一條測試。
+- [x] 1.1 請求被取消時，已算完的那一段照樣存檔（adventure-catch-up「A finished pass is stored even when its request was cancelled」）。修缺陷兩條測試：先寫 API 層級的失敗測試（Testcontainers；角色有 7200 秒沒在看的時間，`offline` 的請求在模擬進行中被取消，下一次 `offline` 沒有那 7200 秒可補），再寫最小重現（直接呼叫 `AdventureService`，取消權杖在讀完資料後取消，角色的結算點有前進）。讓模擬進行中取消的方法（例如測試用的亂數來源在第一次擲骰時取消）由你決定並在回報裡說明。兩條一起轉綠；讀資料階段被取消時什麼都不存也要有一條測試。
 
 ## 2. 最後一次玩家操作與離開上限
 

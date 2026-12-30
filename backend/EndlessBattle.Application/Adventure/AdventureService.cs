@@ -144,6 +144,7 @@ public sealed class AdventureService(
         // 看著時沒在看的起點常在現在之後，現在開的那一場（與傭兵到現在的戰鬥）也要查到入住
         var lodgingFrom = from < now ? from : now;
         var lodging = Inn.ToBuffs(await lodgings.ListEndingAfterAsync(character.Id, lodgingFrom, cancellationToken), content.Inn);
+        cancellationToken.ThrowIfCancellationRequested();
         var random = randomFactory.Create();
         var masterySkillName = MasterySkillNames.Of(content, job);
 
@@ -188,6 +189,7 @@ public sealed class AdventureService(
         var afterRun = run.CarriedPet ?? carriedPet;
         var hungryPet = afterRun is null ? null : PetCare.Hunger(afterRun, now, random);
 
+        // 模擬算完的一定存下，不管請求是不是已經被取消：丟掉的話重試又從頭算，永遠補不完
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
             // 結算到看著時最早能開下一場的時刻（最後一段等待開始＋基本秒數），可能在現在之後也可能已過。
@@ -238,7 +240,7 @@ public sealed class AdventureService(
             {
                 LevelUp = levelUp,
             };
-        }, cancellationToken);
+        }, CancellationToken.None);
     }
 
     // 兩條時間軸都是同一個職業，熟練度合併成一筆寫入
