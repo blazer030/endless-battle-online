@@ -56,10 +56,15 @@ public sealed class AdventureService(
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
         SettleAsync(accountId, opensEncounter: false, startsAdventure: false, cancellationToken);
 
+    private Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken) =>
+        SettlePassAsync(accountId, clock.UtcNow, opensEncounter, startsAdventure, cancellationToken);
+
+    // 一段結算：重新讀角色，從結算點算到 now，自己一個交易存下。
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
     // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
     // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
-    private async Task<AdvanceResult> SettleAsync(long accountId, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken)
+    private async Task<AdvanceResult> SettlePassAsync(
+        long accountId, DateTimeOffset now, bool opensEncounter, bool startsAdventure, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)
             ?? throw new NotFoundException("尚未建立角色", ErrorCodes.CharacterNotFound);
@@ -73,7 +78,6 @@ public sealed class AdventureService(
         var jobProficiency = startingProficiency.FirstOrDefault(entry => entry.JobId == character.JobId)?.Proficiency ?? 0;
         var bonusAt = EquipmentBonusLoader.BonusAt(startingProficiency, equipped, content);
         var bonus = bonusAt(character, jobProficiency);
-        var now = clock.UtcNow;
         // 這次結算的離開上限從上一次玩家請求算起，之後的從這一次算起
         var awayLimit = character.AwayLimit;
         character = character with { LastSeenAt = now };
