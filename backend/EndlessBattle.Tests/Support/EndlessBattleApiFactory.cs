@@ -1,3 +1,4 @@
+using System.Globalization;
 using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
@@ -22,6 +23,12 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
     // 換掉結算紀錄；null 用正式的
     public ISettlementLog? SettlementLog { get; init; }
 
+    // 換掉背景排程的計時器；null 用正式的
+    public TimeProvider? Timers { get; init; }
+
+    // 排程結算的間隔秒數；null 表示關掉排程
+    public double? IdleSettlementSeconds { get; init; }
+
     // 換成自己的資料庫（MySqlDatabaseFixture.CreateOwnDatabaseAsync）；null 用共用的
     public string? ConnectionString { get; init; }
 
@@ -31,12 +38,24 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
         builder.UseSetting("ConnectionStrings:EndlessBattle", ConnectionString ?? database.ConnectionString);
         builder.UseSetting("Content:Directory", Path.Combine(AppContext.BaseDirectory, "TestContent"));
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-0123456789abcdef0123");
+        builder.UseSetting("Adventure:IdleSettlement:Enabled", IdleSettlementSeconds is null ? "false" : "true");
+        if (IdleSettlementSeconds is { } seconds)
+        {
+            builder.UseSetting("Adventure:IdleSettlement:IntervalSeconds", seconds.ToString(CultureInfo.InvariantCulture));
+        }
+
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IClock>();
             services.AddSingleton<IClock>(Clock);
             services.RemoveAll<IRandomSourceFactory>();
             services.AddSingleton(Random);
+            if (Timers is not null)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(Timers);
+            }
+
             if (SettlementLog is not null)
             {
                 services.RemoveAll<ISettlementLog>();

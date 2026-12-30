@@ -32,7 +32,7 @@
 
 - [x] 5.1 [after: 4.5] 同一個角色同時只有一份結算（「One settlement at a time for a character」）：Application 的 `ICharacterSettlementGate`、Infrastructure 的行程內實作（單例）。先寫失敗測試：情境「A retry does not simulate the same time twice」（兩個並行的 `offline`，那段時間只模擬一次、都不回 409）；不同角色互不等待也要有一條。
 - [x] 5.2 [after: 5.1] 排程用例（scheduled-settlement「The server settles idle time on a schedule」「One character's failure does not stop the round」；scheduled-settlement 情境「A watching player is left alone」（結算點距現在不到 60 秒的角色不結算，常數放 Domain）；adventure-catch-up 情境「The schedule stops at the away limit」「Two scheduled passes then a return」「What the schedule settled is reported on return」「The schedule skips a character being settled」；pets「Hunger lowers satiety only」的情境「The schedule does not make the pet hungry」）。Application 新增一個用例：列出要結算的角色、各結算一段、不開遭遇、不更新 `LastSeenAt`、不擲寵物飢餓、結果併入待交付的報告、單一角色失敗記警告後繼續。每個情境先寫失敗測試再實作（Testcontainers，直接呼叫用例，不靠計時）。
-- [ ] 5.3 [after: 5.2] Api 的背景服務依 `Adventure:IdleSettlement:Enabled` 與 `Adventure:IdleSettlement:IntervalSeconds` 定期呼叫 5.2 的用例（情境「The schedule is turned off」）。`appsettings.json` 預設啟用、300 秒；測試主機關閉。先寫測試：關閉時不註冊或不執行；啟用時用可控制的計時觸發一輪。背景服務裡不寫遊戲規則。
+- [x] 5.3 [after: 5.2] Api 的背景服務依 `Adventure:IdleSettlement:Enabled` 與 `Adventure:IdleSettlement:IntervalSeconds` 定期呼叫 5.2 的用例（情境「The schedule is turned off」）。`appsettings.json` 預設啟用、300 秒；測試主機關閉。先寫測試：關閉時不註冊或不執行；啟用時用可控制的計時觸發一輪。背景服務裡不寫遊戲規則。
 - [ ] 5.4 [after: 5.2] 結算紀錄（design「結算紀錄經由 Application 的介面輸出」；scheduled-settlement「Every settlement pass is recorded」）：Application 的 `ISettlementLog`、Api 以 `ILogger`（Information，類別不在 `Microsoft.AspNetCore` 底下）實作。先寫測試：排程的一段記一筆（角色編號、來源、秒數、毫秒、是否還有剩）、沒結算時不記、內容不含帳號名稱與角色名稱。
 
 ## 6. 前端

@@ -22,6 +22,12 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 
 builder.Services.AddApplication();
 builder.Services.AddSingleton<ISettlementLog, SettlementLog>();
+// 產生 OpenAPI 文件時不排程，那時沒有要結算的遊戲
+if (!generatingOpenApiDocuments && builder.Configuration.GetValue<bool>(IdleSettlementSchedule.EnabledSetting))
+{
+    builder.Services.AddHostedService<IdleSettlementSchedule>();
+}
+
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
