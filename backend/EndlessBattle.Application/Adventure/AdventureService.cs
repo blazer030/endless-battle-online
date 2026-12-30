@@ -74,7 +74,8 @@ public sealed class AdventureService(
         var bonusAt = EquipmentBonusLoader.BonusAt(startingProficiency, equipped, content);
         var bonus = bonusAt(character, jobProficiency);
         var now = clock.UtcNow;
-        // 離開上限從最後一次玩家請求算起
+        // 這次結算的離開上限從上一次玩家請求算起，之後的從這一次算起
+        var awayLimit = character.AwayLimit;
         character = character with { LastSeenAt = now };
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
@@ -88,6 +89,7 @@ public sealed class AdventureService(
             }
 
             character = character.StartAdventure(now);
+            awayLimit = character.AwayLimit;
         }
 
         // 離開秒數取整秒、不小於 0，不受模擬上限影響
@@ -101,19 +103,17 @@ public sealed class AdventureService(
                 await proficiencies.ListAsync(character.Id, cancellationToken), bonus, OfflineReport.Nothing(awaySeconds, character.Level));
         }
 
-        var elapsedSeconds = (now - character.LastSettledAt).TotalSeconds;
-
-        // 沒在看的時間從離線開打的時刻算起；超過上限的部分直接捨棄，只模擬最後 MaxSimulatedSeconds 秒
-        var idleStart = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
-        var capStart = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
-        var from = idleStart > capStart ? idleStart : capStart;
-        var idleUntil = now > from ? now : from;
+        // 沒在看的時間從離線開打的時刻算起，最多結算到離開上限；上限之後到現在的時間捨棄
+        var from = AdventureWait.IdleStart(character.LastSettledAt, character.SavedWait);
+        var settleUntil = now < awayLimit ? now : awayLimit;
+        var idleUntil = settleUntil > from ? settleUntil : from;
+        var beyondLimit = now > awayLimit;
         var openAt = opensEncounter ? now : (DateTimeOffset?)null;
 
         // 沒有沒在看的時間可結算、也開不了遭遇時，只存最後一次玩家請求的時刻
         var settlesIdleTime = idleUntil > from;
         var opens = openAt is { } at && at >= character.LastSettledAt;
-        if (!settlesIdleTime && !opens)
+        if (!settlesIdleTime && !opens && !(beyondLimit && character.LastSettledAt < now))
         {
             // 第一次進場沒有東西可結算時，照樣把開始的結算點寫進去（同一次角色更新、同一個版本鎖）
             if (starts)
@@ -161,7 +161,7 @@ public sealed class AdventureService(
             && content.AllMercenaries.FirstOrDefault(mercenary => mercenary.Id == contract.MercenaryId) is { } mercenary
             && content.AllPlaces.Any(place => place.Id == placeId)
                 ? MercenarySimulator.Run(
-                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skillsAt(character, jobProficiency), bonus, carried, tracked, now, random, jobProficiency, masterySkillName, characterBuffs,
+                    character, job, levelBonuses, contract, mercenary, content.EncountersOf(placeId), skillsAt(character, jobProficiency), bonus, carried, tracked, settleUntil, random, jobProficiency, masterySkillName, characterBuffs,
                     lodging, ConditionsOf(placeId, stars), bonusAt, skillsAt)
                 : null;
         // 同一次結算先跑傭兵：冒險從原值加上傭兵升級給的熟練度開始，兩條時間軸合計封頂
@@ -196,6 +196,24 @@ public sealed class AdventureService(
         var afterRun = run.CarriedPet ?? carriedPet;
         var hungryPet = afterRun is null ? null : PetCare.Hunger(afterRun, now, random);
 
+        // 上限之後還有時間沒有被最後一場佔用、或已經在現在開了一場，就是捨棄了一段；
+        // 沒開遭遇時結算點移到現在、不留等待，傭兵也從現在之後的格點接著打
+        var opened = run.Events.Count > 0;
+        var readyAt = run.ReadyAt ?? character.LastSettledAt;
+        var capped = beyondLimit && (opened || readyAt < now);
+        var savedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait);
+        if (capped && !opened)
+        {
+            readyAt = now;
+            savedWait = SavedWait.None;
+        }
+
+        var contractAfter = mercenaryRun is null ? contract : mercenaryRun.Contract;
+        if (capped)
+        {
+            contractAfter = contractAfter?.SkipTo(now);
+        }
+
         // 模擬算完的一定存下，不管請求是不是已經被取消：丟掉的話重試又從頭算，永遠補不完
         return await unitOfWork.RunAsync(async cancellationToken =>
         {
@@ -204,8 +222,8 @@ public sealed class AdventureService(
             var updated = await characters.UpdateAsync(
                 run.Character with
                 {
-                    LastSettledAt = run.ReadyAt ?? character.LastSettledAt,
-                    SavedWait = run.ClosingWait is null ? character.SavedWait : SavedWait.From(run.ClosingWait),
+                    LastSettledAt = readyAt,
+                    SavedWait = savedWait,
                 },
                 cancellationToken);
 
@@ -237,13 +255,13 @@ public sealed class AdventureService(
                 await pets.UpdateAsync(updated.Id, hungryPet, cancellationToken);
             }
 
-            var report = await StoreMercenaryAsync(updated.Id, contract, mercenaryRun, cancellationToken);
+            var report = await StoreMercenaryAsync(updated.Id, contract, contractAfter, mercenaryRun, cancellationToken);
             // 傭兵先結算，升級回報依時間順序接上冒險的升級；熟練度從結算開始時現職的熟練度算起
             var levelUp = LevelUpReport.From(
                 [.. mercenaryRun?.LevelUps ?? [], .. run.LevelUps], character.Level, job, jobProficiency, skillId => content.GetSkill(skillId).Name);
             // 摘要的熟練度含傭兵戰鬥造成的升級（規格 adventure-catch-up）
             return new AdvanceResult(now, drops.Events, run.Summary with { Drops = drops.Accepted, Proficiency = run.Summary.Proficiency + (mercenaryRun?.Proficiency ?? 0) }, run.EventsCoverAll, updated,
-                await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)), new OfflineReport(awaySeconds, elapsedSeconds > AdventureSimulator.MaxSimulatedSeconds, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
+                await proficiencies.ListAsync(updated.Id, cancellationToken), bonusAt(updated, jobProficiency + gains.Sum(gain => gain.Proficiency)), new OfflineReport(awaySeconds, capped, character.Level, drops.Items, drops.Discarded, AdvancedMissions(tracked, run.Missions)), report)
             {
                 LevelUp = levelUp,
             };
@@ -262,22 +280,27 @@ public sealed class AdventureService(
         return [new JobGain(jobId, proficiency)];
     }
 
-    // 合約在所有寫入之後；次數用完就刪除。下一場還沒到（合約沒變）時不寫也不回報
+    // 合約在所有寫入之後；次數用完就刪除。下一場還沒到（合約沒變）時不寫也不回報，只跳過捨棄的時間時不回報
     private async Task<MercenaryReport?> StoreMercenaryAsync(
-        long characterId, MercenaryContract? before, MercenaryRun? run, CancellationToken cancellationToken)
+        long characterId, MercenaryContract? before, MercenaryContract? after, MercenaryRun? run, CancellationToken cancellationToken)
     {
-        if (run is null || before is null || run.Contract == before)
+        if (before is null || after == before)
         {
             return null;
         }
 
-        if (run.Contract is null)
+        if (after is null)
         {
             await mercenaries.RemoveAsync(characterId, cancellationToken);
         }
         else
         {
-            await mercenaries.UpdateAsync(characterId, run.Contract, cancellationToken);
+            await mercenaries.UpdateAsync(characterId, after, cancellationToken);
+        }
+
+        if (run is null || run.Contract == before)
+        {
+            return null;
         }
 
         return new MercenaryReport(

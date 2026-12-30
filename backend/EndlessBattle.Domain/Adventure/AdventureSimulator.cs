@@ -15,6 +15,7 @@ namespace EndlessBattle.Domain.Adventure;
 
 public static class AdventureSimulator
 {
+    // 最後一次玩家請求之後，沒在看的時間最多結算這麼久
     public const double MaxSimulatedSeconds = 86_400;
 
     // levelBonuses：角色在所有職業已達到的等級獎勵，整段推進中不變（只有裝備是否有效會算進升級新拿到的，見 equipmentAt）；

@@ -43,6 +43,7 @@ public static class MercenarySimulator
     private static readonly TimeSpan Interval = TimeSpan.FromSeconds(MercenaryRules.FightIntervalSeconds);
 
     // contract 必須是出擊中；encounters 為該地區與全域的遭遇列，這裡排除全域的列、不分子地區
+    // until：打到這一刻（含）為止的格點，由呼叫端決定（離開上限）；
     // levelBonuses：角色在所有職業已達到的等級獎勵；conditions：出擊地點的大區經驗倍率與地點掉落
     public static MercenaryRun Run(
         Character character,
@@ -55,7 +56,7 @@ public static class MercenarySimulator
         EquipmentBonus equipment,
         CarriedPet? carriedPet,
         IReadOnlyList<ActiveMission> missions,
-        DateTimeOffset now,
+        DateTimeOffset until,
         IRandomSource random,
         long proficiency,
         string? masterySkillName,
@@ -86,15 +87,7 @@ public static class MercenarySimulator
         var levelsGained = 0;
         var startingProficiency = proficiency;
 
-        // 補算最多回溯 MaxSimulatedSeconds，更早的場次跳過：推到第一個不早於該時刻的格點
-        var earliest = now.AddSeconds(-AdventureSimulator.MaxSimulatedSeconds);
-        if (fightAt < earliest)
-        {
-            var skipped = ((earliest - fightAt).Ticks + Interval.Ticks - 1) / Interval.Ticks;
-            fightAt = fightAt.AddTicks(skipped * Interval.Ticks);
-        }
-
-        for (; fightAt <= now && remaining > 0; fightAt += Interval)
+        for (; fightAt <= until && remaining > 0; fightAt += Interval)
         {
             var spawnable = KillCounter.SpawnableMissionIds(missions, fightAt);
             var met = MonsterPool.Pick(ownEncounters, placeId, subPlace: null, random, spawnable, conditions.Stars, conditions.LevelBonus);

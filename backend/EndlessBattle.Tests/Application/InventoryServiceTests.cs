@@ -227,7 +227,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_StatPotionRaisesBase()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now });
         var potion = await GiveAsync(character, "test-str-potion", 2);
 
         var view = (await service.UseAsync(AccountId, potion, CancellationToken)).Inventory;
@@ -247,7 +247,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_AfterTheWaitOpensNoEncounter()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now.AddSeconds(-1.5), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now.AddSeconds(-1.5), LastSeenAt = Now, SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null) });
         var potion = await GiveAsync(character, "test-str-potion");
 
         await service.UseAsync(AccountId, potion, CancellationToken);
@@ -528,7 +528,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirSavesBuff()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now });
         var elixir = await GiveAsync(character, "test-exp-elixir", 2);
 
         var result = await service.UseAsync(AccountId, elixir, CancellationToken);
@@ -546,7 +546,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirDoesNotApplyToUnsettledFightsBeforeIt()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(60));
 
@@ -561,7 +561,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirSettlesElapsedTimeUnderTheBuffItReplaces()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         await buffs.SaveAsync(character.Id, new CharacterBuff(BuffKind.Experience, 1.5, Now.AddMinutes(-30), Now.AddMinutes(30)), CancellationToken);
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(60));
@@ -587,7 +587,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ExperienceCapsuleDoesNotChangeUnsettledFights()
     {
-        static Character LevelTen(Character character) => character with { Level = 10, NextLevelExperience = 300, LastSettledAt = Now };
+        static Character LevelTen(Character character) => character with { Level = 10, NextLevelExperience = 300, LastSettledAt = Now, LastSeenAt = Now };
         var character = await AddCharacterAsync(LevelTen);
         var capsule = await GiveAsync(character, "test-exp-capsule");
         clock.Advance(TimeSpan.FromSeconds(60));
@@ -605,7 +605,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task 膠囊升級回滿到含恢復有效裝備的上限()
     {
-        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 29 }, Experience = 900, LastSettledAt = Now, LastSeenAt = Now, HealthPoints = 12, ManaPoints = 0 });
         var mail = await GiveAsync(character, "test-life-mail");
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
 
@@ -619,7 +619,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task 膠囊升級新拿到的熟練度獎勵算進回滿()
     {
-        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 900, LastSettledAt = Now, HealthPoints = 12, ManaPoints = 0 });
+        var character = await AddCharacterAsync(hero => hero with { Base = hero.Base with { Strength = 19 }, Experience = 900, LastSettledAt = Now, LastSeenAt = Now, HealthPoints = 12, ManaPoints = 0 });
         await proficiency.AddAsync(character.Id, "warrior", 3600, CancellationToken);
         var mail = await GiveAsync(character, "test-life-mail");
         await equipment.SetSlotAsync(character.Id, EquipmentSlot.Body, mail, CancellationToken);
@@ -635,7 +635,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_StatPotionSettlesFirst()
     {
-        static Character Settled(Character character) => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000 };
+        static Character Settled(Character character) => character with { LastSettledAt = Now, LastSeenAt = Now, NextLevelExperience = 1_000_000_000 };
         var character = await AddCharacterAsync(Settled);
         var potion = await GiveAsync(character, "test-str-potion");
         clock.Advance(TimeSpan.FromSeconds(60));
@@ -656,7 +656,7 @@ public class InventoryServiceTests
     [Fact]
     public async Task Use_ElixirAppliesToTheFirstFightAfterSettling()
     {
-        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
+        var character = await AddCharacterAsync(character => character with { LastSettledAt = Now, LastSeenAt = Now, NextLevelExperience = 1_000_000_000, Base = character.Base with { Strength = 16 } });
         var elixir = await GiveAsync(character, "test-exp-elixir");
         clock.Advance(TimeSpan.FromSeconds(71.99));
         clock.StepPerRead = TimeSpan.FromMilliseconds(50);

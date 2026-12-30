@@ -54,7 +54,7 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         var character = await StoredCharacterAsync(factory, client);
         using var scope = factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<ICharacterRepository>().UpdateAsync(
-            character with { PlaceId = 17, SubPlace = 1, LastSettledAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
+            character with { PlaceId = 17, SubPlace = 1, LastSettledAt = settledAt, LastSeenAt = settledAt, SavedWait = SavedWait.None }, CancellationToken);
         return client;
     }
 
@@ -65,9 +65,9 @@ public class UnrestrictedPlacesTests(MySqlDatabaseFixture database)
         return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 
-    // A long stay is settled in full：離開 30 小時跟剛好離開 24 小時（同一個種子）打的場數一樣，只有前者標成超過上限
+    // A long stay is settled in full：離開 30 小時只結算前 24 小時，跟剛好離開 24 小時（同一個種子）打的場數一樣，只有前者標成超過上限
     [Fact]
-    public async Task Offline_ThirtyHoursAway_SettlesTheLastDay()
+    public async Task Offline_ThirtyHoursAway_SettlesTheFirstDay()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var now = factory.Clock.UtcNow;

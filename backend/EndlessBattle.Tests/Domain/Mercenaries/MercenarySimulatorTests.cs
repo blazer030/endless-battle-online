@@ -202,32 +202,26 @@ public class MercenarySimulatorTests
         Assert.Null(run.Contract);
     }
 
-    // 兩天前就該開打：從 now − 86400 的格點起算，到 now（含）共 865 場
+    // 結算到哪裡由呼叫端決定（離開上限、一段的長度），傭兵自己不再截掉更早的場次
     [Fact]
-    public void Mercenary_SkipsFightsOlderThanOneDay()
+    public void Mercenary_FightsEverythingUpToTheEnd()
     {
         var run = Run(Hero(), Contract(10_000, Now.AddDays(-2)));
 
-        Assert.Equal(865, run.Fights.Count);
-        Assert.Equal(Now.AddSeconds(-86_400), run.Fights[0].At);
-        Assert.Equal(Now, run.Fights[^1].At);
-        Assert.Equal(Contract(10_000 - 865, Now.AddSeconds(100)), run.Contract);
+        Assert.Equal(1_729, run.Fights.Count);
+        Assert.Equal(Now.AddDays(-2), run.Fights[0].At);
+        Assert.Equal(Contract(10_000 - 1_729, Now.AddSeconds(100)), run.Contract);
     }
 
-    // 不在 now 的格線上：NextFightAt = now − 2 天 − 30 秒，跳過的場次照原本的格點走，
-    // 第一場是不早於 now − 86400 的格點 now − 86330，最後一場 now − 30，共 864 場
+    // 捨棄的時間照原本的格點跳過：第一個不早於那一刻的格點；本來就不早於它、或在休息的合約不變
     [Fact]
-    public void Mercenary_SkipsToTheFirstGridPointWithinOneDay()
+    public void Contract_SkipsToTheFirstGridPointNotBeforeTheMoment()
     {
-        var nextFightAt = Now.AddDays(-2).AddSeconds(-30);
-
-        var run = Run(Hero(), Contract(10_000, nextFightAt));
-
-        Assert.Equal(864, run.Fights.Count);
-        Assert.Equal(Now.AddSeconds(-86_400 + 70), run.Fights[0].At);
-        Assert.All(run.Fights, fight => Assert.Equal(0, (fight.At - nextFightAt).Ticks % TimeSpan.FromSeconds(100).Ticks));
-        Assert.Equal(Now.AddSeconds(-30), run.Fights[^1].At);
-        Assert.Equal(Contract(10_000 - 864, Now.AddSeconds(70)), run.Contract);
+        Assert.Equal(Now.AddSeconds(70), Contract(5, Now.AddSeconds(-230)).SkipTo(Now).NextFightAt);
+        Assert.Equal(Now, Contract(5, Now.AddSeconds(-200)).SkipTo(Now).NextFightAt);
+        Assert.Equal(Now.AddSeconds(30), Contract(5, Now.AddSeconds(30)).SkipTo(Now).NextFightAt);
+        var resting = Contract(5, Now) with { PlaceId = null, NextFightAt = null };
+        Assert.Equal(resting, resting.SkipTo(Now));
     }
 
     // 傭兵也照遭遇列的等級打放大後的怪：Lv 3 的 dummy 經驗 100 × 1.05² = 110.25 → 110

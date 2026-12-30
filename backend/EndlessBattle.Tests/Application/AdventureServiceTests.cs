@@ -175,7 +175,7 @@ public class AdventureServiceTests
         Assert.Equal((3600L, false), (result.Offline.AwaySeconds, result.Offline.Capped));
     }
 
-    // 108000 秒（30 小時）：只模擬最後 86400 秒，但 AwaySeconds 是完整的離開時間
+    // 108000 秒（30 小時）：只模擬離開後的前 86400 秒，但 AwaySeconds 是完整的離開時間
     [Fact]
     public async Task AdvanceAsync_BeyondTheCap_ReportsCappedWithFullAwaySeconds()
     {
@@ -654,29 +654,74 @@ public class AdventureServiceTests
         Assert.All(result.Events.OfType<EncounterEvent>(), encounter => Assert.Equal("test-bat", encounter.MonsterId));
     }
 
-    // 離線 30 小時：只結算最後 24 小時，結果應與直接從 now − 24h 照沒在看的節奏模擬到 now 相同
+    // 規格 adventure-catch-up「Thirty hours offline」：最後一次玩家請求與結算點都在 108000 秒前，只模擬其後的 86400 秒，
+    // 跟直接從那一刻照沒在看的節奏模擬 24 小時相同；後 21600 秒捨棄，結算點是請求時刻、沒有保存的等待
     [Fact]
-    public async Task Advance_CapsAtTwentyFourHours()
+    public async Task Settle_ThirtyHoursAway_SettlesTheFirstDayAndDiscardsTheRest()
     {
         var character = await AddCharacterAsync();
-        clock.Advance(TimeSpan.FromHours(30));
+        clock.Advance(TimeSpan.FromSeconds(108_000));
 
         var result = await service.SettleAsync(AccountId, CancellationToken);
 
-        var from = clock.UtcNow.AddHours(-24);
         var expected = AdventureSimulator.Run(
             character, Content.GetJob("warrior"), [], Content.GetPlace(1), Content.EncountersOf(1), Content.GetItem, [],
-            from, clock.UtcNow, new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
+            Start, Start.AddSeconds(86_400), new ScriptedRandom(0.0), proficiency: 0, masterySkillName: null,
             waitMultiplier: BattleTiming.IdleWaitMultiplier, reportEvents: false);
         // 摘要的掉落是進背包的件數：8656 件補給品只放得下 15 格 × 99 = 1485
         Assert.Equal(expected.Summary, result.Summary with { Drops = 0 });
         Assert.Equal(1485, result.Summary.Drops);
         Assert.True(result.Summary.Fights > 1000);
-        var stored = await repository.FindByAccountAsync(AccountId, CancellationToken);
-        Assert.Equal(expected.ReadyAt, stored!.LastSettledAt);
-        // 最後一場在 now 之前開打；打滿 40 回合雙方互打再加場間，也不會超過這個上限
-        var longestFightSeconds = BattleTiming.EncounterLeadSeconds + WogBattle.MaxRounds * 2 * BattleTiming.ActionSeconds;
-        Assert.InRange(stored.LastSettledAt, clock.UtcNow.AddSeconds(-BattleTiming.FightIntervalSeconds), clock.UtcNow.AddSeconds(longestFightSeconds + BattleTiming.FightIntervalSeconds));
+        Assert.True(result.Offline.Capped);
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((clock.UtcNow, clock.UtcNow, SavedWait.None), (stored.LastSettledAt, stored.LastSeenAt, stored.SavedWait));
+    }
+
+    // 已經結算到離開上限（例如排程結算的）：回來時沒有東西可打，只捨棄上限之後的時間；傭兵也從請求時刻之後的格點接著打
+    [Fact]
+    public async Task Settle_AlreadySettledToTheAwayLimit_OnlyDiscards()
+    {
+        var limit = Start.AddSeconds(86_400);
+        var character = await AddCharacterAsync(character => character with
+        {
+            LastSettledAt = limit.AddSeconds(3), SavedWait = new SavedWait("interval", BattleTiming.FightIntervalSeconds, null, null, null),
+        });
+        await DeployMercenaryAsync(character, remaining: 10, limit.AddSeconds(50));
+        clock.Advance(TimeSpan.FromSeconds(86_400 + 1_000));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((AdvanceSummary.Empty, true), (result.Summary, result.Offline.Capped));
+        Assert.Null(result.Mercenary);
+        var stored = (await repository.FindByAccountAsync(AccountId, CancellationToken))!;
+        Assert.Equal((clock.UtcNow, clock.UtcNow, SavedWait.None), (stored.LastSettledAt, stored.LastSeenAt, stored.SavedWait));
+        var contract = (await mercenaries.FindAsync(character.Id, CancellationToken))!;
+        Assert.Equal((10, limit.AddSeconds(1_050)), (contract.Remaining, contract.NextFightAt));
+    }
+
+    // 上限前開打的最後一場打到請求時刻之後：中間沒有時間可捨棄，等待照舊、不算超過上限
+    [Fact]
+    public async Task Settle_WhenTheLastFightPassesTheRequest_DiscardsNothing()
+    {
+        await AddCharacterAsync(character => character with { LastSettledAt = Start.AddSeconds(86_399) });
+        clock.Advance(TimeSpan.FromSeconds(86_402));
+
+        var result = await service.SettleAsync(AccountId, CancellationToken);
+
+        Assert.Equal((1, false), (result.Summary.Fights, result.Offline.Capped));
+        Assert.Equal(Start.AddSeconds(86_399 + 6.5), result.Character.LastSettledAt, TimeSpan.FromMilliseconds(1));
+    }
+
+    // 規格「A watching player is never capped」：每段等待一過就推進，看了 30 小時也沒有捨棄任何時間
+    [Fact]
+    public async Task Advance_WatchingForThirtyHours_IsNeverCapped()
+    {
+        await AddCharacterAsync(character => character with { NextLevelExperience = 1_000_000_000 });
+
+        var watched = await WatchAsync(108_000);
+
+        Assert.DoesNotContain(watched.Results, result => result.Offline.Capped);
+        Assert.Equal((int)Math.Ceiling(108_000 / 6.5), watched.Summary.Fights);
     }
 
     // 經驗 999：第一場就升級、給熟練度
