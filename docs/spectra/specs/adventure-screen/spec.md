@@ -39,7 +39,7 @@ code:
 ---
 ### Requirement: Settling on entry and polling
 
-When the adventure screen opens, and each time the page becomes visible again after being hidden, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance whenever one polling interval (10 seconds) has passed since its last settlement request was sent, while the page is visible, and SHALL send nothing while it is hidden; a request sent for any other reason (see `battle-pacing` "The adventure screen counts down to the next fight") SHALL restart that interval. A 409 response to either request SHALL show no error and the same kind of request SHALL be sent again 1 second later. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. The screen SHALL play only the events a response carries (see `battle-pacing` "The adventure screen asks for one encounter at a time"); battles settled without events SHALL appear only as the summary line of "Battle log line for battles that were not played" and, when the conditions of "Offline summary popup" are met, in that popup. The screen SHALL NOT replay a battle that began before it was opened or before it became visible again. The polling interval is the fallback after a failed request and while nothing can be fought. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded.
+When the adventure screen opens, and each time the page becomes visible again after being hidden for less than 600 seconds, the screen SHALL send `POST /api/adventure/offline` and SHALL NOT send `POST /api/adventure/advance` until that request has settled. After a successful offline settlement the screen SHALL send an advance whenever one polling interval (10 seconds) has passed since its last settlement request was sent, while the page is visible, and SHALL send nothing while it is hidden; a request sent for any other reason (see `battle-pacing` "The adventure screen counts down to the next fight") SHALL restart that interval. A 409 response to either request SHALL show no error and the same kind of request SHALL be sent again 1 second later. When an offline settlement request fails for any other reason, the next interval SHALL send the offline settlement again, not advance. The screen SHALL play only the events a response carries (see `battle-pacing` "The adventure screen asks for one encounter at a time"); battles settled without events SHALL appear only as the summary line of "Battle log line for battles that were not played" and, when the conditions of "Offline summary popup" are met, in that popup. The screen SHALL NOT replay a battle that began before it was opened or before it became visible again. The polling interval is the fallback after a failed request and while nothing can be fought. A response to a request sent before a move SHALL be discarded when it arrives after the move succeeded. When the page becomes visible again after being hidden for 600 seconds or more, the screen SHALL send nothing itself and the game SHALL return to the welcome (see the `title-and-character-creation` capability, "A long time hidden returns to the welcome").
 
 #### Scenario: The offline settlement comes first
 
@@ -58,7 +58,7 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 #### Scenario: Coming back to the page settles again
 
-- **WHEN** the page is hidden for 20 minutes and becomes visible
+- **WHEN** the page is hidden for 5 minutes and becomes visible
 - **THEN** no request was sent while it was hidden, and `POST /api/adventure/offline` is sent when it becomes visible
 
 #### Scenario: A failed offline settlement is retried
@@ -70,67 +70,6 @@ When the adventure screen opens, and each time the page becomes visible again af
 
 - **WHEN** an advance is sent, the player then moves to another place successfully, and the advance response arrives afterwards
 - **THEN** none of that response's battles are played and the location bar keeps the new place
-
-
-<!-- @trace
-source: adventure-entry-without-replay
-updated: 2026-12-10
-code:
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureWait.cs
-  - frontend/src/game/battleEvents.ts
-  - frontend/src/game/battlePlayback.ts
-  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
-  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
-  - backend/db/ddl/V000000032__add_character_awaiting_first_entry.sql
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/ApiClientExtensions.cs
-  - backend/EndlessBattle.Tests/Api/WorldEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
-  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - backend/EndlessBattle.Application/Characters/CharacterService.cs
-  - backend/EndlessBattle.Tests/Support/SequentialSeedRandomFactory.cs
-  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Domain/Battle/BattleTiming.cs
-  - backend/EndlessBattle.Tests/Api/SkillEndpointsTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/EndlessBattle.Domain/Adventure/SavedWait.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/adventure/testing.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/CharacterFactoryTests.cs
-  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
-  - backend/EndlessBattle.Tests/Support/WatchedAdventure.cs
-  - backend/EndlessBattle.Application/World/WorldService.cs
-  - backend/EndlessBattle.Application/Skills/SkillService.cs
-  - frontend/src/ui/useAdventureLoop.ts
-  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
-  - README.md
-tests:
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSettings.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/battlePlayback.test.ts
-  - frontend/src/game/battleLog.test.ts
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureMap.test.tsx
--->
-
----
 
 #### Scenario: Entering shows nothing from the time away
 
@@ -156,6 +95,258 @@ tests:
 
 - **WHEN** another client for the same character opened the encounter, so an advance is answered with no events and a remaining wait
 - **THEN** the screen updates the character's status from the response, counts down the remaining wait, and writes no battle log line for that fight
+
+#### Scenario: A long time hidden leaves the adventure screen
+
+- **WHEN** the page is hidden for 20 minutes and becomes visible
+- **THEN** the adventure screen sends no offline settlement and the game returns to the welcome
+
+
+<!-- @trace
+source: scheduled-idle-settlement
+updated: 2026-12-30
+code:
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - frontend/src/ui/bag/ItemCard.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionRules.cs
+  - backend/EndlessBattle.Tests/Support/SilentSettlementLog.cs
+  - backend/db/ddl/V000000047__add_character_last_seen_at.sql
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionBoardTests.cs
+  - backend/EndlessBattle.Tests/Api/CancelledSettlementTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - backend/EndlessBattle.Tests/Api/SettlementGateTests.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/Adventure/ISettlementLog.cs
+  - scripts/check.sh
+  - frontend/src/game/bagTalk.ts
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - backend/db/ddl/V000000049__add_pet_equipment_locks.sql
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/db/ddl/V000000048__create_character_away_reports_table.sql
+  - backend/EndlessBattle.Tests/Support/InMemoryUnitOfWork.cs
+  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
+  - backend/EndlessBattle.Application/Characters/PlayerPresenceService.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/petFeeding.ts
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Api/Settlement/SettlementLog.cs
+  - frontend/src/game/missions.ts
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - scripts/compare-test-cases.mjs
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryContract.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - backend/EndlessBattle.Tests/Support/ManualTimerProvider.cs
+  - frontend/src/game/batchSale.ts
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - tools/assets/src/testing/images.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/bag/BagGrid.tsx
+  - admin/src/content/skills/skillFormTest.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAwayReport.cs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - frontend/src/game/missionTalk.ts
+  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Api/Settlement/IdleSettlementSchedule.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Inventory/IInventoryRepository.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - frontend/src/ui/feedback/useActionFeedback.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/game/forge.ts
+  - backend/EndlessBattle.Application/Adventure/IdleSettlementService.cs
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/ui/kit/InstanceLock.tsx
+  - frontend/src/ui/feedback/ActionWait.css
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/forgeTalk.ts
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetRulesTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterInventory.cs
+  - backend/EndlessBattle.Api/Program.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - frontend/src/game/pets.ts
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Rest/InnService.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryReport.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Adventure/ICharacterSettlementGate.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/appsettings.json
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/api/client.ts
+  - frontend/src/ui/companions/useKeeper.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/InventoryRepository.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
+  - backend/EndlessBattle.Infrastructure/Concurrency/CharacterSettlementGate.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/game/hiddenTime.ts
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
+  - frontend/src/ui/adventure/useAwayTalk.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - scripts/check-timings.test.mjs
+  - frontend/src/ui/kit/HeadCard.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/DeliveryTests.cs
+  - frontend/src/game/companionsTalk.ts
+  - backend/EndlessBattle.Domain/Missions/Delivery.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Domain/Pets/Pet.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Tests/Support/LoggingCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryInventoryRepository.cs
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/game/awayCatchUp.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - backend/EndlessBattle.Api/Endpoints/PlayerPresenceFilter.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/kit/TalkScene.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Rest/Inn.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - scripts/compare-test-cases.test.mjs
+  - frontend/src/ui/App.tsx
+  - frontend/src/motion/timings.ts
+tests:
+  - frontend/src/ui/GameScreen.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - frontend/src/game/adventureTalk.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - tools/assets/src/portrait.test.ts
+  - frontend/src/ui/App.test.tsx
+  - tools/assets/src/design.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/awayCatchUp.test.ts
+  - frontend/src/ui/adventure/AwayTalk.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/ui/bag/BagLock.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/titleScreen.test.ts
+  - frontend/src/game/batchSale.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/game/hiddenTime.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/api/client.test.ts
+-->
 
 ---
 ### Requirement: Offline summary popup
@@ -2538,7 +2729,7 @@ tests:
 ---
 ### Requirement: Loading and connection states
 
-Until the first offline settlement response arrives the screen SHALL show the stage background without hero or monster and the loading ink dots, the bars empty, the numbers, the money and the seals blank, and the log with blank placeholder rows; the back button SHALL work. When an offline settlement or advance request fails for a reason other than a 409, a capsule "連線不穩，稍後自動重試" SHALL show above the status box, with no button, and SHALL disappear after the next successful response. The loading state and the capsule SHALL be announced to assistive technology as the other screens' loading and failures are (see the `action-feedback` capability).
+Until the first offline settlement response arrives the screen SHALL show the stage background without hero or monster and the loading ink dots, the bars empty, the numbers, the money and the seals blank, and the log with blank placeholder rows; the back button SHALL work. While an offline settlement response has `offline.caughtUp` false the screen SHALL stay in that loading state, SHALL show the line "結算離開期間的冒險" under the ink dots, and SHALL request the offline settlement again at once; it SHALL leave the loading state, and judge the offline summary popup and its level-up popup, only with the response whose `offline.caughtUp` is true. When an offline settlement or advance request fails for a reason other than a 409, a capsule "連線不穩，稍後自動重試" SHALL show above the status box, with no button, and SHALL disappear after the next successful response. The loading state and the capsule SHALL be announced to assistive technology as the other screens' loading and failures are (see the `action-feedback` capability).
 
 #### Scenario: Before the first response
 
@@ -2555,12 +2746,263 @@ Until the first offline settlement response arrives the screen SHALL show the st
 - **WHEN** an advance is answered with 409
 - **THEN** no capsule appears
 
+#### Scenario: Catching up after a long absence
+
+- **GIVEN** the first offline settlement response has `offline.caughtUp` false and the second has it true
+- **WHEN** the adventure screen is entered
+- **THEN** the loading state with "結算離開期間的冒險" stays until the second response, two offline requests are sent, and the offline summary popup is judged from the second response only
+
+#### Scenario: A failure while catching up
+
+- **GIVEN** the first offline settlement response has `offline.caughtUp` false and the next request fails with a network error
+- **WHEN** the automatic retry succeeds with `offline.caughtUp` true
+- **THEN** the capsule "連線不穩，稍後自動重試" shows during the failure and the screen then leaves the loading state
+
 
 <!-- @trace
-source: adventure-screen
-updated: 2026-12-05
+source: scheduled-idle-settlement
+updated: 2026-12-30
 code:
-  - docs/art/prompts/demo/AssetsJArt.md
+  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
+  - backend/EndlessBattle.Tests/Application/WorldServiceTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/AwayReportRepositoryTests.cs
+  - backend/EndlessBattle.Tests/Support/TestInventoryServices.cs
+  - frontend/src/ui/bag/ItemCard.tsx
+  - backend/EndlessBattle.Domain/Missions/MissionRules.cs
+  - backend/EndlessBattle.Tests/Support/SilentSettlementLog.cs
+  - backend/db/ddl/V000000047__add_character_last_seen_at.sql
+  - backend/EndlessBattle.Api/Endpoints/AdventureEndpoints.cs
+  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
+  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
+  - backend/EndlessBattle.Application/Missions/MissionService.cs
+  - backend/EndlessBattle.Api/Endpoints/PetEndpoints.cs
+  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
+  - frontend/src/ui/GameScreen.tsx
+  - backend/EndlessBattle.Application/Characters/ICharacterRepository.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportStarsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionBoardTests.cs
+  - backend/EndlessBattle.Tests/Api/CancelledSettlementTests.cs
+  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
+  - backend/EndlessBattle.Tests/Api/SettlementGateTests.cs
+  - backend/EndlessBattle.Tests/Support/RecordingLogger.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureRun.cs
+  - backend/EndlessBattle.Tests/Application/SkillServiceTests.cs
+  - backend/EndlessBattle.Application/Adventure/IAwayReportRepository.cs
+  - backend/EndlessBattle.Tests/Api/Admin/AdminReportTests.cs
+  - backend/EndlessBattle.Application/Adventure/ISettlementLog.cs
+  - scripts/check.sh
+  - frontend/src/game/bagTalk.ts
+  - frontend/vite.config.ts
+  - backend/EndlessBattle.Domain/Progression/LevelUpReport.cs
+  - frontend/src/ui/bag/EquipmentPage.tsx
+  - backend/db/ddl/V000000049__add_pet_equipment_locks.sql
+  - backend/EndlessBattle.Infrastructure/Persistence/PetRepository.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportJson.cs
+  - frontend/src/ui/temple/templeScreenTesting.tsx
+  - frontend/src/ui/companions/testing.ts
+  - backend/db/ddl/V000000048__create_character_away_reports_table.sql
+  - backend/EndlessBattle.Tests/Support/InMemoryUnitOfWork.cs
+  - backend/EndlessBattle.Tests/Domain/Economy/ShopTests.cs
+  - backend/EndlessBattle.Application/Characters/PlayerPresenceService.cs
+  - frontend/src/game/battleEvents.ts
+  - frontend/src/game/petFeeding.ts
+  - backend/EndlessBattle.Tests/Support/CallbackRandomFactory.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetGrowthTests.cs
+  - backend/EndlessBattle.Application/Pets/PetService.cs
+  - backend/EndlessBattle.Tests/Api/MapOfflineReportTests.cs
+  - backend/EndlessBattle.Api/Settlement/SettlementLog.cs
+  - frontend/src/game/missions.ts
+  - frontend/src/game/titleScreen.ts
+  - frontend/src/ui/title/TitleScreen.tsx
+  - frontend/src/ui/adventure/testing.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetAbsorbTests.cs
+  - frontend/src/api/schema.ts
+  - frontend/src/game/inventory.ts
+  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
+  - backend/EndlessBattle.Domain/ErrorCodes.cs
+  - scripts/compare-test-cases.mjs
+  - frontend/src/ui/bag/PickListPanel.tsx
+  - backend/EndlessBattle.Tests/Application/BalanceReportRegistrationTests.cs
+  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
+  - backend/EndlessBattle.Tests/Application/CharacterServiceTests.cs
+  - backend/EndlessBattle.Tests/Api/PendingAwayReportTests.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryContract.cs
+  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
+  - backend/EndlessBattle.Application/Rebirth/RebirthService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/AwayReportRepository.cs
+  - frontend/src/game/companions.ts
+  - frontend/src/ui/bag/BagTalkLayer.tsx
+  - backend/EndlessBattle.Tests/Support/ManualTimerProvider.cs
+  - frontend/src/game/batchSale.ts
+  - backend/EndlessBattle.Tests/Api/IdleSettlementScheduleTests.cs
+  - tools/assets/src/testing/images.ts
+  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
+  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
+  - backend/EndlessBattle.Domain/Pets/PetGrowth.cs
+  - backend/EndlessBattle.Api/Endpoints/MissionEndpoints.cs
+  - backend/EndlessBattle.Tests/Infrastructure/FileBalanceBaselineStoreTests.cs
+  - backend/EndlessBattle.Application/Adventure/OfflineReport.cs
+  - backend/EndlessBattle.Application/Balance/JobAbilitiesService.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
+  - backend/openapi/EndlessBattle.Api.json
+  - frontend/src/ui/missions/MissionPage.tsx
+  - backend/EndlessBattle.Tests/Support/EndlessBattleApiFactory.cs
+  - backend/EndlessBattle.Tests/Support/ReportContent.cs
+  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/AwayReportTests.cs
+  - frontend/src/ui/adventure/AdventureScreen.css
+  - backend/EndlessBattle.Tests/Api/RebirthEndpointsTests.cs
+  - frontend/src/api/companionData.ts
+  - frontend/src/ui/bag/BagGrid.tsx
+  - admin/src/content/skills/skillFormTest.tsx
+  - backend/EndlessBattle.Domain/World/LiberationTracker.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryCharacterRepository.cs
+  - frontend/src/ui/companions/PetPanel.tsx
+  - backend/EndlessBattle.Application/Balance/IBalanceReportBuilder.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterAwayReport.cs
+  - backend/EndlessBattle.Tests/Api/ProtectionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Support/MySqlDatabaseFixture.cs
+  - backend/EndlessBattle.Tests/Application/LiberateOnceTests.cs
+  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/LastSeenTests.cs
+  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
+  - frontend/src/game/missionTalk.ts
+  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
+  - backend/EndlessBattle.Tests/Api/PetEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/EfUnitOfWorkTests.cs
+  - backend/EndlessBattle.Tests/Api/IdleSettlementTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
+  - backend/EndlessBattle.Api/Settlement/IdleSettlementSchedule.cs
+  - backend/EndlessBattle.Tests/Support/InterruptedCharacterRepository.cs
+  - backend/EndlessBattle.Application/Inventory/IInventoryRepository.cs
+  - frontend/src/api/inventoryData.ts
+  - backend/EndlessBattle.Domain/Adventure/AwayReport.cs
+  - frontend/src/ui/feedback/useActionFeedback.ts
+  - frontend/src/ui/forge/ForgeScreen.tsx
+  - frontend/src/game/forge.ts
+  - backend/EndlessBattle.Application/Adventure/IdleSettlementService.cs
+  - frontend/src/ui/feedback/useLoad.ts
+  - frontend/src/ui/bag/testing.ts
+  - frontend/src/ui/kit/InstanceLock.tsx
+  - frontend/src/ui/feedback/ActionWait.css
+  - frontend/src/ui/companions/StableScreen.tsx
+  - frontend/src/ui/adventure/AdventureScreen.tsx
+  - frontend/src/game/forgeTalk.ts
+  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Tests/Domain/Pets/PetRulesTests.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterInventory.cs
+  - backend/EndlessBattle.Api/Program.cs
+  - backend/EndlessBattle.Domain/Characters/Character.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryAwayReportRepository.cs
+  - frontend/src/game/pets.ts
+  - scripts/check-timings.mjs
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - frontend/src/api/missionData.ts
+  - backend/EndlessBattle.Application/World/WorldService.cs
+  - backend/EndlessBattle.Tests/Api/StarWorld.cs
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Application/Rest/InnService.cs
+  - backend/EndlessBattle.Domain/Mercenaries/MercenaryReport.cs
+  - backend/EndlessBattle.Tests/Api/CompleteLiberationTests.cs
+  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
+  - backend/EndlessBattle.Application/Adventure/ICharacterSettlementGate.cs
+  - backend/EndlessBattle.Application/Admin/ContentReportService.cs
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Api/appsettings.json
+  - backend/EndlessBattle.Infrastructure/Persistence/EfUnitOfWork.cs
+  - backend/EndlessBattle.Application/Missions/MissionBoardReader.cs
+  - frontend/src/api/client.ts
+  - frontend/src/ui/companions/useKeeper.ts
+  - backend/EndlessBattle.Infrastructure/Persistence/InventoryRepository.cs
+  - backend/EndlessBattle.Tests/Support/SampleBalanceReports.cs
+  - backend/EndlessBattle.Application/Adventure/AdvanceResult.cs
+  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterPet.cs
+  - backend/EndlessBattle.Infrastructure/Concurrency/CharacterSettlementGate.cs
+  - backend/EndlessBattle.Application/Balance/BalanceReportService.cs
+  - backend/EndlessBattle.Domain/Missions/KillCounter.cs
+  - backend/EndlessBattle.Tests/Api/UnrestrictedPlacesTests.cs
+  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
+  - frontend/src/api/adventureData.ts
+  - frontend/src/game/hiddenTime.ts
+  - backend/EndlessBattle.Domain/Missions/MissionBoard.cs
+  - backend/EndlessBattle.Tests/Domain/Rest/InnTests.cs
+  - frontend/src/ui/adventure/useAwayTalk.tsx
+  - frontend/src/ui/bag/BagPage.tsx
+  - scripts/check-timings.test.mjs
+  - frontend/src/ui/kit/HeadCard.tsx
+  - backend/EndlessBattle.Tests/Api/MissionEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Api/SettlementPassTests.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/DeliveryTests.cs
+  - frontend/src/game/companionsTalk.ts
+  - backend/EndlessBattle.Domain/Missions/Delivery.cs
+  - frontend/src/ui/useAdventureLoop.ts
+  - scripts/check-timing-test.sh
+  - backend/EndlessBattle.Domain/Pets/Pet.cs
+  - backend/EndlessBattle.Domain/Progression/LevelUpTotals.cs
+  - backend/EndlessBattle.Tests/Support/LoggingCharacterRepository.cs
+  - backend/EndlessBattle.Tests/Support/InMemoryInventoryRepository.cs
+  - frontend/src/ui/companions/PetSummaryRow.tsx
+  - frontend/src/game/awayCatchUp.ts
+  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
+  - frontend/src/ui/companions/CompanionsScreen.tsx
+  - backend/EndlessBattle.Api/Endpoints/PlayerPresenceFilter.cs
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Domain/Pets/PetRules.cs
+  - frontend/src/ui/bag/BagScreen.tsx
+  - backend/EndlessBattle.Tests/Api/SettlementLogTests.cs
+  - frontend/src/ui/companions/PetFeedingPanel.tsx
+  - frontend/src/ui/kit/TalkScene.tsx
+  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
+  - backend/EndlessBattle.Domain/Rest/Inn.cs
+  - backend/EndlessBattle.Tests/Application/InnServiceTests.cs
+  - frontend/src/ui/feedback/WaitDots.tsx
+  - frontend/src/ui/missions/MissionsScreen.tsx
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - scripts/compare-test-cases.test.mjs
+  - frontend/src/ui/App.tsx
+  - frontend/src/motion/timings.ts
+tests:
+  - frontend/src/ui/GameScreen.test.tsx
+  - admin/src/content/skills/SkillValues.test.ts
+  - frontend/src/game/adventureTalk.test.ts
+  - frontend/src/api/adventureData.test.ts
+  - tools/assets/src/portrait.test.ts
+  - frontend/src/ui/App.test.tsx
+  - tools/assets/src/design.test.ts
+  - frontend/src/api/inventoryData.test.ts
+  - frontend/src/game/awayCatchUp.test.ts
+  - frontend/src/ui/adventure/AwayTalk.test.tsx
+  - admin/src/content/skills/SkillListPage.test.tsx
+  - frontend/src/game/missionTalk.test.ts
+  - admin/src/content/skills/SkillStrike.test.tsx
+  - frontend/src/test/fixtures.ts
+  - frontend/src/ui/title/TitleScreen.test.tsx
+  - frontend/src/game/offlineSummary.test.ts
+  - frontend/src/game/petFeeding.test.ts
+  - frontend/src/game/keptOfflineReport.test.ts
+  - frontend/src/ui/forge/ForgeScreen.test.tsx
+  - frontend/src/ui/create/CreateScreen.test.tsx
+  - frontend/src/api/companionData.test.ts
+  - frontend/src/game/missionPlaque.test.ts
+  - frontend/src/ui/bag/BagLock.test.tsx
+  - admin/src/content/jobs/JobListPage.test.tsx
+  - admin/src/content/skills/SkillEffect.test.tsx
+  - frontend/src/game/titleScreen.test.ts
+  - frontend/src/game/batchSale.test.ts
+  - frontend/src/ui/companions/PetFeeding.test.tsx
+  - frontend/src/ui/useAdventureLoop.test.tsx
+  - tools/assets/src/cli.test.ts
+  - frontend/src/api/missionData.test.ts
+  - frontend/src/game/hiddenTime.test.ts
+  - frontend/src/ui/missions/MissionsScreen.test.tsx
+  - frontend/src/ui/bag/BagPage.test.tsx
+  - frontend/src/game/missions.test.ts
+  - frontend/src/api/rebirthData.test.ts
+  - frontend/src/ui/bag/BagSelling.test.tsx
+  - frontend/src/ui/companions/PetPage.test.tsx
+  - frontend/src/api/client.test.ts
 -->
 
 ---
