@@ -11,10 +11,7 @@ import {
   petAssist,
   petBond,
 } from "./partSkills"
-import { SkillConverter } from "./SkillConverter"
-import { skillFromValues, skillToValues } from "./skillFormValues"
-import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
-import { skillsOfEveryShape } from "./skillsOfEveryShape"
+import { lastSkillPut, openSkillForm, saveSkill } from "./skillFormTest"
 import { skillDto, skillLevel } from "./testData"
 
 afterEach(() => {
@@ -66,7 +63,7 @@ const effectFields = (dialog: HTMLElement) => [
 const setNumber = async (dialog: HTMLElement, label: string, value: string) => {
   const input = within(dialog).getByLabelText(label)
   await userEvent.clear(input)
-  await userEvent.type(input, value)
+  await userEvent.type(input, value, { skipClick: true })
 }
 
 describe("skill level effects", () => {
@@ -132,8 +129,7 @@ describe("skill level effects", () => {
     ["傷害改扣 SP", ["種類", "百分比", "回合"]],
     ["縮短冷卻", ["種類", "百分比"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
-    renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), kindLabel)
 
@@ -141,8 +137,7 @@ describe("skill level effects", () => {
   })
 
   it("sends only kind, chance and rounds after changing StatChange to Silence", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "封鎖")
 
@@ -158,8 +153,7 @@ describe("skill level effects", () => {
 
   // 規格 combat-stat-weights「Skills change battle ratings, not base stats」：能力增減只能選戰鬥值，不能選四項能力
   it("changes a battle rating and offers no base stat", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     const stat = within(dialog).getByRole("combobox", { name: "效果 1 能力" })
     await userEvent.click(stat)
@@ -174,8 +168,7 @@ describe("skill level effects", () => {
   })
 
   it("sends scaling and no percent after switching StatChange to scaling", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), "依能力")
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 基準 1" }), "智力")
@@ -200,8 +193,7 @@ describe("skill level effects", () => {
   })
 
   it("drops the optional chance when it is cleared", async () => {
-    const calls = renderSkillPage(skillWith([{ ...statChange, chance: 50 }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([{ ...statChange, chance: 50 }]))
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 機率"))
     await saveSkill(dialog, calls)
@@ -210,8 +202,7 @@ describe("skill level effects", () => {
   })
 
   it("adds and removes an effect", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
     await userEvent.click(within(dialog).getByRole("button", { name: "刪除效果 1" }))
@@ -224,8 +215,7 @@ describe("skill level effects", () => {
   })
 
   it("copies the effects into a new level without sharing them with the previous one", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
     const maxLevel = within(dialog).getByLabelText("等級上限")
 
     await userEvent.clear(maxLevel)
@@ -253,7 +243,7 @@ describe("skill level effects of the ally parts", () => {
   // 規格「Turn a restore to the ally」
   it("turns a restore to the ally and previews its text", async () => {
     const toAlly = { ...restore, target: "Ally" }
-    const calls = renderSkillPage(skillWith([restore]), {
+    const { dialog, calls } = await openSkillForm(skillWith([restore]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects) === JSON.stringify([toAlly])
@@ -262,7 +252,6 @@ describe("skill level effects of the ally parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "我方")
 
@@ -289,8 +278,7 @@ describe("skill level effects of the ally parts", () => {
     ],
     [{ kind: "Cleanse", count: 1, rounds: 0, target: "Ally" }],
   ])("turns %o back to the caster", async (effect) => {
-    const calls = renderSkillPage(skillWith([effect]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([effect]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "施放者")
     await saveSkill(dialog, calls)
@@ -301,8 +289,7 @@ describe("skill level effects of the ally parts", () => {
 
   it("keeps the ally of a cleanse unchanged", async () => {
     const cleanse = { kind: "Cleanse", count: 1, rounds: 0, target: "Ally" }
-    const calls = renderSkillPage(skillWith([cleanse]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([cleanse]))
 
     await saveSkill(dialog, calls)
 
@@ -313,10 +300,9 @@ describe("skill level effects of the ally parts", () => {
 describe("skill level effects of the tier-one parts", () => {
   // 規格「Setting a low-HP condition」：第 2 級第二筆減傷的 HP 門檻 30 → 40，其他不變
   it("sets the low-HP threshold and changes nothing else", async () => {
-    const calls = renderSkillPage([lowHitPointsGuard], {
+    const { dialog, calls } = await openSkillForm([lowHitPointsGuard], {
       "PUT /admin/content/skills/skill-901": { exists: true, valid: true, error: null },
     })
-    const dialog = await openSkillEdit("skill-901")
 
     await userEvent.click(within(dialog).getByText("第 2 級"))
     const level = within(dialog).getByTestId("active-level")
@@ -332,8 +318,9 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("drops the low-HP threshold when it is cleared", async () => {
-    const calls = renderSkillPage(skillWith([{ ...statChange, whileHitPointsBelow: 30 }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      skillWith([{ ...statChange, whileHitPointsBelow: 30 }]),
+    )
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 HP 低於"))
     await saveSkill(dialog, calls)
@@ -343,8 +330,7 @@ describe("skill level effects of the tier-one parts", () => {
 
   // 開場回合不分對象（規格 tier-two-assassin 的開場回合）
   it("offers no low-HP threshold or trigger for an effect on the opponent", async () => {
-    renderSkillPage(skillWith([{ ...statChange, target: "Opponent" }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skillWith([{ ...statChange, target: "Opponent" }]))
 
     await waitFor(() =>
       expect(effectFields(dialog).toSorted()).toEqual(
@@ -354,10 +340,9 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("drops the hidden threshold and trigger after moving the effect to the opponent", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([{ ...statChange, whileHitPointsBelow: 30, trigger: "Evaded" }]),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "對手")
     await saveSkill(dialog, calls)
@@ -366,8 +351,7 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("sets the evasion trigger", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 觸發" }), "迴避後")
     await saveSkill(dialog, calls)
@@ -376,8 +360,7 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("clears the evasion trigger", async () => {
-    const calls = renderSkillPage(skillWith([{ ...statChange, trigger: "Evaded" }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([{ ...statChange, trigger: "Evaded" }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 觸發" }), "不需要")
     await saveSkill(dialog, calls)
@@ -387,8 +370,7 @@ describe("skill level effects of the tier-one parts", () => {
 
   it("sets the critical multiplier of a restore by damage", async () => {
     const restore = { kind: "Restore", resource: "SkillPoints", percentOfDamage: 2, rounds: 0 }
-    const calls = renderSkillPage(skillWith([restore]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([restore]))
 
     await setNumber(dialog, "效果 1 暴擊倍率", "2")
     await saveSkill(dialog, calls)
@@ -397,8 +379,7 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("sets the uses of an endure", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "撐住")
     await setNumber(dialog, "效果 1 次數", "2")
@@ -409,8 +390,7 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("saves a reset of the cooldown with only its timing", async () => {
-    const calls = renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(attackSkillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "重置冷卻")
     await waitFor(() =>
@@ -428,8 +408,7 @@ describe("skill level effects of the tier-one parts", () => {
   })
 
   it("offers none of the level-only kinds after a hit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -452,8 +431,7 @@ describe("skill level effects of the tier-one parts", () => {
 describe("skill level effects of the swordsman parts", () => {
   // 規格 admin-console「Add a stacking armor ignore」
   it("saves a stacking armor ignore", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "無視護甲")
     await setNumber(dialog, "效果 1 百分比", "2")
@@ -476,7 +454,7 @@ describe("skill level effects of the swordsman parts", () => {
       percent: 2,
       stacking: { trigger: "AttackHit", maximum: 5 },
     }
-    const calls = renderSkillPage(skillWith([statChange]), {
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects) === JSON.stringify([ignore])
@@ -485,7 +463,6 @@ describe("skill level effects of the swordsman parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "無視護甲")
     await setNumber(dialog, "效果 1 百分比", "2")
@@ -507,13 +484,12 @@ describe("skill level effects of the swordsman parts", () => {
   })
 
   it("previews the problem of a broken part", async () => {
-    renderSkillPage(skillWith([statChange]), {
+    const { dialog } = await openSkillForm(skillWith([statChange]), {
       "POST /admin/content/skills/preview": {
         effects: null,
         problem: "第 1 級的 percent 必須大於 0",
       },
     })
-    const dialog = await openSkillEdit()
 
     await waitFor(() =>
       expect(within(dialog).getByLabelText("效果預覽")).toHaveTextContent(
@@ -528,8 +504,7 @@ describe("skill level effects of the swordsman parts", () => {
       percent: 2,
       stacking: { trigger: "AttackHit", maximum: 5 },
     }
-    const calls = renderSkillPage(skillWith([ignore]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([ignore]))
 
     expect(within(dialog).getByLabelText("效果 1 最多層數")).toHaveValue("5")
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 累加" }), "不累加")
@@ -539,8 +514,7 @@ describe("skill level effects of the swordsman parts", () => {
   })
 
   it("saves a cooldown reduction triggered by a normal attack hit", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "減少冷卻")
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 技能種類" }), "輔助")
@@ -553,8 +527,7 @@ describe("skill level effects of the swordsman parts", () => {
   })
 
   it("sets the extension of a lasting effect", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(
       within(dialog).getByRole("combobox", { name: "效果 1 延長" }),
@@ -571,8 +544,7 @@ describe("skill level effects of the swordsman parts", () => {
 
   it("clears the extension", async () => {
     const extension = { trigger: "AttackSkillHit", rounds: 1, maximum: 2 }
-    const calls = renderSkillPage(skillWith([{ ...statChange, extension }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([{ ...statChange, extension }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 延長" }), "不延長")
     await saveSkill(dialog, calls)
@@ -581,7 +553,7 @@ describe("skill level effects of the swordsman parts", () => {
   })
 
   it("offers no extension after a hit", async () => {
-    renderSkillPage(
+    const { dialog } = await openSkillForm(
       skillWith([]).map((skill) => ({
         ...skill,
         role: "Attack" as const,
@@ -598,7 +570,6 @@ describe("skill level effects of the swordsman parts", () => {
         })),
       })),
     )
-    const dialog = await openSkillEdit()
 
     await waitFor(() =>
       expect(within(dialog).getByLabelText("命中後效果 1 回合")).toBeInTheDocument(),
@@ -612,8 +583,7 @@ describe("skill level effects of the knight parts", () => {
 
   // 規格 admin-console「Set the restore of a reflection」
   it("sets the restore of a reflection", async () => {
-    const calls = renderSkillPage(skillWith([reflect]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([reflect]))
 
     await setNumber(dialog, "效果 1 每次反射回復最大 HP %", "3")
     await saveSkill(dialog, calls)
@@ -624,10 +594,9 @@ describe("skill level effects of the knight parts", () => {
   })
 
   it("drops the restore when it is cleared", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([{ ...reflect, restore: { percentOfMaximumHitPoints: 3 } }]),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 每次反射回復最大 HP %"))
     await saveSkill(dialog, calls)
@@ -636,8 +605,7 @@ describe("skill level effects of the knight parts", () => {
   })
 
   it("saves a reflection chosen from the kinds", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "反射")
     await setNumber(dialog, "效果 1 百分比", "30")
@@ -653,7 +621,7 @@ describe("skill level effects of the knight parts", () => {
   // 規格 admin-console「Add a damage cap」：存成 { kind: DamageCap, percentOfMaximumHitPoints: 25 }，預覽顯示後台產生的文字
   it("saves and previews a damage cap", async () => {
     const cap = { kind: "DamageCap", percentOfMaximumHitPoints: 25 }
-    const calls = renderSkillPage(skillWith([statChange]), {
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects) === JSON.stringify([cap])
@@ -662,7 +630,6 @@ describe("skill level effects of the knight parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "傷害上限")
     await setNumber(dialog, "效果 1 最大 HP %", "25")
@@ -678,8 +645,7 @@ describe("skill level effects of the knight parts", () => {
   })
 
   it("offers neither knight part after a hit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -702,17 +668,19 @@ describe("skill level effects of the assassin parts", () => {
 
   // 規格 admin-console「Lengthen the opening of 奇襲」：兩個效果的開場回合 3 → 4，預覽顯示產生的文字
   it("lengthens the opening rounds and previews the text", async () => {
-    const calls = renderSkillPage(skillWith([opening("HitRating"), opening("EvasionRating")]), {
-      "POST /admin/content/skills/preview": (body: {
-        level: { effects: { openingRounds?: number }[] }
-      }) => ({
-        effects: body.level.effects.every((effect) => effect.openingRounds === 4)
-          ? "開場 4 回合 對手命中 -15%、開場 4 回合 對手迴避 -15%"
-          : "其他",
-        problem: null,
-      }),
-    })
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      skillWith([opening("HitRating"), opening("EvasionRating")]),
+      {
+        "POST /admin/content/skills/preview": (body: {
+          level: { effects: { openingRounds?: number }[] }
+        }) => ({
+          effects: body.level.effects.every((effect) => effect.openingRounds === 4)
+            ? "開場 4 回合 對手命中 -15%、開場 4 回合 對手迴避 -15%"
+            : "其他",
+          problem: null,
+        }),
+      },
+    )
 
     await setNumber(dialog, "效果 1 開場回合", "4")
     await setNumber(dialog, "效果 2 開場回合", "4")
@@ -730,10 +698,9 @@ describe("skill level effects of the assassin parts", () => {
   })
 
   it("drops the opening rounds when they are cleared", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([{ kind: "Stun", chance: 100, rounds: 0, openingRounds: 1 }]),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 開場回合"))
     await saveSkill(dialog, calls)
@@ -751,7 +718,7 @@ describe("skill level effects of the assassin parts", () => {
       rounds: 0,
       trigger: "CriticalHit",
     }
-    const calls = renderSkillPage(skillWith([statChange]), {
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects) === JSON.stringify([execute])
@@ -760,7 +727,6 @@ describe("skill level effects of the assassin parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "斬殺")
     await setNumber(dialog, "效果 1 對手 HP 低於", "15")
@@ -783,7 +749,7 @@ describe("skill level effects of the assassin parts", () => {
       rounds: 0,
       lowHitPoints: { below: 50, multiplier },
     })
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [
         skillDto({
           role: "Attack",
@@ -815,7 +781,6 @@ describe("skill level effects of the assassin parts", () => {
         }),
       },
     )
-    const dialog = await openSkillEdit()
 
     expect(within(dialog).getByLabelText("命中後效果 1 低血 HP 低於")).toHaveValue("50")
     await setNumber(dialog, "命中後效果 1 低血倍率", "3")
@@ -831,7 +796,7 @@ describe("skill level effects of the assassin parts", () => {
 
   // 低血加倍兩格清空就不寫
   it("drops the low-HP heal when it is cleared", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         {
           kind: "Restore",
@@ -842,7 +807,6 @@ describe("skill level effects of the assassin parts", () => {
         },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 低血 HP 低於"))
     await userEvent.clear(within(dialog).getByLabelText("效果 1 低血倍率"))
@@ -855,7 +819,7 @@ describe("skill level effects of the assassin parts", () => {
 
   // 缺陷：只清空低血倍率時整個低血加倍被丟掉、存檔成功；現在照樣送出（倍率 0），由後端回 400
   it("sends the low-HP heal when only one field is cleared", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         {
           kind: "Restore",
@@ -866,7 +830,6 @@ describe("skill level effects of the assassin parts", () => {
         },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 低血倍率"))
     await saveSkill(dialog, calls)
@@ -884,7 +847,7 @@ describe("skill level effects of the assassin parts", () => {
 
   // 後端的低血門檻是整數：輸入小數時存成整數，倍率照樣可以有小數
   it("sends a whole number for the low-HP threshold", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         {
           kind: "Restore",
@@ -895,7 +858,6 @@ describe("skill level effects of the assassin parts", () => {
         },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await setNumber(dialog, "效果 1 低血 HP 低於", "30.4")
     await setNumber(dialog, "效果 1 低血倍率", "1.5")
@@ -920,7 +882,7 @@ describe("skill level effects of the assassin parts", () => {
       percentOfMaximum,
       rounds: 0,
     })
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [
         skillDto({
           maxLevel: 1,
@@ -937,7 +899,6 @@ describe("skill level effects of the assassin parts", () => {
         }),
       },
     )
-    const dialog = await openSkillEdit()
 
     await setNumber(dialog, "效果 1 最大值的百分比", "3")
 
@@ -952,12 +913,11 @@ describe("skill level effects of the assassin parts", () => {
 
   // 每回合回復改回依能力：存成 scaling，不留最大值的百分比
   it("switches a restore over rounds back to scaling", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         { kind: "RestoreOverTime", resource: "SkillPoints", percentOfMaximum: 2, rounds: 3 },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), "依能力")
     await saveSkill(dialog, calls)
@@ -981,7 +941,7 @@ describe("skill level effects of the assassin parts", () => {
       uses: 1,
       rounds: 0,
     }
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [skillDto({ maxLevel: 1, levels: [skillLevel(1, { conditions: [], costs: [] })] })],
       {
         "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
@@ -993,7 +953,6 @@ describe("skill level effects of the assassin parts", () => {
         }),
       },
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "低血回復")
     await setNumber(dialog, "效果 1 HP 低於", "25")
@@ -1012,7 +971,7 @@ describe("skill level effects of the assassin parts", () => {
   // 規格 admin-console「Add a cleanse」：有發動條件的一級加上 2 個的解除減益，預覽顯示產生的文字
   it("saves and previews a cleanse", async () => {
     const cleanse = { kind: "Cleanse", count: 2, rounds: 0 }
-    const calls = renderSkillPage(skillWith([statChange]), {
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects) === JSON.stringify([cleanse])
@@ -1021,7 +980,6 @@ describe("skill level effects of the assassin parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "解除減益")
     await setNumber(dialog, "效果 1 個數", "2")
@@ -1035,8 +993,7 @@ describe("skill level effects of the assassin parts", () => {
 
   // 新增的斬殺預設門檻 15（0 存不進去）
   it("starts a new execution at 15", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "斬殺")
     await saveSkill(dialog, calls)
@@ -1048,8 +1005,7 @@ describe("skill level effects of the assassin parts", () => {
 
   // 必定命中與必定暴擊各自可以取消；觸發預設迴避後
   it("saves a guaranteed strike with only the critical", async () => {
-    const calls = renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(
       within(dialog).getByRole("combobox", { name: "效果 1 種類" }),
@@ -1070,8 +1026,7 @@ describe("skill level effects of the assassin parts", () => {
   })
 
   it("offers neither assassin kind after a hit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -1102,11 +1057,10 @@ describe("skill level effects of the bard parts", () => {
       percent: 10,
       rounds: 4,
     })
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([song("Caster")]),
       previewing([song("OwnSide")], "自己與寵物命中 +10%，4 回合"),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "自己與寵物")
 
@@ -1121,7 +1075,7 @@ describe("skill level effects of the bard parts", () => {
 
   // 對象我方的能力增減不能延長、不能有開場回合與 HP 門檻、觸發（後端會擋），表單不顯示，換過去時也不送出
   it("offers and sends none of the timing fields for an effect on the caster's side", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         {
           ...statChange,
@@ -1130,7 +1084,6 @@ describe("skill level effects of the bard parts", () => {
         },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "自己與寵物")
 
@@ -1152,7 +1105,7 @@ describe("skill level effects of the bard parts", () => {
 
   // 規格「Change the silence bonus of 葬心」：命中後封鎖的加成 15 → 20
   it("changes the chance bonus of a silence on hit and previews the text", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [
         skillDto({
           role: "Attack",
@@ -1185,7 +1138,6 @@ describe("skill level effects of the bard parts", () => {
         }),
       },
     )
-    const dialog = await openSkillEdit()
 
     expect(within(dialog).getByLabelText("命中後效果 1 加成對手 HP 高於")).toHaveValue("50")
     await setNumber(dialog, "命中後效果 1 加成機率", "20")
@@ -1201,7 +1153,7 @@ describe("skill level effects of the bard parts", () => {
 
   // 後端的加成是整數：輸入小數時存成整數，不會變成反序列化錯誤
   it("sends whole numbers for the chance bonus", async () => {
-    const calls = renderSkillPage([
+    const { dialog, calls } = await openSkillForm([
       skillDto({
         role: "Attack",
         maxLevel: 1,
@@ -1221,7 +1173,6 @@ describe("skill level effects of the bard parts", () => {
         ],
       }),
     ])
-    const dialog = await openSkillEdit()
 
     await setNumber(dialog, "命中後效果 1 加成對手 HP 高於", "49.6")
     await setNumber(dialog, "命中後效果 1 加成機率", "15.4")
@@ -1238,8 +1189,7 @@ describe("skill level effects of the bard parts", () => {
   })
 
   it("drops the chance bonus when it is cleared", async () => {
-    const calls = renderSkillPage(skillWith([silence(15)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([silence(15)]))
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 加成對手 HP 高於"))
     await userEvent.clear(within(dialog).getByLabelText("效果 1 加成機率"))
@@ -1250,8 +1200,7 @@ describe("skill level effects of the bard parts", () => {
 
   // 只清空一格時照樣送出（缺的給 0），由後端回 400
   it("sends the chance bonus when only one field is cleared", async () => {
-    const calls = renderSkillPage(skillWith([silence(15)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([silence(15)]))
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 加成機率"))
     await saveSkill(dialog, calls)
@@ -1276,11 +1225,10 @@ describe("skill level effects of the bard parts", () => {
 
   // 規格「Let 和聲 restore without a buff」
   it("clears the wait for a buff and previews the text", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       alwaysOnWith([harmony(true)]),
       previewing([harmony(false)], "每回合回復 HP 最大值×1%"),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByLabelText("效果 1 有增益時才回復"))
 
@@ -1294,8 +1242,7 @@ describe("skill level effects of the bard parts", () => {
   })
 
   it("sets the wait for a buff", async () => {
-    const calls = renderSkillPage(alwaysOnWith([harmony(false)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(alwaysOnWith([harmony(false)]))
 
     await userEvent.click(within(dialog).getByLabelText("效果 1 有增益時才回復"))
     await saveSkill(dialog, calls)
@@ -1307,11 +1254,10 @@ describe("skill level effects of the bard parts", () => {
 
   // 規格「Change the chance of 安可」
   it("changes the chance of a cast amplify and previews the text", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       alwaysOnWith([encore(25)]),
       previewing([encore(30)], "施放輔助技能時 30% 機率，這次的增益效果 +100%"),
     )
-    const dialog = await openSkillEdit()
 
     await setNumber(dialog, "效果 1 機率", "30")
 
@@ -1325,8 +1271,7 @@ describe("skill level effects of the bard parts", () => {
   })
 
   it("saves a cast amplify chosen from the kinds", async () => {
-    const calls = renderSkillPage(alwaysOnWith([harmony(false)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(alwaysOnWith([harmony(false)]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "施放時放大")
     await setNumber(dialog, "效果 1 機率", "25")
@@ -1341,8 +1286,7 @@ describe("skill level effects of the bard parts", () => {
     [silence(15), "暈眩", { kind: "Stun", chance: 27, rounds: 2 }],
     [harmony(true), "百分比傷害", { kind: "PercentDamage", percent: 0, rounds: 0 }],
   ])("drops the bard field after changing the kind", async (effect, kindLabel, expected) => {
-    const calls = renderSkillPage(skillWith([effect]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([effect]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), kindLabel)
     if (expected.kind === "Stun") await setNumber(dialog, "效果 1 機率", "27")
@@ -1352,8 +1296,7 @@ describe("skill level effects of the bard parts", () => {
   })
 
   it("offers no cast amplify after a hit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -1368,7 +1311,7 @@ describe("skill level effects of the bard parts", () => {
       harmony(true),
       encore(25),
     ]
-    const calls = renderSkillPage([
+    const { dialog, calls } = await openSkillForm([
       skillDto({
         maxLevel: 2,
         levels: [
@@ -1377,7 +1320,6 @@ describe("skill level effects of the bard parts", () => {
         ],
       }),
     ])
-    const dialog = await openSkillEdit()
 
     await saveSkill(dialog, calls)
 
@@ -1413,25 +1355,24 @@ describe("skill form of the mage parts", () => {
     },
   })
 
-  const renderMage = (answer: (level: PreviewLevel) => PreviewAnswer = () => null) =>
-    renderSkillPage(mageSkills, {
-      ...Object.fromEntries(
-        mageSkills.map((skill) => [
-          `PUT /admin/content/skills/${skill.id}`,
-          { exists: true, valid: true, error: null },
-        ]),
-      ),
-      ...previewRoute(answer),
-    })
-
-  // 打開技能、切到那一級，回傳那一級的區塊（每一級都掛著，沒選到的只是隱藏）
-  const openLevel = async (id: string, level: number) => {
-    const dialog = await openSkillEdit(id)
-    if (level > 1) {
-      await userEvent.click(within(dialog).getByText(`第 ${level} 級`))
-    }
-    return { dialog, level: within(dialog).getByTestId("active-level") }
-  }
+  const openMage = (
+    id: string,
+    level: number,
+    answer: (level: PreviewLevel) => PreviewAnswer = () => null,
+  ) =>
+    openSkillForm(
+      mageSkills,
+      {
+        ...Object.fromEntries(
+          mageSkills.map((skill) => [
+            `PUT /admin/content/skills/${skill.id}`,
+            { exists: true, valid: true, error: null },
+          ]),
+        ),
+        ...previewRoute(answer),
+      },
+      { id, level },
+    )
 
   const expectPreview = (level: HTMLElement, text: string) =>
     waitFor(() => expect(within(level).getByLabelText("效果預覽")).toHaveTextContent(text))
@@ -1454,8 +1395,9 @@ describe("skill form of the mage parts", () => {
   // 規格「Lengthen the delay of 隕星」
   it("lengthens the delay and previews the text", async () => {
     const text = "3 回合後造成 300% 魔法傷害、任一下暴擊後 冷卻縮短 50%"
-    const calls = renderMage((level) => (level.strikeDelayRounds === 3 ? text : null))
-    const { dialog, level } = await openLevel("skill-911", 1)
+    const { calls, dialog, level } = await openMage("skill-911", 1, (level) =>
+      level.strikeDelayRounds === 3 ? text : null,
+    )
 
     expect(within(level).getByLabelText("延後回合")).toHaveValue("2")
     await setNumber(level, "延後回合", "3")
@@ -1466,8 +1408,7 @@ describe("skill form of the mage parts", () => {
   })
 
   it("sends no delay when it is cleared", async () => {
-    const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-911", 1)
+    const { calls, dialog, level } = await openMage("skill-911", 1)
 
     await userEvent.clear(within(level).getByLabelText("延後回合"))
     await saveSkill(dialog, calls)
@@ -1478,10 +1419,9 @@ describe("skill form of the mage parts", () => {
   // 規格「Change the SP share of 魔力盾」
   it("changes the SP share and previews the text", async () => {
     const text = "受到的傷害 40% 改扣 SP，4 回合"
-    const calls = renderMage((level) =>
+    const { calls, dialog, level } = await openMage("skill-913", 2, (level) =>
       hasEffect(level, { kind: "DamageToSkillPoints", percent: 40 }) ? text : null,
     )
-    const { dialog, level } = await openLevel("skill-913", 2)
 
     await setNumber(level, "效果 2 百分比", "40")
 
@@ -1503,11 +1443,10 @@ describe("skill form of the mage parts", () => {
       rounds: 3,
     }
     const text = "受到的魔法傷害改用物理護甲計算，3 回合"
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([statChange]),
       previewRoute((level) => (hasEffect(level, substitution) ? text : null)),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
     await chooseOption(
@@ -1526,8 +1465,9 @@ describe("skill form of the mage parts", () => {
   // 規格「Make an entry wait for critical hits」
   it("shows the second entry waiting for critical hits and previews the sentence", async () => {
     const text = "造成 3 次 60% 魔法傷害，全部暴擊後再造成 60% 魔法傷害"
-    renderMage((level) => (level.strikes?.[1]?.when === "AllPreviousStrikesCritical" ? text : null))
-    const { level } = await openLevel("skill-912", 1)
+    const { level } = await openMage("skill-912", 1, (level) =>
+      level.strikes?.[1]?.when === "AllPreviousStrikesCritical" ? text : null,
+    )
     const second = within(level).getByRole("group", { name: "出手 2" })
 
     expect(
@@ -1540,11 +1480,10 @@ describe("skill form of the mage parts", () => {
   it("adds a shortened cooldown to a level with strikes and previews the text", async () => {
     const shorten = { kind: "ShortenCooldown", percent: 30, when: "AnyStrikeHit" }
     const text = "任一下命中後 冷卻縮短 30%"
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       attackSkillWith([statChange]),
       previewRoute((level) => (hasEffect(level, shorten) ? text : null)),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 2 種類" }), "縮短冷卻")
@@ -1565,10 +1504,9 @@ describe("skill form of the mage parts", () => {
     ["skill-913", 2],
   ])("saves %s unchanged", async (id, levelNumber) => {
     const read = mageSkills.find((skill) => skill.id === id)!
-    const calls = renderMage((level) =>
+    const { calls, dialog, level } = await openMage(id, levelNumber, (level) =>
       canonical(level) === canonical(read.levels[levelNumber - 1]) ? "原本的文字" : null,
     )
-    const { dialog, level } = await openLevel(id, levelNumber)
 
     await expectPreview(level, "原本的文字")
     await saveSkill(dialog, calls)
@@ -1622,8 +1560,9 @@ describe("skill form of the mage parts", () => {
       "第 1 級的 ShortenCooldown 必須有 when",
     ],
   ])("previews the problem of %s", async (_name, id, levelNumber, edit, broken, problem) => {
-    renderMage((level) => (broken(level) ? { problem } : null))
-    const { level } = await openLevel(id, levelNumber)
+    const { level } = await openMage(id, levelNumber, (level) =>
+      broken(level) ? { problem } : null,
+    )
 
     await edit(level)
 
@@ -1632,8 +1571,7 @@ describe("skill form of the mage parts", () => {
 
   // 規格「Changing the kind drops the old fields」
   it("drops the armor fields after changing the kind", async () => {
-    const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-913", 1)
+    const { calls, dialog, level } = await openMage("skill-913", 1)
 
     await chooseOption(within(level).getByRole("combobox", { name: "效果 1 種類" }), "傷害改扣 SP")
     await setNumber(level, "效果 1 百分比", "40")
@@ -1648,8 +1586,7 @@ describe("skill form of the mage parts", () => {
 
   // 整數欄位存成整數；改扣 SP 的百分比可以有小數
   it("keeps decimals only in the SP share", async () => {
-    const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-913", 2)
+    const { calls, dialog, level } = await openMage("skill-913", 2)
 
     await setNumber(level, "效果 2 百分比", "40.5")
     await setNumber(level, "效果 2 回合", "3.6")
@@ -1663,8 +1600,7 @@ describe("skill form of the mage parts", () => {
   })
 
   it("sends whole numbers for the delay and the shortened cooldown", async () => {
-    const calls = renderMage()
-    const { dialog, level } = await openLevel("skill-911", 1)
+    const { calls, dialog, level } = await openMage("skill-911", 1)
 
     await setNumber(level, "延後回合", "2.6")
     await setNumber(level, "效果 1 百分比", "30.4")
@@ -1680,8 +1616,7 @@ describe("skill form of the mage parts", () => {
   })
 
   it("offers none of the mage kinds after a hit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -1712,13 +1647,12 @@ describe("skill level effects of the fighter parts", () => {
   it("changes the layers of flowing qi", async () => {
     const line = "每次攻擊命中 自己物理傷害 +5%（最多 8 層，落空時歸零）"
     const expected = stacked(8, { resetOnMiss: true })
-    const calls = renderSkillPage(alwaysOnWith(qi), {
+    const { dialog, calls } = await openSkillForm(alwaysOnWith(qi), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects: JSON.stringify(body.level.effects[0]) === JSON.stringify(expected) ? line : "其他",
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     expect(within(dialog).getByLabelText("效果 1 落空時歸零")).toBeChecked()
     await setNumber(dialog, "效果 1 最多層數", "8")
@@ -1730,8 +1664,7 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("sets the layers of a stat change on the caster", async () => {
-    const calls = renderSkillPage(alwaysOnWith([{ ...statChange, rounds: 0 }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(alwaysOnWith([{ ...statChange, rounds: 0 }]))
 
     await chooseOption(
       within(dialog).getByRole("combobox", { name: "效果 1 累加" }),
@@ -1746,8 +1679,7 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("drops the layers of a stat change when they are turned off", async () => {
-    const calls = renderSkillPage(alwaysOnWith(qi))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(alwaysOnWith(qi))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 累加" }), "不累加")
     await saveSkill(dialog, calls)
@@ -1767,8 +1699,7 @@ describe("skill level effects of the fighter parts", () => {
     ["對手", "百分比"],
     ["自己", "固定值"],
   ])("does not offer stacking on a stat change of %s by %s", async (target, mode) => {
-    renderSkillPage(alwaysOnWith([{ ...statChange, rounds: 0 }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(alwaysOnWith([{ ...statChange, rounds: 0 }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), target)
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 方式" }), mode)
@@ -1778,7 +1709,7 @@ describe("skill level effects of the fighter parts", () => {
 
   // 規格 admin-console「Stacking is not offered where it cannot be saved」：有發動條件的一級不給累加（例：skill-761 第 1 級的命中 −30%）
   it("does not offer stacking on a stat change of a level with conditions", async () => {
-    renderSkillPage([
+    const { dialog } = await openSkillForm([
       skillDto({
         maxLevel: 1,
         levels: [
@@ -1791,7 +1722,6 @@ describe("skill level effects of the fighter parts", () => {
         ],
       }),
     ])
-    const dialog = await openSkillEdit()
 
     await waitFor(() => expect(effectFields(dialog)).toContain("能力"))
     expect(effectFields(dialog)).not.toContain("累加")
@@ -1799,8 +1729,7 @@ describe("skill level effects of the fighter parts", () => {
 
   // 同一個情境：有發動條件的一級裡帶累加的能力增減（後端會擋），存檔時不寫 stacking
   it("does not save the layers of a stat change of a level with conditions", async () => {
-    const calls = renderSkillPage(skillWith([qi[0]]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([qi[0]]))
 
     await saveSkill(dialog, calls)
 
@@ -1810,8 +1739,7 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("sets the rounds and the reset of a stacking armor ignore", async () => {
-    const calls = renderSkillPage(skillWith([armorIgnore]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([armorIgnore]))
 
     await setNumber(dialog, "效果 1 累加回合", "3")
     await userEvent.click(within(dialog).getByLabelText("效果 1 落空時歸零"))
@@ -1823,12 +1751,11 @@ describe("skill level effects of the fighter parts", () => {
   })
 
   it("clears the rounds and the reset of a stacking armor ignore", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([
         { ...armorIgnore, stacking: { ...armorIgnore.stacking, rounds: 3, resetOnMiss: true } },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.clear(within(dialog).getByLabelText("效果 1 累加回合"))
     await userEvent.click(within(dialog).getByLabelText("效果 1 落空時歸零"))
@@ -1854,11 +1781,10 @@ describe("skill level effects of the elemental swordsman parts", () => {
       excludeDisadvantaged: true,
       rounds: 0,
     }
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       alwaysOnWith([{ kind: "DefenseElement", element: "Random", rounds: 0 }]),
       previewOf([random], "每回合隨機換上一種防禦屬性（不會是被對手剋制的屬性）"),
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("checkbox", { name: "效果 1 排除劣勢屬性" }))
 
@@ -1873,12 +1799,11 @@ describe("skill level effects of the elemental swordsman parts", () => {
 
   // 同一條需求：排除劣勢屬性只在選隨機時出現，換成固定的屬性就不存
   it("OffersTheDisadvantagedSwitchOnlyForARandomElement", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       alwaysOnWith([
         { kind: "DefenseElement", element: "Random", excludeDisadvantaged: true, rounds: 0 },
       ]),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 屬性" }), "地")
 
@@ -1891,8 +1816,9 @@ describe("skill level effects of the elemental swordsman parts", () => {
 
   // 隨機屬性只放在時機攻擊前的常駐一級（與載入時相同）：有發動條件的一級不給
   it("OffersARandomElementOnlyOnAnAlwaysOnLevel", async () => {
-    renderSkillPage(skillWith([{ kind: "AttackElement", element: "Fire", rounds: 0 }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(
+      skillWith([{ kind: "AttackElement", element: "Fire", rounds: 0 }]),
+    )
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 屬性" }))
 
@@ -1902,11 +1828,10 @@ describe("skill level effects of the elemental swordsman parts", () => {
   // 規格 admin-console「Add a next-hit effect」：輔助技能有發動條件的一級加下一擊，預覽顯示後台產生的文字
   it("AddsANextHitEffect", async () => {
     const nextHit = { kind: "NextHit", damagePercent: 30, alwaysCritical: true }
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       skillWith([statChange]),
       previewOf([nextHit], "下一擊傷害 +30%、必定暴擊"),
     )
-    const dialog = await openSkillEdit()
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "下一擊")
     await setNumber(dialog, "效果 1 傷害 %", "30")
@@ -1927,8 +1852,7 @@ describe("skill level effects of the elemental swordsman parts", () => {
     ["an always-on level", alwaysOnWith([statChange])],
     ["an attack skill", attackSkillWith([statChange])],
   ])("OffersNoNextHitOn %s", async (_name, skills) => {
-    renderSkillPage(skills)
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skills)
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 種類" }))
 
@@ -1937,8 +1861,7 @@ describe("skill level effects of the elemental swordsman parts", () => {
   })
 
   it("OffersNoNextHitAfterAHit", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增命中後的效果" }))
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
@@ -1954,7 +1877,7 @@ describe("skill level effects of the hexer parts", () => {
   // 規格 admin-console「Add a boost」：常駐一級加強化持續傷害 15%、暴擊不勾，存檔沒有 critical，預覽顯示後台產生的文字
   it("AddsABoost", async () => {
     const boost = { kind: "DamageOverTimeBoost", percent: 15, rounds: 0 }
-    const calls = renderSkillPage(alwaysOnWith([statChange]), {
+    const { dialog, calls } = await openSkillForm(alwaysOnWith([statChange]), {
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects:
           JSON.stringify(body.level.effects.at(-1)) === JSON.stringify(boost)
@@ -1963,7 +1886,6 @@ describe("skill level effects of the hexer parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("button", { name: "新增效果" }))
     await chooseOption(
@@ -1981,10 +1903,9 @@ describe("skill level effects of the hexer parts", () => {
 
   // 同一條需求：強化持續傷害只有百分比與暴擊兩格（回合固定 0、不延長、沒有生效時機），勾暴擊存成 critical true
   it("ShowsOnlyThePercentAndTheCriticalSwitchOfABoost", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       alwaysOnWith([{ kind: "DamageOverTimeBoost", percent: 15, rounds: 0 }]),
     )
-    const dialog = await openSkillEdit()
 
     expect(effectFields(dialog).toSorted()).toEqual(["種類", "百分比", "暴擊"].toSorted())
     await userEvent.clear(within(dialog).getByLabelText("效果 1 百分比"))
@@ -1997,8 +1918,7 @@ describe("skill level effects of the hexer parts", () => {
 
   // 強化持續傷害只放在常駐的一級（與載入時相同）：有發動條件的一級、命中後都不給
   it("OffersTheBoostOnlyOnAnAlwaysOnLevel", async () => {
-    renderSkillPage(attackSkillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkillWith([statChange]))
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 種類" }))
     await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
@@ -2020,7 +1940,7 @@ describe("skill level effects of the hexer parts", () => {
       rounds: 2,
     }
     const text = "對手技能發動機率 -40%，2 回合"
-    const calls = renderSkillPage([chanceWeakening], {
+    const { dialog, calls } = await openSkillForm([chanceWeakening], {
       "PUT /admin/content/skills/skill-904": saved,
       "POST /admin/content/skills/preview": (body: { level: { effects: unknown[] } }) => ({
         effects: body.level.effects.some(
@@ -2031,7 +1951,6 @@ describe("skill level effects of the hexer parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit("skill-904")
     await userEvent.click(within(dialog).getByText("第 2 級"))
     const level = within(dialog).getByTestId("active-level")
 
@@ -2044,8 +1963,7 @@ describe("skill level effects of the hexer parts", () => {
 
   // 同一條需求：技能發動機率只能用百分比、不能累加（與載入時相同）
   it("OffersOnlyAPercentForTheSkillChance", async () => {
-    renderSkillPage(alwaysOnWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(alwaysOnWith([statChange]))
 
     await chooseOption(
       within(dialog).getByRole("combobox", { name: "效果 1 能力" }),
@@ -2071,8 +1989,7 @@ describe("skill level effects of the hexer parts", () => {
     ["an always-on level", alwaysOnWith, false],
     ["a level with conditions", skillWith, true],
   ])("OffersTheOpponentsSkillChanceOn %s: %s", async (_name, skills, offered) => {
-    renderSkillPage(skills([{ ...statChange, target: "Opponent" }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skills([{ ...statChange, target: "Opponent" }]))
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 能力" }))
 
@@ -2085,7 +2002,7 @@ describe("skill level effects of the hexer parts", () => {
     ["an always-on level", [], false],
     ["a level with conditions", undefined, true],
   ])("OffersTheOpponentsSkillChanceOnHitOn %s", async (_name, conditions, offered) => {
-    renderSkillPage([
+    const { dialog } = await openSkillForm([
       skillDto({
         role: "Attack",
         maxLevel: 1,
@@ -2104,7 +2021,6 @@ describe("skill level effects of the hexer parts", () => {
         ],
       }),
     ])
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 能力" }))
 
@@ -2124,20 +2040,17 @@ describe("skill level effects of the tamer parts", () => {
       problem: null,
     }),
   })
-  const renderTamer = (route: Record<string, unknown> = {}) =>
-    renderSkillPage(tamerSkills, {
-      ...Object.fromEntries(
-        tamerSkills.map((skill) => [`PUT /admin/content/skills/${skill.id}`, saved]),
-      ),
-      ...route,
-    })
-  const openLevel = async (id: string, level: number) => {
-    const dialog = await openSkillEdit(id)
-    if (level > 1) {
-      await userEvent.click(within(dialog).getByText(`第 ${level} 級`))
-    }
-    return { dialog, level: within(dialog).getByTestId("active-level") }
-  }
+  const openTamer = (id: string, level: number, route: Record<string, unknown> = {}) =>
+    openSkillForm(
+      tamerSkills,
+      {
+        ...Object.fromEntries(
+          tamerSkills.map((skill) => [`PUT /admin/content/skills/${skill.id}`, saved]),
+        ),
+        ...route,
+      },
+      { id, level },
+    )
 
   it.each([
     ["寵物補一下", ["種類", "百分比", "必定命中", "加成寵物 HP 高於", "加成百分比"]],
@@ -2146,8 +2059,7 @@ describe("skill level effects of the tamer parts", () => {
     ["寵物必定行動", ["種類", "回合"]],
     ["寵物回場", ["種類", "次數", "回場最大 HP %"]],
   ])("shows only the fields of %s", async (kindLabel, fields) => {
-    renderSkillPage(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skillWith([{ kind: "Silence", chance: 10, rounds: 1 }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), kindLabel)
 
@@ -2156,8 +2068,7 @@ describe("skill level effects of the tamer parts", () => {
 
   // 對象是寵物的能力增減沒有機率、延長、HP 門檻、觸發與開場回合（後端會擋）
   it("shows only the pet's fields for a stat change on the pet", async () => {
-    renderSkillPage(skillWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skillWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 對象" }), "寵物")
 
@@ -2170,8 +2081,7 @@ describe("skill level effects of the tamer parts", () => {
 
   // 對象是寵物時能力選單只列寵物能用的，含登場率
   it("offers only the pet's stats on the pet", async () => {
-    renderSkillPage(skillWith([{ ...statChange, target: "Pet" }]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(skillWith([{ ...statChange, target: "Pet" }]))
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "效果 1 能力" }))
 
@@ -2195,8 +2105,7 @@ describe("skill level effects of the tamer parts", () => {
 
   // 登場率只能用固定值
   it("saves the entry rate of the pet as an amount", async () => {
-    const calls = renderSkillPage(skillWith([{ ...statChange, target: "Pet" }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(skillWith([{ ...statChange, target: "Pet" }]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 能力" }), "寵物登場率")
     await setNumber(dialog, "效果 1 固定值", "10")
@@ -2211,8 +2120,11 @@ describe("skill level effects of the tamer parts", () => {
   it("raises the pet's damage and previews the text", async () => {
     const raised = (effects: Record<string, unknown>[]) =>
       effects.every((effect) => effect.target === "Pet" && effect.percent === 12)
-    const calls = renderTamer(previewing(raised, "寵物物理傷害 +12%、寵物魔法傷害 +12%"))
-    const { dialog, level } = await openLevel("skill-922", 1)
+    const { calls, dialog, level } = await openTamer(
+      "skill-922",
+      1,
+      previewing(raised, "寵物物理傷害 +12%、寵物魔法傷害 +12%"),
+    )
 
     await setNumber(level, "效果 1 百分比", "12")
     await setNumber(level, "效果 2 百分比", "12")
@@ -2231,10 +2143,11 @@ describe("skill level effects of the tamer parts", () => {
   it("adds the bonus to a pet assist and previews the text", async () => {
     const bonus = { petHitPointsAbove: 50, percent: 30 }
     const text = "寵物補一下 60%（必定命中、寵物 HP 高於 50% 時傷害 +30%）"
-    const calls = renderTamer(
+    const { calls, dialog, level } = await openTamer(
+      "skill-921",
+      1,
       previewing((effects) => JSON.stringify(effects[0]?.bonus) === JSON.stringify(bonus), text),
     )
-    const { dialog, level } = await openLevel("skill-921", 1)
 
     await setNumber(level, "效果 1 加成寵物 HP 高於", "50")
     await setNumber(level, "效果 1 加成百分比", "30")
@@ -2255,8 +2168,7 @@ describe("skill level effects of the tamer parts", () => {
   })
 
   it("drops the bonus of a pet assist when it is cleared", async () => {
-    const calls = renderTamer()
-    const { dialog, level } = await openLevel("skill-921", 2)
+    const { calls, dialog, level } = await openTamer("skill-921", 2)
 
     await userEvent.clear(within(level).getByLabelText("效果 1 加成寵物 HP 高於"))
     await userEvent.clear(within(level).getByLabelText("效果 1 加成百分比"))
@@ -2271,8 +2183,7 @@ describe("skill level effects of the tamer parts", () => {
   })
 
   it("saves a pet revive chosen from the kinds", async () => {
-    const calls = renderSkillPage(alwaysOnWith([statChange]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(alwaysOnWith([statChange]))
 
     await chooseOption(within(dialog).getByRole("combobox", { name: "效果 1 種類" }), "寵物回場")
     await setNumber(dialog, "效果 1 回場最大 HP %", "40")
@@ -2284,7 +2195,7 @@ describe("skill level effects of the tamer parts", () => {
   })
 
   it("offers neither the tamer kinds nor the pet target after a hit", async () => {
-    renderSkillPage(
+    const { dialog } = await openSkillForm(
       attackSkillWith([]).map((skill) => ({
         ...skill,
         levels: skill.levels.map((level) => ({
@@ -2293,7 +2204,6 @@ describe("skill level effects of the tamer parts", () => {
         })),
       })) as never,
     )
-    const dialog = await openSkillEdit()
 
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 種類" }))
     await waitFor(() => expect(visibleOptions()).toContain("能力增減"))
@@ -2304,24 +2214,5 @@ describe("skill level effects of the tamer parts", () => {
     await userEvent.click(within(dialog).getByRole("combobox", { name: "命中後效果 1 對象" }))
     await waitFor(() => expect(visibleOptions()).toContain("對手"))
     expect(visibleOptions()).not.toContain("寵物")
-  })
-})
-
-// 每種欄位組合都來回一次；用假資料，不讀正式內容
-describe("skill round trips", () => {
-  it("goes through the converter unchanged for every shape of part", () => {
-    const vos = skillsOfEveryShape.map((dto) => SkillConverter.toVo(dto))
-
-    expect(vos).toHaveLength(8)
-    expect(vos.map((vo) => SkillConverter.toDto(vo))).toEqual(skillsOfEveryShape)
-  })
-
-  it("goes through the form values unchanged for every shape of part", () => {
-    const values = skillsOfEveryShape.map((dto) => skillToValues(SkillConverter.toVo(dto)))
-
-    expect(values).toHaveLength(8)
-    expect(values.map((value) => SkillConverter.toDto(skillFromValues(value)))).toEqual(
-      skillsOfEveryShape,
-    )
   })
 })

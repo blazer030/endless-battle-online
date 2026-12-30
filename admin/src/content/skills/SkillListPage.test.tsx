@@ -2,7 +2,8 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
-import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
+import { openSkillEdit, renderSkillPage } from "../../test/skillTestPage"
+import { lastSkillPut, openSkillForm, saveSkill } from "./skillFormTest"
 import { skillDto, skillLevel, skills } from "./testData"
 
 afterEach(() => {
@@ -39,21 +40,26 @@ describe("SkillListPage", () => {
 
 describe("SkillFormModal basics", () => {
   it("adds a level that starts with the previous level's values when the maximum rises", async () => {
-    const levels = Array.from({ length: 10 }, (_, index) => skillLevel(index + 1))
-    const calls = renderSkills([skillDto({ maxLevel: 10, levels })])
-    const dialog = await openEdit()
-    const maxLevel = within(dialog).getByLabelText("等級上限")
+    // 前九級保留各自的費用，只有要複製的第十級需要完整條件、消耗與效果。
+    const levels = Array.from({ length: 9 }, (_, index) =>
+      skillLevel(index + 1, { conditions: [], costs: [], effects: [] }),
+    )
+    levels.push(skillLevel(10))
+    const { dialog, calls } = await openSkillForm([skillDto({ maxLevel: 10, levels })])
+    const maxLevel = await within(dialog).findByLabelText("等級上限")
+    const tabs = within(dialog).getByLabelText("編輯的等級")
 
     await userEvent.clear(maxLevel)
     await userEvent.type(maxLevel, "11")
     await userEvent.tab()
-    await userEvent.click(within(dialog).getByText("第 11 級"))
+    await userEvent.click(await within(tabs).findByText("第 11 級"))
 
     expect(within(activeLevel(dialog)).getByLabelText("學習費用")).toHaveValue("1000")
     await saveAndWait(dialog, calls)
     const body = lastPut(calls)
     expect(body.maxLevel).toBe(11)
     expect(body.levels).toHaveLength(11)
+    expect(body.levels.slice(0, 10)).toEqual(levels)
     expect(body.levels[10]).toEqual({ ...skillLevel(10), level: 11 })
   })
 

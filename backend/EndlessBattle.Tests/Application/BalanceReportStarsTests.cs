@@ -10,7 +10,7 @@ namespace EndlessBattle.Tests.Application;
 public class BalanceReportStarsTests
 {
     private static string Report(JsonGameContent content) =>
-        JsonSerializer.Serialize(new BalanceReportService().Build(content, new BalanceReportOptions(DuelsPerMonster: 5)));
+        JsonSerializer.Serialize(new BalanceReportService().Build(new ReportContent(content), new BalanceReportOptions(DuelsPerMonster: 5)));
 
     private static JsonNode PlainWolf(JsonNode encounters) => encounters["encounters"]!.AsArray()
         .First(row => row!["placeId"]!.GetValue<int>() == 1 && row["monsterId"]!.GetValue<string>() == "test-wolf")!;

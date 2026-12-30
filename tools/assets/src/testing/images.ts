@@ -1,4 +1,17 @@
+import { createHash } from "node:crypto"
 import sharp from "sharp"
+
+// 固定的八色雜訊，少量像素就能讓實際轉出的 WebP 超過上限。固定尺寸的畫布只填前幾列。
+export const noiseImage = (width: number, height: number, rows = height): Promise<Buffer> => {
+  const pixels = Buffer.alloc(width * height * 3)
+  const noise = createHash("shake256", { outputLength: width * rows * 3 })
+    .update("asset-test")
+    .digest()
+  for (let i = 0; i < noise.length; i++) pixels[i] = noise[i]! >= 128 ? 255 : 0
+  return sharp(pixels, { raw: { width, height, channels: 3 } })
+    .png()
+    .toBuffer()
+}
 
 // 測試用的合成圖：透明畫布上放一塊（或多塊）實心不透明矩形
 // alpha 沒給時完全不透明
@@ -86,6 +99,7 @@ export type Measured = {
   height: number
   hasAlpha: boolean
   opaque: { left: number; top: number; right: number; bottom: number } | null
+  rowSpan: (y: number) => { left: number; right: number } | null
 }
 
 // 量輸出圖：尺寸、是否有透明、alpha > 24 的外框（right、bottom 是最後一個不透明像素的座標）
@@ -115,22 +129,16 @@ export const measure = async (image: Buffer): Promise<Measured> => {
     height: info.height,
     hasAlpha,
     opaque: right < 0 ? null : { left, top, right, bottom },
+    rowSpan: (y) => rowSpan(data, info.width, y),
   }
 }
 
 // 某一列不透明像素的左右邊界（以像素邊緣計：left 是第一個不透明像素的左緣、right 是最後一個的右緣）
-export const rowSpan = async (
-  image: Buffer,
-  y: number,
-): Promise<{ left: number; right: number } | null> => {
-  const { data, info } = await sharp(image)
-    .ensureAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true })
+const rowSpan = (data: Buffer, width: number, y: number) => {
   let left = -1
   let right = -1
-  for (let x = 0; x < info.width; x++)
-    if ((data[(y * info.width + x) * 4 + 3] ?? 0) > 24) {
+  for (let x = 0; x < width; x++)
+    if ((data[(y * width + x) * 4 + 3] ?? 0) > 24) {
       if (left < 0) left = x
       right = x + 1
     }

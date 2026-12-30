@@ -1,13 +1,26 @@
-import { describe, expect, it } from "vitest"
+import sharp from "sharp"
+import { describe, expect, it, vi } from "vitest"
 import { AssetError, processImage } from "./process.ts"
-import { measure, rowSpan, syntheticImage } from "./testing/images.ts"
-
-const centerAt = async (image: Buffer, y: number) => {
-  const span = (await rowSpan(image, y))!
-  return (span.left + span.right) / 2
-}
+import { measure, syntheticImage } from "./testing/images.ts"
 
 describe("立繪對齊", () => {
+  it("RowSpan_DecodesOnceForManyRows", async ({ onTestFinished }) => {
+    const source = await syntheticImage(8, 3, [
+      { left: 2, top: 1, width: 3, height: 1 },
+      { left: 0, top: 2, width: 1, height: 1 },
+      { left: 7, top: 2, width: 1, height: 1 },
+    ])
+    const decode = vi.spyOn(sharp.prototype, "toBuffer")
+    onTestFinished(() => decode.mockRestore())
+
+    const measured = await measure(source)
+    expect(measured.rowSpan(0)).toBeNull()
+    expect(measured.rowSpan(1)).toEqual({ left: 2, right: 5 })
+    expect(measured.rowSpan(2)).toEqual({ left: 0, right: 8 })
+    expect(measured.opaque!.bottom).toBe(2)
+    expect(decode).toHaveBeenCalledTimes(1)
+  })
+
   it("兩張不同尺寸的合成立繪腳底都在 1180、中線都在 600", async () => {
     // A：身體在 150～350，右上方多一把只到 30% 高度的武器，不應該影響中線
     const first = await syntheticImage(500, 1000, [
@@ -16,12 +29,15 @@ describe("立繪對齊", () => {
     ])
     const second = await syntheticImage(300, 800, [{ left: 100, top: 50, width: 100, height: 700 }])
 
-    for (const source of [first, second]) {
-      const webp = (await processImage("portraits", source)).webp
+    const portraits = await Promise.all(
+      [first, second].map((source) => processImage("portraits", source)),
+    )
+    for (const { webp } of portraits) {
       const measured = await measure(webp)
       expect([measured.width, measured.height]).toEqual([1200, 1200])
       expect(measured.opaque!.bottom).toBe(1180)
-      expect(Math.abs((await centerAt(webp, 900)) - 600)).toBeLessThanOrEqual(1)
+      const span = measured.rowSpan(900)!
+      expect(Math.abs((span.left + span.right) / 2 - 600)).toBeLessThanOrEqual(1)
     }
   })
 
@@ -44,14 +60,15 @@ describe("立繪對齊", () => {
     ])
 
     const webp = (await processImage("portraits", source, { headY: 40 })).webp
+    const measured = await measure(webp)
 
     let bodyTop = -1
     for (let y = 0; y < 1200 && bodyTop < 0; y++) {
-      const span = await rowSpan(webp, y)
+      const span = measured.rowSpan(y)
       if (span !== null && span.right - span.left > 100) bodyTop = y
     }
     expect(Math.abs(bodyTop - 80)).toBeLessThanOrEqual(1)
-    expect((await measure(webp)).opaque!.bottom).toBe(1180)
+    expect(measured.opaque!.bottom).toBe(1180)
   })
 
   it("同一張圖用同一個 headY 再轉一次，輸出位元組相同（檔名雜湊不變）", async () => {
@@ -60,10 +77,12 @@ describe("立繪對齊", () => {
       { left: 100, top: 40, width: 200, height: 960 },
     ])
 
-    const first = (await processImage("portraits", source, { headY: 40 })).webp
-    const second = (await processImage("portraits", source, { headY: 40 })).webp
+    const [first, second] = await Promise.all([
+      processImage("portraits", source, { headY: 40 }),
+      processImage("portraits", source, { headY: 40 }),
+    ])
 
-    expect(second.equals(first)).toBe(true)
+    expect(second.webp.equals(first.webp)).toBe(true)
   })
 
   it("人物一側離中線 550 的立繪可以匯入、不透明範圍都在畫布內", async () => {

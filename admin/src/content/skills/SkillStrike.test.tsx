@@ -3,10 +3,9 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { chooseOption, visibleOptions } from "../../test/antd"
 import { respond } from "../../test/fetchMock"
-import { lastSkillPut, openSkillEdit, renderSkillPage, saveSkill } from "../../test/skillTestPage"
+import { lastSkillPut, openSkillForm, saveSkill } from "./skillFormTest"
 import { layeredPoison, twoSidedSlash } from "./partSkills"
-import { SkillConverter, type SkillDto } from "./SkillConverter"
-import { skillFromValues, skillToValues } from "./skillFormValues"
+import type { SkillDto } from "./SkillConverter"
 import { skillDto, skillLevel } from "./testData"
 
 afterEach(() => {
@@ -44,14 +43,13 @@ const addStrike = async (level: HTMLElement) => {
 const setNumber = async (scope: HTMLElement, label: string, value: string) => {
   const input = within(scope).getByLabelText(label)
   await userEvent.clear(input)
-  await userEvent.type(input, value)
+  await userEvent.type(input, value, { skipClick: true })
 }
 
 describe("skill level strikes", () => {
   // 規格 admin-console「Giving a level a strike」：下數 1 不寫 hits
   it("SkillForm_SavesTheStrikesOfEachLevel", async () => {
-    const calls = renderSkillPage(attackSkill())
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(attackSkill())
 
     const first = await showLevel(dialog, 1)
     await addStrike(first)
@@ -71,8 +69,7 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「Two entries are saved in order」：第一筆 hits 2、第二筆不帶 hits
   it("SkillForm_SavesTwoEntriesInOrder", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(attackSkill([skillLevel(1)]))
     const level = activeLevel(dialog)
 
     await addStrike(level)
@@ -91,8 +88,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「A stat source asks for the judged side」：判定只出現在那一筆
   it("SkillForm_StatSourceAsksForTheJudgedSide", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike, strike] })]),
+    )
     const level = activeLevel(dialog)
     expect(within(level).queryByRole("combobox", { name: "判定" })).not.toBeInTheDocument()
 
@@ -111,8 +109,7 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「A level with strikes needs no other effect」：有出手時可以把效果刪到一個不剩
   it("SkillForm_SavesAStrikeOnlyLevel", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1)]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(attackSkill([skillLevel(1)]))
     const level = activeLevel(dialog)
 
     await addStrike(level)
@@ -126,8 +123,9 @@ describe("skill level strikes", () => {
 
   // 倍率不能超過 10000（與載入時相同）：填 10001 不送出
   it("SkillForm_RefusesAPercentOver10000", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
 
     await setNumber(entry(activeLevel(dialog), 1), "倍率", "10001")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
@@ -140,8 +138,9 @@ describe("skill level strikes", () => {
 
   // 倍率必須大於 0：填 0 在表單就擋下
   it("SkillForm_RefusesAZeroPercent", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
 
     await setNumber(entry(activeLevel(dialog), 1), "倍率", "0")
     await userEvent.click(within(dialog).getByRole("button", { name: "儲存" }))
@@ -151,16 +150,16 @@ describe("skill level strikes", () => {
   })
 
   it("SkillForm_OffersNoStrikeForASupportSkill", async () => {
-    renderSkillPage([skillDto({ role: "Support" })])
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm([skillDto({ role: "Support" })])
 
     expect(within(dialog).queryByRole("button", { name: "新增出手" })).not.toBeInTheDocument()
   })
 
   // 移除到一筆不剩：該級沒有 strikes
   it("SkillForm_LevelWithEveryEntryRemovedHasNoStrikes", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
 
     await userEvent.click(within(activeLevel(dialog)).getByRole("button", { name: "移除出手 1" }))
     await saveSkill(dialog, calls)
@@ -171,10 +170,9 @@ describe("skill level strikes", () => {
   // 規格 admin-console「Strikes on only some levels are refused」：顯示檢查失敗的訊息
   it("SkillForm_ShowsTheRefusedStrike", async () => {
     const message = "技能 skill-1 的出手設定（strikes）必須每一級都有或都沒有"
-    const calls = renderSkillPage(attackSkill(), {
+    const { dialog, calls } = await openSkillForm(attackSkill(), {
       "PUT /admin/content/skills/skill-1": respond(400, { field: "levels", message }),
     })
-    const dialog = await openSkillEdit()
 
     await addStrike(activeLevel(dialog))
     await saveSkill(dialog, calls)
@@ -197,8 +195,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「Adding an adjustment」
   it("SkillForm_SavesAnAdjustment", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     const row = await addAdjustment(first, "命中率")
@@ -212,8 +211,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「An adjustment with a chance」
   it("SkillForm_SavesAnAdjustmentWithAChance", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     const row = await addAdjustment(first, "傷害倍率")
@@ -230,18 +230,20 @@ describe("skill level strikes", () => {
   it("AddsATrueDamageShare", async () => {
     const physical: StrikeDto = { source: "PhysicalDamage", percent: 100, damageType: "Physical" }
     const share = { kind: "TrueDamageShare", percent: 30 }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [physical] })]), {
-      "POST /admin/content/skills/preview": (body: {
-        level: { strikes?: { modifiers?: unknown[] }[] }
-      }) => ({
-        effects:
-          JSON.stringify(body.level.strikes?.[0]?.modifiers) === JSON.stringify([share])
-            ? "造成 100% 物理傷害（30% 轉為真實傷害）"
-            : "其他",
-        problem: null,
-      }),
-    })
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [physical] })]),
+      {
+        "POST /admin/content/skills/preview": (body: {
+          level: { strikes?: { modifiers?: unknown[] }[] }
+        }) => ({
+          effects:
+            JSON.stringify(body.level.strikes?.[0]?.modifiers) === JSON.stringify([share])
+              ? "造成 100% 物理傷害（30% 轉為真實傷害）"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
     const first = entry(activeLevel(dialog), 1)
 
     const row = await addAdjustment(first, "一部分轉真實傷害")
@@ -261,8 +263,9 @@ describe("skill level strikes", () => {
       ...strike,
       modifiers: [{ kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 30 }],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [multiplied] })]),
+    )
     const row = adjustment(entry(activeLevel(dialog), 1), 1)
 
     await setNumber(row, "對手 HP 低於", "40")
@@ -277,8 +280,9 @@ describe("skill level strikes", () => {
       ...strike,
       modifiers: [{ kind: "DamageMultiplier", percent: 130, opponentHitPointsBelow: 30 }],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [multiplied] })]),
+    )
     const row = adjustment(entry(activeLevel(dialog), 1), 1)
 
     await userEvent.clear(within(row).getByLabelText("對手 HP 低於"))
@@ -294,19 +298,21 @@ describe("skill level strikes", () => {
       ...strike,
       modifiers: [{ kind: "DamageMultiplier", percent: 125, opponentHitPointsShareAboveOwn: true }],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]), {
-      "POST /admin/content/skills/preview": (body: {
-        level: { strikes: { modifiers: unknown[] }[] }
-      }) => ({
-        effects:
-          JSON.stringify(body.level.strikes[0].modifiers) ===
-          JSON.stringify([{ kind: "DamageMultiplier", percent: 125 }])
-            ? "造成 150% 物理傷害（傷害 ×1.25）"
-            : "其他",
-        problem: null,
-      }),
-    })
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [multiplied] })]),
+      {
+        "POST /admin/content/skills/preview": (body: {
+          level: { strikes: { modifiers: unknown[] }[] }
+        }) => ({
+          effects:
+            JSON.stringify(body.level.strikes[0].modifiers) ===
+            JSON.stringify([{ kind: "DamageMultiplier", percent: 125 }])
+              ? "造成 150% 物理傷害（傷害 ×1.25）"
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
     const row = adjustment(entry(activeLevel(dialog), 1), 1)
 
     expect(within(row).getByLabelText("對手 HP 比例高於自己")).toBeChecked()
@@ -325,8 +331,9 @@ describe("skill level strikes", () => {
       ...strike,
       modifiers: [{ kind: "DamageMultiplier", percent: 125 }],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [multiplied] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [multiplied] })]),
+    )
 
     await userEvent.click(
       within(adjustment(entry(activeLevel(dialog), 1), 1)).getByLabelText("對手 HP 比例高於自己"),
@@ -340,8 +347,7 @@ describe("skill level strikes", () => {
   // 門檻只給傷害倍率
   it("SkillForm_OffersTheThresholdOnlyOnAMultiplier", async () => {
     const critical: StrikeDto = { ...strike, modifiers: [{ kind: "CriticalChance", amount: 10 }] }
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [critical] })]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkill([skillLevel(1, { strikes: [critical] })]))
 
     expect(
       within(adjustment(entry(activeLevel(dialog), 1), 1)).queryByLabelText("對手 HP 低於"),
@@ -359,8 +365,7 @@ describe("skill level strikes", () => {
       damageType: "Magic",
       modifiers: [{ kind: "AlwaysCritical" }],
     }
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [magic] })]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkill([skillLevel(1, { strikes: [magic] })]))
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
@@ -379,8 +384,7 @@ describe("skill level strikes", () => {
 
   // 真實傷害的一筆不給無視護甲與一部分轉真實傷害
   it("SkillForm_OffersNoIgnoreArmorOnATrueStrike", async () => {
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkill([skillLevel(1, { strikes: [strike] })]))
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
@@ -404,8 +408,7 @@ describe("skill level strikes", () => {
     "SkillForm_OffersEveryKindAfterSwitchingTo %s",
     async (source) => {
       const magicTrue: StrikeDto = { source: "MagicDamage", percent: 100, damageType: "True" }
-      renderSkillPage(attackSkill([skillLevel(1, { strikes: [magicTrue] })]))
-      const dialog = await openSkillEdit()
+      const { dialog } = await openSkillForm(attackSkill([skillLevel(1, { strikes: [magicTrue] })]))
       const first = entry(activeLevel(dialog), 1)
 
       await chooseOption(within(first).getByRole("combobox", { name: "來源" }), source)
@@ -432,8 +435,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「Empty lists are not written」
   it("SkillForm_WritesNoEmptyAdjustmentOrOnHitList", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
 
     await saveSkill(dialog, calls)
 
@@ -453,8 +457,9 @@ describe("skill level strikes", () => {
         { kind: "AlwaysHit" },
       ],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [adjusted] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [adjusted] })]),
+    )
 
     await saveSkill(dialog, calls)
 
@@ -463,8 +468,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「An effect on hit」：沿用效果欄位
   it("SkillForm_SavesAnEffectOnHit", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.click(within(first).getByRole("button", { name: "新增命中後的效果" }))
@@ -484,8 +490,7 @@ describe("skill level strikes", () => {
 
   // 命中後的效果沒有連擊
   it("SkillForm_OffersNoMultiHitOnHit", async () => {
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkill([skillLevel(1, { strikes: [strike] })]))
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.click(within(first).getByRole("button", { name: "新增命中後的效果" }))
@@ -504,8 +509,9 @@ describe("skill level strikes", () => {
         { kind: "Restore", resource: "HitPoints", percentOfDamage: 50, rounds: 0 },
       ],
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [withOnHit] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [withOnHit] })]),
+    )
 
     await saveSkill(dialog, calls)
 
@@ -514,8 +520,9 @@ describe("skill level strikes", () => {
 
   // 規格 admin-console「Effect timing」
   it("SkillForm_SavesTheEffectTiming", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const level = activeLevel(dialog)
 
     await chooseOption(within(level).getByRole("combobox", { name: "效果 1 生效時機" }), "全部命中")
@@ -535,10 +542,9 @@ describe("skill level strikes", () => {
   it("SkillForm_KeepsTheEffectTimingItRead", async () => {
     const level = skillLevel(1, { strikes: [strike] })
     const waiting = { ...level.effects[0]!, when: "AnyStrikeHit" as const }
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       attackSkill([{ ...level, effects: [level.effects[0]!, waiting] }]),
     )
-    const dialog = await openSkillEdit()
 
     expect(
       within(activeLevel(dialog))
@@ -554,8 +560,7 @@ describe("skill level strikes", () => {
 
   // 沒有出手的一級不顯示生效時機
   it("SkillForm_ShowsNoTimingWithoutStrikes", async () => {
-    renderSkillPage(attackSkill([skillLevel(1)]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(attackSkill([skillLevel(1)]))
 
     expect(
       within(activeLevel(dialog)).queryByRole("combobox", { name: "效果 1 生效時機" }),
@@ -566,8 +571,7 @@ describe("skill level strikes", () => {
   it("SkillForm_DropsTheTimingWithTheStrikes", async () => {
     const level = skillLevel(1, { strikes: [strike] })
     const waiting = { ...level.effects[0]!, when: "AllStrikesHit" as const }
-    const calls = renderSkillPage(attackSkill([{ ...level, effects: [waiting] }]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(attackSkill([{ ...level, effects: [waiting] }]))
 
     await userEvent.click(within(activeLevel(dialog)).getByRole("button", { name: "移除出手 1" }))
     await saveSkill(dialog, calls)
@@ -585,8 +589,9 @@ describe("skill level strikes of the tier-one parts", () => {
 
   // 規格「A normal-attack strike has no type fields」
   it("SkillForm_NormalAttackHasNoTypeFields", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "普通攻擊")
@@ -602,8 +607,9 @@ describe("skill level strikes of the tier-one parts", () => {
   })
 
   it("SkillForm_SavesDamagePerSkillPointSpentWithoutAChance", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.click(within(first).getByRole("button", { name: "新增調整" }))
@@ -622,8 +628,9 @@ describe("skill level strikes of the tier-one parts", () => {
   // 規格 admin-console「Setting a two-sided strike」：選兩面時顯示物理、魔法兩個倍率，藏起單一倍率、傷害類型、判定；
   // 存檔只帶兩個倍率，重新打開時兩個值還在
   it("SkillForm_SavesATwoSidedStrike", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "物理與魔法傷害")
@@ -638,8 +645,10 @@ describe("skill level strikes of the tier-one parts", () => {
     expect(saved).toEqual([{ source: "BothDamage", physicalPercent: 90, magicPercent: 120 }])
 
     cleanup()
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: saved })]))
-    const reopened = entry(activeLevel(await openSkillEdit()), 1)
+    const { level: reopenedLevel } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: saved })]),
+    )
+    const reopened = entry(reopenedLevel, 1)
     expect(within(reopened).getByLabelText("物理倍率")).toHaveValue("90")
     expect(within(reopened).getByLabelText("魔法倍率")).toHaveValue("120")
   })
@@ -647,12 +656,11 @@ describe("skill level strikes of the tier-one parts", () => {
   // 規格 content-draft「A two-sided strike round-trips」：兩面出手的技能在 StrictMode 下（開發時 admin 的跑法）打開，
   // 兩個倍率都在，原樣存回的出手不變
   it("SkillForm_KeepsTheTwoSidedStrikesUnderStrictMode", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [twoSidedSlash],
       { "PUT /admin/content/skills/skill-902": { exists: true, valid: true, error: null } },
       { strictMode: true },
     )
-    const dialog = await openSkillEdit("skill-902")
     const first = entry(activeLevel(dialog), 1)
 
     expect(within(first).getByLabelText("物理倍率")).toHaveValue("70")
@@ -666,8 +674,12 @@ describe("skill level strikes of the tier-one parts", () => {
   // 最小重現：StrictMode 下打開兩面的出手，兩個倍率還在
   it("SkillForm_ShowsTwoSidedPercentagesUnderStrictMode", async () => {
     const twoSided = { source: "BothDamage", physicalPercent: 90, magicPercent: 120 } as StrikeDto
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [twoSided] })]), {}, { strictMode: true })
-    const first = entry(activeLevel(await openSkillEdit()), 1)
+    const { dialog } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [twoSided] })]),
+      {},
+      { strictMode: true },
+    )
+    const first = entry(activeLevel(dialog), 1)
 
     expect(within(first).getByLabelText("物理倍率")).toHaveValue("90")
     expect(within(first).getByLabelText("魔法倍率")).toHaveValue("120")
@@ -676,8 +688,9 @@ describe("skill level strikes of the tier-one parts", () => {
   // 規格 admin-console「Switching away clears the two percentages」：改回物理傷害後不再送出那兩個倍率
   it("SkillForm_SwitchingAwayFromTwoSidedDropsItsPercentages", async () => {
     const twoSided = { source: "BothDamage", physicalPercent: 90, magicPercent: 120 } as StrikeDto
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [twoSided] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [twoSided] })]),
+    )
     const first = entry(activeLevel(dialog), 1)
 
     await chooseOption(within(first).getByRole("combobox", { name: "來源" }), "物理傷害")
@@ -692,7 +705,7 @@ describe("skill level strikes of the tier-one parts", () => {
   // 普通攻擊命中後的輔助技能每一級都有出手
   it("SkillForm_OffersStrikesForAFollowUpSkill", async () => {
     const followUp = { source: "NormalAttack", percent: 30 } as StrikeDto
-    const calls = renderSkillPage([
+    const { dialog, calls } = await openSkillForm([
       skillDto({
         role: "Support",
         timing: "AfterNormalAttackHit",
@@ -700,7 +713,6 @@ describe("skill level strikes of the tier-one parts", () => {
         levels: [skillLevel(1, { strikes: [followUp] })],
       }),
     ])
-    const dialog = await openSkillEdit()
     const first = entry(activeLevel(dialog), 1)
 
     await setNumber(first, "倍率", "40")
@@ -715,10 +727,9 @@ describe("skill level strikes of the swordsman parts", () => {
 
   // 規格 admin-console「Edit the third hit of 十字斬」
   it("SkillForm_RemovesTheWaitOfTheThirdEntry", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       attackSkill([skillLevel(1, { strikes: [strike, strike, waiting] })]),
     )
-    const dialog = await openSkillEdit()
     const third = entry(activeLevel(dialog), 3)
 
     await chooseOption(within(third).getByRole("combobox", { name: "出手條件" }), "照常出手")
@@ -728,16 +739,18 @@ describe("skill level strikes of the swordsman parts", () => {
   })
 
   it("SkillForm_KeepsTheWaitItRead", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, waiting] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike, waiting] })]),
+    )
     await saveSkill(dialog, calls)
 
     expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike, waiting])
   })
 
   it("SkillForm_SetsTheWaitOfASecondEntry", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike, strike] })]),
+    )
     const second = entry(activeLevel(dialog), 2)
 
     await chooseOption(
@@ -751,8 +764,9 @@ describe("skill level strikes of the swordsman parts", () => {
 
   // 移除第一筆後，原本等前面命中的那筆變成第一筆：不再寫出 when（第一筆不能有，存檔會被擋）
   it("SkillForm_DropsTheWaitOfAnEntryThatBecomesFirst", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, waiting] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike, waiting] })]),
+    )
 
     await userEvent.click(within(activeLevel(dialog)).getByRole("button", { name: "移除出手 1" }))
     await saveSkill(dialog, calls)
@@ -760,23 +774,10 @@ describe("skill level strikes of the swordsman parts", () => {
     expect(lastSkillPut(calls).levels[0].strikes).toEqual([strike])
   })
 
-  it("SkillValues_WriteNoWaitOnTheFirstEntry", () => {
-    const values = skillToValues(
-      SkillConverter.toVo(attackSkill([skillLevel(1, { strikes: [strike, waiting] })])[0]!),
-    )
-    const [, second] = values.levels[0]!.strikes
-
-    const skill = skillFromValues({
-      ...values,
-      levels: [{ ...values.levels[0]!, strikes: [second!] }],
-    })
-
-    expect(skill.levels[0]!.strikes).toEqual([{ ...strike }])
-  })
-
   it("SkillForm_OffersNoWaitOnTheFirstEntry", async () => {
-    renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike, strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike, strike] })]),
+    )
 
     expect(
       within(entry(activeLevel(dialog), 1)).queryByRole("combobox", { name: "出手條件" }),
@@ -810,16 +811,18 @@ describe("skill level strikes of the fighter parts", () => {
       damageType: "Physical",
       when: "AllPreviousStrikesHit",
     }
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [meteor, sixth] })]), {
-      "POST /admin/content/skills/preview": (body: { level: { strikes: unknown[] } }) => ({
-        effects:
-          JSON.stringify(body.level.strikes) === JSON.stringify([meteor, unflagged])
-            ? line
-            : "其他",
-        problem: null,
-      }),
-    })
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [meteor, sixth] })]),
+      {
+        "POST /admin/content/skills/preview": (body: { level: { strikes: unknown[] } }) => ({
+          effects:
+            JSON.stringify(body.level.strikes) === JSON.stringify([meteor, unflagged])
+              ? line
+              : "其他",
+          problem: null,
+        }),
+      },
+    )
     const level = activeLevel(dialog)
 
     expect(within(entry(level, 1)).getByLabelText("視為普通攻擊")).toBeChecked()
@@ -832,8 +835,9 @@ describe("skill level strikes of the fighter parts", () => {
   })
 
   it("SkillForm_PutsTheFlagOnAStrike", async () => {
-    const calls = renderSkillPage(attackSkill([skillLevel(1, { strikes: [strike] })]))
-    const dialog = await openSkillEdit()
+    const { dialog, calls } = await openSkillForm(
+      attackSkill([skillLevel(1, { strikes: [strike] })]),
+    )
 
     await userEvent.click(within(entry(activeLevel(dialog), 1)).getByLabelText("視為普通攻擊"))
     await saveSkill(dialog, calls)
@@ -841,14 +845,6 @@ describe("skill level strikes of the fighter parts", () => {
     expect(lastSkillPut(calls).levels[0]!.strikes).toEqual([
       { ...strike, countsAsNormalAttack: true },
     ])
-  })
-
-  it("SkillForm_KeepsTheFlagThroughTheFormValues", () => {
-    const dto = attackSkill([skillLevel(1, { strikes: [meteor, sixth] })])[0]!
-
-    expect(SkillConverter.toDto(skillFromValues(skillToValues(SkillConverter.toVo(dto))))).toEqual(
-      dto,
-    )
   })
 })
 
@@ -863,7 +859,7 @@ describe("skill strikes of the hexer parts", () => {
   // 規格 admin-console「Raise the layer limit of 施毒」：第 1 級的層數上限 5 改 6，存檔的效果與預覽都照新的上限
   it("RaisesTheLayerLimit", async () => {
     const text = "命中後 每層每回合造成 魔法傷害×20% 傷害，3 回合（每次 1 層，最多 6 層）"
-    const calls = renderSkillPage([layeredPoison], {
+    const { dialog, calls } = await openSkillForm([layeredPoison], {
       "PUT /admin/content/skills/skill-903": saved,
       "POST /admin/content/skills/preview": (body: {
         level: { strikes?: { onHit?: { layers?: { maximum: number } }[] }[] }
@@ -872,7 +868,6 @@ describe("skill strikes of the hexer parts", () => {
         problem: null,
       }),
     })
-    const dialog = await openSkillEdit("skill-903")
     const level = activeLevel(dialog)
 
     await setNumber(entry(level, 1), "命中後效果 1 層數上限", "6")
@@ -886,7 +881,7 @@ describe("skill strikes of the hexer parts", () => {
 
   // 同一條需求：兩格都清空就不再疊層
   it("ClearsTheLayers", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       attackSkill([
         skillLevel(1, {
           strikes: [
@@ -895,7 +890,6 @@ describe("skill strikes of the hexer parts", () => {
         }),
       ]),
     )
-    const dialog = await openSkillEdit()
     const first = entry(activeLevel(dialog), 1)
 
     await userEvent.clear(within(first).getByLabelText("命中後效果 1 每次層數"))
@@ -907,12 +901,11 @@ describe("skill strikes of the hexer parts", () => {
 
   // 後台在 StrictMode 下（開發時 admin 的跑法）打開疊層的技能：layers 兩個數字都在，原樣存回的出手和讀到的相同
   it("SkillForm_KeepsTheLayersUnderStrictMode", async () => {
-    const calls = renderSkillPage(
+    const { dialog, calls } = await openSkillForm(
       [layeredPoison],
       { "PUT /admin/content/skills/skill-903": saved },
       { strictMode: true },
     )
-    const dialog = await openSkillEdit("skill-903")
     const first = entry(activeLevel(dialog), 1)
 
     expect(within(first).getByLabelText("命中後效果 1 每次層數")).toHaveValue("1")

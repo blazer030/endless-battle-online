@@ -71,7 +71,7 @@ public sealed class FileBalanceBaselineStoreTests : IDisposable
     [Fact]
     public async Task SaveThenLoad_ReturnsTheSameBaseline()
     {
-        var service = new BalanceReportService();
+        var service = new SampleBalanceReports();
         var baseline = new BalanceBaseline(
             new DateTimeOffset(2026, 12, 7, 3, 4, 5, TimeSpan.Zero),
             [

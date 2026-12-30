@@ -11,11 +11,22 @@ using EndlessBattle.Domain.World;
 
 namespace EndlessBattle.Application.Balance;
 
+// 一次冒險的輸入。單挑與敏感度計算不需要執行冒險。
+public sealed record BalanceAdventure(
+    IGameContent Content,
+    Character Character,
+    JobDefinition Job,
+    PlaceDefinition Place,
+    IReadOnlyList<PlaceEncounter> Encounters,
+    IReadOnlyList<EquippedSkill> Skills);
+
 // 平衡報告：用內容與 Domain 的戰鬥、冒險模擬算出數字，只列數字、不判好壞。固定算 1 星：對戰與冒險都用不帶星數的預設。
 // 參考角色（所有階級的職業）：不穿裝備，同一個地區各職業用同一份能力值——各職業照建角規則建角、每級成長取期望值 (min + max) / 2 累計後捨去，
 // 到推薦等級下限的能力總和取平均，再照請求的分配方式分配；帶職業技能、固定亂數種子；每小時經驗從 0 元開始冒險固定時數
-public sealed class BalanceReportService
+public sealed class BalanceReportService(Func<BalanceAdventure, long> simulateAdventure) : IBalanceReportBuilder
 {
+    public BalanceReportService() : this(SimulateAdventure) { }
+
     public const int Seed = 20261104;
     public const double SimulatedHours = 8;
 
@@ -83,7 +94,7 @@ public sealed class BalanceReportService
         return cells;
     }
 
-    private static MatchupRow Matchup(IGameContent content, MatchupCell cell) => new(
+    private MatchupRow Matchup(IGameContent content, MatchupCell cell) => new(
         cell.Place.Id,
         cell.Place.Name,
         cell.StatTotal,
@@ -92,7 +103,7 @@ public sealed class BalanceReportService
         cell.Duels.WinRate,
         cell.Duels.DamagePerSecond,
         cell.Duels.RoundsSurvived,
-        ExpPerHour(content, cell));
+        simulateAdventure(new BalanceAdventure(content, cell.Character, cell.Job, cell.Place, cell.PlaceEncounters, cell.Skills)) / SimulatedHours);
 
     // 能力清單取自 Domain 的 BaseStat；參考角色固定用平均分配（不跟請求的分配方式），每項只加裸點，只重跑單挑。
     // 加之前也用敏感度的場數打（有平均分配的職業對照、場數又相同時直接沿用），前後才比得起來
@@ -172,20 +183,20 @@ public sealed class BalanceReportService
         return new DuelTotals(duels, wins, damage, seconds, healthPointsLost, rounds, player.MaxHealthPoints);
     }
 
-    // 帶技能冒險固定時數，只取每小時經驗。用預設倍率：估的是一直看著的節奏，沒在看時約為它的七到八成，戰鬥越久越接近看著的節奏
-    private static double ExpPerHour(IGameContent content, MatchupCell cell)
+    // 帶技能冒險固定時數，只取經驗總和。用預設倍率：估的是一直看著的節奏，沒在看時約為它的七到八成，戰鬥越久越接近看著的節奏
+    private static long SimulateAdventure(BalanceAdventure adventure)
     {
-        var derived = DerivedStats.From(cell.Character, cell.Job, NoLevelBonuses);
-        var character = cell.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
+        var derived = DerivedStats.From(adventure.Character, adventure.Job, NoLevelBonuses);
+        var character = adventure.Character with { HealthPoints = derived.MaxHealthPoints, ManaPoints = derived.MaxManaPoints };
 
         var run = AdventureSimulator.Run(
             character,
-            cell.Job,
+            adventure.Job,
             NoLevelBonuses,
-            cell.Place,
-            cell.PlaceEncounters,
-            content.GetItem,
-            cell.Skills,
+            adventure.Place,
+            adventure.Encounters,
+            adventure.Content.GetItem,
+            adventure.Skills,
             Start,
             Start.AddHours(SimulatedHours),
             new SeededRandom(Seed),
@@ -194,8 +205,8 @@ public sealed class BalanceReportService
             masterySkillName: null,
             EquipmentBonus.Zero,
             reportEvents: false,
-            experienceMultiplier: content.GetArea(cell.Place.AreaId).ExperienceMultiplier);
-        return run.Summary.Experience / SimulatedHours;
+            experienceMultiplier: adventure.Content.GetArea(adventure.Place.AreaId).ExperienceMultiplier);
+        return run.Summary.Experience;
     }
 
     // 主動技能依內容順序放主動欄、被動放被動欄，超過欄位上限的不帶

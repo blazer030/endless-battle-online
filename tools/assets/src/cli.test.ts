@@ -1,12 +1,10 @@
-import { randomBytes } from "node:crypto"
 import { access, mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import sharp from "sharp"
 import { beforeEach, describe, expect, it } from "vitest"
 import { runCli, type CliEnvironment } from "./cli.ts"
 import { FakeStorage } from "./testing/fakeStorage.ts"
-import { frameStrip, measure, syntheticImage } from "./testing/images.ts"
+import { frameStrip, measure, noiseImage, syntheticImage } from "./testing/images.ts"
 
 const EmptyManifest = '{\n  "baseUrl": "https://ebo-assets.blazer030.dev",\n  "assets": {}\n}\n'
 
@@ -148,18 +146,28 @@ describe("import", () => {
         join(root, "portrait.png"),
         await syntheticImage(400, 1000, [{ left: 100, top: 0, width: 200, height: 1000 }]),
       )
-      // 雜訊圖壓到品質 60 仍遠超過戰鬥背景的 150 KB
-      const noise = randomBytes(1024 * 1024 * 3)
-      await writeFile(
-        join(root, "noise.png"),
-        await sharp(noise, { raw: { width: 1024, height: 1024, channels: 3 } })
-          .png()
-          .toBuffer(),
-      )
+    })
+
+    const expectRejected = async (args: string[]) => {
+      const { output, lines } = capture()
+
+      const exitCode = await runCli(["import", ...args], output, environment)
+
+      expect(exitCode).not.toBe(0)
+      expect(storage.puts).toEqual([])
+      expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
+      return lines.join("\n")
+    }
+
+    it("品質降到 60 仍超過上限", async () => {
+      await writeFile(join(root, "noise.png"), await noiseImage(1024, 1024, 288))
+
+      const message = await expectRejected(["battlefields", "1", "noise.png"])
+
+      expect(message).toContain("品質降到 60 仍超過上限 153600 bytes")
     })
 
     it.each([
-      ["品質降到 60 仍超過上限", ["battlefields", "1", "noise.png"]],
       ["類別不認得", ["weapons", "sword-1", "monster.png"]],
       // 規格 content-assets：Job icons are no longer a category
       ["職業圖示不再是認得的類別", ["job-icons", "job-6", "monster.png"]],
@@ -167,13 +175,7 @@ describe("import", () => {
       ["鍵不在內容裡", ["monsters", "monster-l", "monster.png"]],
       ["立繪漏了 -male／-female", ["portraits", "job-6", "portrait.png"]],
     ])("%s", async (_, args) => {
-      const { output } = capture()
-
-      const exitCode = await runCli(["import", ...args], output, environment)
-
-      expect(exitCode).not.toBe(0)
-      expect(storage.puts).toEqual([])
-      expect(await readFile(manifestPath(), "utf8")).toBe(EmptyManifest)
+      await expectRejected(args)
     })
 
     it("類別不認得時列出可用的十三類", async () => {
@@ -437,17 +439,12 @@ describe("import 戰鬥圖", () => {
   })
 
   it("品質降到 60 仍超過 307,200 bytes 時拒絕", async () => {
-    const noise = randomBytes(1000 * 900 * 3)
+    const frames = { cellW: 200, cellH: 480, anchorY: 0.9, frames: 5 }
     await writeFile(
       join(root, "noise-strip.png"),
-      await sharp(noise, { raw: { width: 1000, height: 900, channels: 3 } })
-        .png()
-        .toBuffer(),
+      await noiseImage(frames.cellW * frames.frames, frames.cellH),
     )
-    await writeFile(
-      join(root, "noise-frames.json"),
-      JSON.stringify({ cellW: 200, cellH: 900, anchorY: 0.9, frames: 5 }),
-    )
+    await writeFile(join(root, "noise-frames.json"), JSON.stringify(frames))
 
     const { exitCode, text } = await run(
       ...["monster-battle-sprites", "monster-1003", "noise-strip.png"],
@@ -455,7 +452,7 @@ describe("import 戰鬥圖", () => {
     )
 
     expect(exitCode).not.toBe(0)
-    expect(text).toContain("307200")
+    expect(text).toContain("品質降到 60 仍超過上限 307200 bytes")
     expect(storage.puts).toEqual([])
   })
 })
