@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { clearAccessToken, readAccessToken } from "../api/authStorage"
 import type { ApiClient } from "../api/client"
+import type { AdventureOfflineVo } from "../game/battleEvents"
 import type { CharacterVo } from "../game/character"
 import { isInfoPath } from "../game/infoPath"
 import { openTitle, returnToTitle, type TitleState } from "../game/titleScreen"
@@ -19,7 +20,13 @@ type Phase =
   | { name: "title"; initial: TitleState }
   | { name: "create"; creation: CreationStart }
   // from：從哪裡進城。歡迎回來的城鎮從正中間展開，剛建立角色的由暖光退掉露出來
-  | { name: "game"; character: CharacterVo; from: "welcome" | "departure" }
+  // awayReport：進遊戲時補算完的離開期間，城鎮上回報
+  | {
+      name: "game"
+      character: CharacterVo
+      awayReport: AdventureOfflineVo | null
+      from: "welcome" | "departure"
+    }
 
 type Props = {
   api: ApiClient
@@ -59,7 +66,9 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
           <TitleScreen
             api={api}
             initial={phase.initial}
-            onEnter={(character) => setPhase({ name: "game", character, from: "welcome" })}
+            onEnter={(character, awayReport) =>
+              setPhase({ name: "game", character, awayReport, from: "welcome" })
+            }
             onCreate={(creation) => setPhase({ name: "create", creation })}
           />
         </StageFrame>
@@ -71,7 +80,9 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
             api={api}
             jobs={phase.creation.jobs}
             options={phase.creation.options}
-            onCreated={(character) => setPhase({ name: "game", character, from: "departure" })}
+            onCreated={(character) =>
+              setPhase({ name: "game", character, awayReport: null, from: "departure" })
+            }
             onLeave={() => setPhase(titlePhase(phase.creation.account))}
           />
         </StageFrame>
@@ -81,6 +92,7 @@ const Game = ({ api, subscribeToSessionExpiry }: Props) => {
         <GameScreen
           api={api}
           initialCharacter={phase.character}
+          awayReport={phase.awayReport}
           arrival={
             phase.from === "welcome" ? (
               <>

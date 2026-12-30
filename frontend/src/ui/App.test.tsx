@@ -18,6 +18,7 @@ import {
   makeInfoMonsters,
   makeOffline,
   makePublicJobs,
+  makeSummary,
 } from "../test/fixtures"
 import { pressDeviceBack, startAtTheEndOfHistory } from "../test/deviceBack"
 import { App, type SessionExpiryListener } from "./App"
@@ -183,6 +184,25 @@ test("App_WithoutAToken_StartsWithTouchToStart", () => {
 
   expect(screen.getByText("Touch to Start")).toBeInTheDocument()
   expect(api.getMyCharacter).not.toHaveBeenCalled()
+})
+
+// 進遊戲時補算完的那份交給城鎮
+test("App_HandsTheTimeAwayToTheTown", async () => {
+  const awayReport = makeOffline({
+    character,
+    summary: makeSummary({ fights: 2_400, wins: 2_400 }),
+    offline: { ...makeOffline().offline, awaySeconds: 28_800 },
+  })
+  const catchUp = vi.fn().mockResolvedValue(awayReport)
+  renderApp(createFakeApi({ getMyCharacter: vi.fn().mockResolvedValue(character), catchUp }))
+  await signIn(setupUser())
+  await passIntoGame()
+
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("8 小時")
 })
 
 // 歡迎回來結束：城鎮從正中間圓形展開，「歡迎回來」留在底下直到展開完

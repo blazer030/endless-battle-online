@@ -7,6 +7,9 @@ import { MissionAttention } from "../game/missionAttention"
 import type { TownFacility, TownSegment } from "../game/town"
 import { RevealMilliseconds, WarmLightFadeMilliseconds } from "../motion/timings"
 import { AdventureScreen } from "./adventure/AdventureScreen"
+import { HeroTalk } from "./adventure/HeroTalk"
+import { useAwayTalk } from "./adventure/useAwayTalk"
+import { TalkScene } from "./kit/TalkScene"
 import { StageFrame } from "./stage/StageFrame"
 import { preloadImages } from "./stage/preloadImages"
 import {
@@ -87,6 +90,8 @@ const companionsOriginOf = (from: TownFacility | null): CompanionsOrigin =>
 type Props = {
   api: ApiClient
   initialCharacter: CharacterVo
+  // 進遊戲時補算完的離開期間：城鎮展開後由主角回報一次
+  awayReport?: AdventureOfflineVo | null
   onSignOut: () => void
   // 歡迎回來的畫面：墊在城鎮底下，城鎮從舞台正中間圓形展開蓋過它
   arrival?: ReactNode
@@ -98,7 +103,14 @@ type Props = {
 const arrivalReveal = { "--ox": "50%", "--oy": "50%" } as CSSProperties
 
 // 進遊戲後先在城鎮（不連線）；「出發」打開冒險頁開始掛機，收回城鎮時冒險頁卸載、輪詢停止
-export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = false }: Props) => {
+export const GameScreen = ({
+  api,
+  initialCharacter,
+  awayReport = null,
+  onSignOut,
+  arrival,
+  isLit = false,
+}: Props) => {
   const [character, setCharacter] = useState(initialCharacter)
   const [arriving, setArriving] = useState(arrival !== undefined || isLit)
   const isRevealing = arriving && !isLit
@@ -110,6 +122,7 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
     )
     return () => clearTimeout(timer)
   }, [arriving, isLit])
+  const away = useAwayTalk(awayReport)
   const [view, setView] = useState<View>({ name: "town", segment: 0 })
   // 在城鎮時先把旅館、同伴、勳章所、任務板、神殿、角色頁、背包頁與鐵舖的圖載好，第一次打開時不會從空的慢慢冒出來；
   // 等城鎮的圖（過場時已開始載，同一張只載一次）載完才開始，慢網路時不跟城鎮搶頻寬；店內的大圖最後載
@@ -224,13 +237,19 @@ export const GameScreen = ({ api, initialCharacter, onSignOut, arrival, isLit = 
           className={isRevealing ? "reveal-layer" : undefined}
           style={isRevealing ? arrivalReveal : undefined}
         >
-          <TownScreen
-            api={api}
-            character={character}
-            onOpen={open}
-            missionAttention={missionAttention}
-            initialSegment={view.name === "town" ? view.segment : revealed[view.facility].segment}
-          />
+          <HeroTalk character={character} speech={arriving ? null : away.speech} serial={0}>
+            <TalkScene>
+              <TownScreen
+                api={api}
+                character={character}
+                onOpen={open}
+                missionAttention={missionAttention}
+                initialSegment={
+                  view.name === "town" ? view.segment : revealed[view.facility].segment
+                }
+              />
+            </TalkScene>
+          </HeroTalk>
         </div>
       )}
       {view.name === "revealed" && (

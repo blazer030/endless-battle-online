@@ -5,7 +5,12 @@ import { InnBookVo, InnVo } from "../game/inn"
 import type { HonourExchange } from "../game/honour"
 import { MercenaryHireVo } from "../game/mercenaries"
 import { RevealMilliseconds, PollIntervalMilliseconds } from "../motion/timings"
-import { makeCharacter, makeInventory, makeMercenaryOverview } from "../test/fixtures"
+import {
+  makeCharacter,
+  makeInventory,
+  makeLevelUpReport,
+  makeMercenaryOverview,
+} from "../test/fixtures"
 import { pressBack } from "../test/deviceBack"
 import { allShown, shown } from "../test/talkScreen"
 import { createCompanionsApi, fighting } from "./companions/testing"
@@ -1411,4 +1416,75 @@ test("GameScreen_DeviceBackWhileArriving_DoesNothing", async () => {
   expect(pressBack()).toBe("blocked")
   await revealed()
   expect(pressBack()).toBe("none")
+})
+
+// 進遊戲時補算完的報告（規格 town-screen「The time away is reported on arriving in the town」）
+const arriveInTown = async (awayReport: AdventureOfflineVo) => {
+  const api = createApi()
+  render(
+    <GameScreen
+      api={api}
+      initialCharacter={character}
+      awayReport={awayReport}
+      arrival={<p>歡迎回來</p>}
+      onSignOut={vi.fn()}
+    />,
+  )
+  // 展開完才開口
+  expect(heroTalk()).toBeNull()
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(RevealMilliseconds)
+  })
+  return api
+}
+
+const eightHours = offlineResponse(
+  { character, summary: { fights: 2_400, wins: 2_400 }, levelUp: makeLevelUpReport() },
+  { awaySeconds: 28_800 },
+)
+
+// 規格 Eight hours away
+test("GameScreen_EightHoursAway_IsReportedOverTheTown", async () => {
+  const api = await arriveInTown(eightHours)
+
+  expect(heroTalk()).toHaveTextContent("打了 2,400 場， 收穫還不錯！")
+  expect(heroTalk()).toHaveTextContent(character.name)
+  expect(screen.getByTestId("talk-card")).toHaveTextContent("8 小時")
+
+  await goOn()
+  expect(heroTalk()).toHaveTextContent("感覺力氣變大了")
+
+  await goOn()
+  expect(heroTalk()).toBeNull()
+  expect(api.enterAdventure).not.toHaveBeenCalled()
+  expect(api.advance).not.toHaveBeenCalled()
+  click("市集")
+  expect(segmentOf()).toBe("1")
+})
+
+// 規格 A short absence
+test("GameScreen_AShortAbsence_IsNotReported", async () => {
+  await arriveInTown(
+    offlineResponse(
+      { character, summary: { fights: 13, wins: 13 }, levelUp: makeLevelUpReport() },
+      { awaySeconds: 120 },
+    ),
+  )
+
+  expect(heroTalk()).toBeNull()
+})
+
+// 規格 Not shown again in the adventure：冒險頁只看自己結算到的，回城鎮也不再說
+test("GameScreen_TheTimeAway_IsReportedOnlyOnce", async () => {
+  const api = await arriveInTown(eightHours)
+  await goOn()
+  await goOn()
+  api.enterAdventure = vi.fn().mockResolvedValue(offlineResponse({ character }))
+  api.advance = vi.fn().mockResolvedValue(advanceResponse({ character }))
+
+  await openAdventure()
+  expect(heroTalk()).toBeNull()
+
+  await backToTown()
+  expect(heroTalk()).toBeNull()
 })

@@ -41,7 +41,7 @@
 - [x] 6.2 [after: 6.1] 進冒險頁時 `caughtUp` 為 false 就立刻再打，直到 true；期間維持讀取中的畫面並顯示「結算離開期間的冒險」；離開期間彈窗與升級彈窗只用 `caughtUp` 為 true 的回應判斷（adventure-screen「Loading and connection states」的兩個新情境）。狀態放 `src/game` 的純 TS 物件，先寫那裡的失敗測試，再接畫面；文字是否出現可以測，樣式不寫測試。新的時間常數（若需要）放 `src/motion/timings.ts`。
 
 - [x] 6.3 [after: 4.7, 6.1] 進遊戲就結算（title-and-character-creation「Load the character before entering」的兩個新情境）：讀到角色後打 `catch-up` 直到 `caughtUp` 為 true 才顯示歡迎回來，期間墨點下顯示「結算離開期間的冒險」，失敗照讀取失敗處理。狀態放 `src/game`，先寫那裡的失敗測試再接畫面。
-- [ ] 6.4 [after: 6.3] 城鎮回報離開期間（town-screen「The time away is reported on arriving in the town」三個情境）：進城鎮時符合條件就由主角回報一次、之後接升級回報；沿用冒險頁的對話步驟與卡片元件，不新做視覺。先寫失敗測試。動工前先對照 `docs/spectra/specs/level-up-popup/spec.md` 與冒險頁現有的回報流程，若沿用上有做不到的地方，停下回報主 session。
+- [x] 6.4 [after: 6.3] 城鎮回報離開期間（town-screen「The time away is reported on arriving in the town」三個情境）：進城鎮時符合條件就由主角回報一次、之後接升級回報；沿用冒險頁的對話步驟與卡片元件，不新做視覺。先寫失敗測試。動工前先對照 `docs/spectra/specs/level-up-popup/spec.md` 與冒險頁現有的回報流程，若沿用上有做不到的地方，停下回報主 session。
 - [ ] 6.5 [after: 6.3] 長時間隱藏回到歡迎回來（title-and-character-creation「A long time hidden returns to the welcome」、adventure-screen「Settling on entry and polling」的新情境與改過的情境）：隱藏 600 秒以上再顯示時關掉目前畫面、重走開啟的讀取流程；少於 600 秒不變。常數放 `src/motion/timings.ts`。先寫失敗測試（用假時鐘）。
 
 ## 7. 收尾
