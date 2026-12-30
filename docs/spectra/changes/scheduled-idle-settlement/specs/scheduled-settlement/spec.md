@@ -6,13 +6,19 @@ The server settles the time characters spend in the field without a watching pla
 
 ### Requirement: The server settles idle time on a schedule
 
-While the setting `Adventure:IdleSettlement:Enabled` is true, the server SHALL, every `Adventure:IdleSettlement:IntervalSeconds` seconds (300 when not set), settle one pass of idle time (see the `adventure-catch-up` capability, "A settlement advances at most four hours at a time") for every character that has begun its adventure and whose settled time is before its away limit. A scheduled settlement SHALL open no encounter, SHALL NOT change the moment of the character's last player request, and SHALL add its results to the character's pending away report. A character that has not made its first adventure request SHALL NOT be settled. While the setting is false the server SHALL settle nothing on its own.
+While the setting `Adventure:IdleSettlement:Enabled` is true, the server SHALL, every `Adventure:IdleSettlement:IntervalSeconds` seconds (300 when not set), settle one pass of idle time (see the `adventure-catch-up` capability, "A settlement advances at most four hours at a time") for every character that has begun its adventure, whose settled time is before its away limit, and whose settled time is at least 60 seconds before the current time. A character settled more recently than that SHALL be left for a later round, so the schedule does not compete with the requests of a player who is watching. A scheduled settlement SHALL open no encounter, SHALL NOT change the moment of the character's last player request, and SHALL add its results to the character's pending away report. A character that has not made its first adventure request SHALL NOT be settled. While the setting is false the server SHALL settle nothing on its own.
 
 #### Scenario: A character left in the field
 
 - **GIVEN** a character whose last player request was 1800 seconds ago and whose settled time is 600 seconds ago
 - **WHEN** the schedule runs
 - **THEN** the idle encounters that begin in those 600 seconds are settled, the character's last player request is unchanged, and the gains are in its pending away report
+
+#### Scenario: A watching player is left alone
+
+- **GIVEN** a character whose settled time is 5 seconds ago because its player is requesting advances
+- **WHEN** the schedule runs
+- **THEN** nothing is settled and nothing is written for it
 
 #### Scenario: A character that never entered the adventure
 
