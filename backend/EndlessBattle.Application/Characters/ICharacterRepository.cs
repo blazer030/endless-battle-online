@@ -6,6 +6,9 @@ public interface ICharacterRepository
 {
     Task<Character?> FindByAccountAsync(long accountId, CancellationToken cancellationToken);
 
+    // 已經開始冒險、結算點不晚於 settledAt 的角色，依編號排序（排程用）
+    Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken);
+
     // 帳號已有角色或名稱重複時丟 ConflictException，原因分別是 ACCOUNT_HAS_CHARACTER、CHARACTER_NAME_TAKEN
     Task<Character> AddAsync(Character character, CancellationToken cancellationToken);
 

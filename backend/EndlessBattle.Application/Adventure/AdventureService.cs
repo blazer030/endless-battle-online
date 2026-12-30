@@ -62,6 +62,25 @@ public sealed class AdventureService(
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
         SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: false, Reports: false), cancellationToken);
 
+    // 排程：該結算的角色補一段，收穫留給玩家回來時回報。有人正在結算就跳過這一輪，不等
+    public async Task SettleIdleAsync(Character listed, CancellationToken cancellationToken)
+    {
+        using var turn = gate.TryEnter(listed.Id);
+        if (turn is null)
+        {
+            return;
+        }
+
+        // 列出之後玩家可能已經回來過，拿到之後重看一次
+        var now = clock.UtcNow;
+        var character = await characters.FindByAccountAsync(listed.AccountId, cancellationToken);
+        if (character?.IdleSettlementDue(now) == true)
+        {
+            await SettlePassAsync(
+                listed.AccountId, now, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: true, Reports: false) { Scheduled = true }, cancellationToken);
+        }
+    }
+
     // 回應帶了先結算的報告（移動、換星數、解放、用道具、轉生）：在套用改動的交易裡、寫入角色之後呼叫，報告就算交付了
     public Task MarkReportedAsync(long characterId, CancellationToken cancellationToken) => awayReports.RemoveAsync(characterId, cancellationToken);
 
@@ -88,7 +107,11 @@ public sealed class AdventureService(
 
     // 一種請求怎麼結算：OpensEncounter 補完後在請求當下開一場；StartsAdventure 讓第一次進場的角色從這一刻開始算；OnePass 一次只補一段；
     // Reports 表示回應會把收穫告訴玩家：補完的那一段在同一個交易裡清掉還沒交付的報告，其他都留著給下一次
-    private sealed record Settlement(bool OpensEncounter, bool StartsAdventure, bool OnePass, bool Reports);
+    private sealed record Settlement(bool OpensEncounter, bool StartsAdventure, bool OnePass, bool Reports)
+    {
+        // 排程要的，玩家不在：不改最後一次玩家請求的時刻、不捨棄離開上限之後的時間、寵物不餓
+        public bool Scheduled { get; init; }
+    }
 
     // 一段結算：重新讀角色，從結算點算到 now（最多 MaxSettledSecondsPerPass 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
     // 收穫接到還沒交付的報告後面，回傳的是到這一段為止的合計。
@@ -112,7 +135,7 @@ public sealed class AdventureService(
         var lastSeenBefore = character.LastSeenAt;
         var awayLimit = character.AwayLimit;
         var beyondLimit = now > awayLimit;
-        character = character with { LastSeenAt = now };
+        character = settlement.Scheduled ? character : character with { LastSeenAt = now };
         // 還沒送過冒險請求：其他先結算的呼叫端什麼都不結算、不寫；冒險請求從現在開始算，之前的時間不結算
         var starts = character.AwaitingFirstEntry;
         if (starts)
@@ -153,7 +176,7 @@ public sealed class AdventureService(
         }
 
         var idleUntil = settleUntil > from ? settleUntil : from;
-        var discards = beyondLimit && reachesEnd;
+        var discards = beyondLimit && reachesEnd && !settlement.Scheduled;
         var openAt = settlement.OpensEncounter && reachesEnd ? now : (DateTimeOffset?)null;
 
         // 沒有沒在看的時間可結算、也開不了遭遇時，只存最後一次玩家請求的時刻
@@ -163,7 +186,11 @@ public sealed class AdventureService(
         {
             if (!starts && !settlement.Reports)
             {
-                await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
+                if (!settlement.Scheduled)
+                {
+                    await characters.StoreLastSeenAsync(character.Id, now, cancellationToken);
+                }
+
                 var kept = await awayReports.FindAsync(character.Id, cancellationToken);
                 return await ResultAsync(now, character, startingProficiency, bonus, kept, settledAt: now, cancellationToken);
             }
@@ -249,9 +276,10 @@ public sealed class AdventureService(
             skillsAt);
         var mercenaryDrops = mercenaryRun?.DroppedItemIds ?? [];
 
-        // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；每個請求最多結算一次飢餓（同 WOG 的線上心跳），在它的最後一段、接在模擬之後擲骰
+        // 勝場算進攜帶中的寵物（傭兵戰鬥不算）；玩家的每個請求最多結算一次飢餓（同 WOG 的線上心跳），在它的最後一段、接在模擬之後擲骰
         var afterRun = run.CarriedPet ?? carriedPet;
-        var hungryPet = afterRun is null || !(reachesEnd || settlement.OnePass) ? afterRun : PetCare.Hunger(afterRun, now, random);
+        var settlesHunger = !settlement.Scheduled && (reachesEnd || settlement.OnePass);
+        var hungryPet = afterRun is null || !settlesHunger ? afterRun : PetCare.Hunger(afterRun, now, random);
 
         // 上限之後還有時間沒有被最後一場佔用、或已經在現在開了一場，就是捨棄了一段；
         // 沒開遭遇時結算點移到現在、不留等待，傭兵也從現在之後的格點接著打

@@ -49,6 +49,13 @@ public sealed record Character(
     // 離開上限：沒在看的時間最多結算到這一刻
     public DateTimeOffset AwayLimit => LastSeenAt.AddSeconds(AdventureSimulator.MaxSimulatedSeconds);
 
+    // 排程不碰這麼久以內結算過的角色，免得跟正在看的玩家互搶
+    public const double ScheduledSettlementMinimumSeconds = 60;
+
+    // 排程該不該結算：已經開始冒險、還沒結算到離開上限、距離上次結算夠久
+    public bool IdleSettlementDue(DateTimeOffset now) =>
+        !AwaitingFirstEntry && LastSettledAt < AwayLimit && (now - LastSettledAt).TotalSeconds >= ScheduledSettlementMinimumSeconds;
+
     // 第一次送冒險請求：那一刻就是結算點，之前的時間不結算。當成剛住完一次店（活著的住宿，看著 10 秒、剛好走完）：
     // 看著的請求現在就能開第一場；沒在看的要再過 0.5 × 10 = 5 秒才開打，接著的 advance 往返慢一點也還是看著的那一場
     public Character StartAdventure(DateTimeOffset now) =>

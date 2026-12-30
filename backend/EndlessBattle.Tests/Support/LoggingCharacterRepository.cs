@@ -35,6 +35,9 @@ public sealed class LoggingCharacterRepository(List<string> log) : ICharacterRep
         return inner.UpdateAsync(character, cancellationToken);
     }
 
+    public Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken) =>
+        inner.ListAdventuringAsync(settledAt, cancellationToken);
+
     public Task StoreLastSeenAsync(long characterId, DateTimeOffset lastSeenAt, CancellationToken cancellationToken) =>
         inner.StoreLastSeenAsync(characterId, lastSeenAt, cancellationToken);
 

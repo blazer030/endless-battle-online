@@ -389,14 +389,7 @@ public class MigrationTests(MySqlDatabaseFixture database)
         return rows;
     }
 
-    // Testcontainers 的 root 密碼與一般使用者相同；一般使用者沒有建立 schema 的權限
-    private async Task<string> CreateEmptySchemaAsync()
-    {
-        var schema = $"migration_{Guid.NewGuid():N}"[..32];
-        var root = new MySqlConnectionStringBuilder(database.ConnectionString) { UserID = "root", Database = "" };
-        await ExecuteAsync(root.ConnectionString, $"CREATE DATABASE {schema}");
-        return new MySqlConnectionStringBuilder(root.ConnectionString) { Database = schema }.ConnectionString;
-    }
+    private Task<string> CreateEmptySchemaAsync() => database.CreateEmptySchemaAsync();
 
     private static async Task ExecuteAsync(string connectionString, string sql)
     {

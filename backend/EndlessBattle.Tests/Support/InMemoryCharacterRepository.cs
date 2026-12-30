@@ -13,6 +13,10 @@ public sealed class InMemoryCharacterRepository : ICharacterRepository, IRestora
     public Task<Character?> FindByAccountAsync(long accountId, CancellationToken cancellationToken) =>
         Task.FromResult(charactersByAccount.GetValueOrDefault(accountId));
 
+    public Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken) =>
+        Task.FromResult<IReadOnlyList<Character>>(charactersByAccount.Values
+            .Where(character => !character.AwaitingFirstEntry && character.LastSettledAt <= settledAt).OrderBy(character => character.Id).ToList());
+
     public Task<Character> AddAsync(Character character, CancellationToken cancellationToken)
     {
         if (charactersByAccount.ContainsKey(character.AccountId))

@@ -4,7 +4,9 @@ using EndlessBattle.Api.Auth;
 using EndlessBattle.Api.Endpoints;
 using EndlessBattle.Api.Endpoints.Admin;
 using EndlessBattle.Api.Errors;
+using EndlessBattle.Api.Settlement;
 using EndlessBattle.Application;
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Infrastructure;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -19,6 +21,7 @@ var builder = WebApplication.CreateBuilder(new WebApplicationOptions
 });
 
 builder.Services.AddApplication();
+builder.Services.AddSingleton<ISettlementLog, SettlementLog>();
 builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.ContentRootPath);
 
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();

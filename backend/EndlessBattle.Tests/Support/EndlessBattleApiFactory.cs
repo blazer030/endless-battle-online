@@ -1,3 +1,4 @@
+using EndlessBattle.Application.Adventure;
 using EndlessBattle.Application.Common;
 using EndlessBattle.Application.Content;
 using Microsoft.AspNetCore.Hosting;
@@ -18,10 +19,16 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
     // 換掉測試內容（例如 EditedTestContent.Load 改過的）；null 用 TestContent
     public IGameContent? Content { get; init; }
 
+    // 換掉結算紀錄；null 用正式的
+    public ISettlementLog? SettlementLog { get; init; }
+
+    // 換成自己的資料庫（MySqlDatabaseFixture.CreateOwnDatabaseAsync）；null 用共用的
+    public string? ConnectionString { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Development");
-        builder.UseSetting("ConnectionStrings:EndlessBattle", database.ConnectionString);
+        builder.UseSetting("ConnectionStrings:EndlessBattle", ConnectionString ?? database.ConnectionString);
         builder.UseSetting("Content:Directory", Path.Combine(AppContext.BaseDirectory, "TestContent"));
         builder.UseSetting("Jwt:SigningKey", "test-only-signing-key-0123456789abcdef0123");
         builder.ConfigureTestServices(services =>
@@ -30,6 +37,12 @@ public sealed class EndlessBattleApiFactory(MySqlDatabaseFixture database) : Web
             services.AddSingleton<IClock>(Clock);
             services.RemoveAll<IRandomSourceFactory>();
             services.AddSingleton(Random);
+            if (SettlementLog is not null)
+            {
+                services.RemoveAll<ISettlementLog>();
+                services.AddSingleton(SettlementLog);
+            }
+
             if (Content is not null)
             {
                 services.RemoveAll<IGameContent>();

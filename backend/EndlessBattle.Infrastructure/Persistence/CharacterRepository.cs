@@ -19,6 +19,15 @@ public sealed class CharacterRepository(EndlessBattleDbContext context) : IChara
         return row is null ? null : ToDomain(row);
     }
 
+    public async Task<IReadOnlyList<Character>> ListAdventuringAsync(DateTimeOffset settledAt, CancellationToken cancellationToken)
+    {
+        var rows = await context.Characters.AsNoTracking()
+            .Where(character => !character.AwaitingFirstEntry && character.LastSettledAt <= settledAt.UtcDateTime)
+            .OrderBy(character => character.Id)
+            .ToListAsync(cancellationToken);
+        return rows.Select(ToDomain).ToList();
+    }
+
     public async Task<Character> AddAsync(Character character, CancellationToken cancellationToken)
     {
         var row = new CharacterRow
