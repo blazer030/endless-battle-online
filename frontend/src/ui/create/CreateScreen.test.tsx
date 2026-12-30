@@ -297,6 +297,8 @@ test("CreateScreen_BackDuringTheDeparture_IsLeftToTheBrowser", async () => {
   const { user, onCreated } = await depart({
     createCharacter: vi.fn().mockResolvedValue(makeCharacter({ name: "收尾者" })),
   })
+  // 等角色建立回應套用、過場開始後，再測試過場中的返回鍵。
+  await screen.findByTestId("departure")
   expect(pressBack()).toBe("none")
   await advance(DepartureArriveMilliseconds)
   expect(pressBack()).toBe("none")
