@@ -343,6 +343,35 @@ test("adventureLoop_IgnoresOfflineConflict_AndSettlesAgain", async () => {
   expect(advance).not.toHaveBeenCalled()
 })
 
+const behindResponse = AdventureOfflineVo.create({
+  ...offlineResponse,
+  events: [],
+  offline: { ...offlineResponse.offline, awaySeconds: 36_000, caughtUp: false },
+})
+
+test("adventureLoop_StopsCatchingUpWhileHidden_AndGoesOnWhenVisible", async () => {
+  const advance = vi.fn().mockResolvedValue(emptyResponse)
+  let resolveFirst: (response: AdventureOfflineVo) => void = () => {}
+  const enterAdventure = vi
+    .fn()
+    .mockImplementationOnce(() => new Promise((resolve) => (resolveFirst = resolve)))
+    .mockResolvedValue(offlineResponse)
+  const { result } = renderLoop(createFakeApi(advance, enterAdventure))
+  await setVisibility("hidden")
+
+  await act(async () => resolveFirst(behindResponse))
+  await advanceTime(30_000)
+
+  expect(enterAdventure).toHaveBeenCalledTimes(1)
+  expect(result.current.offline).toBeNull()
+
+  await setVisibility("visible")
+
+  expect(enterAdventure).toHaveBeenCalledTimes(2)
+  expect(result.current.offline).toBe(offlineResponse)
+  expect(advance).not.toHaveBeenCalled()
+})
+
 test("adventureLoop_ReturnsTheOfflineResponse", async () => {
   const { result } = renderLoop(createFakeApi(vi.fn().mockResolvedValue(emptyResponse)))
   expect(result.current.offline).toBeNull()

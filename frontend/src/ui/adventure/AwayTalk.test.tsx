@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
 import type { AdventureOfflineVo } from "../../game/battleEvents"
 import { makeLevelUpReport } from "../../test/fixtures"
+import { FailureRetryMilliseconds } from "../../motion/timings"
 import { StageContext } from "../stage/stageContext"
 import { AdventureScreen, type AdventureApi } from "./AdventureScreen"
 import {
@@ -312,4 +313,80 @@ test("AwayTalk_OpenFromTheStart_TheDeviceBackClosesItFirst", async () => {
   expect(onBack).not.toHaveBeenCalled()
   pressBack()
   expect(onBack).toHaveBeenCalledTimes(1)
+})
+
+const answers = <T,>() => {
+  const waiting: { resolve: (value: T) => void; reject: (reason: unknown) => void }[] = []
+  const request = vi.fn(
+    () => new Promise<T>((resolve, reject) => waiting.push({ resolve, reject })),
+  )
+  const answer = (settle: (next: (typeof waiting)[number]) => void) =>
+    act(async () => {
+      const next = waiting.shift()
+      if (next === undefined) throw new Error("沒有等待中的請求")
+      settle(next)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+  return { request, answer }
+}
+
+const tenHoursAway = (caughtUp: boolean, fights: number) =>
+  offlineResponse(
+    {
+      summary: { fights, wins: fights },
+      levelUp: makeLevelUpReport(),
+      character: { ...hunter, money: fights },
+    },
+    { awaySeconds: 36_000, caughtUp },
+  )
+
+const isLoading = () => screen.queryByRole("status", { name: "讀取中" }) !== null
+const isSettling = () => screen.queryByText("結算離開期間的冒險") !== null
+
+// 規格情境「Catching up after a long absence」
+test("AwayTalk_TenHoursAway_StaysLoadingUntilCaughtUp", async () => {
+  const { request, answer } = answers<AdventureOfflineVo>()
+  const { api } = await renderAdventure({ enterAdventure: request })
+  expect(isLoading()).toBe(true)
+  expect(isSettling()).toBe(false)
+
+  await answer(({ resolve }) => resolve(tenHoursAway(false, 1_200)))
+
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(isLoading()).toBe(true)
+  expect(isSettling()).toBe(true)
+  expect(isReporting()).toBe(false)
+
+  await answer(({ resolve }) => resolve(tenHoursAway(true, 3_000)))
+
+  expect(request).toHaveBeenCalledTimes(2)
+  expect(isLoading()).toBe(false)
+  expect(isSettling()).toBe(false)
+  expect(heroTalk()).toHaveTextContent("打了 3,000 場")
+  expect(api.advance).toHaveBeenCalledOnce()
+
+  await goOn()
+  expect(isLevelUp()).toBe(true)
+  await goOn()
+  expect(heroTalk()).toBeNull()
+})
+
+// 規格情境「A failure while catching up」
+test("AwayTalk_AFailureWhileCatchingUp_IsRetried", async () => {
+  const { request, answer } = answers<AdventureOfflineVo>()
+  await renderAdventure({ enterAdventure: request })
+  await answer(({ resolve }) => resolve(tenHoursAway(false, 1_200)))
+
+  await answer(({ reject }) => reject(new TypeError("Failed to fetch")))
+
+  expect(screen.getByText("連線不穩，稍後自動重試")).toBeInTheDocument()
+  expect(isLoading()).toBe(true)
+  await act(() => vi.advanceTimersByTimeAsync(FailureRetryMilliseconds).then(() => undefined))
+  expect(request).toHaveBeenCalledTimes(3)
+
+  await answer(({ resolve }) => resolve(tenHoursAway(true, 3_000)))
+
+  expect(screen.queryByText("連線不穩，稍後自動重試")).toBeNull()
+  expect(isLoading()).toBe(false)
+  expect(isReporting()).toBe(true)
 })

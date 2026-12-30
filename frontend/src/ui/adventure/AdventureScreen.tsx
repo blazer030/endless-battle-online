@@ -16,6 +16,7 @@ import {
   type PlaybackItem,
 } from "../../game/battlePlayback"
 import type { AdvanceVo, AdventureOfflineVo, MoveVo } from "../../game/battleEvents"
+import { settlingAwayText } from "../../game/awayCatchUp"
 import {
   awayLine,
   awaySteps,
@@ -105,6 +106,7 @@ type LoopProps = {
   playback: BattlePlayback
   onItems: (items: PlaybackItem[]) => void
   onResponse: (response: AdvanceVo) => void
+  onBehind: (character: CharacterVo) => void
   // 交出「移動成功」的通知，移動前送出的請求回來時整包丟掉
   movedSignalRef: RefObject<(waitSecondsLeft: number) => void>
   // 交出「先結算再說」：存設定前用，送哪個請求由輪詢決定
@@ -124,6 +126,7 @@ const AdventureLoop = ({
   playback,
   onItems,
   onResponse,
+  onBehind,
   movedSignalRef,
   settleRef,
   onOffline,
@@ -136,6 +139,7 @@ const AdventureLoop = ({
     playback,
     onItems,
     onResponse,
+    onBehind,
   })
   const reportOffline = useEffectEvent(onOffline)
   useEffect(() => {
@@ -208,6 +212,8 @@ export const AdventureScreen = ({
   const [leaving, setLeaving] = useState(false)
   // 第一個離開期間結算回來前，數字與金錢空白
   const [loaded, setLoaded] = useState(false)
+  // 離開太久，結算還沒補完
+  const [behind, setBehind] = useState(false)
   // 目前大區的星數：照最近一次結算、移動、換星數或解放的回應
   const [areaStars, setAreaStars] = useState<CurrentAreaStars | null>(null)
   // 技能總覽：打開時讀一次，取得奧義後再讀（skillsReads 加一）；讀不到時維持手上的那份，一開始是空白印章
@@ -327,6 +333,14 @@ export const AdventureScreen = ({
     setShown(playback.displayedCharacter)
   }
 
+  // 還沒補完：畫面留在讀取中，這時離開也帶著新的角色
+  const caughtUpPartly = (character: CharacterVo) => {
+    playback.confirm(character)
+    setShown(playback.displayedCharacter)
+    onCharacterChange(character)
+    setBehind(true)
+  }
+
   const layout = adventureLayout(useStage().height)
   // 版位由舞台高決定：舞台圖與地面線
   const frame = {
@@ -393,7 +407,14 @@ export const AdventureScreen = ({
               location={{ place: shown.placeName, subPlace: shown.subPlaceName }}
             />
           ) : (
-            <InkDots className="adventure-waiting" label="讀取中" />
+            <>
+              <InkDots className="adventure-waiting" label="讀取中" />
+              {behind && (
+                <p role="status" className="adventure-settling">
+                  {settlingAwayText}
+                </p>
+              )}
+            </>
           )}
         </Scene>
         {!leaving && (
@@ -429,6 +450,7 @@ export const AdventureScreen = ({
               setShown(playback.displayedCharacter)
             }}
             onResponse={received}
+            onBehind={caughtUpPartly}
           />
         )}
         {/* 別頁開著時主畫面的鈕滑鼠與鍵盤都碰不到 */}

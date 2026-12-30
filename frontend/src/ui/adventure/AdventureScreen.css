@@ -65,3 +65,16 @@
   background: rgb(var(--bonus-shadow-rgb) / 0.6);
   box-shadow: inset 0 0 0 1px rgb(var(--brass-rgb) / 0.45);
 }
+
+.adventure-settling {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--adventure-ground-line) - 34px);
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 20px;
+  color: var(--color-secondary-50);
+  text-shadow: 0 1px 4px rgb(var(--shade-rgb) / 0.85);
+}

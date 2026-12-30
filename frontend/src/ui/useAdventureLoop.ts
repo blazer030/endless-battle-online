@@ -2,7 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import { ApiError } from "../api/client"
 import type { ApiClient } from "../api/client"
 import type { BattlePlayback, PlaybackItem } from "../game/battlePlayback"
+import { catchUp } from "../game/awayCatchUp"
 import type { AdvanceVo, AdventureOfflineVo } from "../game/battleEvents"
+import type { CharacterVo } from "../game/character"
 import {
   ConflictRetryMilliseconds,
   FailureRetryMilliseconds,
@@ -19,6 +21,8 @@ type Options = {
   onItems: (items: PlaybackItem[]) => void
   // 每次推進回應都會呼叫，用來取播放佇列以外的資訊（例如角色）
   onResponse?: (response: AdvanceVo) => void
+  // 離開太久、還沒補完的結算：只有角色是新的，戰鬥與報告等補完的那份
+  onBehind?: (character: CharacterVo) => void
   now?: () => number
 }
 
@@ -27,6 +31,7 @@ export const useAdventureLoop = ({
   playback,
   onItems,
   onResponse,
+  onBehind,
   now = Date.now,
 }: Options): {
   error: string | null
@@ -36,7 +41,7 @@ export const useAdventureLoop = ({
 } => {
   const [error, setError] = useState<string | null>(null)
   const [offline, setOffline] = useState<AdventureOfflineVo | null>(null)
-  const latest = useRef({ api, playback, onItems, onResponse, now })
+  const latest = useRef({ api, playback, onItems, onResponse, onBehind, now })
   // 放在 ref 而非 effect 內，StrictMode 重掛時不會在請求未回來前再送一次
   const inFlight = useRef<Promise<void> | null>(null)
   // 離開期間結算成功前不送 advance，兩種請求不會同時在路上而互相 409
@@ -51,7 +56,7 @@ export const useAdventureLoop = ({
   const mounted = useRef(false)
 
   useEffect(() => {
-    latest.current = { api, playback, onItems, onResponse, now }
+    latest.current = { api, playback, onItems, onResponse, onBehind, now }
   })
 
   // 整頁唯一決定送哪個請求的地方：已有請求在路上就等它；
@@ -60,7 +65,7 @@ export const useAdventureLoop = ({
     if (inFlight.current !== null) return inFlight.current
     restartPolling.current()
     const request = (async () => {
-      const { api, playback, onResponse, now } = latest.current
+      const { api, playback, onResponse, onBehind, now } = latest.current
       const sentGeneration = generation.current
       // 世代已變（移動過）的回應不排進播放佇列；回傳有沒有排進去
       const received = (response: AdvanceVo) => {
@@ -69,6 +74,8 @@ export const useAdventureLoop = ({
         onResponse?.(response)
         return true
       }
+      // 卸載或分頁到背景後才回來：沒人在看
+      const isWatched = () => mounted.current && document.visibilityState !== "hidden"
       try {
         if (offlineSettled.current) {
           const response = await api.advance()
@@ -77,15 +84,25 @@ export const useAdventureLoop = ({
           return
         }
         // 移動過也算結算完成：摘要照常給，下一輪送 advance
-        const settled = await api.enterAdventure()
+        const settled = await catchUp({
+          request: () => api.enterAdventure(),
+          onBehind: ({ character }) => {
+            setError(null)
+            restartPolling.current()
+            if (sentGeneration === generation.current) onBehind?.(character)
+          },
+          isWanted: isWatched,
+        })
+        // 還沒補完就沒人在看了：回來時再接著補
+        if (settled === null) return
         offlineSettled.current = true
         setOffline(settled)
         setError(null)
         if (!received(settled)) return
         // 進場回應沒有事件、也不用等：接著要第一場，不等輪詢（同一個請求，兩種請求不會同時在路上）
         if (settled.events.length > 0 || settled.waitSecondsLeft > 0) return
-        // 卸載或分頁到背景後才回來：沒人在看，不照看著的節奏開打
-        if (!mounted.current || document.visibilityState === "hidden") return
+        // 沒人在看，不照看著的節奏開打
+        if (!isWatched()) return
         restartPolling.current()
         const response = await api.advance()
         setError(null)
