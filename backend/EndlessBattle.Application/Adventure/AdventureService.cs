@@ -416,10 +416,13 @@ public sealed class AdventureService(
             gains.Items.Select(item => new OfflineItem(item.ItemId, content.FindItem(item.ItemId)?.Name ?? item.ItemId, item.Quantity)).ToList(),
             gains.DiscardedItems,
             await MissionsOfAsync(character.Id, gains.MissionIds, cancellationToken));
+        var proficiency = jobProficiency.FirstOrDefault(entry => entry.JobId == character.JobId)?.Proficiency ?? 0;
         return new AdvanceResult(
             now, [], gains.Summary, EventsCoverAll: gains.Summary.Fights == 0, character, jobProficiency, bonus, offline, gains.Mercenary)
         {
-            LevelUp = gains.LevelUps is { } levelUps ? LevelUpReport.Of(levelUps, content.GetJob(levelUps.JobId), skillId => content.GetSkill(skillId).Name) : null,
+            LevelUp = gains.LevelUps?.ReportedFor(character.JobId, proficiency) is { } levelUps
+                ? LevelUpReport.Of(levelUps, content.GetJob(character.JobId), skillId => content.GetSkill(skillId).Name)
+                : null,
         };
     }
 

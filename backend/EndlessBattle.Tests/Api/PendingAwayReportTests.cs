@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using EndlessBattle.Application.Characters;
+using EndlessBattle.Domain.Characters;
 using EndlessBattle.Domain.World;
 using EndlessBattle.Tests.Support;
 using Microsoft.EntityFrameworkCore;
@@ -98,7 +99,7 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
     public async Task A_rebirth_delivers_it()
     {
         await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
-        var client = await CreateClientWithPendingReportAsync(factory, client => SetLevelAsync(factory, client, 180));
+        var client = await CreateClientWithPendingReportAsync(factory, client => SetAsync(factory, client, character => character with { Level = 180 }));
 
         await AssertDeliversAsync(client, client.PostAsync("/api/rebirth", null, CancellationToken));
     }
@@ -116,6 +117,20 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
         var (awaySeconds, fights) = await RemainingAsync(client);
         Assert.Equal(3600, awaySeconds);
         Assert.True(fights > 0);
+    }
+
+    // 規格「When the character changed job while the report was pending」：轉職後沒再升級，也不報前一個職業的熟練度
+    [Fact]
+    public async Task A_job_change_without_later_level_ups_reports_the_later_job()
+    {
+        await using var factory = new EndlessBattleApiFactory(database) { Content = StarWorld.Content };
+        var client = await CreateClientWithPendingReportAsync(factory, client => SetAsync(factory, client, character => character with { PlaceId = 1, SubPlace = 1 }));
+        await SetAsync(factory, client, character => character with { JobId = "sorcerer" });
+
+        var levelUp = (await StarWorld.OfflineAsync(client)).GetProperty("levelUp");
+
+        Assert.True(levelUp.GetProperty("levelAfter").GetInt32() > levelUp.GetProperty("levelBefore").GetInt32());
+        Assert.Equal(("sorcerer", 0L), (levelUp.GetProperty("jobId").GetString(), levelUp.GetProperty("proficiency").GetInt64()));
     }
 
     // 讀不懂的報告丟掉，不擋任何請求：收穫早就存進角色了
@@ -143,10 +158,10 @@ public class PendingAwayReportTests(MySqlDatabaseFixture database)
         Assert.False(await context.CharacterAwayReports.AnyAsync(row => row.CharacterId == characterId, CancellationToken));
     }
 
-    private static async Task SetLevelAsync(EndlessBattleApiFactory factory, HttpClient client, int level)
+    private static async Task SetAsync(EndlessBattleApiFactory factory, HttpClient client, Func<Character, Character> change)
     {
         var character = await StarWorld.StoredCharacterAsync(factory, client);
         using var scope = factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ICharacterRepository>().UpdateAsync(character with { Level = level }, CancellationToken);
+        await scope.ServiceProvider.GetRequiredService<ICharacterRepository>().UpdateAsync(change(character), CancellationToken);
     }
 }

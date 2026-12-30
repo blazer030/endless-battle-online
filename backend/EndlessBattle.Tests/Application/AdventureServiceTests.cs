@@ -868,6 +868,22 @@ public class AdventureServiceTests
         Assert.Equal((await proficiencies.ListAsync(first.Character.Id, CancellationToken)).Single(entry => entry.JobId == "sorcerer").Proficiency, levelUp.Proficiency);
     }
 
+    // 轉職之後沒再升級：前一個職業升的級與成長照樣回報，熟練度換成現在的職業（還沒得到）
+    [Fact]
+    public async Task Enter_AfterAJobChangeWithoutLevelUps_ReportsNoProficiencyOfTheEarlierJob()
+    {
+        await AddCharacterAsync(character => character with { Experience = 999 });
+        clock.Advance(TimeSpan.FromSeconds(5));
+        var first = await service.SettleAsync(AccountId, CancellationToken);
+        await repository.UpdateAsync(first.Character with { JobId = "sorcerer" }, CancellationToken);
+
+        var levelUp = (await service.EnterAsync(AccountId, CancellationToken)).LevelUp!;
+
+        Assert.Equal(
+            first.LevelUp! with { JobId = "sorcerer", JobName = levelUp.JobName, Proficiency = 0, ProficiencyLevelBefore = levelUp.ProficiencyLevelBefore, ProficiencyLevelAfter = levelUp.ProficiencyLevelBefore, MasterySkillName = null },
+            levelUp);
+    }
+
     // 規格「An item that has since been removed from the content SHALL be reported by its id」；已放棄的任務不列
     [Fact]
     public async Task Enter_ReportsARemovedItemByItsIdAndLeavesOutAbandonedMissions()

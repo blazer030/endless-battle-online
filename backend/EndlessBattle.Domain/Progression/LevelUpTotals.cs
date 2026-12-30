@@ -46,4 +46,8 @@ public sealed record LevelUpTotals(
         next.JobId,
         next.JobId == JobId ? ProficiencyBefore : next.ProficiencyBefore,
         next.JobId == JobId ? Proficiency + next.Proficiency : next.Proficiency);
+
+    // 交付時的現職與它現在的熟練度：升級之後轉過職就不報前一個職業的熟練度，現職還沒從這些升級得到任何熟練度
+    public LevelUpTotals ReportedFor(string jobId, long proficiency) =>
+        jobId == JobId ? this : this with { JobId = jobId, ProficiencyBefore = proficiency, Proficiency = 0 };
 }
