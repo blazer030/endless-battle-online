@@ -53,6 +53,10 @@ public sealed class AdventureService(
     public Task<AdvanceResult> EnterAsync(long accountId, CancellationToken cancellationToken) =>
         SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: true, OnePass: true, Reports: true), cancellationToken);
 
+    // 進遊戲時補算：同進冒險頁，但不會替還沒進過冒險頁的角色開始冒險
+    public Task<AdvanceResult> CatchUpAsync(long accountId, CancellationToken cancellationToken) =>
+        SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: true, Reports: true), cancellationToken);
+
     // 移動、改設定、用道具、換技能前的先結算：只結算沒在看的時間、不開遭遇；還沒進過冒險頁的角色什麼都不結算
     public Task<AdvanceResult> SettleAsync(long accountId, CancellationToken cancellationToken) =>
         SettleAsync(accountId, new Settlement(OpensEncounter: false, StartsAdventure: false, OnePass: false, Reports: false), cancellationToken);
@@ -84,8 +88,7 @@ public sealed class AdventureService(
     // 一段結算：重新讀角色，從結算點算到 now（最多 MaxSettledSecondsPerPass 秒），自己一個交易存下；沒補到底時不開遭遇、不捨棄。
     // 收穫接到還沒交付的報告後面，回傳的是到這一段為止的合計。
     // 讀取與模擬（純 CPU）都在寫入之前，交易裡只有寫入：角色的版本更新是第一個寫入，
-    // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409。
-    // 喝密藥時在外層交易內呼叫：外層在此之前沒有寫入、不持有列鎖，在交易內模擬不會延長鎖
+    // 同一角色的並行請求會在這一列上排隊；模擬依據的狀態若已過期，版本不符而 409
     private async Task<AdvanceResult> SettlePassAsync(long accountId, DateTimeOffset now, Settlement settlement, CancellationToken cancellationToken)
     {
         var character = await characters.FindByAccountAsync(accountId, cancellationToken)

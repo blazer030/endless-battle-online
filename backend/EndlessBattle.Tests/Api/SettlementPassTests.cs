@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using EndlessBattle.Tests.Support;
 
 namespace EndlessBattle.Tests.Api;
@@ -51,5 +52,66 @@ public class SettlementPassTests(MySqlDatabaseFixture database)
         Assert.Equal(36_000, responses[2].GetProperty("offline").GetProperty("awaySeconds").GetInt64());
         var after = await StarWorld.OfflineAsync(client);
         Assert.Equal((0, true), (after.GetProperty("summary").GetProperty("fights").GetInt32(), after.GetProperty("offline").GetProperty("caughtUp").GetBoolean()));
+    }
+
+    // 規格「Returning to the game settles the time away」情境「Ten hours away are settled on returning」
+    [Fact]
+    public async Task Ten_hours_away_take_three_catch_up_requests()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await StarWorld.CreateClientInTempleAsync(factory, factory.Clock.UtcNow.AddSeconds(-36_000));
+
+        var responses = new List<JsonElement>();
+        for (var request = 1; request <= 3; request++)
+        {
+            responses.Add(await CatchUpAsync(client));
+        }
+
+        Assert.Equal([false, false, true], responses.Select(response => response.GetProperty("offline").GetProperty("caughtUp").GetBoolean()));
+        var fights = responses.Select(response => response.GetProperty("summary").GetProperty("fights").GetInt32()).ToList();
+        Assert.True(0 < fights[0] && fights[0] < fights[1] && fights[1] < fights[2]);
+        Assert.Equal(36_000, responses[2].GetProperty("offline").GetProperty("awaySeconds").GetInt64());
+        // 已經回報：進冒險頁不會再有一次；欄位跟進冒險頁的回應一樣
+        var entered = await StarWorld.OfflineAsync(client);
+        Assert.Equal(0, entered.GetProperty("summary").GetProperty("fights").GetInt32());
+        Assert.Equal(entered.EnumerateObject().Select(field => field.Name), responses[2].EnumerateObject().Select(field => field.Name));
+    }
+
+    // 情境「A character that never departed」：不替他開始冒險，之後第一次進冒險頁照常開始
+    [Fact]
+    public async Task Catch_up_does_not_begin_the_adventure()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+        var client = await factory.CreateAuthenticatedClientAsync();
+        (await client.PostAsJsonAsync("/api/characters", ApiClientExtensions.ValidCharacterBody(TestNames.Unique("未出發")), CancellationToken)).EnsureSuccessStatusCode();
+        factory.Clock.Advance(TimeSpan.FromHours(3));
+        var before = await StarWorld.StoredCharacterAsync(factory, client);
+
+        var response = await CatchUpAsync(client);
+
+        Assert.Equal((0, 0L, true), (
+            response.GetProperty("summary").GetProperty("fights").GetInt32(),
+            response.GetProperty("offline").GetProperty("awaySeconds").GetInt64(),
+            response.GetProperty("offline").GetProperty("caughtUp").GetBoolean()));
+        Assert.Equal(before, await StarWorld.StoredCharacterAsync(factory, client));
+        Assert.True(before.AwaitingFirstEntry);
+        await StarWorld.OfflineAsync(client);
+        var started = await StarWorld.StoredCharacterAsync(factory, client);
+        Assert.Equal((false, factory.Clock.UtcNow), (started.AwaitingFirstEntry, started.LastSettledAt));
+    }
+
+    [Fact]
+    public async Task Catch_up_requires_a_token()
+    {
+        await using var factory = new EndlessBattleApiFactory(database);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, (await factory.CreateClient().PostAsync("/api/adventure/catch-up", null, CancellationToken)).StatusCode);
+    }
+
+    private static async Task<JsonElement> CatchUpAsync(HttpClient client)
+    {
+        var response = await client.PostAsync("/api/adventure/catch-up", null, CancellationToken);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadFromJsonAsync<JsonElement>(CancellationToken);
     }
 }

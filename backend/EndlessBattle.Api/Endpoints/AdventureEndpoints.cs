@@ -40,6 +40,19 @@ public static class AdventureEndpoints
                 content));
         });
 
+        // 打開遊戲、離開很久回來時打：同 offline，但不會替還沒進過冒險頁的角色開始冒險
+        adventure.MapPost("/catch-up", async (
+            ClaimsPrincipal user, AdventureService service, CurrentAreaStarsReader areaStars, ActiveMissionsReader activeMissions, IGameContent content,
+            CancellationToken cancellationToken) =>
+        {
+            var result = await service.CatchUpAsync(user.GetAccountId(), cancellationToken);
+            return TypedResults.Ok(ToOfflineResponse(
+                result,
+                await areaStars.ReadAsync(result.Character, cancellationToken),
+                await activeMissions.ReadAsync(result.Character, cancellationToken),
+                content));
+        });
+
         // 冒險設定可以選的藥水：只讀，不結算
         adventure.MapGet("/potions", async (ClaimsPrincipal user, PotionListService service, CancellationToken cancellationToken) =>
             TypedResults.Ok(AdventurePotionsResponse.From(await service.ListAsync(user.GetAccountId(), cancellationToken))));

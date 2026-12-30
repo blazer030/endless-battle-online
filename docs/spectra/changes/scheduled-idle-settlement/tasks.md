@@ -26,7 +26,7 @@
 
 - [x] 4.6 [after: 4.5] 入住時刪舊住宿的門檻（inn「Old stays are removed when booking」的新情境「A stay that unsettled time still needs is kept」）：先寫失敗測試，再改刪除門檻為「入住時刻 − 86400 秒」與角色結算點兩者較早的。
 
-- [ ] 4.7 [after: 4.5] `POST /api/adventure/catch-up`（adventure-catch-up「Returning to the game settles the time away」）：先寫失敗測試——情境「Ten hours away are settled on returning」與「A character that never departed」（還沒出發過的角色不會開始冒險）；回應與 `offline` 同形、照同樣的規則交付待交付的報告。更新 OpenAPI 與 `schema.ts`（產生）。
+- [x] 4.7 [after: 4.5] `POST /api/adventure/catch-up`（adventure-catch-up「Returning to the game settles the time away」）：先寫失敗測試——情境「Ten hours away are settled on returning」與「A character that never departed」（還沒出發過的角色不會開始冒險）；回應與 `offline` 同形、照同樣的規則交付待交付的報告。更新 OpenAPI 與 `schema.ts`（產生）。
 
 ## 5. 排程、閘門與紀錄
 
