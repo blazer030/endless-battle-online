@@ -312,7 +312,7 @@ export const itemCategories: { id: ItemCategory; label: string }[] = [
   { id: "Key", label: "鑰匙" },
 ]
 
-// 勳章只靠掉落與任務取得、鑰匙只在勳章所兌換，商店沒有這兩個分類
+// 勳章只靠掉落與任務取得、鑰匙只在鐵舖合成，商店沒有這兩個分類
 export const shopCategories = itemCategories.filter(({ id }) => id !== "Medal" && id !== "Key")
 
 export const categoryLabel = (category: ItemCategory) =>
