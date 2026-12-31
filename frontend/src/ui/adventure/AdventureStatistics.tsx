@@ -5,6 +5,7 @@ import purse from "../../assets/town/purse.webp"
 import { formatNumber } from "../../game/format"
 import type { IdleRates } from "../../game/idleStatistics"
 import { BottomPanel } from "../kit/BottomPanel"
+import { PanelButton } from "../kit/PanelButton"
 import { BackLayer } from "../stage/BackLayer"
 
 const decimal = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 })
@@ -13,10 +14,11 @@ const percent = new Intl.NumberFormat("zh-TW", { style: "percent", maximumFracti
 type Props = {
   rates: IdleRates | null
   height: number
+  onReset: () => void
   onClose: () => void
 }
 
-export const AdventureStatistics = ({ rates, height, onClose }: Props) => {
+export const AdventureStatistics = ({ rates, height, onReset, onClose }: Props) => {
   const rows = [
     {
       name: "DPS",
@@ -73,6 +75,9 @@ export const AdventureStatistics = ({ rates, height, onClose }: Props) => {
           <br />
           每小時收益含等待與住宿時間
         </p>
+        <PanelButton kind="plain" onClick={onReset}>
+          歸零
+        </PanelButton>
       </div>
     </BottomPanel>
   )

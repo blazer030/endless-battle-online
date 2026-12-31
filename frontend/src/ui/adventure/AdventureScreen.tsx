@@ -179,7 +179,7 @@ export const AdventureScreen = ({
   onBack,
 }: Props) => {
   const [playback] = useState(() => new BattlePlayback(character))
-  const [statistics] = useState(() => new IdleStatistics())
+  const [statistics, setStatistics] = useState(() => new IdleStatistics())
   const [shown, setShown] = useState(character)
   // 舞台狀態跟著播出的事件走：怪物、雙方 HP、主角 SP
   const [stage, setStage] = useState<StageState>(initialStageState)
@@ -480,6 +480,10 @@ export const AdventureScreen = ({
           <AdventureStatistics
             rates={statistics.rates}
             height={height - layout.panelTop - 8}
+            onReset={() => {
+              setStatistics(new IdleStatistics())
+              capsule.show("已歸零，從下一場開始統計")
+            }}
             onClose={() => setPage(null)}
           />
         )}

@@ -145,3 +145,37 @@ test("換圖捨棄進行中戰鬥、保留完場統計，回城重進時清空",
   open()
   expect(values()).toEqual(empty)
 })
+
+test("歸零後從下一場完整戰鬥重算", async () => {
+  const advance = vi
+    .fn()
+    .mockResolvedValueOnce(advanceResponse({ events: win }))
+    .mockResolvedValueOnce(advanceResponse({ events: win }))
+    .mockResolvedValueOnce(
+      advanceResponse({
+        events: [
+          encounter(),
+          attack({ damage: 40, targetHealthPointsAfter: 80 }),
+          { type: "timeout", atSeconds: 5, rounds: 100, damageDealt: 40 },
+          reward({ atSeconds: 5, experience: 5 }),
+          { type: "interval", atSeconds: 5, waitSeconds: 5 },
+        ],
+      }),
+    )
+    .mockResolvedValue(advanceResponse())
+  await renderAdventure({ api: createAdventureApi({ advance }) })
+  await advanceTime(10500)
+  const log = screen.getByRole("region", { name: "戰報" })
+  const before = log.textContent
+  open()
+  expect(values()).toEqual(["24", "7,200", "3,600", "100%"])
+  fireEvent.click(panel().getByRole("button", { name: "歸零" }))
+  expect(values()).toEqual(empty)
+  expect(log.textContent).toBe(before)
+  await advanceTime(5000)
+  expect(values()).toEqual(empty)
+  expect(log.textContent).not.toBe(before)
+  await advanceTime(10000)
+  expect(values()).toEqual(["8", "1,800", "0", "0%"])
+  expect(advance).toHaveBeenCalledTimes(3)
+})
