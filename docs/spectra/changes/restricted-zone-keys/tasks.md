@@ -14,3 +14,4 @@
 - [x] 3.1 用 scratchpad 的腳本比對內容檔與規格的兩張表，並確認改動前後其他道具、掉落、配方、兌換項目完全相同。驗證：腳本沒有列出差異。 [after: 1.3]
 - [x] 3.2 本機實機：測試角色補上素材後，鐵舖「其他」分頁看得到四把鑰匙的配方與材料來源，合成一把洞窟鑰匙；勳章所看不到鑰匙。驗證：截圖。 [after: 1.4]
 - [x] 3.3 圖片匯入後再跑一次 `./scripts/check.sh` exit code 0。 [after: 2.1]
+- [x] 3.4 封存前審查找到的缺口：「Exchange details in the listing」「Reward pictures」「Arriving from the forge」——`honour`、`honour-screen` 規格裡用到已刪除兌換項目的例子改掉，規則不變。驗證：`spectra validate restricted-zone-keys` 通過，且 `docs/spectra/changes/restricted-zone-keys/specs/honour*/` 不再提到 honour-3、honour-29。 [after: 3.3]

@@ -18,10 +18,12 @@
 ### Modified Capabilities
 
 - `region-liberation`: 「Every place is entered without a key or a pass」裡鑰匙保留勳章所兌換的部分，改成由鐵舖合成取得。
+- `honour`: 「Exchange details in the listing」的例子拿掉已刪除的 honour-29（靜止鑰匙）。規則不變。
+- `honour-screen`: 「Reward pictures」的例子拿掉靜止鑰匙，「Arriving from the forge」的例子由已刪除的 honour-3 改用 honour-142（劣質打孔石）。規則不變。
 
 ## Impact
 
 - content：`backend/content/items.json`（四種素材）、`backend/content/monsters.json`（四隻稀有怪的掉落）、`backend/content/recipes.json`（四個配方）、`backend/content/honour-shop.json`（拿掉四項）
 - frontend：`frontend/src/assets/content-manifest.json`（八張道具圖，用 `tools/assets` 匯入）
-- 程式碼、資料表、API 都不改。
+- 程式行為、資料表、API 都不改；`frontend/src/game/inventory.ts` 只改一行過期的註解。
 - 封存後要更新「EBO 遊戲機制」成品；使用者手上的內容試算表是舊的副本，要重新匯出。
