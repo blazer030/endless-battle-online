@@ -1,3 +1,7 @@
+## Purpose
+
+The liberation missions of the area `restricted` (禁區) each ask for a key. This capability covers where the keys come from: the rare monster of each of the area's four places drops a material of its own, and the forge makes the keys from the four materials.
+
 ## ADDED Requirements
 
 ### Requirement: Rare monsters of the restricted area drop their own material
