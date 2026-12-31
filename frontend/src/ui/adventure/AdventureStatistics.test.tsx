@@ -46,6 +46,8 @@ const win: BattleEvent[] = [
   { type: "interval", atSeconds: 5, waitSeconds: 5 },
 ]
 
+// spectra-scenario: idle-statistics / Inspect and return
+// spectra-scenario: idle-statistics / Inspect and return / Preserve the filter
 test("戰鬥播完才顯示本次線上統計", async () => {
   const api = createAdventureApi({ advance: fightOnEntry({ events: win }) })
   await renderAdventure({ api })
@@ -65,6 +67,8 @@ test("戰鬥播完才顯示本次線上統計", async () => {
   expect(screen.getByRole("button", { name: "統計" })).toBeEnabled()
 })
 
+// spectra-scenario: idle-statistics / Mixed response
+// spectra-scenario: idle-statistics / Mixed response / Ignore other totals
 test("進場的等待、離線補算、略過的四勝和傭兵兩勝都不併入唯一的線上敗場", async () => {
   const api = createAdventureApi({
     enterAdventure: vi.fn().mockResolvedValue(
@@ -110,6 +114,10 @@ test("進場的等待、離線補算、略過的四勝和傭兵兩勝都不併�
   expect(values()).toEqual(["24.7", "0", "0", "0%"])
 })
 
+// spectra-scenario: idle-statistics / Move during a battle
+// spectra-scenario: idle-statistics / Move during a battle / Discard a queued hit
+// spectra-scenario: idle-statistics / Start over
+// spectra-scenario: idle-statistics / Start over / Fresh panel
 test("換圖捨棄進行中戰鬥、保留完場統計，回城重進時清空", async () => {
   const moved = { ...hunter, subPlace: 2, subPlaceName: "綠風草地" }
   const api = createAdventureApi({
@@ -146,6 +154,8 @@ test("換圖捨棄進行中戰鬥、保留完場統計，回城重進時清空",
   expect(values()).toEqual(empty)
 })
 
+// spectra-scenario: idle-statistics / Clear the sample
+// spectra-scenario: idle-statistics / Clear the sample / Mid-fight reset
 test("歸零後從下一場完整戰鬥重算", async () => {
   const advance = vi
     .fn()

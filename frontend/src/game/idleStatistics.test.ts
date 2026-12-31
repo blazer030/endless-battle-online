@@ -34,6 +34,8 @@ const win: BattleEvent[] = [
   interval(5),
 ]
 
+// spectra-scenario: idle-statistics / Complete an encounter
+// spectra-scenario: idle-statistics / Complete an encounter / Overkill and interval
 test("只用實際扣血與完整週期換算四項指標", () => {
   const statistics = new IdleStatistics()
   play(statistics, ...win.slice(0, -1))
@@ -71,6 +73,8 @@ test("寵物、持續傷害與反射算有效傷害，怪物自耗、打主角�
   expect(statistics.rates?.damagePerSecond).toBe(24)
 })
 
+// spectra-scenario: idle-statistics / Non-combat waits and partial rewards
+// spectra-scenario: idle-statistics / Non-combat waits and partial rewards / Wait and timeout
 test("遇到 NPC 與單獨住宿只算等待，膠著計入經驗但不算勝場", () => {
   const statistics = new IdleStatistics()
   play(
