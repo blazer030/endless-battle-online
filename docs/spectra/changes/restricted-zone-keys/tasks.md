@@ -1,9 +1,9 @@
 ## 1. 內容
 
-- [ ] 1.1 完成「Rare monsters of the restricted area drop their own material」：`items.json` 有 item-3441～item-3444 四種素材，`monsters.json` 的 monster-1183、1193、1203、1211 各在 `drops` 最後多一筆，數值照規格的表與設計「素材的道具資料」「掉落機率讓素材平均一小時各拿到一個左右」。驗證：正式內容通過載入器的既有測試（`dotnet test --filter-class "*JsonGameContentTests"`）；測試不讀正式內容，所以不為這些數值新增測試。
-- [ ] 1.2 完成「The keys of the restricted area are synthesised from the four materials」：`recipes.json` 最後依序多 recipe-235～recipe-238，照設計「每把鑰匙四種素材都要，數量照星數」各要 1、2、3、4 個，成功率 100。驗證：同 1.1 的載入測試。 [after: 1.1]
-- [ ] 1.3 完成「Every place is entered without a key or a pass」改寫的部分與設計「鑰匙在鐵舖合成，不在勳章所兌換」：`honour-shop.json` 不再有 honour-3、honour-4、honour-29、honour-101，其餘項目的內容與順序不變。驗證：同 1.1 的載入測試，且 `git diff` 只刪這四項。 [after: 1.2]
-- [ ] 1.4 `./scripts/check.sh` exit code 0。 [after: 1.3]
+- [x] 1.1 完成「Rare monsters of the restricted area drop their own material」：`items.json` 有 item-3441～item-3444 四種素材，`monsters.json` 的 monster-1183、1193、1203、1211 各在 `drops` 最後多一筆，數值照規格的表與設計「素材的道具資料」「掉落機率讓素材平均一小時各拿到一個左右」。驗證：正式內容通過載入器的既有測試（`dotnet test --filter-class "*JsonGameContentTests"`）；測試不讀正式內容，所以不為這些數值新增測試。
+- [x] 1.2 完成「The keys of the restricted area are synthesised from the four materials」：`recipes.json` 最後依序多 recipe-235～recipe-238，照設計「每把鑰匙四種素材都要，數量照星數」各要 1、2、3、4 個，成功率 100。驗證：同 1.1 的載入測試。 [after: 1.1]
+- [x] 1.3 完成「Every place is entered without a key or a pass」改寫的部分與設計「鑰匙在鐵舖合成，不在勳章所兌換」：`honour-shop.json` 不再有 honour-3、honour-4、honour-29、honour-101，其餘項目的內容與順序不變。驗證：同 1.1 的載入測試，且 `git diff` 只刪這四項。 [after: 1.2]
+- [x] 1.4 `./scripts/check.sh` exit code 0。 [after: 1.3]
 
 ## 2. 圖片
 
