@@ -69,12 +69,7 @@ export const AdventureStatistics = ({ rates, height, onReset, onClose }: Props) 
           </div>
         ))}
       </dl>
-      <div className="flex h-[58px] items-center justify-between border-0 border-t border-solid border-secondary-50/18 px-[14px]">
-        <p className="m-0 text-[13px] leading-[19px] text-secondary-200">
-          DPS 含角色與寵物的有效傷害
-          <br />
-          每小時收益含等待與住宿時間
-        </p>
+      <div className="flex h-[58px] items-center justify-end border-0 border-t border-solid border-secondary-50/18 px-[14px]">
         <PanelButton kind="plain" onClick={onReset}>
           歸零
         </PanelButton>
