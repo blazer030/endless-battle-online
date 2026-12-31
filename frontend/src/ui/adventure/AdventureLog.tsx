@@ -6,10 +6,11 @@ import {
   LogSkeletonPulseMilliseconds,
 } from "../../motion/timings"
 import levelUpIcon from "../../assets/adventure/log-level-up.webp"
+import { PanelButton } from "../kit/PanelButton"
 import { Tabs } from "../kit/Tabs"
 import "./AdventureLog.css"
 
-type Props = { lines: readonly LogLine[]; loaded: boolean }
+type Props = { lines: readonly LogLine[]; loaded: boolean; onStatistics?: () => void }
 
 const tabs: { id: LogTab; label: string }[] = [
   { id: "all", label: "全部" },
@@ -54,7 +55,7 @@ const maxId = (lines: readonly LogLine[]) => lines.reduce((max, line) => Math.ma
 const skeletonWidths = ["auto", "70%", "84%"]
 
 // 戰報：四個分頁，新的在上，在區內捲動
-export const AdventureLog = ({ lines, loaded }: Props) => {
+export const AdventureLog = ({ lines, loaded, onStatistics }: Props) => {
   const [tab, setTab] = useState<LogTab>("all")
   // 編號大於它的升級格是剛加進來的，帶標記播一次動畫；掛上時已在的不算，切分頁後全部不算（重新掛上的格不重播）
   const [settledId, setSettledId] = useState(() => maxId(lines))
@@ -70,16 +71,25 @@ export const AdventureLog = ({ lines, loaded }: Props) => {
         } as CSSProperties
       }
     >
-      <Tabs
-        label="戰報"
-        look="dense"
-        tabs={tabs}
-        selected={tab}
-        onSelect={(id) => {
-          setTab(id)
-          setSettledId(maxId(lines))
-        }}
-      />
+      <div className="flex items-center pr-[10px]">
+        <div className="min-w-0 flex-1">
+          <Tabs
+            label="戰報"
+            look="dense"
+            tabs={tabs}
+            selected={tab}
+            onSelect={(id) => {
+              setTab(id)
+              setSettledId(maxId(lines))
+            }}
+          />
+        </div>
+        {onStatistics && (
+          <PanelButton kind="plain" onClick={onStatistics}>
+            統計
+          </PanelButton>
+        )}
+      </div>
       <ul className="adventure-log__lines">
         {logLinesForTab(lines, tab)
           .toReversed()

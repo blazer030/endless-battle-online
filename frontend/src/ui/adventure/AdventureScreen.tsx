@@ -36,6 +36,7 @@ import { plainButton } from "../kit/classes"
 import { GearIcon } from "../kit/icons"
 import { TalkScene } from "../kit/TalkScene"
 import { TopBar } from "../kit/TopBar"
+import { IdleStatistics } from "../../game/idleStatistics"
 import { adventureLayout } from "../../game/adventureScreen"
 import { PutAway } from "../stage/PutAway"
 import { useStage } from "../stage/stageContext"
@@ -57,6 +58,7 @@ import { useBattleLog } from "./useBattleLog"
 import { TopLists, type TopList } from "./TopLists"
 import { useMissionPlaque } from "./useMissionPlaque"
 import { heroCast, useStageMarks } from "./useStageMarks"
+import { AdventureStatistics } from "./AdventureStatistics"
 import { AdventureStatus } from "./AdventureStatus"
 import { useAdventureLoop } from "../useAdventureLoop"
 import "../feedback/ActionWait.css"
@@ -92,7 +94,7 @@ type Props = {
 }
 
 // 蓋在主畫面上的那一頁
-type Page = "map" | "settings" | { slot: SlotNumber }
+type Page = "map" | "settings" | "statistics" | { slot: SlotNumber }
 
 // 上面兩排按下去展開的清單，同時只開一個
 
@@ -177,6 +179,7 @@ export const AdventureScreen = ({
   onBack,
 }: Props) => {
   const [playback] = useState(() => new BattlePlayback(character))
+  const [statistics, setStatistics] = useState(() => new IdleStatistics())
   const [shown, setShown] = useState(character)
   // 舞台狀態跟著播出的事件走：怪物、雙方 HP、主角 SP
   const [stage, setStage] = useState<StageState>(initialStageState)
@@ -229,7 +232,7 @@ export const AdventureScreen = ({
     away.add(offline)
   }
   const castSkillId = heroCast(marks)
-  // 同時只開一頁：地圖、設定或選技能
+  // 同時只開一頁
   const [page, setPage] = useState<Page | null>(null)
   const [openedList, setOpenedList] = useState<TopList | null>(null)
   const openPage = (next: Page) => {
@@ -251,6 +254,7 @@ export const AdventureScreen = ({
   const restartBattle = ({ character, waitSecondsLeft, waitEvent, areaStars, offline }: MoveVo) => {
     setAreaStars(areaStars)
     playback.discardQueued()
+    statistics.discardEncounter()
     missions.replace(offline.activeMissions)
     movedSignalRef.current(waitSecondsLeft)
     playback.confirm(character)
@@ -314,7 +318,8 @@ export const AdventureScreen = ({
     setBehind(true)
   }
 
-  const layout = adventureLayout(useStage().height)
+  const { height } = useStage()
+  const layout = adventureLayout(height)
   // 版位由舞台高決定：舞台圖與地面線
   const frame = {
     "--adventure-picture-height": `${layout.stageHeight}px`,
@@ -395,7 +400,10 @@ export const AdventureScreen = ({
               const entries: LogEntry[] = []
               let state = latestStage.current
               for (const item of items) {
-                for (const event of stageEventsOf([item])) state = applyToStage(state, event)
+                for (const event of stageEventsOf([item])) {
+                  statistics.record(event, state.monsterHp)
+                  state = applyToStage(state, event)
+                }
                 entries.push(
                   ...describePlaybackItem(
                     item,
@@ -439,7 +447,11 @@ export const AdventureScreen = ({
                   if (skills !== null) openPage({ slot })
                 }}
               />
-              <AdventureLog lines={lines} loaded={loaded} />
+              <AdventureLog
+                lines={lines}
+                loaded={loaded}
+                onStatistics={() => openPage("statistics")}
+              />
             </MainPanel>
             <TopBar>
               <BackButton label="城鎮" onClick={back} />
@@ -464,6 +476,17 @@ export const AdventureScreen = ({
           </div>
         </PutAway>
         <Capsule text={capsule.text} />
+        {page === "statistics" && (
+          <AdventureStatistics
+            rates={statistics.rates}
+            height={height - layout.panelTop - 8}
+            onReset={() => {
+              setStatistics(new IdleStatistics())
+              capsule.show("已歸零，從下一場開始統計")
+            }}
+            onClose={() => setPage(null)}
+          />
+        )}
         {page === "settings" && (
           <AdventureSettings
             api={api}
