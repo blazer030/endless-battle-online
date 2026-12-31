@@ -71,7 +71,7 @@ export const AdventureLog = ({ lines, loaded, onStatistics }: Props) => {
         } as CSSProperties
       }
     >
-      <div className="flex items-center pr-[10px]">
+      <div className="flex flex-none items-center border-0 border-t border-solid border-secondary-50/18">
         <div className="min-w-0 flex-1">
           <Tabs
             label="戰報"
@@ -84,11 +84,14 @@ export const AdventureLog = ({ lines, loaded, onStatistics }: Props) => {
             }}
           />
         </div>
-        {onStatistics && (
-          <PanelButton kind="plain" onClick={onStatistics}>
-            統計
-          </PanelButton>
-        )}
+        {/* 上面有 1px 的線，下面補 1px 讓按鈕落在整列（連線）的正中間 */}
+        <div className="flex flex-none pr-[10px] pb-px">
+          {onStatistics && (
+            <PanelButton kind="plain" onClick={onStatistics}>
+              統計
+            </PanelButton>
+          )}
+        </div>
       </div>
       <ul className="adventure-log__lines">
         {logLinesForTab(lines, tab)

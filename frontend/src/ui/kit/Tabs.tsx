@@ -18,7 +18,7 @@ type Props<Id extends string> = {
   selected: Id
   // 只有兩三個分頁時放寬一點
   wide?: boolean
-  // spread：字多，平分整列；dense：小面板裡，矮一點、線在上面；
+  // spread：字多，平分整列；dense：小面板裡，矮一點，上面的線由外層畫（旁邊放按鈕時才連得起來）；
   // fitted：照字的寬度靠左排，上下都有線，右邊放得下 aside
   look?: "spread" | "dense" | "fitted"
   // 這一列最右邊的字
@@ -46,7 +46,7 @@ export const Tabs = <Id extends string>({
   const row = {
     regular: "h-[44px] border-b",
     spread: "h-[44px] border-b",
-    dense: "h-[38px] border-t",
+    dense: "h-[37px]",
     fitted: "h-[44px] items-center border-y",
   }[look ?? "regular"]
   const tabShape = {
