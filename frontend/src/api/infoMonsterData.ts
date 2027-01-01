@@ -99,6 +99,7 @@ const toMonsterStar = (value: unknown, path: string): InfoMonsterStar => {
     minimum: toNumbers(dto.minimum, `${path}.minimum`),
     maximum: toNumbers(dto.maximum, `${path}.maximum`),
     skills: parseArray(dto.skills, `${path}.skills`, toSkill),
+    drops: parseArray(dto.drops, `${path}.drops`, toDrop),
   }
 }
 
@@ -118,7 +119,6 @@ const toMonster = (value: unknown, path: string, places: readonly InfoPlace[]): 
     rarity: parseOneOf(dto.rarity, monsterRarities, `${path}.rarity`),
     placeId,
     subPlaces: parseArray(dto.subPlaces, `${path}.subPlaces`, parseString),
-    drops: parseArray(dto.drops, `${path}.drops`, toDrop),
     stars,
   }
 }

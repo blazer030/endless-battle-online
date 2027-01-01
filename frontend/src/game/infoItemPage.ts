@@ -205,6 +205,12 @@ type ItemsById = ReadonlyMap<string, InfoItem>
 const heading = (...parts: string[]) => parts.join("\u3000")
 const perTime = (quantity: number) => (quantity > 1 ? [`一次 ${formatNumber(quantity)} 個`] : [])
 
+const starsText = (stars: readonly number[]) => {
+  const [first, last] = [stars[0], stars[stars.length - 1]]
+  const isRun = stars.length > 1 && last - first === stars.length - 1
+  return `${isRun ? `${first}～${last}` : stars.join("、")} 星`
+}
+
 export const itemRow = (id: string, items: ItemsById): SourceRow => ({
   kind: "item",
   id,
@@ -234,11 +240,11 @@ export const sourceGroups = ({ sources }: InfoItem, items: ItemsById): SourceGro
     },
     monsterDrops.length > 0 && {
       title: "怪物掉落",
-      rows: monsterDrops.map(({ monsterId, monsterName, placeName, denominator }) => ({
+      rows: monsterDrops.map(({ monsterId, monsterName, placeName, denominator, stars }) => ({
         kind: "monster",
         id: monsterId,
         name: monsterName,
-        note: placeName,
+        note: stars === null ? placeName : heading(placeName, starsText(stars)),
         value: chanceText(denominator),
       })),
     },

@@ -15,9 +15,9 @@
 
 ## 3. 資訊頁
 
-- [ ] 3.1 完成「Public item data for the information page」與設計「資訊頁照星數分開列」：`monsterDrops` 每個機率一筆並帶 `stars`，全部星數都成立時是 null，沒有任何星成立的不列；判斷道具取得得到也看各星的掉落。驗證：API 測試涵蓋規格的情境與排序。 [after: 1.2]
-- [ ] 3.2 完成「Public monster data for the information page」：掉落放在各星底下，怪物層級沒有 `drops`。先寫失敗測試「Drops follow the star's entry」。驗證：API 測試全綠，OpenAPI 與 `frontend/src/api/schema.ts` 重新產生；跟 3.3 同一個 commit，中間不留前後端對不上的狀態。 [after: 3.1]
-- [ ] 3.3 完成「Monster detail window of the information page」與「Item detail window of the information page」：怪物明細列所選星數的掉落；道具明細一筆一列，`stars` 不是 null 才標「1 星」「2～4 星」。先寫失敗測試：切換星數時掉落跟著變、規格情境「A monster drop names its stars」的兩列。驗證：`frontend` 的 `pnpm check` 通過。 [after: 3.1]
+- [x] 3.1 完成「Public item data for the information page」與設計「資訊頁照星數分開列」：`monsterDrops` 每個機率一筆並帶 `stars`，全部星數都成立時是 null，沒有任何星成立的不列；判斷道具取得得到也看各星的掉落。驗證：API 測試涵蓋規格的情境與排序。 [after: 1.2]
+- [x] 3.2 完成「Public monster data for the information page」：掉落放在各星底下，怪物層級沒有 `drops`。先寫失敗測試「Drops follow the star's entry」。驗證：API 測試全綠，OpenAPI 與 `frontend/src/api/schema.ts` 重新產生；跟 3.3 同一個 commit，中間不留前後端對不上的狀態。 [after: 3.1]
+- [x] 3.3 完成「Monster detail window of the information page」與「Item detail window of the information page」：怪物明細列所選星數的掉落；道具明細一筆一列，`stars` 不是 null 才標「1 星」「2～4 星」。先寫失敗測試：切換星數時掉落跟著變、規格情境「A monster drop names its stars」的兩列。驗證：`frontend` 的 `pnpm check` 通過。 [after: 3.1]
 
 ## 4. 正式內容
 

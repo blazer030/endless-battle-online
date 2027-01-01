@@ -34,7 +34,7 @@ const column = "contents lg:flex lg:min-w-0 lg:flex-col lg:gap-[14px]"
 export const MonsterDetail = ({ monster, place, stars, itemLink, onStarsChange }: Props) => {
   const star = starEntry(monster.stars, stars) ?? monster.stars[0]
   const skills = skillEntries(star)
-  const drops = dropRows(monster, place, star)
+  const drops = dropRows(place, star)
   return (
     <>
       <DetailTop phoneHeight={230} desktopHeight={276}>

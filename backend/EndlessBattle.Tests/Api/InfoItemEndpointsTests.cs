@@ -161,7 +161,7 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
             """
             {
               "shop": { "level": 3, "price": 200 },
-              "monsterDrops": [{ "monsterId": "test-sprite", "monsterName": "測試雪精", "placeName": "測試平原", "denominator": 3 }],
+              "monsterDrops": [{ "monsterId": "test-sprite", "monsterName": "測試雪精", "placeName": "測試平原", "denominator": 3, "stars": null }],
               "placeDrops": [{ "placeId": 1, "placeName": "測試平原", "areaId": "central", "areaName": "測試大陸", "denominator": 100 }],
               "recipes": [],
               "honour": [],
@@ -172,8 +172,9 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
             herb.GetProperty("sources"));
     }
 
+    // 怪物掉落照怪物的內容順序，地點掉落照機率
     [Fact]
-    public async Task Drops_are_ordered_from_the_highest_chance()
+    public async Task Monster_drops_follow_the_monsters_and_place_drops_the_chance()
     {
         var items = await InfoItemsAsync(EditedTestContent.Load(
             Items(Material("herb")),
@@ -182,8 +183,117 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
             MonsterDrops((PublicMonster, "herb", 40), ("test-wolf", "herb", 4))));
 
         var sources = Item(items, "herb").GetProperty("sources");
-        Assert.Equal(["test-wolf", "test-sprite"], List(sources, "monsterDrops").Select(drop => drop.GetProperty("monsterId").GetString()));
+        Assert.Equal(["test-sprite", "test-wolf"], List(sources, "monsterDrops").Select(drop => drop.GetProperty("monsterId").GetString()));
         Assert.Equal([2, 1], List(sources, "placeDrops").Select(drop => drop.GetProperty("placeId").GetInt32()));
+    }
+
+    // 規格「A drop that changes with the star is listed once per chance」：測試雪精 1 星 1～2 級，五顆星加 0、12、26、43、63 級
+    [Fact]
+    public async Task A_drop_that_changes_with_the_star_is_listed_once_per_chance()
+    {
+        AssertJson(
+            """[{ "denominator": 400, "stars": [1] }, { "denominator": 300, "stars": [2] }]""",
+            await DropsAcrossStarsAsync(stars: [(1, 445), (2, 334), (3, null), (4, null), (5, null)]));
+    }
+
+    // 有設定的星數不看原本的掉落；沒有設定的 1、4、5 星照原本的
+    [Fact]
+    public async Task Stars_without_an_entry_use_the_monsters_own_drops()
+    {
+        AssertJson(
+            """[{ "denominator": 3, "stars": [1, 4, 5] }, { "denominator": 300, "stars": [2] }]""",
+            await DropsAcrossStarsAsync(stars: [(2, 334), (3, null)], (4, null, null)));
+        AssertJson(
+            """[{ "denominator": 3, "stars": null }]""",
+            await DropsAcrossStarsAsync(stars: [(2, 4), (3, 4)], (4, null, null)));
+    }
+
+    // 沒公開的地區只有 1 星：1 星的設定會掉才算，寫在 2 星的不算
+    [Fact]
+    public async Task An_unreleased_drop_counts_only_the_stars_of_its_area()
+    {
+        async Task<bool> UnreleasedAsync(int star)
+        {
+            var items = await InfoItemsAsync(EditedTestContent.Load(
+                EditedTestContent.HiddenArea,
+                Items(Material("fang"), Weapon("fang-sword")),
+                ("monsters.json", file => file["monsters"]!.AsArray().Single(monster => monster!["id"]!.GetValue<string>() == HiddenMonster)!["stars"] =
+                    JsonNode.Parse($$"""[{ "star": {{star}}, "drops": [{ "itemId": "fang", "dropRarity": 4 }] }]""")),
+                Recipes("""{ "id": "forge-fang", "resultItemId": "fang-sword", "resultQuantity": 1, "materials": [{ "itemId": "fang", "quantity": 1 }], "successRate": 100 }""")));
+            return Item(items, "fang").GetProperty("sources").GetProperty("unreleasedDrop").GetBoolean();
+        }
+
+        Assert.True(await UnreleasedAsync(1));
+        Assert.False(await UnreleasedAsync(2));
+    }
+
+    // 同一個機率的合成一筆（星數照順序、不重複）；每顆星都掉的不列星數（null）；哪顆星都遇不到的不列
+    [Fact]
+    public async Task Drops_with_the_same_chance_are_one_entry_with_their_stars_together()
+    {
+        AssertJson(
+            """[{ "denominator": 300, "stars": [1, 5] }, { "denominator": 400, "stars": [2, 3, 4] }]""",
+            await DropsAcrossStarsAsync((445, 13, 63), (334, 64, null), (334, null, 12), (4, 3, 12)));
+        AssertJson(
+            """[{ "denominator": 3, "stars": null }]""",
+            await DropsAcrossStarsAsync((4, null, null), (4, 13, 26)));
+        AssertJson("""[{ "denominator": 3, "stars": null }]""", await DropsAcrossStarsAsync((4, null, 12), (4, 13, null)));
+    }
+
+    // 星數較高才遇得到的列只算那些星數
+    [Fact]
+    public async Task A_drop_holds_only_at_the_stars_its_monster_is_met_at()
+    {
+        AssertJson("""[{ "denominator": 3, "stars": [3, 4, 5] }]""", await DropsAcrossStarsAsync(minimumStars: 3, [], (4, null, null)));
+    }
+
+    private Task<JsonElement> DropsAcrossStarsAsync(params (int Rarity, int? Minimum, int? Maximum)[] drops) => DropsAcrossStarsAsync(1, [], drops);
+
+    private Task<JsonElement> DropsAcrossStarsAsync((int Star, int? Rarity)[] stars, params (int Rarity, int? Minimum, int? Maximum)[] drops) =>
+        DropsAcrossStarsAsync(1, stars, drops);
+
+    // stars：那一星的設定只掉這一件，Rarity 是 null 時什麼都不掉
+    private async Task<JsonElement> DropsAcrossStarsAsync(int minimumStars, (int Star, int? Rarity)[] stars, params (int Rarity, int? Minimum, int? Maximum)[] drops)
+    {
+        var items = await InfoItemsAsync(EditedTestContent.Load(
+            EditedTestContent.Central(area => area["stars"] = new JsonArray([.. new[] { 0, 12, 26, 43, 63 }.Select((bonus, index) => Star(bonus, index > 0))])),
+            ("encounters.json", file =>
+            {
+                foreach (var row in file["encounters"]!.AsArray().Where(row => row!["monsterId"]!.GetValue<string>() == PublicMonster))
+                {
+                    (row!["maximumLevel"], row["minimumStars"]) = (2, minimumStars);
+                }
+            }),
+            Items(Material("shard")),
+            ("monsters.json", file =>
+            {
+                var monster = file["monsters"]!.AsArray().Single(monster => monster!["id"]!.GetValue<string>() == PublicMonster)!;
+                monster["drops"] = new JsonArray([.. drops.Select(drop => Shard(drop.Rarity, drop.Minimum, drop.Maximum))]);
+                monster["stars"] = new JsonArray([.. stars.Select(entry => (JsonNode)new JsonObject
+                {
+                    ["star"] = entry.Star,
+                    ["drops"] = entry.Rarity is { } rarity ? new JsonArray(Shard(rarity, null, null)) : new JsonArray(),
+                })]);
+            })));
+        var entries = List(Item(items, "shard").GetProperty("sources"), "monsterDrops");
+        Assert.All(entries, entry => Assert.Equal(PublicMonster, entry.GetProperty("monsterId").GetString()));
+        return JsonSerializer.SerializeToElement(entries.Select(entry => new { denominator = entry.GetProperty("denominator"), stars = entry.GetProperty("stars") }));
+
+        static JsonNode Shard(int rarity, int? minimum, int? maximum) => new JsonObject
+        {
+            ["itemId"] = "shard", ["dropRarity"] = rarity, ["minimumMonsterLevel"] = minimum, ["maximumMonsterLevel"] = maximum,
+        };
+
+        static JsonNode Star(int bonus, bool isLiberated)
+        {
+            var star = new JsonObject { ["levelBonus"] = bonus, ["experienceMultiplier"] = 1 };
+            if (isLiberated)
+            {
+                star["liberation"] = new JsonObject { ["title"] = "解放", ["kills"] = new JsonArray(new JsonObject { ["monsterId"] = "test-wolf", ["count"] = 1 }) };
+            }
+
+            return star;
+        }
     }
 
     // 測試內容：test-sword 兩張配方（第二張要先完成任務，規格「A recipe that requires a mission」），test-ore 由勳章甲 ×2 換

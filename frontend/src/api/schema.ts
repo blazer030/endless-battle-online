@@ -3584,6 +3584,7 @@ export interface components {
             placeName: string;
             /** Format: int32 */
             denominator: number;
+            stars: null | number[];
         };
         InfoMonsterNumbersResponse: {
             /** Format: int32 */
@@ -3621,7 +3622,6 @@ export interface components {
             /** Format: int32 */
             placeId: number;
             subPlaces: string[];
-            drops: components["schemas"]["InfoDropResponse"][];
             stars: components["schemas"]["InfoMonsterStarResponse"][];
         };
         InfoMonsterSkillResponse: {
@@ -3648,6 +3648,7 @@ export interface components {
             minimum: components["schemas"]["InfoMonsterNumbersResponse"];
             maximum: components["schemas"]["InfoMonsterNumbersResponse"];
             skills: components["schemas"]["InfoMonsterSkillResponse"][];
+            drops: components["schemas"]["InfoDropResponse"][];
         };
         InfoPlaceDropSourceResponse: {
             /** Format: int32 */

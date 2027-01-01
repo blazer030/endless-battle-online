@@ -1205,7 +1205,6 @@ public sealed record InfoMonsterResponse(
     MonsterRarity Rarity,
     int PlaceId,
     IReadOnlyList<string> SubPlaces,
-    IReadOnlyList<InfoDropResponse> Drops,
     IReadOnlyList<InfoMonsterStarResponse> Stars)
 {
     public static InfoMonsterResponse From(InfoMonsterView view) => new(
@@ -1216,18 +1215,18 @@ public sealed record InfoMonsterResponse(
         view.Monster.Rarity,
         view.PlaceId,
         view.SubPlaces,
-        view.Drops.Select(InfoDropResponse.From).ToList(),
         view.Stars.Select(InfoMonsterStarResponse.From).ToList());
 }
 
-// Minimum、Maximum 是等級範圍兩端的數值；Skills 是最低等級時的技能
+// Minimum、Maximum 是等級範圍兩端的數值；Skills 是最低等級時的技能，Drops 是這一星的掉落
 public sealed record InfoMonsterStarResponse(
     int Stars,
     int MinimumLevel,
     int MaximumLevel,
     InfoMonsterNumbersResponse Minimum,
     InfoMonsterNumbersResponse Maximum,
-    IReadOnlyList<InfoMonsterSkillResponse> Skills)
+    IReadOnlyList<InfoMonsterSkillResponse> Skills,
+    IReadOnlyList<InfoDropResponse> Drops)
 {
     public static InfoMonsterStarResponse From(InfoMonsterStarView view) => new(
         view.Levels.Stars,
@@ -1236,7 +1235,8 @@ public sealed record InfoMonsterStarResponse(
         InfoMonsterNumbersResponse.From(view.Minimum),
         InfoMonsterNumbersResponse.From(view.Maximum),
         view.Skills.Select(skill => new InfoMonsterSkillResponse(
-            skill.Id, skill.Name, skill.Rate, skill.Level, skill.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList())).ToList());
+            skill.Id, skill.Name, skill.Rate, skill.Level, skill.Rows.Select(row => new SkillDetailRowResponse(row.Kind, row.Text)).ToList())).ToList(),
+        view.Drops.Select(InfoDropResponse.From).ToList());
 }
 
 // 怪物在一個等級的數值；放大後一律是整數
@@ -1348,7 +1348,7 @@ public sealed record InfoItemSourcesResponse(
 {
     public static InfoItemSourcesResponse From(InfoItemSourcesView view) => new(
         view.Shop is { } shop ? new InfoShopSourceResponse(shop.Level, shop.Price) : null,
-        view.MonsterDrops.Select(drop => new InfoMonsterDropSourceResponse(drop.Monster.Id, drop.Monster.Name, drop.Place.Name, drop.Denominator)).ToList(),
+        view.MonsterDrops.Select(drop => new InfoMonsterDropSourceResponse(drop.Monster.Id, drop.Monster.Name, drop.Place.Name, drop.Denominator, drop.Stars)).ToList(),
         view.PlaceDrops.Select(drop => new InfoPlaceDropSourceResponse(
             drop.Place.Id, drop.Place.Name, drop.Area.Id, drop.Area.Name, drop.Denominator)).ToList(),
         view.Recipes.Select(source => new InfoRecipeResponse(
@@ -1366,8 +1366,8 @@ public sealed record InfoItemSourcesResponse(
 
 public sealed record InfoShopSourceResponse(int Level, long Price);
 
-// Denominator 與怪物資料的掉落同一種算法
-public sealed record InfoMonsterDropSourceResponse(string MonsterId, string MonsterName, string PlaceName, int Denominator);
+// Denominator 與怪物資料的掉落同一種算法；Stars 是大區的哪幾顆星會以這個機率掉，每顆星都會時 null
+public sealed record InfoMonsterDropSourceResponse(string MonsterId, string MonsterName, string PlaceName, int Denominator, IReadOnlyList<int>? Stars);
 
 public sealed record InfoPlaceDropSourceResponse(int PlaceId, string PlaceName, string AreaId, string AreaName, int Denominator);
 

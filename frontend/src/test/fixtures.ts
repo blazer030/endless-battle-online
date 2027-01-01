@@ -915,6 +915,7 @@ export const makeInfoMonsterStar = ({
   minimumLevel: 1,
   maximumLevel: 1,
   skills: [],
+  drops: [],
   ...overrides,
   minimum: monsterNumbers(minimum),
   maximum: monsterNumbers(maximum),
@@ -939,7 +940,6 @@ export const makeInfoMonster = (overrides: Partial<InfoMonster> = {}): InfoMonst
   rarity: "Common",
   placeId: 1,
   subPlaces: [],
-  drops: [],
   stars: levelsPerStar(1, 2).map(makeInfoMonsterStar),
   ...overrides,
 })
@@ -1047,7 +1047,13 @@ export const makeInfoItems = (): InfoItemsVo => [
     category: "Material",
     sources: {
       monsterDrops: [
-        { monsterId: "monster-1", monsterName: "史萊姆", placeName: "中央平原", denominator: 3 },
+        {
+          monsterId: "monster-1",
+          monsterName: "史萊姆",
+          placeName: "中央平原",
+          denominator: 3,
+          stars: null,
+        },
       ],
     },
   }),

@@ -149,7 +149,26 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
 
         AssertJson(
             $$"""[{ "itemId": "test-ore", "itemName": "測試礦石", "denominator": {{denominator}}, "minimumMonsterLevel": 10, "maximumMonsterLevel": null }]""",
-            Monster(data, "test-wolf").GetProperty("drops"));
+            List(Monster(data, "test-wolf"), "stars")[0].GetProperty("drops"));
+    }
+
+    // 規格「Drops follow the star's entry」：2 星有自己的設定，其他星照原本的；怪物本身不列掉落
+    [Fact]
+    public async Task Drops_follow_the_entry_of_the_star()
+    {
+        var data = await InfoMonstersAsync(EditedTestContent.Load(
+            EditedTestContent.Central(area => area["stars"] = JsonNode.Parse(FlatStars(5))),
+            MonsterFile("test-wolf", monster =>
+            {
+                monster["drops"] = JsonNode.Parse("""[{ "itemId": "test-supply", "dropRarity": 4 }]""");
+                monster["stars"] = JsonNode.Parse("""[{ "star": 2, "drops": [{ "itemId": "test-ore", "dropRarity": 112 }, { "itemId": "test-sword", "dropRarity": 4 }] }, { "star": 4, "drops": [] }]""");
+            })));
+
+        var wolf = Monster(data, "test-wolf");
+        Assert.False(wolf.TryGetProperty("drops", out _));
+        Assert.Equal(
+            ["test-supply/3", "test-ore/100 test-sword/3", "test-supply/3", "", "test-supply/3"],
+            List(wolf, "stars").Select(star => string.Join(" ", List(star, "drops").Select(drop => $"{drop.GetProperty("itemId")}/{drop.GetProperty("denominator")}"))));
     }
 
     [Fact]
@@ -172,8 +191,13 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
             }
             """,
             List(data, "places")[0]);
-        var drop = Assert.Single(List(Monster(data, "test-wolf"), "drops"));
-        Assert.Equal(("test-supply", 3), (drop.GetProperty("itemId").GetString(), drop.GetProperty("denominator").GetInt32()));
+        var stars = List(Monster(data, "test-wolf"), "stars");
+        Assert.Equal(2, stars.Count);
+        Assert.All(stars, star =>
+        {
+            var drop = Assert.Single(List(star, "drops"));
+            Assert.Equal(("test-supply", 3), (drop.GetProperty("itemId").GetString(), drop.GetProperty("denominator").GetInt32()));
+        });
     }
 
     // 規格「A place drop with a level limit」

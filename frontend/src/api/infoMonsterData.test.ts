@@ -49,15 +49,6 @@ const dto: InfoMonstersDto = {
       rarity: "Rare",
       placeId: 1,
       subPlaces: [],
-      drops: [
-        {
-          itemId: "item-2",
-          itemName: "乙",
-          denominator: 3,
-          minimumMonsterLevel: 10,
-          maximumMonsterLevel: null,
-        },
-      ],
       stars: [1, 2, 3, 4, 5].map((stars) => ({
         stars,
         minimumLevel: 3,
@@ -71,6 +62,15 @@ const dto: InfoMonstersDto = {
             rate: 15,
             level: 1,
             rows: [{ kind: "Effect", text: "魔法傷害 120%" }],
+          },
+        ],
+        drops: [
+          {
+            itemId: "item-2",
+            itemName: "乙",
+            denominator: 3,
+            minimumMonsterLevel: 10,
+            maximumMonsterLevel: null,
           },
         ],
       })),
@@ -98,7 +98,6 @@ test("getInfoMonsters_ConvertsTheResponse", async () => {
     elementName: "水",
     rarity: "Rare",
     placeId: 1,
-    drops: dto.monsters[0].drops,
   })
   expect(data.monsters[0].stars).toHaveLength(5)
   expect(data.monsters[0].stars[0]).toMatchObject({
@@ -107,6 +106,7 @@ test("getInfoMonsters_ConvertsTheResponse", async () => {
     minimum: numbers,
     maximum: { healthPoints: 116 },
     skills: [{ name: "火球", rate: 15, rows: [{ kind: "Effect", text: "魔法傷害 120%" }] }],
+    drops: dto.monsters[0].stars[0].drops,
   })
 })
 

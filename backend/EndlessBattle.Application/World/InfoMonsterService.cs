@@ -21,10 +21,11 @@ public sealed record InfoStarLevelsView(int Stars, int MinimumLevel, int Maximum
 
 // SubPlaces 是遇得到的分區名稱；整個地點都遇得到時是空的
 public sealed record InfoMonsterView(
-    MonsterDefinition Monster, int PlaceId, IReadOnlyList<string> SubPlaces, IReadOnlyList<InfoDropView> Drops, IReadOnlyList<InfoMonsterStarView> Stars);
+    MonsterDefinition Monster, int PlaceId, IReadOnlyList<string> SubPlaces, IReadOnlyList<InfoMonsterStarView> Stars);
 
-// 一個星數下的怪物：Minimum、Maximum 是等級範圍兩端的樣子，Skills 用最低等級的技能等級
-public sealed record InfoMonsterStarView(InfoStarLevelsView Levels, InfoMonsterAtLevelView Minimum, InfoMonsterAtLevelView Maximum, IReadOnlyList<InfoMonsterSkillView> Skills);
+// 一個星數下的怪物：Minimum、Maximum 是等級範圍兩端的樣子，Skills 用最低等級的技能等級，Drops 是這一星的掉落
+public sealed record InfoMonsterStarView(
+    InfoStarLevelsView Levels, InfoMonsterAtLevelView Minimum, InfoMonsterAtLevelView Maximum, IReadOnlyList<InfoMonsterSkillView> Skills, IReadOnlyList<InfoDropView> Drops);
 
 // Monster 是放大到該等級的能力；Experience 含大區與星數的倍率
 public sealed record InfoMonsterAtLevelView(MonsterDefinition Monster, long Experience, long Money);
@@ -58,7 +59,6 @@ public sealed partial class InfoMonsterService(IGameContent content)
         monster,
         place.Id,
         SubPlacesOf(place, rows),
-        [.. monster.Drops.Select(ToView)],
         [.. StarLevels(area, rows).Select(levels => ToView(monster, levels, PlaceConditions.Of(area, place, levels.Stars)))]);
 
     // 只有遇得到的星數，等級範圍也只算那個星數遇得到的列
@@ -73,7 +73,7 @@ public sealed partial class InfoMonsterService(IGameContent content)
         InfoMonsterAtLevelView AtLevel(int level) =>
             new(monster.AtLevel(level), RewardFormulas.Experience(monster, level, conditions.ExperienceMultiplier), RewardFormulas.Money(monster, level));
         var minimum = AtLevel(levels.MinimumLevel);
-        return new(levels, minimum, AtLevel(levels.MaximumLevel), [.. minimum.Monster.Skills.Select(ToView)]);
+        return new(levels, minimum, AtLevel(levels.MaximumLevel), [.. minimum.Monster.Skills.Select(ToView)], [.. monster.DropsAtStar(levels.Stars).Select(ToView)]);
     }
 
     // 怪物身上的技能已換成自己的發動率；數值列要跟技能頁一樣，從內容的技能取

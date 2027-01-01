@@ -48,6 +48,8 @@ const toSources = (value: unknown, path: string): InfoItemSources => {
         monsterName: parseString(drop.monsterName, `${itemPath}.monsterName`),
         placeName: parseString(drop.placeName, `${itemPath}.placeName`),
         denominator: parseNumber(drop.denominator, `${itemPath}.denominator`),
+        stars:
+          drop.stars === null ? null : parseArray(drop.stars, `${itemPath}.stars`, parseNumber),
       }
     }),
     placeDrops: parseArray(dto.placeDrops, `${path}.placeDrops`, (item, itemPath) => {

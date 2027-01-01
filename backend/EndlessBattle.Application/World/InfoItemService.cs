@@ -25,7 +25,8 @@ public sealed record InfoItemSourcesView(
     IReadOnlyList<string> Boxes,
     bool UnreleasedDrop);
 
-public sealed record InfoMonsterDropSourceView(MonsterDefinition Monster, PlaceDefinition Place, int Denominator);
+// Stars 是大區的哪幾顆星會以這個機率掉，由小到大；每顆星都會時 null
+public sealed record InfoMonsterDropSourceView(MonsterDefinition Monster, PlaceDefinition Place, int Denominator, IReadOnlyList<int>? Stars);
 
 public sealed record InfoPlaceDropSourceView(PlaceDefinition Place, AreaDefinition Area, int Denominator);
 
@@ -38,12 +39,7 @@ public sealed class InfoItemService(IGameContent content)
     public IReadOnlyList<InfoItemView> GetAll()
     {
         var places = InfoWorld.PublicPlaces(content);
-        var monsterDrops = places
-            .SelectMany(entry => InfoWorld.EncountersIn(content, entry.Place).Select(encounter => (encounter.Monster, entry.Place)))
-            .DistinctBy(entry => entry.Monster.Id)
-            .SelectMany(entry => LikeliestDrops(entry.Monster.Drops).Select(drop => (drop.ItemId, Source: new InfoMonsterDropSourceView(entry.Monster, entry.Place, drop.Denominator))))
-            .OrderBy(entry => entry.Source.Denominator)
-            .ToLookup(entry => entry.ItemId, entry => entry.Source);
+        var monsterDrops = MonsterDrops(places).ToLookup(drop => drop.ItemId, drop => drop.Source);
         var placeDrops = places
             .SelectMany(entry => LikeliestDrops(entry.Place.Drops).Select(drop => (drop.ItemId, Source: new InfoPlaceDropSourceView(entry.Place, entry.Area, drop.Denominator))))
             .OrderBy(entry => entry.Source.Denominator)
@@ -129,9 +125,46 @@ public sealed class InfoItemService(IGameContent content)
         return
         [
             .. places.SelectMany(place => place.Drops).Select(drop => drop.ItemId),
-            .. places.SelectMany(place => InfoWorld.EncountersIn(content, place)).SelectMany(encounter => encounter.Monster.Drops).Select(drop => drop.ItemId),
+            .. places
+                .SelectMany(place => InfoWorld.EncountersIn(content, place).GroupBy(encounter => encounter.Monster.Id)
+                    .SelectMany(rows => DropsByStar(content.GetArea(place.AreaId), [.. rows])))
+                .Select(drop => drop.Drop.ItemId),
         ];
     }
+
+    // 照怪物的內容順序；同一隻怪同一件道具一個機率一筆，照第一個星數排
+    private IEnumerable<(string ItemId, InfoMonsterDropSourceView Source)> MonsterDrops(IReadOnlyList<(AreaDefinition Area, PlaceDefinition Place)> places)
+    {
+        var met = places
+            .SelectMany(entry => InfoWorld.EncountersIn(content, entry.Place).GroupBy(encounter => encounter.Monster.Id).Select(rows => (entry.Area, entry.Place, Rows: rows)))
+            .DistinctBy(entry => entry.Rows.Key)
+            .ToDictionary(entry => entry.Rows.Key);
+        return content.AllMonsters
+            .Where(monster => met.ContainsKey(monster.Id))
+            .SelectMany(monster =>
+            {
+                var (area, place, encounters) = met[monster.Id];
+                return DropsByStar(area, [.. encounters])
+                    .GroupBy(drop => (drop.Drop.ItemId, Denominator: InfoWorld.DenominatorOf(drop.Drop)), drop => drop.Star)
+                    .Select(stars => (stars.Key, Stars: stars.Distinct().ToList()))
+                    .OrderBy(drop => drop.Stars[0])
+                    .Select(drop => (drop.Key.ItemId, new InfoMonsterDropSourceView(
+                        monster, place, drop.Key.Denominator, drop.Stars.Count == area.Stars.Count ? null : drop.Stars)));
+            });
+    }
+
+    // 同一隻怪的遭遇列在大區每顆星掉得到的：那一星的掉落裡，遇得到的等級（含加級）有一級會掉的；照星數排
+    private static IEnumerable<(DropEntry Drop, int Star)> DropsByStar(AreaDefinition area, IReadOnlyList<PlaceEncounter> encounters) =>
+        area.Stars.SelectMany((star, index) =>
+        {
+            var number = index + 1;
+            var levels = encounters
+                .Select(encounter => encounter.Row)
+                .Where(row => row.MinimumStars <= number)
+                .SelectMany(row => Enumerable.Range(row.MinimumLevel + star.LevelBonus, row.MaximumLevel - row.MinimumLevel + 1))
+                .ToHashSet();
+            return encounters[0].Monster.DropsAtStar(number).Where(drop => levels.Any(drop.DropsAt)).Select(drop => (drop, number));
+        });
 
     // 同一份掉落表把一件道具列兩次時，取機率高的那筆
     private static IEnumerable<(string ItemId, int Denominator)> LikeliestDrops(IReadOnlyList<DropEntry> drops) =>

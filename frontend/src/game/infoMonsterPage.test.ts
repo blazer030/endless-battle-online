@@ -227,9 +227,11 @@ describe("the drops", () => {
       drops: [own("乙", 3), own("丙", 100)],
     }
 
-    expect(
-      texts(makeInfoMonster({ drops: [own("甲", 100)] }), place, makeInfoMonsterStar()),
-    ).toEqual(["乙 33.3%", "甲 1%", "丙 1%"])
+    expect(texts(place, makeInfoMonsterStar({ drops: [own("甲", 100)] }))).toEqual([
+      "乙 33.3%",
+      "甲 1%",
+      "丙 1%",
+    ])
   })
 
   // 規格「A drop outside the level range is left out」「A place drop limited by monster level」；範圍只要碰到就列
@@ -240,11 +242,10 @@ describe("the drops", () => {
     [20, 21, ["丁 1%"]],
     [21, 22, []],
   ])("limited to levels 10 to 20, met at %i to %i", (minimumLevel, maximumLevel, expected) => {
-    const star = makeInfoMonsterStar({ minimumLevel, maximumLevel })
-
+    const levels = { minimumLevel, maximumLevel }
     const limited = [own("丁", 100, 10, 20)]
-    expect(texts(makeInfoMonster({ drops: limited }), plain, star)).toEqual(expected)
-    expect(texts(makeInfoMonster(), { ...plain, drops: limited }, star)).toEqual(expected)
+    expect(texts(plain, makeInfoMonsterStar({ ...levels, drops: limited }))).toEqual(expected)
+    expect(texts({ ...plain, drops: limited }, makeInfoMonsterStar(levels))).toEqual(expected)
   })
 })
 

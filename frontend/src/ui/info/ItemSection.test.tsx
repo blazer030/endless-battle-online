@@ -10,6 +10,7 @@ import {
   makeInfoItems,
   makeInfoJobs,
   makeInfoMonster,
+  makeInfoMonsterStar,
   makeInfoMonsters,
 } from "../../test/fixtures"
 import { InfoPage } from "./InfoPage"
@@ -70,7 +71,13 @@ const material = (id: string, name: string, rest: Parameters<typeof makeInfoItem
 const sold = { shop: { level: 1, price: 6 } }
 const dropped = {
   monsterDrops: [
-    { monsterId: "monster-1", monsterName: "史萊姆", placeName: "中央平原", denominator: 3 },
+    {
+      monsterId: "monster-1",
+      monsterName: "史萊姆",
+      placeName: "中央平原",
+      denominator: 3,
+      stars: null,
+    },
   ],
 }
 
@@ -328,6 +335,24 @@ describe("the item detail window", () => {
     expect(rows(group("地點掉落"))).toEqual(["中央平原中央大陸1%"])
   })
 
+  // 規格「A monster drop names its stars」
+  it("a monster drop that changes with the star is one row per chance", async () => {
+    const drop = { monsterId: "monster-1", monsterName: "史萊姆", placeName: "中央平原" }
+    await openItem({
+      sources: {
+        monsterDrops: [
+          { ...drop, denominator: 400, stars: [1] },
+          { ...drop, denominator: 300, stars: [2] },
+        ],
+      },
+    })
+
+    expect(rows(group("怪物掉落"))).toEqual([
+      "史萊姆中央平原\u30001 星0.25%",
+      "史萊姆中央平原\u30002 星0.33%",
+    ])
+  })
+
   // 規格「Recipes」
   it("a recipe lists its materials", async () => {
     await openPage("/info/items/item-1")
@@ -495,13 +520,17 @@ describe("the links between details", () => {
     makeInfoMonsters({
       monsters: [
         makeInfoMonster({
-          drops: ids.map((itemId) => ({
-            itemId,
-            itemName: itemId === "item-4" ? "獸皮" : "禁區之牙",
-            denominator: 3,
-            minimumMonsterLevel: null,
-            maximumMonsterLevel: null,
-          })),
+          stars: [
+            makeInfoMonsterStar({
+              drops: ids.map((itemId) => ({
+                itemId,
+                itemName: itemId === "item-4" ? "獸皮" : "禁區之牙",
+                denominator: 3,
+                minimumMonsterLevel: null,
+                maximumMonsterLevel: null,
+              })),
+            }),
+          ],
         }),
       ],
     })

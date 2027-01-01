@@ -58,11 +58,12 @@ export type InfoMonsterSkill = {
   readonly rows: readonly SkillDetailRow[]
 }
 
-// minimum、maximum 是等級範圍兩端的數值
+// minimum、maximum 是等級範圍兩端的數值；drops 是這隻怪在這一星的掉落
 export type InfoMonsterStar = LevelsAtStar & {
   readonly minimum: MonsterNumbers
   readonly maximum: MonsterNumbers
   readonly skills: readonly InfoMonsterSkill[]
+  readonly drops: readonly InfoDrop[]
 }
 
 // subPlaces 空的是整個地點都遇得到；stars 只有遇得到的星數，連續到大區的最高星
@@ -73,7 +74,6 @@ export type InfoMonster = {
   readonly rarity: MonsterRarity
   readonly placeId: number
   readonly subPlaces: readonly string[]
-  readonly drops: readonly InfoDrop[]
   readonly stars: readonly InfoMonsterStar[]
 }
 

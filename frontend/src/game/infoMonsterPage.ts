@@ -162,13 +162,9 @@ export type DropRow = {
   readonly chance: string
 }
 
-// 怪物自己的與地點的合在一起、只留這個星數的等級掉得到的，機率高的在前；機率相同時怪物自己的在前
-export const dropRows = (
-  monster: InfoMonster,
-  place: InfoPlace,
-  star: InfoMonsterStar,
-): DropRow[] =>
-  [...monster.drops, ...place.drops]
+// 怪物在這一星的與地點的合在一起、只留這個星數的等級掉得到的，機率高的在前；機率相同時怪物自己的在前
+export const dropRows = (place: InfoPlace, star: InfoMonsterStar): DropRow[] =>
+  [...star.drops, ...place.drops]
     .filter((drop) => isWithinReach(drop, star))
     .sort((left, right) => left.denominator - right.denominator)
     .map(({ itemId, itemName, denominator }) => ({

@@ -538,14 +538,18 @@ describe("the monster detail window", () => {
       "/info/monsters/monster-1",
       withMonster(
         {
-          drops: [
-            {
-              itemId: "item-1",
-              itemName: "甲",
-              denominator: 100,
-              minimumMonsterLevel: null,
-              maximumMonsterLevel: null,
-            },
+          stars: [
+            makeInfoMonsterStar({
+              drops: [
+                {
+                  itemId: "item-1",
+                  itemName: "甲",
+                  denominator: 100,
+                  minimumMonsterLevel: null,
+                  maximumMonsterLevel: null,
+                },
+              ],
+            }),
           ],
         },
         {
@@ -574,7 +578,6 @@ describe("the monster detail window", () => {
 
   // 規格「A drop outside the level range is left out」「A place drop limited by monster level」
   it("leaves out a drop the levels do not reach", async () => {
-    const stars = levelsPerStar(3, 4).map(makeInfoMonsterStar)
     const drop = {
       itemId: "item-4",
       itemName: "丁",
@@ -582,15 +585,46 @@ describe("the monster detail window", () => {
       minimumMonsterLevel: 10,
       maximumMonsterLevel: null,
     }
+    const stars = levelsPerStar(3, 4).map((levels) =>
+      makeInfoMonsterStar({ ...levels, drops: [drop] }),
+    )
     await openPage(
       "/info/monsters/monster-1",
-      withMonster({ stars, drops: [drop] }, { drops: [{ ...drop, itemName: "戊" }] }),
+      withMonster({ stars }, { drops: [{ ...drop, itemName: "戊" }] }),
     )
     expect(drops()).toEqual([])
 
     await press("2", detail())
 
     expect(drops()).toEqual(["丁1%", "戊1%"])
+  })
+
+  it("lists the drops of the selected star level", async () => {
+    const dropsAt = [
+      ["素材", "石頭一"],
+      ["素材", "石頭二"],
+      ["素材", "石頭二", "星髓"],
+    ]
+    const stars = levelsPerStar(1, 2, [1, 2, 3]).map((levels, index) =>
+      makeInfoMonsterStar({
+        ...levels,
+        drops: dropsAt[index].map((itemName) => ({
+          itemId: itemName,
+          itemName,
+          denominator: 100,
+          minimumMonsterLevel: null,
+          maximumMonsterLevel: null,
+        })),
+      }),
+    )
+    await openPage("/info/monsters/monster-1", withMonster({ stars }))
+    expect(drops()).toEqual(["素材1%", "石頭一1%"])
+
+    await press("2", detail())
+    expect(drops()).toEqual(["素材1%", "石頭二1%"])
+
+    await press("3", detail())
+    expect(drops()).toEqual(["素材1%", "石頭二1%", "星髓1%"])
   })
 
   // 規格「Opening a monster that is not met at the selected star level」

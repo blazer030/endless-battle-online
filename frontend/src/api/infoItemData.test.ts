@@ -56,7 +56,20 @@ const sword: InfoItemDto = {
   sources: {
     shop: { level: 3, price: 200 },
     monsterDrops: [
-      { monsterId: "monster-1", monsterName: "史萊姆", placeName: "中央平原", denominator: 3 },
+      {
+        monsterId: "monster-1",
+        monsterName: "史萊姆",
+        placeName: "中央平原",
+        denominator: 3,
+        stars: null,
+      },
+      {
+        monsterId: "monster-2",
+        monsterName: "野狼",
+        placeName: "中央平原",
+        denominator: 4,
+        stars: [1, 2],
+      },
     ],
     placeDrops: [
       {

@@ -5249,7 +5249,8 @@
           "monsterId",
           "monsterName",
           "placeName",
-          "denominator"
+          "denominator",
+          "stars"
         ],
         "type": "object",
         "properties": {
@@ -5265,6 +5266,16 @@
           "denominator": {
             "type": "integer",
             "format": "int32"
+          },
+          "stars": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
@@ -5344,7 +5355,6 @@
           "rarity",
           "placeId",
           "subPlaces",
-          "drops",
           "stars"
         ],
         "type": "object",
@@ -5373,12 +5383,6 @@
             "type": "array",
             "items": {
               "type": "string"
-            }
-          },
-          "drops": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InfoDropResponse"
             }
           },
           "stars": {
@@ -5456,7 +5460,8 @@
           "maximumLevel",
           "minimum",
           "maximum",
-          "skills"
+          "skills",
+          "drops"
         ],
         "type": "object",
         "properties": {
@@ -5482,6 +5487,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/InfoMonsterSkillResponse"
+            }
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InfoDropResponse"
             }
           }
         }

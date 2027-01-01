@@ -19,12 +19,13 @@ export type InfoWeaponSkill = {
   readonly rows: readonly SkillDetailRow[]
 }
 
-// denominator 是掉落機率的分母，1 表示一定掉
+// denominator 是掉落機率的分母，1 表示一定掉；stars 是會以這個機率掉的星數，由小到大，每顆星都會時 null
 export type MonsterDropSource = {
   readonly monsterId: string
   readonly monsterName: string
   readonly placeName: string
   readonly denominator: number
+  readonly stars: readonly number[] | null
 }
 
 export type PlaceDropSource = {

@@ -28,6 +28,7 @@ const monsterDrop = {
   monsterName: "史萊姆",
   placeName: "中央平原",
   denominator: 3,
+  stars: null,
 }
 const placeDrop = {
   placeName: "中央平原",
@@ -228,6 +229,17 @@ describe("the groups of 取得方式", () => {
       { title: "勳章所", rows: [{ kind: "item", id: "medal", name: "銅勳章", value: "× 13" }] },
       { title: "寶箱", rows: [{ kind: "item", id: "box", name: "精鍊寶盒" }] },
     ])
+  })
+
+  test.each<[string, number[] | null]>([
+    ["中央平原", null],
+    ["中央平原\u30001 星", [1]],
+    ["中央平原\u30002～4 星", [2, 3, 4]],
+    ["中央平原\u30001、4、5 星", [1, 4, 5]],
+  ])("a monster drop reads %s", (note, stars) => {
+    const item = makeInfoItem({ sources: { monsterDrops: [{ ...monsterDrop, stars }] } })
+
+    expect(sourceGroups(item, byId([item]))[0].rows).toMatchObject([{ note }])
   })
 
   // 規格「Recipes」
