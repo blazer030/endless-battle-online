@@ -116,7 +116,7 @@ public static class MercenarySimulator
                         RewardFormulas.Experience(met.Monster, met.Level, conditions.ExperienceMultiplier), definition.ExperiencePercent);
                     money = MercenaryRules.Discount(RewardFormulas.Money(met.Monster, met.Level), definition.MoneyPercent);
                     // 先擲怪物的掉落、再擲地點的，都乘傭兵的分母倍率
-                    dropped = [.. DropRoller.Roll(monster.Drops, met.Level, random, dropFactor), .. DropRoller.Roll(conditions.Drops, met.Level, random, dropFactor)];
+                    dropped = [.. DropRoller.Roll(monster.DropsAtStar(conditions.Stars), met.Level, random, dropFactor), .. DropRoller.Roll(conditions.Drops, met.Level, random, dropFactor)];
                     missions = KillCounter.Apply(missions, new Kill(monster.Id, met.Level, placeId, fightAt)).Missions;
                     remaining--;
                     break;

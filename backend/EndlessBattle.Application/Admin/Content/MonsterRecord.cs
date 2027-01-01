@@ -74,6 +74,9 @@ public sealed record MonsterRecord : IContentRecord
 
     public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 
+    // 照星數各有一份的設定，沒有時是空的
+    public required IReadOnlyList<MonsterStarRecord> Stars { get; init; }
+
     public required IReadOnlyList<MonsterSkillRecord> Skills { get; init; }
 
     public required string? ExclusiveMissionId { get; init; }
@@ -95,6 +98,14 @@ public sealed record MonsterRecord : IContentRecord
 
     [JsonIgnore]
     public string RecordId => Id;
+}
+
+// 大區第 Star 顆星的設定；Drops 整份取代怪物原本的掉落
+public sealed record MonsterStarRecord
+{
+    public required int Star { get; init; }
+
+    public required IReadOnlyList<MonsterDropRecord> Drops { get; init; }
 }
 
 public sealed record MonsterDropRecord

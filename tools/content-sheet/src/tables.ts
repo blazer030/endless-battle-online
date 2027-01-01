@@ -63,6 +63,7 @@ const optionalColumns: Record<string, readonly { key: string; kind: Kind }[]> = 
   encounters: [{ key: "minimumStars", kind: "number" }],
   "world.areas": [{ key: "published", kind: "boolean" }],
   "monsters.drops": dropLevels,
+  "monsters.stars.drops": dropLevels,
   "world.places.drops": dropLevels,
 }
 

@@ -612,3 +612,92 @@ describe("MonsterFormModal rarity and hatching", () => {
     expect("hatchable" in lastBody(calls, "PUT")).toBe(false)
   })
 })
+
+// 規格 monster-star-settings「The admin edits a monster's star settings」
+describe("MonsterFormModal star settings", () => {
+  const drop = {
+    itemId: "item-660",
+    dropRarity: 334,
+    minimumMonsterLevel: null,
+    maximumMonsterLevel: null,
+  }
+  const starGroup = (dialog: HTMLElement, index: number) =>
+    within(dialog).getByRole("group", { name: `星數設定 ${index}` })
+
+  it("adds an entry for a star", async () => {
+    const calls = renderMonsters()
+    const dialog = await openEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增星數設定" }))
+    await chooseOption(within(starGroup(dialog, 1)).getByRole("combobox", { name: "星數" }), "2 星")
+    await userEvent.click(within(starGroup(dialog, 1)).getByRole("button", { name: "新增掉落" }))
+    await chooseOption(
+      within(starGroup(dialog, 1)).getByRole("combobox", { name: "掉落道具 1" }),
+      "黏液",
+    )
+    await setNumber(starGroup(dialog, 1), "掉落難度 1", "334")
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT")).toEqual(
+      monsterBody(monsterDto({ stars: [{ star: 2, drops: [drop] }] })),
+    )
+  })
+
+  it("saves the record unchanged", async () => {
+    const dto = monsterDto({
+      stars: [
+        { star: 1, drops: [drop] },
+        { star: 3, drops: [] },
+      ],
+    })
+    const calls = renderMonsters({}, [dto])
+
+    await save(await openEdit())
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toEqual(monsterBody(dto)))
+  })
+
+  it("removes an entry and offers its star again", async () => {
+    const calls = renderMonsters({}, [
+      monsterDto({
+        stars: [
+          { star: 1, drops: [drop] },
+          { star: 2, drops: [] },
+        ],
+      }),
+    ])
+    const dialog = await openEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "刪除星數設定 1" }))
+    await userEvent.click(within(starGroup(dialog, 1)).getByRole("combobox", { name: "星數" }))
+    await waitFor(() => expect(visibleOptions()).toEqual(["1 星", "2 星", "3 星", "4 星", "5 星"]))
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").stars).toEqual([{ star: 2, drops: [] }])
+  })
+
+  // 一顆星只能有一份：新增時接下一顆沒用過的，選單不列別份已經用的，五顆都有就不能再加
+  it("keeps one entry per star", async () => {
+    renderMonsters({}, [monsterDto({ stars: [1, 2, 4, 5].map((star) => ({ star, drops: [] })) })])
+    const dialog = await openEdit()
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "新增星數設定" }))
+    await userEvent.click(within(starGroup(dialog, 5)).getByRole("combobox", { name: "星數" }))
+
+    await waitFor(() => expect(visibleOptions()).toEqual(["3 星"]))
+    expect(within(dialog).getByRole("button", { name: "新增星數設定" })).toBeDisabled()
+  })
+
+  it("an NPC keeps no star settings", async () => {
+    const calls = renderMonsters({}, [monsterDto({ stars: [{ star: 2, drops: [drop] }] })])
+    const dialog = await openEdit()
+
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "NPC" }))
+    await save(dialog)
+
+    await waitFor(() => expect(lastBody(calls, "PUT")).toBeDefined())
+    expect(lastBody(calls, "PUT").stars).toEqual([])
+  })
+})

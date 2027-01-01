@@ -27,6 +27,12 @@ public sealed record MonsterDefinition(
 {
     public IReadOnlyList<DropEntry> Drops { get; init; } = Drops ?? [];
 
+    // 照星數各有一份的設定；沒有設定的星數照原本的
+    public IReadOnlyList<MonsterStarSettings> Stars { get; init; } = [];
+
+    // 大區選第 star 顆星時這隻怪的掉落；要讀怪物的掉落一律走這裡
+    public IReadOnlyList<DropEntry> DropsAtStar(int star) => Stars.FirstOrDefault(settings => settings.Star == star)?.Drops ?? Drops;
+
     // 打倒的基礎經驗（內容的固定值，不看角色等級、不擲骰）
     public required decimal Experience { get; init; }
 

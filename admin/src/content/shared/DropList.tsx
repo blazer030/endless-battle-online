@@ -4,12 +4,12 @@ import { itemRepository } from "../items/itemRepository"
 import { filterChoice, namedChoices } from "./choices"
 import { useContentList } from "./repository"
 
-// 掉落清單（表單欄位 drops）：一列選一個道具、填掉落難度與會掉的怪物等級
-export function DropList() {
+// 掉落清單：一列選一個道具、填掉落難度與會掉的怪物等級；放在另一個 Form.List 裡時 name 是那一列底下的路徑
+export function DropList({ name = "drops" }: { name?: string | (string | number)[] }) {
   const items = useContentList(itemRepository)
   const choices = namedChoices(items.data ?? [])
   return (
-    <Form.List name="drops">
+    <Form.List name={name}>
       {(rows, { add, remove }) => (
         <Form.Item label="掉落（道具、掉落難度、怪物等級下限與上限）">
           {rows.map((row, index) => (

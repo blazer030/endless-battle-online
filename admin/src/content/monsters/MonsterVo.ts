@@ -8,6 +8,12 @@ export type MonsterSkillVo = {
   readonly activationRate: number
 }
 
+// 大區第 star 顆星的設定；drops 整份取代怪物原本的掉落
+export type MonsterStarVo = {
+  readonly star: number
+  readonly drops: readonly DropVo[]
+}
+
 type MonsterVoParams = {
   id: string
   name: string
@@ -38,6 +44,7 @@ type MonsterVoParams = {
   // 打贏的基本金錢（Lv 1 的值）
   money: number
   drops: readonly DropVo[]
+  stars: readonly MonsterStarVo[]
   skills: readonly MonsterSkillVo[]
   exclusiveMissionId: string | null
   isNpc: boolean
@@ -77,6 +84,7 @@ export class MonsterVo {
   readonly experience: number
   readonly money: number
   readonly drops: readonly DropVo[]
+  readonly stars: readonly MonsterStarVo[]
   readonly skills: readonly MonsterSkillVo[]
   readonly exclusiveMissionId: string | null
   readonly isNpc: boolean
@@ -114,6 +122,7 @@ export class MonsterVo {
     this.experience = params.experience
     this.money = params.money
     this.drops = params.drops
+    this.stars = params.stars
     this.skills = params.skills
     this.exclusiveMissionId = params.exclusiveMissionId
     this.isNpc = params.isNpc

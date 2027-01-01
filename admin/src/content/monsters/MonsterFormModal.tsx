@@ -146,6 +146,59 @@ function SkillList() {
   )
 }
 
+const starNumbers = [1, 2, 3, 4, 5]
+
+// 各星的設定（表單欄位 stars）：一顆星最多一份，那一星改用這裡的掉落
+function StarSettingsList() {
+  const form = Form.useFormInstance<MonsterFormValues>()
+  const settings = Form.useWatch("stars", form) ?? []
+  const used = settings.map(({ star }) => star)
+  const unused = starNumbers.filter((star) => !used.includes(star))
+  return (
+    <Form.List name="stars">
+      {(rows, { add, remove }) => (
+        <Form.Item
+          label="各星的設定"
+          extra="有設定的星數只掉這裡列的，上面的掉落在那一星不會生效；兩邊都要掉的，每一星都要加。"
+        >
+          {rows.map((row, index) => (
+            <div
+              key={row.key}
+              role="group"
+              aria-label={`星數設定 ${index + 1}`}
+              style={{ marginBottom: 16, paddingLeft: 12, borderLeft: "2px solid #d9d9d9" }}
+            >
+              <Space align="start" style={{ display: "flex", marginBottom: 8 }}>
+                <Form.Item name={[row.name, "star"]} noStyle>
+                  <Select
+                    aria-label="星數"
+                    options={starNumbers
+                      .filter((star) => unused.includes(star) || star === used[index])
+                      .map((star) => ({ value: star, label: `${star} 星` }))}
+                    style={{ width: 100 }}
+                  />
+                </Form.Item>
+                <Button
+                  aria-label={`刪除星數設定 ${index + 1}`}
+                  icon={<DeleteOutlined />}
+                  onClick={() => remove(row.name)}
+                />
+              </Space>
+              <DropList name={[row.name, "drops"]} />
+            </div>
+          ))}
+          <Button
+            disabled={unused.length === 0}
+            onClick={() => add({ star: unused[0], drops: [] })}
+          >
+            新增星數設定
+          </Button>
+        </Form.Item>
+      )}
+    </Form.List>
+  )
+}
+
 const rarityOptions = [
   { value: "", label: "依出現率" },
   ...monsterRarities.map((rarity) => ({ value: rarity, label: rarityLabels[rarity] })),
@@ -283,6 +336,7 @@ function MonsterFields({ mode }: { mode: "edit" | "create" }) {
             ))}
           </Row>
           <DropList />
+          <StarSettingsList />
           <SkillList />
         </>
       )}

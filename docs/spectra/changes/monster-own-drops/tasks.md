@@ -4,10 +4,10 @@
 
 照設計「接續 12-28 已寫好的程式」套用 patch（排除兩個正式內容檔）後，逐項核對規格情境都有測試，缺的補上。
 
-- [ ] 1.1 完成「A monster can carry settings for a star」與設計「怪物每星一包」：內容載入認得 `stars`，`star` 缺少、不在 1～5、重複、沒有 `drops` 或掉落不合格時載入失敗，錯誤指出怪物與欄位；沒有 `stars` 的怪物行為不變。驗證：用測試內容的載入測試。
-- [ ] 1.2 完成「A monster's drops at a star come from that star's entry」：Domain 一個共用入口取得第 N 星的掉落，冒險、傭兵與鐵舖的道具來源都走它。驗證：規格例子「drops by star」三列的測試，以及傭兵走同一份掉落的測試。 [after: 1.1]
-- [ ] 1.3 完成「The admin edits a monster's star settings」：後台每星一區，可加可刪，看得出會取代原本的掉落；原樣開啟再儲存不改變紀錄。驗證：後端紀錄測試與 `admin` 的 `pnpm check`；OpenAPI 與 `admin/src/api/schema.ts` 重新產生。 [after: 1.1]
-- [ ] 1.4 完成「The content sheet carries star settings」：匯出再讀回，`monsters.json` 逐字不變。驗證：`tools/content-sheet` 的 `pnpm check`。 [after: 1.1]
+- [x] 1.1 完成「A monster can carry settings for a star」與設計「怪物每星一包」：內容載入認得 `stars`，`star` 缺少、不在 1～5、重複、沒有 `drops` 或掉落不合格時載入失敗，錯誤指出怪物與欄位；沒有 `stars` 的怪物行為不變。驗證：用測試內容的載入測試。
+- [x] 1.2 完成「A monster's drops at a star come from that star's entry」：Domain 一個共用入口取得第 N 星的掉落，冒險、傭兵與鐵舖的道具來源都走它。驗證：規格例子「drops by star」三列的測試，以及傭兵走同一份掉落的測試。 [after: 1.1]
+- [x] 1.3 完成「The admin edits a monster's star settings」：後台每星一區，可加可刪，看得出會取代原本的掉落；原樣開啟再儲存不改變紀錄。驗證：後端紀錄測試與 `admin` 的 `pnpm check`；OpenAPI 與 `admin/src/api/schema.ts` 重新產生。 [after: 1.1]
+- [x] 1.4 完成「The content sheet carries star settings」：匯出再讀回，`monsters.json` 逐字不變。驗證：`tools/content-sheet` 的 `pnpm check`。 [after: 1.1]
 
 ## 2. 材料背包 40 格
 

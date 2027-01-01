@@ -62,6 +62,7 @@ describe("whole content folder", () => {
 
   test.each([
     ["monsters.drops", "monsters.json"],
+    ["monsters.stars.drops", "monsters.json"],
     ["world.places.drops", "world.json"],
   ])("FromTables_TypedLevelBoundsAreAddedToThatDropOnly (%s)", (name, file) => {
     const tables = toTables(sampleContent)

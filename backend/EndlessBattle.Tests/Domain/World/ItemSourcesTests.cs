@@ -52,7 +52,8 @@ public class ItemSourcesTests
         [new Recipe("recipe-7", "ingot", 1, [("ore", 1)], 100, 1000), new Recipe("recipe-9", "ingot", 1, [("ore", 2)], 100, 1000)],
         RefineStoneRecipes.Of(Stones, [new RefineStoneCombination(8, [1, 6])]),
         [Box("refine-box", ConsumableKind.RefineBox, 3), Box("plain-box", ConsumableKind.RefineBox, 1), Box("gem-box", ConsumableKind.StoneBox, 2)],
-        _ => levelBonus);
+        _ => levelBonus,
+        _ => 1);
 
     private static ItemDefinition Item(string id) => TestItems.Item(id, ItemCategory.Material) with
     {
@@ -93,6 +94,28 @@ public class ItemSourcesTests
         var sources = Finder(levelBonus: 12, places: [Second]).Of(Item("ore"));
 
         Assert.Equal(18, Assert.Single(sources.Drops).RecommendedMinimum);
+    }
+
+    // 規格 monster-star-settings：大區有的任一顆星會掉就算。大區 3 顆星，怪物原本掉 own、2 星掉 two、4 星（大區沒有）掉 four；
+    // late 的列 3 星才遇得到，所以 2 星的設定不算；every 的每顆星都有設定，原本的掉落輪不到
+    [Theory]
+    [InlineData("own", true)]
+    [InlineData("two", true)]
+    [InlineData("four", false)]
+    [InlineData("late-two", false)]
+    [InlineData("late-own", true)]
+    [InlineData("every-own", false)]
+    public void Of_CountsADropOfAnyStarOfTheArea(string itemId, bool isListed)
+    {
+        var some = Monster("some", "own") with { Stars = [new(2, [new("two", 1)]), new(4, [new("four", 1)])] };
+        var late = Monster("late", "late-own") with { Stars = [new(2, [new("late-two", 1)])] };
+        var every = Monster("every", "every-own") with { Stars = [new(1, []), new(2, []), new(3, [])] };
+        var lateRow = TestEncounters.Row(late, 1, 1);
+        var finder = new ItemSourceFinder(
+            [First], [TestEncounters.Row(some, 1, 1), lateRow with { Row = lateRow.Row with { MinimumStars = 3 } }, TestEncounters.Row(every, 1, 1)],
+            [], [], [], [], _ => 0, _ => 3);
+
+        Assert.Equal(isListed, finder.Of(Item(itemId)).Drops.Count == 1);
     }
 
     [Fact]

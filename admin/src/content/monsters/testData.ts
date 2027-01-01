@@ -23,6 +23,7 @@ export const monsterDto = (overrides: Partial<MonsterDto> = {}): MonsterDto => (
   drops: [
     { itemId: "item-204", dropRarity: 90, minimumMonsterLevel: null, maximumMonsterLevel: null },
   ],
+  stars: [],
   skills: [{ skillId: "skill-1", level: 2, activationRate: 10 }],
   exclusiveMissionId: null,
   isNpc: false,

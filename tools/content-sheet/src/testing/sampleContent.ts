@@ -40,7 +40,7 @@ export const sampleContent: ContentFiles = new Map([
     "monsters.json",
     content(
       file("monsters", [
-        '{"id": "slug", "name": "測試蛞蝓", "healthPoints": 12, "agility": 2.7, "drops": [{"itemId": "scale", "dropRarity": 20}, {"itemId": "blade", "dropRarity": 90}]}',
+        '{"id": "slug", "name": "測試蛞蝓", "healthPoints": 12, "agility": 2.7, "drops": [{"itemId": "scale", "dropRarity": 20}, {"itemId": "blade", "dropRarity": 90}], "stars": [{"star": 2, "drops": [{"itemId": "blade", "dropRarity": 40}]}, {"star": 3, "drops": []}]}',
         '{"id": "crow", "name": "測試烏鴉", "healthPoints": 30, "agility": 5, "drops": []}',
       ]),
     ),

@@ -2245,6 +2245,7 @@ export interface components {
             /** Format: double */
             money: number;
             drops: components["schemas"]["MonsterDropRecord"][];
+            stars: components["schemas"]["MonsterStarRecord"][];
             skills: components["schemas"]["MonsterSkillRecord"][];
             exclusiveMissionId: null | string;
             isNpc: boolean;
@@ -2260,6 +2261,11 @@ export interface components {
             level: number;
             /** Format: int32 */
             activationRate: number;
+        };
+        MonsterStarRecord: {
+            /** Format: int32 */
+            star: number;
+            drops: components["schemas"]["MonsterDropRecord"][];
         };
         /** @enum {unknown} */
         NormalAttack: "Physical" | "Magic" | "Both" | null;

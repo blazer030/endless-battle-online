@@ -653,24 +653,33 @@ public sealed class JsonGameContent : IGameContent
 
     private static void ValidateDrops(MonsterDefinition monster, Dictionary<string, ItemDefinition> items)
     {
-        foreach (var drop in monster.Drops)
+        ValidateMonsterDrops($"怪物 {monster.Id}", monster.Drops, items);
+        foreach (var settings in monster.Stars)
+        {
+            ValidateMonsterDrops($"怪物 {monster.Id} 的 stars（{settings.Star} 星）", settings.Drops, items);
+        }
+    }
+
+    private static void ValidateMonsterDrops(string owner, IReadOnlyList<DropEntry> drops, Dictionary<string, ItemDefinition> items)
+    {
+        foreach (var drop in drops)
         {
             if (!items.ContainsKey(drop.ItemId))
             {
-                throw new GameContentException($"怪物 {monster.Id} 的掉落引用了不存在的道具：{drop.ItemId}");
+                throw new GameContentException($"{owner} 的掉落引用了不存在的道具：{drop.ItemId}");
             }
 
             if (drop.Topr < 1)
             {
-                throw new GameContentException($"怪物 {monster.Id} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
+                throw new GameContentException($"{owner} 的掉落 {drop.ItemId} 的 dropRarity 必須至少 1");
             }
 
-            ValidateDropLevels($"怪物 {monster.Id}", drop);
+            ValidateDropLevels(owner, drop);
 
             // 地區蛋只從地點掉落取得
             if (items[drop.ItemId].EggPlaceId is not null)
             {
-                throw new GameContentException($"怪物 {monster.Id} 的掉落不能有地區蛋：{drop.ItemId}");
+                throw new GameContentException($"{owner} 的掉落不能有地區蛋：{drop.ItemId}");
             }
         }
     }
@@ -1511,7 +1520,7 @@ public sealed class JsonGameContent : IGameContent
     private static void ValidateMissionMonster(
         MonsterDefinition monster, Dictionary<string, MissionDefinition> missions, ILookup<string, int> monsterPlaces)
     {
-        if (monster.Npc && (monster.MissionId is null || monster.Drops.Count > 0 || monster.Skills.Count > 0))
+        if (monster.Npc && (monster.MissionId is null || monster.Drops.Count > 0 || monster.Stars.Any(settings => settings.Drops.Count > 0) || monster.Skills.Count > 0))
         {
             throw new GameContentException($"NPC {monster.Id} 必須有 missionId，且不能有掉落與技能");
         }
@@ -1747,7 +1756,20 @@ public sealed class JsonGameContent : IGameContent
             StatusResistance = entry.StatusResistance,
             StatedRarity = rarity,
             StatedHatchable = entry.Hatchable,
+            Stars = ToStarSettings(entry),
         };
+    }
+
+    private static IReadOnlyList<MonsterStarSettings> ToStarSettings(MonsterEntry entry)
+    {
+        var settings = (entry.Stars ?? [])
+            .Select((star, index) => new MonsterStarSettings(
+                star.Star ?? throw new GameContentException($"怪物 {entry.Id} 的 stars 第 {index + 1} 筆必須寫明 star"),
+                star.Drops?.Select(drop => drop.ToDefinition()).ToList() ?? throw new GameContentException($"怪物 {entry.Id} 的 stars 第 {index + 1} 筆必須寫明 drops")))
+            .ToList();
+        return MonsterStarSettings.FindStarProblem([.. settings.Select(star => star.Star)]) is var (at, message)
+            ? throw new GameContentException($"怪物 {entry.Id} 的 stars 第 {at + 1} 筆的 {message}")
+            : settings;
     }
 
     // 巢狀物件裡漏寫的必填字串在這裡擋下，之後的驗證才不會拿 null 去查表（ArgumentNullException）
@@ -2244,6 +2266,7 @@ public sealed class JsonGameContent : IGameContent
         decimal? Experience,
         decimal? Money,
         IReadOnlyList<DropContentEntry>? Drops,
+        IReadOnlyList<MonsterStarEntry>? Stars,
         string? MissionId,
         decimal Strength,
         decimal Intelligence,
@@ -2261,6 +2284,8 @@ public sealed class JsonGameContent : IGameContent
         decimal? StatusResistance,
         string? Rarity,
         bool? Hatchable) : StatKeysEntry;
+
+    private sealed record MonsterStarEntry(int? Star, IReadOnlyList<DropContentEntry>? Drops);
 
     private sealed record DropContentEntry(string ItemId, int DropRarity, int? MinimumMonsterLevel, int? MaximumMonsterLevel)
     {

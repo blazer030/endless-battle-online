@@ -60,6 +60,13 @@ export const MonsterConverter = {
       experience: parseNumber(dto.experience, field("experience")),
       money: parseNumber(dto.money, field("money")),
       drops: parseArray(dto.drops, `${path}.drops`, parseDrop),
+      stars: parseArray(dto.stars, field("stars"), (item, itemPath) => {
+        const settings = parseObject(item, itemPath)
+        return {
+          star: parseNumber(settings.star, `${itemPath}.star`),
+          drops: parseArray(settings.drops, `${itemPath}.drops`, parseDrop),
+        }
+      }),
       skills: parseArray(dto.skills, field("skills"), (item, itemPath) => {
         const skill = parseObject(item, itemPath)
         return {
@@ -109,6 +116,10 @@ export const MonsterConverter = {
       experience: vo.experience,
       money: vo.money,
       drops: vo.drops.map((drop) => ({ ...drop })),
+      stars: vo.stars.map(({ star, drops }) => ({
+        star,
+        drops: drops.map((drop) => ({ ...drop })),
+      })),
       skills: vo.skills.map((skill) => ({ ...skill })),
       exclusiveMissionId: vo.exclusiveMissionId,
       isNpc: vo.isNpc,

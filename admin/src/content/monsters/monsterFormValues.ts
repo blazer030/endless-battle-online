@@ -6,6 +6,8 @@ import { defaultHatchable, defaultRarity, type MonsterRarity } from "./rarity"
 // 空字串代表「沒寫」：稀有度依出現率、可孵化用預設
 export type HatchChoice = "" | "yes" | "no"
 
+export type MonsterStarFormValues = { star: number; drops: DropFormValues[] }
+
 export type MonsterFormValues = {
   id: string
   name: string
@@ -35,6 +37,7 @@ export type MonsterFormValues = {
   experience: number | null
   money: number
   drops: DropFormValues[]
+  stars: MonsterStarFormValues[]
   skills: { skillId: string; level: number; activationRate: number }[]
   // 空字串代表「無」：下拉選單的值不能是 null
   exclusiveMissionId: string
@@ -72,6 +75,7 @@ export const blankMonsterValues: MonsterFormValues = {
   experience: null,
   money: 0,
   drops: [],
+  stars: [],
   skills: [],
   exclusiveMissionId: "",
   isNpc: false,
@@ -109,6 +113,10 @@ export function monsterToValues(monster: MonsterVo): MonsterFormValues {
     experience: monster.experience,
     money: monster.money,
     drops: monster.drops.map((drop) => ({ ...drop })),
+    stars: monster.stars.map(({ star, drops }) => ({
+      star,
+      drops: drops.map((drop) => ({ ...drop })),
+    })),
     skills: monster.skills.map((skill) => ({ ...skill })),
     exclusiveMissionId: monster.exclusiveMissionId ?? "",
     isNpc: monster.isNpc,
@@ -146,6 +154,7 @@ const npcCombatValues = {
   experience: 0,
   money: 0,
   drops: [],
+  stars: [],
   skills: [],
 } as const
 

@@ -70,6 +70,7 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Experience = entry.Experience,
         Money = entry.Money,
         Drops = entry.Drops.Select(DropFileEntry.ToRecord).ToList(),
+        Stars = entry.Stars?.Select(star => new MonsterStarRecord { Star = star.Star, Drops = star.Drops.Select(DropFileEntry.ToRecord).ToList() }).ToList() ?? [],
         Skills = skills.Select(skill => new MonsterSkillRecord { SkillId = skill.SkillId, Level = skill.Level, ActivationRate = skill.Rate }).ToList(),
         ExclusiveMissionId = entry.MissionId,
         IsNpc = entry.Npc == true,
@@ -105,6 +106,9 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         Experience = Plain(record.Experience),
         Money = Plain(record.Money),
         Drops = record.Drops.Select(DropFileEntry.From).ToList(),
+        Stars = record.Stars.Count == 0
+            ? null
+            : record.Stars.OrderBy(star => star.Star).Select(star => new MonsterStarEntry { Star = star.Star, Drops = star.Drops.Select(DropFileEntry.From).ToList() }).ToList(),
         Strength = Plain(record.Strength),
         Intelligence = Plain(record.Intelligence),
         MissionId = record.ExclusiveMissionId,
@@ -150,6 +154,9 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
         public required decimal Money { get; init; }
 
         public required IReadOnlyList<DropFileEntry> Drops { get; init; }
+
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<MonsterStarEntry>? Stars { get; init; }
 
         public required decimal Strength { get; init; }
 
@@ -199,6 +206,13 @@ public sealed class MonsterCodec : IContentCodec<MonsterRecord>
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? Hatchable { get; init; }
+    }
+
+    private sealed record MonsterStarEntry
+    {
+        public required int Star { get; init; }
+
+        public required IReadOnlyList<DropFileEntry> Drops { get; init; }
     }
 
     private sealed record MonsterSkillEntry

@@ -81,6 +81,16 @@ public sealed class MonsterDropLevelCheck : IContentRecordCheck<MonsterRecord>
         Task.FromResult(LiberationFields.FindDropLevelError(record.Drops));
 }
 
+public sealed class MonsterStarsCheck : IContentRecordCheck<MonsterRecord>
+{
+    public Task<ContentFieldError?> FindErrorAsync(MonsterRecord record, CancellationToken cancellationToken) => Task.FromResult(FindError(record.Stars));
+
+    private static ContentFieldError? FindError(IReadOnlyList<MonsterStarRecord> stars) =>
+        MonsterStarSettings.FindStarProblem([.. stars.Select(star => star.Star)]) is var (at, message)
+            ? new ContentFieldError($"stars[{at}].star", $"第 {at + 1} 筆的 {message}")
+            : stars.Select((star, index) => LiberationFields.FindDropLevelError(star.Drops, $"stars[{index}].")).FirstOrDefault(error => error is not null);
+}
+
 public sealed class PlaceDropLevelCheck : IContentRecordCheck<PlaceRecord>
 {
     public Task<ContentFieldError?> FindErrorAsync(PlaceRecord record, CancellationToken cancellationToken) =>
@@ -92,10 +102,10 @@ internal static class LiberationFields
     public static EncounterRow ToRow(EncounterRecord record) =>
         new(record.PlaceId, record.SubPlace, record.MonsterId, record.MinimumLevel, record.MaximumLevel, record.MinimumStars);
 
-    public static ContentFieldError? FindDropLevelError(IReadOnlyList<MonsterDropRecord> drops) =>
+    public static ContentFieldError? FindDropLevelError(IReadOnlyList<MonsterDropRecord> drops, string prefix = "") =>
         drops
             .Select((drop, index) => new DropEntry(drop.ItemId, drop.DropRarity, drop.MinimumMonsterLevel, drop.MaximumMonsterLevel).FindLevelProblem() is var (field, message)
-                ? new ContentFieldError($"drops[{index}].{field}", $"掉落 {drop.ItemId} 的 {message}")
+                ? new ContentFieldError($"{prefix}drops[{index}].{field}", $"掉落 {drop.ItemId} 的 {message}")
                 : null)
             .FirstOrDefault(error => error is not null);
 }

@@ -3391,6 +3391,7 @@
           "experience",
           "money",
           "drops",
+          "stars",
           "skills",
           "exclusiveMissionId",
           "isNpc",
@@ -3535,6 +3536,12 @@
               "$ref": "#/components/schemas/MonsterDropRecord"
             }
           },
+          "stars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonsterStarRecord"
+            }
+          },
           "skills": {
             "type": "array",
             "items": {
@@ -3598,6 +3605,25 @@
           "activationRate": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "MonsterStarRecord": {
+        "required": [
+          "star",
+          "drops"
+        ],
+        "type": "object",
+        "properties": {
+          "star": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "drops": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MonsterDropRecord"
+            }
           }
         }
       },
