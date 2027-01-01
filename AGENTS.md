@@ -35,6 +35,7 @@
 - `admin` — 內容後台，Vite + React + TypeScript + Refine + Ant Design，pnpm 管理；獨立專案，不與 `frontend` 共用套件。
 - `tools/assets` — 圖片匯入工具（TypeScript、sharp），pnpm 管理；獨立專案。內容圖轉檔、上傳 R2、維護清單，見 `docs/art/README.md`。
 - `tools/content-sheet` — 遊戲內容與試算表（.xlsx）互轉（TypeScript、exceljs），pnpm 管理；獨立專案。試算表只是查閱與批次修改用的副本，正式內容仍是 `backend/content/*.json`。
+- `balance` — 數值平衡的 Lean 4 專案（公式、數值規則與證明）；獨立專案，遊戲執行時不會用到。跟 `backend/balance-baseline`（平衡報告的基準數據）是兩回事。
 
 ## 硬規則
 
@@ -95,6 +96,8 @@
 - `cd admin && pnpm dev` — 啟動內容後台（`http://localhost:5174`；`/admin`、`/openapi` proxy 到 `http://localhost:5062`，API 要以 Development 執行才有 admin 路由）。
 - `cd admin && pnpm check` — admin 的 eslint、prettier 檢查、`tsc -b`、vitest。
 - `cd admin && pnpm generate:api` — 從 `backend/openapi/EndlessBattle.Api_admin.json` 重新產生 `admin/src/api/schema.ts`，不用啟動 API。
+- `cd balance && lake build` — 建置並檢查數值平衡的 Lean 專案（需要 elan；`check.sh` 不會跑這個）。
+- `cd balance && lake exe matchups` — 讀 `backend/content`，印出各職業在各地點只用普通攻擊時打倒怪物要幾下、能撐幾下（不含技能；裸裝與商店裝備各一份）。
 
 需要資料庫的測試依賴 Docker 執行中；卡在 MySQL 啟動時先跑 `scripts/clean-test-containers.sh`。
 

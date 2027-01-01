@@ -1,0 +1,10 @@
+name = "balance"
+version = "0.1.0"
+defaultTargets = ["Balance", "matchups"]
+
+[[lean_lib]]
+name = "Balance"
+
+[[lean_exe]]
+name = "matchups"
+root = "Main"

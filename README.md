@@ -152,5 +152,6 @@ cd admin && pnpm install && pnpm dev                   # 內容後台：http://l
 | `admin/` | 內容後台（Vite＋React＋Refine＋Ant Design），只在 `Admin:Enabled` 打開時可用 |
 | `tools/assets/` | 內容圖轉檔、上傳 Cloudflare R2、維護清單 |
 | `tools/content-sheet/` | 遊戲內容與試算表（.xlsx）互轉，方便查閱與批次修改 |
+| `balance/` | 數值平衡的 Lean 4 專案（公式、數值規則與證明） |
 
 新功能、規則調整走 Spectra：提案寫在 `docs/spectra/changes/`，完成後封存並併進主規格。其餘指令、結構與規則見 [`CLAUDE.md`](CLAUDE.md)。
