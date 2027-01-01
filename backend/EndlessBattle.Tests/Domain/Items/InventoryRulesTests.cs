@@ -37,7 +37,7 @@ public class InventoryRulesTests
         Assert.Equal([(0L, "supply", 99)], Shape(result.NewEntries));
     }
 
-    // 每類 15 格加上該類自己的擴充：勳章 10 → 25、武器 5 → 20、其他 15
+    // 材料 40 格、其他 15 格，加上該類自己的擴充：勳章 10 → 25、武器 5 → 20
     [Fact]
     public void Capacity_UsesEachCategoryExpansion()
     {
@@ -47,8 +47,13 @@ public class InventoryRulesTests
 
         Assert.Equal(25, capacities[ItemCategory.Medal]);
         Assert.Equal(20, capacities[ItemCategory.Weapon]);
-        Assert.All(capacities.Where(pair => pair.Key is not (ItemCategory.Medal or ItemCategory.Weapon)), pair => Assert.Equal(15, pair.Value));
+        Assert.Equal(40, capacities[ItemCategory.Material]);
+        Assert.All(capacities.Where(pair => pair.Key is not (ItemCategory.Medal or ItemCategory.Weapon or ItemCategory.Material)), pair => Assert.Equal(15, pair.Value));
     }
+
+    [Fact]
+    public void Capacity_AddsTheExpansionToTheLargerBaseOfMaterials() =>
+        Assert.Equal(45, InventoryRules.Capacity(ItemCategory.Material, BagExpansions.None.Add(ItemCategory.Material, 5)));
 
     // 擴過的分類多出的格子放得下，沒擴的分類滿了就放不下；勳章可堆疊 99
     [Fact]

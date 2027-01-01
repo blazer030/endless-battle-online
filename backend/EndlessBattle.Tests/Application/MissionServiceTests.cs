@@ -82,10 +82,10 @@ public class MissionServiceTests
 
     private Task<IReadOnlyList<InventoryEntry>> BagAsync(Character character) => inventory.ListAsync(character.Id, CancellationToken);
 
-    // 材料分類 15 格：14 格 item-1378 ×99 ＋ 1 格 test-ore
+    // 材料分類全滿：最後一格是 test-ore，其餘 item-1378 ×99
     private async Task FillMaterialsAsync(Character character, int ore)
     {
-        for (var slot = 0; slot < 14; slot++)
+        for (var slot = 0; slot < InventoryRules.MaterialSlots - 1; slot++)
         {
             await GiveAsync(character, "item-1378", 99);
         }
@@ -390,7 +390,7 @@ public class MissionServiceTests
         var bag = await BagAsync(character);
         Assert.DoesNotContain(bag, entry => entry.ItemId == "test-ore");
         Assert.Equal(1, Assert.Single(bag, entry => entry.ItemId == "safe-refine-stone").Quantity);
-        Assert.Equal(15, bag.Count);
+        Assert.Equal(InventoryRules.MaterialSlots, bag.Count);
         Assert.Equal([new ItemQuantity("safe-refine-stone", 1)], completion.Items);
         Assert.Equal(MissionState.Completed, Assert.Single(await RecordsAsync(character)).State);
     }

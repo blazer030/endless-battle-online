@@ -33,7 +33,7 @@ public class HonourShopTests
         HonourShop.Exchange(Hero, exchange, bag, current, id => Items[id], _ => HonourMercenary, Now);
 
     private static List<InventoryEntry> FullMaterials() =>
-        Enumerable.Range(100, 15).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
+        Enumerable.Range(100, InventoryRules.MaterialSlots).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
 
     [Fact]
     public void Exchange_PaysMedalsAndAddsItem()

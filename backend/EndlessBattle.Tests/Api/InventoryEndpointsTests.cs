@@ -590,7 +590,7 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
             inventory.GetProperty("jobDamage").GetRawText());
     }
 
-    // 每類容量＝15＋該類擴充：勳章 10 → 25、武器 5 → 20、其他 15
+    // 每類容量＝基本格數（材料 40、其他 15）＋該類擴充：勳章 10 → 25、武器 5 → 20
     [Fact]
     public async Task Get_ReportsCapacityPerCategory()
     {
@@ -602,8 +602,8 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
 
         var capacities = inventory.GetProperty("bag").EnumerateArray()
             .ToDictionary(bag => bag.GetProperty("category").GetString()!, bag => bag.GetProperty("capacity").GetInt32());
-        Assert.Equal((25, 20), (capacities["Medal"], capacities["Weapon"]));
-        Assert.All(capacities.Where(pair => pair.Key is not ("Medal" or "Weapon")), pair => Assert.Equal(15, pair.Value));
+        Assert.Equal((25, 20, 40), (capacities["Medal"], capacities["Weapon"], capacities["Material"]));
+        Assert.All(capacities.Where(pair => pair.Key is not ("Medal" or "Weapon" or "Material")), pair => Assert.Equal(15, pair.Value));
     }
 
     private async Task<int> VersionAsync(long characterId)
@@ -623,20 +623,21 @@ public class InventoryEndpointsTests(MySqlDatabaseFixture database)
         inventory.GetProperty("bag").EnumerateArray()
             .ToDictionary(bag => bag.GetProperty("category").GetString()!, bag => bag.GetProperty("capacity").GetInt32());
 
-    // 3 張擴充券擴勳章兩次：勳章 25、券剩 1 張、其他 15
+    // 3 張擴充券擴勳章兩次：勳章 25、券剩 1 張、其他跟使用前一樣
     [Fact]
     public async Task Expand_AddsTicketAmountToCategory()
     {
         await using var factory = new EndlessBattleApiFactory(database);
         var (client, characterId) = await CreateCharacterAsync(factory);
         var ticket = await GiveAsync(characterId, "test-bag-expansion", 3);
+        var before = Capacities(await client.GetFromJsonAsync<JsonElement>("/api/inventory", CancellationToken));
 
         await ReadAsync(await client.PostAsJsonAsync("/api/inventory/expand", new { inventoryId = ticket, category = "Medal" }, CancellationToken));
         var inventory = await ReadAsync(await client.PostAsJsonAsync("/api/inventory/expand", new { inventoryId = ticket, category = "Medal" }, CancellationToken));
 
         var capacities = Capacities(inventory);
         Assert.Equal(25, capacities["Medal"]);
-        Assert.All(capacities.Where(pair => pair.Key != "Medal"), pair => Assert.Equal(15, pair.Value));
+        Assert.Equal(before.Where(pair => pair.Key != "Medal"), capacities.Where(pair => pair.Key != "Medal"));
         var stack = Category(inventory, "Consumable").GetProperty("items").EnumerateArray().Single(item => item.GetProperty("inventoryId").GetInt64() == ticket);
         Assert.Equal(1, stack.GetProperty("quantity").GetInt32());
     }

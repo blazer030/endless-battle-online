@@ -5,11 +5,12 @@ public sealed record AddResult(int Accepted, int Discarded, IReadOnlyList<Invent
 
 public static class InventoryRules
 {
-    public const int SlotsPerCategory = 15, StackLimit = 99;
+    // 每隻怪各有一種素材，材料的格數比較多；SlotsPerCategory 是其他分類的
+    public const int SlotsPerCategory = 15, MaterialSlots = 40, StackLimit = 99;
 
-    // 每個分類 15 格，加上該分類自己的擴充格數
+    // 分類的基本格數，加上該分類自己的擴充格數
     public static int Capacity(ItemCategory category, BagExpansions bagExpansions) =>
-        SlotsPerCategory + bagExpansions.SlotsFor(category);
+        (category == ItemCategory.Material ? MaterialSlots : SlotsPerCategory) + bagExpansions.SlotsFor(category);
 
     // 扣掉數量後的背包（扣光的格子移除），用來計算放不放得下
     public static IReadOnlyList<InventoryEntry> AfterConsuming(IReadOnlyList<InventoryEntry> bag, InventoryEntry consumed, int quantity) =>

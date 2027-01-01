@@ -299,7 +299,7 @@ public class AdventureServiceTests
         Assert.Equal((600L, false, 1), (result.Offline.AwaySeconds, result.Offline.Capped, result.Offline.LevelBefore));
     }
 
-    // 規格範例：測試雪精一場必掉鐵礦石、香菇、鐵礦石、香菇、毒蜂的針（topr 1 不擲骰）。材料分類 15 格全滿：鐵礦石 ×97、香菇 ×98、其餘 ×99
+    // 規格範例：測試雪精一場必掉鐵礦石、香菇、鐵礦石、香菇、毒蜂的針（topr 1 不擲骰）。材料分類 40 格全滿：鐵礦石 ×97、香菇 ×98、其餘 ×99
     // → 鐵礦石 98、香菇 99、鐵礦石 99 收下，第二個香菇與毒蜂的針沒有位置被丟棄
     [Fact]
     public async Task AdvanceAsync_Drops_AreGroupedByItemInFirstDropOrder()
@@ -319,17 +319,42 @@ public class AdventureServiceTests
         var character = await AddCharacterAsync();
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-iron-ore", 97), CancellationToken);
         await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-mushroom", 98), CancellationToken);
-        for (var index = 0; index < 13; index++)
+        for (var index = 0; index < 38; index++)
         {
             await inventory.AddAsync(character.Id, TestItems.Entry(0, "test-ore", 99), CancellationToken);
         }
-
 
         var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
 
         Assert.Equal([new OfflineItem("test-iron-ore", "鐵礦石", 2), new OfflineItem("test-mushroom", "香菇", 1)], result.Offline.Items);
         Assert.Equal(2, result.Offline.DiscardedItems);
         Assert.Equal(3, result.Summary.Drops);
+    }
+
+    // 規格 bag-capacity「The sixteenth material fits」
+    [Fact]
+    public async Task AdvanceAsync_KeepsTheSixteenthMaterial()
+    {
+        var content = ContentWith(
+            ("items.json", items =>
+            {
+                foreach (var index in Enumerable.Range(1, 16))
+                {
+                    items.Add(JsonNode.Parse($$"""{"id": "material-{{index}}", "name": "素材{{index}}", "category": "Material", "price": 10, "shopLevel": 1, "shopSellable": false}"""));
+                }
+            }),
+            ("monsters.json", monsters => NodeOf(monsters, "test-sprite")["drops"] = JsonNode.Parse("""[{"itemId": "material-16", "dropRarity": 1}]""")));
+        var character = await AddCharacterAsync();
+        foreach (var index in Enumerable.Range(1, 15))
+        {
+            await inventory.AddAsync(character.Id, TestItems.Entry(0, $"material-{index}", 1), CancellationToken);
+        }
+
+        var result = await ServiceWith(content).AdvanceAsync(AccountId, CancellationToken);
+
+        var drop = Assert.Single(result.Events.OfType<RewardEvent>().SelectMany(reward => reward.Drops));
+        Assert.Equal(("material-16", false), (drop.ItemId, drop.Discarded));
+        Assert.Contains(("material-16", 1), await BagAsync(character.Id));
     }
 
     // 規格情境：7 秒打 2 場雪精（0、6.5 秒開打）。討伐甲 15/30 → 17/30、討伐乙 8/10 → 10/10，打寒狼的討伐丙沒有進度、不列

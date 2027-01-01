@@ -86,11 +86,11 @@ public class MissionRewardsTests
         Assert.Equal((Hero.BaseMaxHealthPoints + 1 + 50, Hero.BaseMaxManaPoints + 1), (outcome.Character.HealthPoints, outcome.Character.ManaPoints));
     }
 
-    // 材料分類 15 格滿、沒有可疊的 safe-refine-stone
+    // 材料分類全滿、沒有可疊的 safe-refine-stone
     [Fact]
     public void Apply_RejectsWhenRewardItemsDoNotFit()
     {
-        var bag = Enumerable.Range(1, 15).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
+        var bag = Enumerable.Range(1, InventoryRules.MaterialSlots).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
 
         var outcome = Apply(Hero, Objective(level: 1, money: 50, [new ItemQuantity("safe-refine-stone", 1)]), bag);
 
@@ -165,7 +165,7 @@ public class MissionRewardsTests
     public void Apply_PetRewardRejectedWhenPetsFull()
     {
         var objective = Objective(level: 1, money: 50, [new ItemQuantity("safe-refine-stone", 1)], pet: new PetReward("test-wolf", 2));
-        var fullBag = Enumerable.Range(1, 15).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
+        var fullBag = Enumerable.Range(1, InventoryRules.MaterialSlots).Select(id => TestItems.Entry(id, "item-1378", 99)).ToList();
 
         Assert.Equal(["PETS_FULL"], Apply(Hero, objective, petCount: 50).Reasons);
         Assert.Equal(["BAG_FULL", "PETS_FULL"], Apply(Hero, objective, fullBag, petCount: 50).Reasons);

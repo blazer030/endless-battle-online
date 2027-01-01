@@ -11,7 +11,7 @@
 
 ## 2. 材料背包 40 格
 
-- [ ] 2.1 完成「Bag capacity per category」與設計「材料背包 40 格，其他分類維持 15 格」：先寫失敗測試——Domain 測材料 40、材料加 5 格擴充 45、武器 15；API 測 `GET /api/inventory` 的 Material 是 40、其他是 15，以及持有 15 種材料時第 16 種放得進去。「Earlier bag expansion carries over」與「Bag expansion ticket」的既有測試照樣通過，斷言改成其他分類跟使用前一樣。驗證：`dotnet test` 全綠。
+- [x] 2.1 完成「Bag capacity per category」與設計「材料背包 40 格，其他分類維持 15 格」：先寫失敗測試——Domain 測材料 40、材料加 5 格擴充 45、武器 15；API 測 `GET /api/inventory` 的 Material 是 40、其他是 15，以及持有 15 種材料時第 16 種放得進去。「Earlier bag expansion carries over」與「Bag expansion ticket」的既有測試照樣通過，斷言改成其他分類跟使用前一樣。驗證：`dotnet test` 全綠。
 
 ## 3. 資訊頁
 
