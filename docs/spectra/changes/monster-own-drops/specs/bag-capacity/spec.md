@@ -14,6 +14,8 @@ Each of the twelve bag categories (Weapon, Head, Body, Hand, Foot, Accessory, Co
 - **WHEN** a character whose Weapon category has 5 expansion slots and 20 weapons in it buys a weapon
 - **THEN** the purchase is refused with `BAG_FULL`
 
+---
+
 #### Scenario: Expansion adds to the larger base
 
 - **WHEN** a character with 5 expansion slots in Material requests the inventory
@@ -33,6 +35,8 @@ A character that had used the earlier bag expansions SHALL keep those slots: an 
 
 - **WHEN** the database is migrated with a character whose earlier bag bonus is 4
 - **THEN** that character's Consumable and Stone capacities are 19 and every other category has no expansion slots
+
+---
 
 ### Requirement: Bag expansion ticket
 
@@ -61,3 +65,5 @@ The content SHALL define the item `bag-expansion-ticket` named 背包擴充券: 
 
 - **WHEN** the shop's Consumable category at level 4 is requested
 - **THEN** it lists 背包擴充券 at 10,000
+
+---

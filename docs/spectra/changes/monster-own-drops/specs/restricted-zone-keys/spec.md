@@ -2,7 +2,7 @@
 
 ### Requirement: Rare monsters of the restricted area drop their own material
 
-The official content SHALL have four items of the category `Material`, each dropped by the rare monster of one place of the area `restricted` and by nothing else. The items SHALL be bound, SHALL NOT be sold by the shop and SHALL have price 8. Each drop SHALL have no level limit, so it is rolled at every star and has the same chance at every star. These materials are the monsters' own materials in the sense of capability `monster-materials`.
+The official content SHALL have four items of the category `Material`, each dropped by the rare monster of one place of the area `restricted` and by nothing else. The items SHALL be bound, SHALL NOT be sold by the shop and SHALL have price 8. Each drop SHALL have no level limit, so it can be rolled at every star. Each of the monster's star entries (capability `monster-star-settings`) SHALL name its material with the same `dropRarity`. These materials are the monsters' own materials in the sense of capability `monster-materials`.
 
 | Material | Dropped by | Place | `dropRarity` |
 | --- | --- | --- | --- |
@@ -33,3 +33,5 @@ The official content SHALL have four items of the category `Material`, each drop
 
 - **WHEN** the official content is loaded
 - **THEN** each of the four materials is named by the drops of exactly one monster, by no place's drops, by no shop and by no honour exchange
+
+---
