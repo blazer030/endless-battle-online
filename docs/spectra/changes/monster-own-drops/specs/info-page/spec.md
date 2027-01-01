@@ -17,7 +17,7 @@ It SHALL always show 取得方式 with one group per kind of source the item has
 - 掉落 with the text 尚未開放的地區 when only unreleased places drop it;
 - the text 目前沒有取得方式 when the item has none of the above.
 
-A percentage SHALL be written as in the monster detail. The chance of a 怪物掉落 or 地點掉落 row SHALL be one percentage when it is the same at every star level the source gives the item at, and otherwise the lowest and the highest joined by `～`. When the source does not give the item at every star level of the area, the chance SHALL be preceded by those star levels and a full-width space: `N 星起` when they are N and everything above it, `N 星` when it is N alone, and `N～M 星` otherwise, with N the lowest and M the highest. When other public items are made from the item, the detail SHALL show 可以做成 with one row per such item.
+A percentage SHALL be written as in the monster detail. A 怪物掉落 or 地點掉落 row SHALL show the chance of each star level separately: one line per star level at which the source gives the item, from the lowest star to the highest, each reading `<star> 星 <percentage>`; a star level at which it does not give the item SHALL have no line. When the source gives the item at every star level of the area with the same chance, the row SHALL show that one percentage without a star. When other public items are made from the item, the detail SHALL show 可以做成 with one row per such item.
 
 #### Scenario: Head of the detail
 
@@ -68,15 +68,14 @@ A percentage SHALL be written as in the monster detail. The chance of a 怪物�
 #### Scenario: Chances by star
 
 - **WHEN** the detail is shown for an item whose source has the chances of a row in the example
-- **THEN** the chance of that source reads as in the row
+- **THEN** the row of that source shows the lines of the example in that order
 
 ##### Example: an area with five star levels
 
-| Denominators by star | Chance |
+| Denominators by star | Lines |
 | --- | --- |
-| 1: 25, 2: 20, 3: 15, 4: 12, 5: 10 | `4%～10%` |
-| 3: 200, 4: 120, 5: 70 | `3 星起　0.50%～1.4%` |
+| 1: 25, 2: 20, 3: 15, 4: 12, 5: 10 | `1 星 4%`, `2 星 5%`, `3 星 6.7%`, `4 星 8.3%`, `5 星 10%` |
+| 3: 200, 4: 120, 5: 70 | `3 星 0.50%`, `4 星 0.83%`, `5 星 1.4%` |
 | 1 to 5: 3 | `33.3%` |
-| 5: 2 | `5 星起　50%` |
-| 1: 25, 2: 20 | `1～2 星　4%～5%` |
-| 2: 20 | `2 星　5%` |
+| 5: 2 | `5 星 50%` |
+| 2: 20, 3: 20 | `2 星 5%`, `3 星 5%` |

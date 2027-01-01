@@ -70,13 +70,18 @@ Each of the 21 places SHALL have one item of the category `Material` that only t
 
 ### Requirement: Drops without a connection to the monster or the place are gone
 
-In the official content a place's `drops` SHALL name only its own region egg, items of the categories `Stone` and `RefineStone`, and its star material. A monster's `drops` SHALL name no material but its own; a monster whose rarity is `Rare` MAY also drop items of the categories `Consumable`, `Stone` and `RefineStone`, and any other monster SHALL drop nothing but its own material. Items that no longer drop SHALL stay in the content, SHALL stay in the bags of characters that hold them, and SHALL stay usable, sellable and usable in recipes as before. No migration SHALL be added.
+In the official content a place's `drops` SHALL name only its own region egg, items of the categories `Stone` and `RefineStone`, and its star material. A monster's `drops` SHALL name no material but its own; besides that, a monster whose rarity is `Rare` SHALL drop only items of the categories `Stone` and `RefineStone`, and any other monster SHALL drop nothing else. Items that no longer drop SHALL stay in the content, SHALL stay in the bags of characters that hold them, and SHALL stay usable, sellable and usable in recipes as before. No migration SHALL be added.
 
 #### Scenario: An old material already owned
 
 - **GIVEN** a character whose bag holds 木材, which only 中央平原 and 廢棄洞窟 dropped before this change
 - **WHEN** the inventory is loaded after this change
 - **THEN** 木材 is still listed and can be sold as before
+
+#### Scenario: No monster drops a consumable
+
+- **WHEN** the official content is loaded
+- **THEN** no monster's drops name an item of the category `Consumable`
 
 #### Scenario: What a place still drops
 
