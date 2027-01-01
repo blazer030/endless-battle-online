@@ -11,7 +11,6 @@ public sealed class ItemSourceReader(IAreaStarsRepository areaStars, IGameConten
     {
         var stored = await areaStars.ListAsync(character.Id, cancellationToken);
         var levelBonuses = content.AllAreas.ToDictionary(area => area.Id, area => area.Stars[AreaStars.Of(area, stored).Selected - 1].LevelBonus);
-        var starCounts = content.AllAreas.ToDictionary(area => area.Id, area => area.Stars.Count);
         return new ItemSourceFinder(
             content.AllPlaces,
             content.AllEncounters.Select(row => new PlaceEncounter(row, content.GetMonster(row.MonsterId))).ToList(),
@@ -20,6 +19,6 @@ public sealed class ItemSourceReader(IAreaStarsRepository areaStars, IGameConten
             content.RefineStoneRecipes,
             content.AllItems,
             areaId => levelBonuses[areaId],
-            areaId => starCounts[areaId]);
+            areaId => content.GetArea(areaId).Stars);
     }
 }

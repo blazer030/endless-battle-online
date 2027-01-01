@@ -94,6 +94,9 @@ public sealed record DropEntry(string ItemId, int Topr, int? MinimumMonsterLevel
 {
     public bool DropsAt(int monsterLevel) => monsterLevel >= (MinimumMonsterLevel ?? monsterLevel) && monsterLevel <= (MaximumMonsterLevel ?? monsterLevel);
 
+    // 怪物等級在 minimumLevel～maximumLevel 時，有沒有一級會掉
+    public bool DropsWithin(int minimumLevel, int maximumLevel) => maximumLevel >= (MinimumMonsterLevel ?? maximumLevel) && minimumLevel <= (MaximumMonsterLevel ?? minimumLevel);
+
     // 等級範圍寫錯時是哪個欄位、怎麼錯；內容載入與後台存檔前的檢查共用
     public (string Field, string Message)? FindLevelProblem() => this switch
     {

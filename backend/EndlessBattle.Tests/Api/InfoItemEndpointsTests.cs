@@ -247,6 +247,38 @@ public class InfoItemEndpointsTests(MySqlDatabaseFixture database)
         AssertJson("""[{ "denominator": 3, "stars": [3, 4, 5] }]""", await DropsAcrossStarsAsync(minimumStars: 3, [], (4, null, null)));
     }
 
+    // 遭遇列 Lv 1～3 與 10～12 遇到時是 1～12，掉落限 5～8 落在中間的空檔：怪物資料與道具資料都算掉得到
+    [Fact]
+    public async Task A_drop_between_the_levels_of_two_rows_is_a_source()
+    {
+        var content = EditedTestContent.Load(
+            ("encounters.json", file =>
+            {
+                var rows = file["encounters"]!.AsArray();
+                foreach (var row in rows.Where(row => row!["monsterId"]!.GetValue<string>() == PublicMonster).ToList())
+                {
+                    rows.Remove(row);
+                }
+
+                rows.Add(JsonNode.Parse($$"""{ "placeId": 1, "subPlace": 1, "monsterId": "{{PublicMonster}}", "minimumLevel": 1, "maximumLevel": 3 }"""));
+                rows.Add(JsonNode.Parse($$"""{ "placeId": 1, "subPlace": 2, "monsterId": "{{PublicMonster}}", "minimumLevel": 10, "maximumLevel": 12 }"""));
+            }),
+            Items(Material("shard")),
+            ("monsters.json", file => file["monsters"]!.AsArray().Single(monster => monster!["id"]!.GetValue<string>() == PublicMonster)!["drops"] =
+                JsonNode.Parse("""[{ "itemId": "shard", "dropRarity": 4, "minimumMonsterLevel": 5, "maximumMonsterLevel": 8 }]""")));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = content };
+        var client = factory.CreateClient();
+
+        var monsters = await client.GetFromJsonAsync<JsonElement>("/api/public/info/monsters", CancellationToken);
+        var star = List(List(monsters, "monsters").Single(monster => monster.GetProperty("id").GetString() == PublicMonster), "stars")[0];
+        Assert.Equal((1, 12), (star.GetProperty("minimumLevel").GetInt32(), star.GetProperty("maximumLevel").GetInt32()));
+        Assert.Equal("shard", Assert.Single(List(star, "drops")).GetProperty("itemId").GetString());
+
+        var items = await client.GetFromJsonAsync<JsonElement>("/api/public/info/items", CancellationToken);
+        var source = Assert.Single(List(Item(List(items, "items"), "shard").GetProperty("sources"), "monsterDrops"));
+        Assert.Equal((PublicMonster, 3), (source.GetProperty("monsterId").GetString(), source.GetProperty("denominator").GetInt32()));
+    }
+
     private Task<JsonElement> DropsAcrossStarsAsync(params (int Rarity, int? Minimum, int? Maximum)[] drops) => DropsAcrossStarsAsync(1, [], drops);
 
     private Task<JsonElement> DropsAcrossStarsAsync((int Star, int? Rarity)[] stars, params (int Rarity, int? Minimum, int? Maximum)[] drops) =>

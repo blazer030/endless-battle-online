@@ -22,7 +22,7 @@ public sealed record RefineBoxSource(ItemDefinition Box, string? HonourExchangeI
 
 public sealed record ShopSource(int Level, long Price);
 
-// levelBonusOf：大區 id → 角色在那個大區選的星數的加級；starCountOf：大區 id → 那個大區有幾顆星
+// levelBonusOf：大區 id → 角色在那個大區選的星數的加級；starsOf：大區 id → 那個大區的每顆星
 public sealed class ItemSourceFinder(
     IReadOnlyList<PlaceDefinition> places,
     IReadOnlyList<PlaceEncounter> encounters,
@@ -31,13 +31,18 @@ public sealed class ItemSourceFinder(
     IReadOnlyList<Recipe> refineStoneRecipes,
     IReadOnlyList<ItemDefinition> items,
     Func<string, int> levelBonusOf,
-    Func<string, int> starCountOf)
+    Func<string, IReadOnlyList<AreaStar>> starsOf)
 {
-    // 怪物的掉落：道具 → 掉它的怪物出現的每一列與那一列的哪顆星會掉
-    private readonly ILookup<string, (EncounterRow Row, int Star)> monsterDrops = encounters
-        .SelectMany(encounter => Enumerable.Range(encounter.Row.MinimumStars, AreaStar.MaximumStars - encounter.Row.MinimumStars + 1)
-            .SelectMany(star => encounter.Monster.DropsAtStar(star).Select(drop => (drop.ItemId, Source: (encounter.Row, star)))))
-        .ToLookup(pair => pair.ItemId, pair => pair.Source);
+    // 怪物的掉落：地點與道具 → 掉它的怪物在那裡（含全域）、會掉的那幾顆星遇得到的每一列
+    private readonly ILookup<(int PlaceId, string ItemId), EncounterRow> monsterDrops = places
+        .SelectMany(place => encounters
+            .Where(encounter => MonsterPool.InPlace(encounter.Row, place.Id))
+            .GroupBy(encounter => encounter.Monster.Id)
+            .SelectMany(rows => MonsterDrops.ByStar(starsOf(place.AreaId), [.. rows])
+                .SelectMany(drop => rows
+                    .Where(encounter => encounter.Row.MinimumStars <= drop.Star)
+                    .Select(encounter => (Key: (place.Id, drop.Drop.ItemId), encounter.Row)))))
+        .ToLookup(pair => pair.Key, pair => pair.Row);
 
     private readonly IReadOnlyList<ItemDefinition> refineBoxes = items.Where(item => item.Consumable == ConsumableKind.RefineBox).ToList();
 
@@ -56,26 +61,18 @@ public sealed class ItemSourceFinder(
         .ToList();
 
     // OrderBy 是穩定排序：下限相同時維持內容順序
-    private IReadOnlyList<DropPlace> DropsOf(string itemId)
-    {
-        var sources = monsterDrops[itemId].ToList();
-        return places
-            .Select(place => (
-                Place: place,
-                Listed: place.Drops.Any(drop => drop.ItemId == itemId),
-                // 全域的遭遇列每個地點都算；大區沒有的星數不算
-                Rows: sources
-                    .Where(source => (source.Row.PlaceId == place.Id || source.Row.PlaceId == MonsterPool.GlobalPlaceId) && source.Star <= starCountOf(place.AreaId))
-                    .Select(source => source.Row)
-                    .ToList()))
-            .Where(candidate => candidate.Listed || candidate.Rows.Count > 0)
-            .Select(candidate => new DropPlace(
-                candidate.Place,
-                candidate.Listed ? null : OnlySubPlace(candidate.Rows),
-                PlaceRecommendation.RangeOf(candidate.Place, levelBonusOf(candidate.Place.AreaId)).Minimum))
-            .OrderBy(drop => drop.RecommendedMinimum)
-            .ToList();
-    }
+    private IReadOnlyList<DropPlace> DropsOf(string itemId) => places
+        .Select(place => (
+            Place: place,
+            Listed: place.Drops.Any(drop => drop.ItemId == itemId),
+            Rows: monsterDrops[(place.Id, itemId)].ToList()))
+        .Where(candidate => candidate.Listed || candidate.Rows.Count > 0)
+        .Select(candidate => new DropPlace(
+            candidate.Place,
+            candidate.Listed ? null : OnlySubPlace(candidate.Rows),
+            PlaceRecommendation.RangeOf(candidate.Place, levelBonusOf(candidate.Place.AreaId)).Minimum))
+        .OrderBy(drop => drop.RecommendedMinimum)
+        .ToList();
 
     private static int? OnlySubPlace(IReadOnlyList<EncounterRow> rows) =>
         rows.All(row => row.SubPlace == rows[0].SubPlace) ? rows[0].SubPlace : null;

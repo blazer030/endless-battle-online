@@ -53,7 +53,7 @@ public class ItemSourcesTests
         RefineStoneRecipes.Of(Stones, [new RefineStoneCombination(8, [1, 6])]),
         [Box("refine-box", ConsumableKind.RefineBox, 3), Box("plain-box", ConsumableKind.RefineBox, 1), Box("gem-box", ConsumableKind.StoneBox, 2)],
         _ => levelBonus,
-        _ => 1);
+        _ => [AreaStar.First]);
 
     private static ItemDefinition Item(string id) => TestItems.Item(id, ItemCategory.Material) with
     {
@@ -113,9 +113,22 @@ public class ItemSourcesTests
         var lateRow = TestEncounters.Row(late, 1, 1);
         var finder = new ItemSourceFinder(
             [First], [TestEncounters.Row(some, 1, 1), lateRow with { Row = lateRow.Row with { MinimumStars = 3 } }, TestEncounters.Row(every, 1, 1)],
-            [], [], [], [], _ => 0, _ => 3);
+            [], [], [], [], _ => 0, _ => [AreaStar.First, AreaStar.First, AreaStar.First]);
 
         Assert.Equal(isListed, finder.Of(Item(itemId)).Drops.Count == 1);
+    }
+
+    // 規格 monster-star-settings「A drop out of the monster's levels is not a source」：Lv 1～3，2 星加 12 級，藥草只在 10 級以上掉
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(2, true)]
+    public void Of_LeavesOutADropTheLevelsDoNotReach(int starCount, bool isListed)
+    {
+        var monster = Monster("a") with { Drops = [new DropEntry("herb", 1, MinimumMonsterLevel: 10)] };
+        var finder = new ItemSourceFinder(
+            [First], [TestEncounters.Row(monster, 1, 1, 1, 3)], [], [], [], [], _ => 0, _ => [.. new[] { AreaStar.First, new AreaStar(12, 1) }.Take(starCount)]);
+
+        Assert.Equal(isListed, finder.Of(Item("herb")).Drops.Count == 1);
     }
 
     [Fact]
