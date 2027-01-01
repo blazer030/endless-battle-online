@@ -23,9 +23,9 @@
 
 測試不讀正式內容，所以這一組不新增測試，由既有的載入測試與 5.1 的比對腳本驗證。
 
-- [ ] 4.1 道具：`backend/content/items.json` 照實作約定與設計「分配以 drops.json 與 materials.json 為準」多 211 種素材；設計「沿用名稱相符的舊材料」的 17 種不新增；既有道具一個字都不變。驗證：載入測試通過，`git diff` 只有新增的行（最後一筆的逗號除外）。 [after: 2.1]
-- [ ] 4.2 怪物與地點：`monsters.json` 的 211 隻照 `drops.json` 寫上 `stars`（設計「每一星的包放什麼」「石頭誰掉、掉幾級」），原本的 `drops` 改成空清單；`world.json` 的 21 個地點照設計「地點只留地區蛋」。涵蓋「Every monster drops a material of its own」「The chance of an own material rises with the star」「Each place has a star material from three stars」「Drops without a connection to the monster or the place are gone」「Rare monsters of the restricted area drop their own material」「A monster drops stones of one kind only」「The stone's level and chance follow the area and the star」「The highest stones are only made」。驗證：載入測試通過；既有測試因正式內容改變而失敗時回報主 session，不要只改數字。 [after: 4.1, 1.2, 1.3, 1.4, 3.2, 3.3]
-- [ ] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.2]
+- [x] 4.1 道具：`backend/content/items.json` 照實作約定與設計「分配以 drops.json 與 materials.json 為準」多 211 種素材；設計「沿用名稱相符的舊材料」的 17 種不新增；既有道具一個字都不變。驗證：載入測試通過，`git diff` 只有新增的行（最後一筆的逗號除外）。 [after: 2.1]
+- [x] 4.2 怪物與地點：`monsters.json` 的 211 隻照 `drops.json` 寫上 `stars`（設計「每一星的包放什麼」「石頭誰掉、掉幾級」），原本的 `drops` 改成空清單；`world.json` 的 21 個地點照設計「地點只留地區蛋」。涵蓋「Every monster drops a material of its own」「The chance of an own material rises with the star」「Each place has a star material from three stars」「Drops without a connection to the monster or the place are gone」「Rare monsters of the restricted area drop their own material」「A monster drops stones of one kind only」「The stone's level and chance follow the area and the star」「The highest stones are only made」。驗證：載入測試通過；既有測試因正式內容改變而失敗時回報主 session，不要只改數字。 [after: 4.1, 1.2, 1.3, 1.4, 3.2, 3.3]
+- [x] 4.3 `./scripts/check.sh` exit code 0。 [after: 4.2]
 
 ## 5. 確認（主 session）
 
