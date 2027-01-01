@@ -43,3 +43,6 @@
 - [x] 6.3 完成規格情境「An NPC with star settings is refused」：NPC 帶 `stars`（含空清單）時載入失敗，錯誤指出 NPC 與欄位。驗證：有內容與空清單各一個載入測試；後台原樣開啟再儲存 NPC 不改變紀錄。 [after: 4.3]
 - [x] 6.4 前端測試用的背包假資料，材料容量改成 40，跟遊戲規則一致。驗證：`frontend` 的 `pnpm check`。 [after: 4.3]
 - [x] 6.5 `./scripts/check.sh` exit 0。 [after: 6.1, 6.2, 6.3, 6.4]
+- [ ] 6.6 完成「Item sources」的情境「A drop limited to the levels of one sub place」：遊戲內的道具來源判斷小地區時，只算自己的等級（含加級）碰得到掉落範圍的遭遇列；沒有單獨一列碰得到時才算全部。`MonsterDrops.ByStar` 的註解一併寫清楚：最低～最高等級對整個地點成立，選了小地區時只遇得到那個小地區的等級。驗證：該情境的測試，以及既有「fang」「hide」兩列照舊。 [after: 6.5]
+- [ ] 6.7 補上掉落機率例子「dropRarity 3 → 1/2」的測試。驗證：`Drop_denominators` 多一列並通過。 [after: 6.5]
+- [ ] 6.8 `./scripts/check.sh` exit 0。 [after: 6.6, 6.7]

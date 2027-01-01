@@ -38,10 +38,11 @@
 - `restricted-zone-keys`: 鑰匙素材就是那四隻稀有怪的專屬素材，寫在每一星的設定裡
 - `public-game-data`: 怪物的掉落放到各星底下；道具的怪物掉落每個機率一筆並帶星數
 - `info-page`: 怪物明細讀所選星數的掉落；道具明細標出星數
+- `forge`：道具來源看怪物在那一星的掉落與等級範圍，小地區也照這個判斷。
 
 ## Impact
 
-- Affected specs: `monster-star-settings`、`monster-materials`、`stone-drops`（新增）；`bag-capacity`、`restricted-zone-keys`、`public-game-data`、`info-page`（修改）
+- Affected specs: `monster-star-settings`、`monster-materials`、`stone-drops`（新增）；`bag-capacity`、`restricted-zone-keys`、`public-game-data`、`info-page`、`forge`（修改）
 - Affected code:
   - content：`backend/content/items.json`、`backend/content/monsters.json`、`backend/content/world.json`
   - Domain：`backend/EndlessBattle.Domain/Content/MonsterDefinition.cs`、`backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs`、`backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs`、`backend/EndlessBattle.Domain/World/ItemSources.cs`、`backend/EndlessBattle.Domain/Items/InventoryRules.cs`

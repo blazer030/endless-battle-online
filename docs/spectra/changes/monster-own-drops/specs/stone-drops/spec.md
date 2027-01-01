@@ -31,7 +31,7 @@ Within one star of an area, a monster SHALL drop the same level of its stone at 
 | 9, 10 | level 5 | level 3 |
 | 11, 12 | level 6 | level 3 |
 
-The chance SHALL rise with each step spent at the same level and return to the first chance at the next level. On an ordinary monster a refine stone's two steps SHALL be 1 in 400 and 1 in 300, and a magic stone's four steps 1 in 400, 1 in 350, 1 in 300 and 1 in 250; on an elite monster 1 in 200 and 1 in 150, and 1 in 200, 1 in 175, 1 in 150 and 1 in 125; on a rare monster 1 in 80 and 1 in 60, and 1 in 80, 1 in 70, 1 in 60 and 1 in 50 — before a mercenary's adjustment.
+The chance SHALL rise with each step spent at the same level and return to the first chance at the next level. Being elite is not a field of the content: the elite monsters are the 21 below, one per place, and a rare monster is one whose `rarity` says so (`monster-1009` 洞穴棕熊, `monster-1021` 鏽釜骷髏兵, `monster-1032` 灰翼墮者, `monster-1040` 晶甲騎士, `monster-1052` 試鍊石牛, `monster-1060` 草原白虎, `monster-1072` 殿堂審判者, `monster-1078` 人馬戰士, `monster-1092` 霧林鹿王, `monster-1101` 亡靈騎士長, `monster-1112` 冰峰飛龍, `monster-1122` 星晶獸王, `monster-1131` 熔砂炎獅, `monster-1139` 遺跡黑衛, `monster-1151` 無首騎士, `monster-1160` 珊瑚巨像, `monster-1172` 煉獄炎魔, `monster-1182` 縫合獸, `monster-1189` 齒輪塔心, `monster-1202` 鐘擺行者, `monster-1210` 黑曜使徒). On an ordinary monster a refine stone's two steps SHALL be 1 in 400 and 1 in 300, and a magic stone's four steps 1 in 400, 1 in 350, 1 in 300 and 1 in 250; on an elite monster 1 in 200 and 1 in 150, and 1 in 200, 1 in 175, 1 in 150 and 1 in 125; on a rare monster 1 in 80 and 1 in 60, and 1 in 80, 1 in 70, 1 in 60 and 1 in 50 — before a mercenary's adjustment.
 
 #### Scenario: One star, one stone and one chance
 
