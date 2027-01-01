@@ -351,7 +351,7 @@ export const agilityAndSpiritCombatWeights: CombatWeights = {
   magicArmor: noWeights,
 }
 
-// 十二個分類都列出，道具依分類放進對應的格子；容量同後端預設 15
+// 十二個分類都列出，道具依分類放進對應的格子；容量同後端預設（材料 40、其他 15）
 export const makeInventory = (
   items: InventoryItem[] = [],
   overrides: Partial<InventoryVo> = {},
@@ -359,7 +359,7 @@ export const makeInventory = (
   InventoryVo.create({
     bag: itemCategoryIds.map((category) => ({
       category,
-      capacity: 15,
+      capacity: category === "Material" ? 40 : 15,
       items: items.filter((item) => item.category === category),
     })),
     equipment: [],
