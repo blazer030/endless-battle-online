@@ -107,12 +107,16 @@ public class MonsterStarSettingsTests
         Assert.Contains(named, message);
     }
 
-    // NPC 不戰鬥，原本就不能有掉落
-    [Fact]
-    public void An_npc_cannot_drop_at_a_star()
+    // 規格「An NPC with star settings is refused」：NPC 不戰鬥，空清單也不行
+    [Theory]
+    [InlineData("""[{ "star": 2, "drops": [{ "itemId": "test-ore", "dropRarity": 5 }] }]""")]
+    [InlineData("""[{ "star": 2, "drops": [] }]""")]
+    [InlineData("[]")]
+    public void An_npc_with_star_settings_is_rejected(string stars)
     {
-        var message = EditedTestContent.Rejected(WithStars("""[{ "star": 2, "drops": [{ "itemId": "test-ore", "dropRarity": 5 }] }]""", "test-herald")).Message;
+        var message = EditedTestContent.Rejected(WithStars(stars, "test-herald")).Message;
 
         Assert.Contains("NPC test-herald", message);
+        Assert.Contains("stars", message);
     }
 }

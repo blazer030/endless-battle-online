@@ -1520,7 +1520,7 @@ public sealed class JsonGameContent : IGameContent
     private static void ValidateMissionMonster(
         MonsterDefinition monster, Dictionary<string, MissionDefinition> missions, ILookup<string, int> monsterPlaces)
     {
-        if (monster.Npc && (monster.MissionId is null || monster.Drops.Count > 0 || monster.Stars.Any(settings => settings.Drops.Count > 0) || monster.Skills.Count > 0))
+        if (monster.Npc && (monster.MissionId is null || monster.Drops.Count > 0 || monster.Skills.Count > 0))
         {
             throw new GameContentException($"NPC {monster.Id} 必須有 missionId，且不能有掉落與技能");
         }
@@ -1762,6 +1762,12 @@ public sealed class JsonGameContent : IGameContent
 
     private static IReadOnlyList<MonsterStarSettings> ToStarSettings(MonsterEntry entry)
     {
+        // 載入後空清單跟沒寫分不出來，所以在這裡擋
+        if (entry.Npc && entry.Stars is not null)
+        {
+            throw new GameContentException($"NPC {entry.Id} 不能有 stars");
+        }
+
         var settings = (entry.Stars ?? [])
             .Select((star, index) => new MonsterStarSettings(
                 star.Star ?? throw new GameContentException($"怪物 {entry.Id} 的 stars 第 {index + 1} 筆必須寫明 star"),

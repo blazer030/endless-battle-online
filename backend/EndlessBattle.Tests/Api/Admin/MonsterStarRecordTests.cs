@@ -21,16 +21,16 @@ public class MonsterStarRecordTests(MySqlDatabaseFixture database)
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(expected), actual), $"預期 {expected}\n實際 {actual?.ToJsonString()}");
 
     [Fact]
-    public async Task Monsters_with_and_without_star_settings_save_unchanged()
+    public async Task Monsters_with_and_without_star_settings_and_npcs_save_unchanged()
     {
         using var directories = new AdminContentDirectories();
         await using var factory = new EndlessBattleApiFactory(database);
         var client = directories.CreateClient(factory);
 
-        foreach (var id in new[] { "test-sprite", "test-decimal-beast" })
+        foreach (var id in new[] { "test-sprite", "test-decimal-beast", "test-herald" })
         {
             var monster = await client.GetFromJsonAsync<JsonObject>($"/admin/content/monsters/{id}", CancellationToken);
-            Assert.Equal(id == "test-sprite", monster!["stars"]!.AsArray().Count == 0);
+            Assert.Equal(id != "test-decimal-beast", monster!["stars"]!.AsArray().Count == 0);
             (await client.PutAsJsonAsync($"/admin/content/monsters/{id}", monster, CancellationToken)).EnsureSuccessStatusCode();
         }
 
