@@ -6,12 +6,17 @@ Settings a monster carries for one star of its area, so that what a monster is c
 
 ### Requirement: A monster can carry settings for a star
 
-A monster in `monsters.json` SHALL accept an optional `stars` list. Each entry SHALL have `star` (an integer from 1 to 5) and `drops` (a list of drops written as the monster's own `drops` are, which may be empty). Loading the content and saving a monster in the admin SHALL be refused when a `star` is missing, outside 1 to 5 or repeated within the monster, when an entry has no `drops`, or when a drop of an entry fails a check that the monster's own drops must pass. A monster without `stars` SHALL behave as before.
+A monster in `monsters.json` SHALL accept an optional `stars` list. Each entry SHALL have `star` (an integer from 1 to 5) and `drops` (a list of drops written as the monster's own `drops` are, which may be empty). Loading the content SHALL fail when a `star` is missing, outside 1 to 5 or repeated within the monster, when an entry has no `drops`, when a drop of an entry fails a check that the monster's own drops must pass, or when an NPC (`npc` true) has `stars`, even an empty list. In the admin, a fault of the star list itself (a `star` outside 1 to 5 or repeated) SHALL refuse the save, and a fault of a drop SHALL be handled as the same fault in the monster's own drops is: the draft reports it and cannot be published. A monster without `stars` SHALL behave as before.
 
 #### Scenario: A repeated star is refused
 
 - **WHEN** content is loaded in which a monster's `stars` has two entries with `star` 2
 - **THEN** loading fails and the error names that monster and its `stars`
+
+#### Scenario: An NPC with star settings is refused
+
+- **WHEN** content is loaded in which an NPC has `stars`, with entries or empty
+- **THEN** loading fails and the error names that NPC and its `stars`
 
 #### Scenario: A monster without star settings loads as before
 
@@ -20,7 +25,7 @@ A monster in `monsters.json` SHALL accept an optional `stars` list. Each entry S
 
 ### Requirement: A monster's drops at a star come from that star's entry
 
-Wherever a monster's drops are rolled or listed for a star — an adventure fight, a mercenary's fight, the item sources shown in the game and the public data of the information page — the monster's drops at that star SHALL be the `drops` of its entry for that star when it has one, in place of the monster's own `drops`, and the monster's own `drops` otherwise. The monster level range of a drop SHALL still apply. Places' drops SHALL be unaffected.
+Wherever a monster's drops are rolled or listed for a star — an adventure fight, a mercenary's fight, the item sources shown in the game and the public data of the information page — the monster's drops at that star SHALL be the `drops` of its entry for that star when it has one, in place of the monster's own `drops`, and the monster's own `drops` otherwise. The monster level range of a drop SHALL still apply: a drop can be rolled, and is listed as a source, only at stars where the monster's levels at that star, from its lowest to its highest including the levels the star adds, reach into the range. Places' drops SHALL be unaffected.
 
 ##### Example: drops by star
 
@@ -37,6 +42,12 @@ Wherever a monster's drops are rolled or listed for a star — an adventure figh
 - **GIVEN** the monster of the example
 - **WHEN** it is beaten in an adventure at two stars
 - **THEN** only 紫精鍊石LV1 can drop from the monster, and 藥草 cannot
+
+#### Scenario: A drop out of the monster's levels is not a source
+
+- **GIVEN** an area whose star 2 adds 12 levels, and a monster met there at levels 1 to 3 that drops 藥草 only at monster levels 10 and above
+- **WHEN** the item sources of 藥草 are listed
+- **THEN** the monster is a source at star 2 and not at star 1
 
 ### Requirement: The admin edits a monster's star settings
 
