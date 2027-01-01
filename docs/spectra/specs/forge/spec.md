@@ -868,7 +868,7 @@ tests:
 
 The sources of an item SHALL be computed from the content and reported as `drops`, `shop`, `honour`, `recipeIds` and `boxes`:
 
-- `drops` SHALL have one entry per place where the item can drop: the place's drop table lists it, or a monster with an encounter at the place has it among its drops. Each entry SHALL carry `placeId`, `placeName`, `areaId`, `recommendedMinimum` (the lower end of the place's recommended level range as `GET /api/world` reports it for this character, which includes the level bonus of the stars the character selected on that continent) and `subPlace`. `subPlace` SHALL be the sub place's number when the place's drop table does not list the item and every encounter at the place of the monsters that drop it is in that one sub place; otherwise it SHALL be null. The entries SHALL be ordered by `recommendedMinimum` ascending and then by the place's order in the content.
+- `drops` SHALL have one entry per place where the item can drop: the place's drop table lists it, or a monster with an encounter at the place has it among its drops at some star of the area at which the monster is met, with a monster level range that reaches into the monster's levels at that star (capability `monster-star-settings`). Each entry SHALL carry `placeId`, `placeName`, `areaId`, `recommendedMinimum` (the lower end of the place's recommended level range as `GET /api/world` reports it for this character, which includes the level bonus of the stars the character selected on that continent) and `subPlace`. `subPlace` SHALL be the sub place's number when the place's drop table does not list the item and every encounter at the place that can give it is in that one sub place; otherwise it SHALL be null. An encounter of a monster that drops the item can give it when, at some star at which the encounter is met and the monster drops the item, the encounter's own levels with the levels the star adds reach into the drop's monster level range; when no single encounter of that monster does so, each of its encounters met at a star at which the monster drops the item counts. The entries SHALL be ordered by `recommendedMinimum` ascending and then by the place's order in the content.
 - `shop` SHALL carry `level` (the item's shop level) and `price` when the shop sells the item, and SHALL be null otherwise.
 - `honour` SHALL carry `exchangeId` of the first honour exchange in content order that gives the item, and SHALL be null when none does.
 - `recipeIds` SHALL list the id of every recipe whose result is the item: the recipes of the content in content order, then the item's merge recipe, then its combination recipe (see "Refine stone recipes"). It SHALL be empty when nothing makes the item.
@@ -923,136 +923,82 @@ An item with no drop entry, a null `shop`, a null `honour`, an empty `recipeIds`
 - **WHEN** the stone's sources are computed
 - **THEN** its `boxes` entry for that box has a null `honour`
 
+#### Scenario: A drop limited to the levels of one sub place
+
+- **GIVEN** a monster met in sub place 1 of place 2 at levels 1 to 3 and in sub place 2 at levels 10 to 12, on a continent whose only star adds no levels, that drops an item only at monster levels 10 to 12
+- **WHEN** the sources of the item are computed
+- **THEN** `drops` has one entry for place 2 with sub place 2
+
 
 <!-- @trace
-source: forge-merge-removal
-updated: 2026-12-27
+source: monster-own-drops
+updated: 2027-01-01
 code:
-  - docs/art/prompts/demo/MonsterRestricted.md
-  - frontend/src/ui/forge/ForgePicture.tsx
-  - frontend/src/ui/forge/RefineCard.tsx
-  - frontend/src/ui/kit/StatusTag.tsx
-  - frontend/src/game/forgeEquipment.ts
-  - frontend/src/game/equipmentActivity.ts
-  - frontend/src/ui/kit/SectionHeading.tsx
-  - frontend/src/ui/theme.css
-  - frontend/src/api/client.ts
-  - backend/EndlessBattle.Tests/Api/ForgeEndpointsTests.cs
-  - frontend/src/game/forgeResults.ts
-  - frontend/src/render/forgeLedgerBook.ts
-  - frontend/src/ui/forge/ForgeResultDialog.tsx
-  - frontend/src/ui/kit/ListRow.tsx
-  - backend/EndlessBattle.Tests/Domain/Forge/StoneMergeTests.cs
-  - frontend/src/game/inventory.ts
-  - frontend/src/game/infoGuidePage.ts
-  - backend/EndlessBattle.Tests/Application/ForgeServiceTests.cs
-  - frontend/src/ui/kit/Panel.tsx
-  - frontend/src/ui/kit/Switch.tsx
-  - frontend/src/game/forgePlaces.ts
-  - frontend/src/ui/kit/TalkLayer.stories.tsx
-  - frontend/src/ui/forge/MergeCard.tsx
-  - frontend/src/game/itemSources.ts
-  - frontend/src/api/forgeData.ts
-  - frontend/src/game/forge.ts
-  - frontend/src/ui/forge/SourceList.tsx
-  - frontend/src/ui/kit/Switch.stories.tsx
-  - docs/art/README.md
-  - frontend/src/ui/forge/RecipeLedger.tsx
-  - frontend/src/ui/forge/testing.ts
-  - frontend/src/assets/content-manifest.json
-  - frontend/src/game/forgeCards.ts
-  - frontend/src/motion/timings.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/kit/Slider.tsx
-  - frontend/src/ui/forge/tagsOf.tsx
-  - frontend/src/ui/forge/ForgePage.css
-  - frontend/src/ui/forge/EquipmentLedger.tsx
-  - frontend/src/ui/forge/LedgerPage.tsx
-  - frontend/src/game/forgeRecipes.ts
-  - frontend/src/ui/kit/TalkLayer.tsx
-  - backend/EndlessBattle.Domain/Forge/StoneMerge.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - frontend/src/ui/kit/ListRow.stories.tsx
-  - frontend/src/ui/forge/ForgeTalkCard.tsx
-  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
-  - frontend/src/ui/kit/Slider.stories.tsx
-  - frontend/src/game/forgeRules.ts
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
   - frontend/src/api/schema.ts
-  - frontend/src/ui/forge/SocketCard.tsx
-  - frontend/src/ui/kit/Amount.tsx
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - frontend/src/ui/forge/EquipmentPanels.tsx
-  - frontend/src/game/forgeSynthesis.ts
-  - frontend/src/ui/bag/BagScreen.tsx
-  - frontend/src/ui/forge/SmithTalk.tsx
-  - frontend/src/ui/stage/screenImages.ts
-  - frontend/src/ui/forge/ForgeTags.tsx
-  - frontend/src/assets/forge/ledger-socket.webp
-  - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/ui/forge/forgeScreenTesting.tsx
-  - frontend/src/ui/kit/DialogueBox.tsx
-  - frontend/src/ui/kit/kit.css
-  - backend/EndlessBattle.Api/Endpoints/ForgeEndpoints.cs
-  - frontend/src/game/forgeTags.ts
-  - frontend/src/game/forgeTalk.ts
-  - frontend/src/ui/shop/ShopInterior.css
-  - frontend/src/ui/forge/ForgeScreen.tsx
-  - frontend/src/assets/forge/ledger-refine.webp
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
   - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/assets/forge/ledger-synthesis.webp
-  - frontend/src/ui/forge/ItemSources.tsx
-  - frontend/src/game/forgeScreen.ts
-  - frontend/src/ui/forge/SynthesisPanels.tsx
-  - docs/art/prompts/demo/README.md
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
   - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
-  - frontend/src/ui/forge/smithSpeech.ts
-  - frontend/src/ui/forge/forgeAction.ts
-  - frontend/src/ui/forge/ForgeCard.tsx
-  - frontend/src/ui/kit/MoneyPill.tsx
-  - frontend/src/ui/kit/PictureFrame.tsx
-  - frontend/src/ui/kit/DialogueBox.stories.tsx
-  - frontend/src/ui/kit/StatusTag.stories.tsx
-  - frontend/src/ui/forge/ForgeScreen.css
-  - frontend/src/game/forgeRecipeRules.ts
-  - frontend/src/game/equipmentStats.ts
-  - frontend/src/ui/forge/RecipeCard.tsx
-  - frontend/src/ui/forge/RecipeCards.tsx
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
 tests:
-  - frontend/src/game/forge.test.ts
-  - frontend/src/game/forgeResults.test.ts
-  - frontend/src/game/forgeRecipes.test.ts
-  - frontend/src/ui/kit/DialogueBox.test.tsx
-  - frontend/src/game/forgeCards.test.ts
-  - frontend/src/game/forgePlaces.test.ts
-  - frontend/src/ui/forge/ForgeMerge.test.tsx
-  - frontend/src/ui/forge/ForgeRefine.test.tsx
-  - frontend/src/game/forgeRecipeRules.test.ts
-  - frontend/src/game/forgeEquipment.test.ts
-  - frontend/src/game/forgeRules.test.ts
-  - frontend/src/game/forgeScreen.test.ts
-  - frontend/src/ui/forge/ForgeLedger.test.tsx
-  - frontend/src/api/client.test.ts
-  - frontend/src/ui/kit/TalkLayer.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/api/forgeData.test.ts
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/ui/forge/ForgeActions.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/kit/Switch.test.tsx
-  - frontend/src/ui/GameScreen.test.tsx
-  - frontend/src/game/itemSources.test.ts
-  - frontend/src/game/forgeTalk.test.ts
-  - frontend/src/ui/forge/ForgeSocket.test.tsx
-  - frontend/src/ui/stage/screenImages.test.ts
-  - frontend/src/ui/forge/ForgeSynthesis.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/game/forgeSynthesis.test.ts
-  - frontend/src/ui/ForgeSourceVisits.test.tsx
-  - frontend/src/render/forgeLedgerBook.test.ts
-  - frontend/src/ui/forge/ForgeSources.test.tsx
-  - frontend/src/ui/kit/Slider.test.tsx
-  - frontend/src/ui/forge/ForgeScreen.test.tsx
 -->
 
 ---

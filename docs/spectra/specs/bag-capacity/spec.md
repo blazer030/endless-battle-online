@@ -8,12 +8,12 @@ The bag holds a character's items in twelve categories. This capability covers h
 
 ### Requirement: Bag capacity per category
 
-Each of the twelve bag categories (Weapon, Head, Body, Hand, Foot, Accessory, Consumable, Stone, RefineStone, Material, Medal, Key) SHALL have a capacity of 15 slots plus that category's own expansion slots. A new character SHALL have no expansion slots in any category. Adding items to the bag (shop purchase, unequipping, battle drops, mission rewards, honour exchanges, item use, forge results) SHALL use the capacity of the item's category. `GET /api/inventory` SHALL report each category's capacity in `bag[].capacity`.
+Each of the twelve bag categories (Weapon, Head, Body, Hand, Foot, Accessory, Consumable, Stone, RefineStone, Material, Medal, Key) SHALL have a capacity of its base slots plus that category's own expansion slots. The base SHALL be 40 slots for Material and 15 slots for every other category, for new and existing characters alike. A new character SHALL have no expansion slots in any category. Adding items to the bag (shop purchase, unequipping, battle drops, mission rewards, honour exchanges, item use, forge results) SHALL use the capacity of the item's category. `GET /api/inventory` SHALL report each category's capacity in `bag[].capacity`.
 
 #### Scenario: Capacities with expansions in two categories
 
 - **WHEN** a character with 10 expansion slots in Medal and 5 in Weapon requests the inventory
-- **THEN** Medal reports capacity 25, Weapon reports capacity 20 and every other category reports capacity 15
+- **THEN** Medal reports capacity 25, Weapon reports capacity 20, Material reports capacity 40 and every other category reports capacity 15
 
 #### Scenario: Full category refuses a purchase
 
@@ -22,110 +22,88 @@ Each of the twelve bag categories (Weapon, Head, Body, Hand, Foot, Accessory, Co
 
 
 <!-- @trace
-source: bag-expansion-rules
-updated: 2026-12-02
+source: monster-own-drops
+updated: 2027-01-01
 code:
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Application/Economy/DepotService.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Inventory/IDepotRepository.cs
-  - backend/EndlessBattle.Api/Endpoints/DepotEndpoints.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterDepot.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropApplier.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/BagExpansionsJson.cs
-  - backend/db/ddl/V000000024__remove_bank.sql
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/db/ddl/V000000025__remove_depot.sql
-  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionsTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryDepotRepository.cs
-  - backend/db/ddl/V000000022__bag_expansions_per_category.sql
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Program.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/BagScreen.tsx
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Domain/Items/BagExpansions.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/BankEndpoints.cs
-  - backend/EndlessBattle.Domain/Economy/DepotRules.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/DepotRulesTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Infrastructure/Persistence/DepotRepository.cs
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Domain/Economy/Bank.cs
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - frontend/src/ui/BagScreen.css
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Items/BagExpansion.cs
-  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/content/missions.json
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Domain/Honour/HonourShop.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/BankTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Economy/BankService.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
   - backend/EndlessBattle.Domain/Items/InventoryRules.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropApplierTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
   - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/character.ts
-  - backend/content/recipes.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
 tests:
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/client.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/inventoryData.test.ts
 -->
+
+---
+
+#### Scenario: Expansion adds to the larger base
+
+- **WHEN** a character with 5 expansion slots in Material requests the inventory
+- **THEN** Material reports capacity 45
+
+#### Scenario: The sixteenth material fits
+
+- **GIVEN** a character without expansion slots whose bag holds 15 different materials
+- **WHEN** a won fight drops another material the character does not hold
+- **THEN** the material is put in the bag and is not reported as discarded
 
 ---
 ### Requirement: Earlier bag expansion carries over
@@ -135,113 +113,78 @@ A character that had used the earlier bag expansions SHALL keep those slots: an 
 #### Scenario: Earlier bonus of 4
 
 - **WHEN** the database is migrated with a character whose earlier bag bonus is 4
-- **THEN** that character's Consumable and Stone capacities are 19 and every other category's capacity is 15
+- **THEN** that character's Consumable and Stone capacities are 19 and every other category has no expansion slots
 
 
 <!-- @trace
-source: bag-expansion-rules
-updated: 2026-12-02
+source: monster-own-drops
+updated: 2027-01-01
 code:
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Application/Economy/DepotService.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Inventory/IDepotRepository.cs
-  - backend/EndlessBattle.Api/Endpoints/DepotEndpoints.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterDepot.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropApplier.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/BagExpansionsJson.cs
-  - backend/db/ddl/V000000024__remove_bank.sql
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/db/ddl/V000000025__remove_depot.sql
-  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionsTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryDepotRepository.cs
-  - backend/db/ddl/V000000022__bag_expansions_per_category.sql
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Program.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/BagScreen.tsx
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Domain/Items/BagExpansions.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/BankEndpoints.cs
-  - backend/EndlessBattle.Domain/Economy/DepotRules.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/DepotRulesTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Infrastructure/Persistence/DepotRepository.cs
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Domain/Economy/Bank.cs
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - frontend/src/ui/BagScreen.css
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Items/BagExpansion.cs
-  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/content/missions.json
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Domain/Honour/HonourShop.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/BankTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Economy/BankService.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
   - backend/EndlessBattle.Domain/Items/InventoryRules.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropApplierTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
   - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/character.ts
-  - backend/content/recipes.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
 tests:
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/client.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/inventoryData.test.ts
 -->
 
 ---
@@ -252,7 +195,7 @@ The content SHALL define the item `bag-expansion-ticket` named 背包擴充券: 
 #### Scenario: Expanding the medal category twice
 
 - **WHEN** a character holding 3 bag expansion tickets in one stack expands Medal with that stack twice
-- **THEN** Medal reports capacity 25, the stack holds 1 ticket and every other category still reports capacity 15
+- **THEN** Medal reports capacity 25, the stack holds 1 ticket and every other category reports the same capacity as before
 
 ##### Example: expansion refusals
 
@@ -275,109 +218,74 @@ The content SHALL define the item `bag-expansion-ticket` named 背包擴充券: 
 
 
 <!-- @trace
-source: bag-expansion-rules
-updated: 2026-12-02
+source: monster-own-drops
+updated: 2027-01-01
 code:
-  - backend/EndlessBattle.Tests/Infrastructure/DatabaseSchemaTests.cs
-  - backend/EndlessBattle.Application/Economy/DepotService.cs
-  - backend/EndlessBattle.Application/Forge/ForgeService.cs
-  - backend/EndlessBattle.Application/Inventory/IDepotRepository.cs
-  - backend/EndlessBattle.Api/Endpoints/DepotEndpoints.cs
-  - backend/EndlessBattle.Application/Inventory/InventoryService.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/CharacterDepot.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/Models/Character.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminContentReadTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Domain/Adventure/DropApplier.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/BagExpansionsJson.cs
-  - backend/db/ddl/V000000024__remove_bank.sql
-  - backend/EndlessBattle.Domain/Characters/CharacterFactory.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - backend/db/ddl/V000000025__remove_depot.sql
-  - backend/EndlessBattle.Tests/Infrastructure/MigrationTests.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionsTests.cs
-  - backend/EndlessBattle.Domain/ErrorCodes.cs
-  - docs/research/wog45/gaps.md
-  - backend/EndlessBattle.Domain/Missions/MissionRewards.cs
-  - backend/EndlessBattle.Application/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - backend/EndlessBattle.Tests/Api/HonourEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/InMemoryDepotRepository.cs
-  - backend/db/ddl/V000000022__bag_expansions_per_category.sql
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - backend/EndlessBattle.Tests/Domain/Forge/SynthesisTests.cs
-  - backend/EndlessBattle.Api/Program.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/CharacterRepository.cs
-  - frontend/src/ui/BagScreen.tsx
-  - docs/superpowers/specs/2026-10-22-wog-remake-rulings.md
-  - backend/EndlessBattle.Domain/Items/BagExpansions.cs
-  - admin/src/content/shared/ContentFormModal.tsx
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Api/Endpoints/BankEndpoints.cs
-  - backend/EndlessBattle.Domain/Economy/DepotRules.cs
-  - backend/EndlessBattle.Tests/Domain/Items/BagExpansionTests.cs
-  - backend/EndlessBattle.Infrastructure/Persistence/EndlessBattleDbContext.cs
-  - backend/content/items.json
-  - backend/EndlessBattle.Infrastructure/DependencyInjection.cs
-  - backend/EndlessBattle.Domain/Items/InventoryEntry.cs
-  - backend/EndlessBattle.Domain/Items/ItemCategory.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/DepotRulesTests.cs
-  - backend/content/monsters.json
-  - backend/EndlessBattle.Infrastructure/Persistence/DepotRepository.cs
-  - backend/EndlessBattle.Domain/Characters/Character.cs
-  - admin/src/content/items/ItemVo.ts
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - backend/EndlessBattle.Application/Economy/ShopService.cs
-  - backend/EndlessBattle.Tests/Application/InventoryServiceTests.cs
-  - backend/EndlessBattle.Domain/Economy/Bank.cs
-  - backend/EndlessBattle.Tests/Infrastructure/InventoryRepositoriesTests.cs
-  - frontend/src/ui/BagScreen.css
-  - backend/EndlessBattle.Tests/Domain/Items/ConsumableUseTests.cs
-  - backend/EndlessBattle.Api/Endpoints/CharacterEndpoints.cs
-  - backend/EndlessBattle.Domain/Forge/Synthesis.cs
-  - backend/db/ddl/V000000023__replace_bag_items_with_ticket.sql
-  - docs/superpowers/specs/2026-10-21-wog-remake-design.md
-  - backend/EndlessBattle.Application/Adventure/AdventureService.cs
-  - backend/EndlessBattle.Domain/Items/BagExpansion.cs
-  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
-  - backend/EndlessBattle.Domain/Items/ConsumableKind.cs
-  - backend/EndlessBattle.Tests/Api/EconomyEndpointsTests.cs
-  - backend/content/missions.json
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/AdventureScreen.tsx
-  - backend/EndlessBattle.Tests/Infrastructure/CharacterRepositoryTests.cs
-  - backend/EndlessBattle.Tests/Support/TestCharacters.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/inventory.ts
-  - backend/EndlessBattle.Tests/Application/EconomyServiceTests.cs
-  - backend/EndlessBattle.Domain/Equipment/Unequipping.cs
-  - admin/src/content/items/itemLabels.ts
-  - backend/EndlessBattle.Domain/Honour/HonourShop.cs
-  - backend/EndlessBattle.Tests/Domain/Economy/BankTests.cs
-  - backend/EndlessBattle.Tests/TestContent/items.json
-  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
-  - backend/EndlessBattle.Application/Economy/BankService.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
   - backend/EndlessBattle.Domain/Items/InventoryRules.cs
-  - backend/EndlessBattle.Api/Endpoints/InventoryEndpoints.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/DropApplierTests.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
   - backend/openapi/EndlessBattle.Api.json
-  - frontend/src/api/characterData.ts
-  - backend/EndlessBattle.Tests/Api/CharacterEndpointsTests.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/game/character.ts
-  - backend/content/recipes.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
 tests:
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/api/client.test.ts
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
   - frontend/src/test/fixtures.ts
-  - frontend/src/ui/AdventureScreen.test.tsx
-  - frontend/src/api/characterData.test.ts
-  - admin/src/content/items/ItemStoneRefineKey.test.tsx
-  - frontend/src/game/inventory.test.ts
-  - frontend/src/ui/BagScreen.test.tsx
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/api/inventoryData.test.ts
 -->
 
 ---

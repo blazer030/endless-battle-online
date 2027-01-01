@@ -592,11 +592,11 @@ tests:
 
 `areas` SHALL list the public areas in content order, each with `id` and `name`. An area is public unless its content record has `published` set to false; an area without the field is public. The flag SHALL only decide what the public information data lists and SHALL NOT change where a character can travel, fight or liberate. `places` SHALL list the places of the public areas, ordered by area and then by the place's position in its area, each with `id`, `name`, `areaId`, `subPlaces` (the names of its sub-places), `stars` and `drops`. A place's `stars` SHALL have one entry per star level of its area, each with `stars`, `minimumLevel` and `maximumLevel` — the place's recommended levels plus that star level's level bonus. A place's `drops` SHALL list the place's own drops in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit).
 
-`monsters` SHALL list every monster that has an encounter row in a public place and no other monster, ordered by place and then by the number in the monster id. Each SHALL carry `id`, `name`, `element`, `elementName`, `rarity`, `placeId`, `subPlaces` (the names of the sub-places its encounter rows name; empty when a row covers the whole place or the rows together name every sub-place), `drops` and `stars`. A monster's `drops` SHALL list its own drops in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit).
+`monsters` SHALL list every monster that has an encounter row in a public place and no other monster, ordered by place and then by the number in the monster id. Each SHALL carry `id`, `name`, `element`, `elementName`, `rarity`, `placeId`, `subPlaces` (the names of the sub-places its encounter rows name; empty when a row covers the whole place or the rows together name every sub-place), and `stars`; a monster SHALL NOT carry `drops` of its own.
 
 A `denominator` SHALL be the denominator the drop roll uses for a player's own battle: the drop's rarity times 0.9 rounded down, and 1 when that is below 1. The drop roll and this response SHALL take it from the same domain function.
 
-A monster's `stars` SHALL have one entry per star level of its area at which the monster is met — from the lowest `minimumStars` of its encounter rows in that place up to the area's highest star level — each with `stars`, `minimumLevel`, `maximumLevel`, `minimum`, `maximum` and `skills`. The levels SHALL be the lowest and highest level of the monster's encounter rows that are met at that star level (rows whose `minimumStars` is not above it) plus the star level's level bonus. `minimum` and `maximum` SHALL each carry the monster at that level: `healthPoints`, `manaPoints`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `strength`, `intelligence`, `agility`, `spirit`, `experience` (for a defeat, including the area's and the star level's experience multipliers) and `money`. `skills` SHALL list the monster's skills in content order, each with `id`, `name`, `rate` (its activation rate), `level` (the skill level the monster uses at `minimumLevel`) and `rows` — the same information rows, each with `kind` and `text`, that the skill page gives for that skill at that level.
+A monster's `stars` SHALL have one entry per star level of its area at which the monster is met — from the lowest `minimumStars` of its encounter rows in that place up to the area's highest star level — each with `stars`, `minimumLevel`, `maximumLevel`, `minimum`, `maximum`, `skills` and `drops`. An entry's `drops` SHALL list the monster's drops at that star (capability `monster-star-settings`) in content order, each with `itemId`, `itemName`, `denominator`, `minimumMonsterLevel` and `maximumMonsterLevel` (null when the drop has no such limit). The levels SHALL be the lowest and highest level of the monster's encounter rows that are met at that star level (rows whose `minimumStars` is not above it) plus the star level's level bonus. `minimum` and `maximum` SHALL each carry the monster at that level: `healthPoints`, `manaPoints`, `physicalDamage`, `magicDamage`, `physicalArmor`, `magicArmor`, `strength`, `intelligence`, `agility`, `spirit`, `experience` (for a defeat, including the area's and the star level's experience multipliers) and `money`. `skills` SHALL list the monster's skills in content order, each with `id`, `name`, `rate` (its activation rate), `level` (the skill level the monster uses at `minimumLevel`) and `rows` — the same information rows, each with `kind` and `text`, that the skill page gives for that skill at that level.
 
 #### Scenario: Readable without a token
 
@@ -670,80 +670,12 @@ A monster's `stars` SHALL have one entry per star level of its area at which the
 
 - **GIVEN** a place with a drop of item 甲 at rarity 112 and a monster met there with a drop of item 乙 at rarity 4
 - **WHEN** a client requests `GET /api/public/info/monsters`
-- **THEN** the place's `drops` holds 甲 with denominator 100 and the monster's `drops` holds only 乙 with denominator 3
+- **THEN** the place's `drops` holds 甲 with denominator 100 and the `drops` of every entry of the monster's `stars` hold only 乙 with denominator 3
 
 #### Scenario: The job data is unchanged
 
 - **WHEN** a client requests `GET /api/public/info/jobs`
 - **THEN** the response is the same as before this endpoint existed
-
-
-
-
-
-
-<!-- @trace
-source: area-publish-flag
-updated: 2026-12-28
-code:
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - admin/src/content/world/WorldConverter.ts
-  - frontend/src/ui/kit/ListRow.tsx
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
-  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - frontend/src/game/characterSkills.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - admin/src/content/world/AreaListPage.tsx
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/infoGuidePage.ts
-  - admin/src/content/world/WorldVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - admin/src/content/world/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-tests:
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - admin/src/content/world/WorldPages.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
--->
-
----
 
 #### Scenario: A monster met from star level 3
 
@@ -769,6 +701,86 @@ tests:
 - **WHEN** the monster data is requested
 - **THEN** that drop has `minimumMonsterLevel` 10 and `maximumMonsterLevel` null
 
+
+<!-- @trace
+source: monster-own-drops
+updated: 2027-01-01
+code:
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+tests:
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/test/fixtures.ts
+-->
+
+---
+
+#### Scenario: Drops follow the star's entry
+
+- **GIVEN** a monster met at stars 1 to 5 whose own drops are 乙 and whose star settings have an entry for star 2 with only 己
+- **WHEN** a client requests `GET /api/public/info/monsters`
+- **THEN** the `drops` of the monster's star 2 entry hold only 己, and those of its other entries hold only 乙
+
 ---
 ### Requirement: Public item data for the information page
 
@@ -778,7 +790,7 @@ An item is obtainable when any of the following holds, applied repeatedly until 
 
 Each item SHALL carry `id`, `name`, `category`, `price`, `sellPrice` (what the shop pays for one, null when the shop does not buy it), `bonus`, `requires`, `holes`, `refineMax`, `supplyHealthPoints`, `supplyManaPoints`, `consumable`, `amount`, `elixir`, `stone`, `refineLevel`, `refineRanges`, `eggPlaceName` and `weaponSkill` (null, or `skillId`, `name`, `level`, `rate` and the information `rows` of that skill at that level), with the same meaning these fields have in the signed-in item responses.
 
-Each item SHALL carry `sources`: `shop` (`level` and `price`, null when the shop does not sell it); `monsterDrops`, one entry per public monster that drops it with `monsterId`, `monsterName`, `placeName` and `denominator`, from the lowest denominator to the highest; `placeDrops`, one entry per public place that lists it with `placeId`, `placeName`, `areaId`, `areaName` and `denominator`, from the lowest denominator to the highest; `recipes`, the recipes that make it — content recipes first, then derived refine-stone recipes whose materials are all obtainable — each with `id`, `resultQuantity`, `successRate`, `cost`, `materials` (`itemId` and `quantity`) and `requiredMissionTitle` (the title of the mission the recipe requires, null when it requires none or is a derived recipe); `honour`, the honour exchanges that give it, each with `quantity` and `cost` (`itemId` and `quantity`); `boxes`, the `itemId` of each obtainable box that can give it; and `unreleasedDrop`, true only when every other source is empty and a place or monster outside the public areas drops it. A `denominator` SHALL be the one defined for the monster data.
+Each item SHALL carry `sources`: `shop` (`level` and `price`, null when the shop does not sell it); `monsterDrops`, one entry per public monster and per chance at which it drops the item, with `monsterId`, `monsterName`, `placeName`, `denominator` and `stars`, ordered by monster in content order and then by the first star — a monster met in several public places is listed once, under the first of them in place order, as in the monster data, and its stars and levels are those of that place; `placeDrops`, one entry per public place that lists it with `placeId`, `placeName`, `areaId`, `areaName` and `denominator`, from the lowest denominator to the highest; `recipes`, the recipes that make it — content recipes first, then derived refine-stone recipes whose materials are all obtainable — each with `id`, `resultQuantity`, `successRate`, `cost`, `materials` (`itemId` and `quantity`) and `requiredMissionTitle` (the title of the mission the recipe requires, null when it requires none or is a derived recipe); `honour`, the honour exchanges that give it, each with `quantity` and `cost` (`itemId` and `quantity`); `boxes`, the `itemId` of each obtainable box that can give it; and `unreleasedDrop`, true only when every other source is empty and a place or monster outside the public areas drops it. A `denominator` SHALL be the one defined for the monster data. The `stars` of a `monsterDrops` entry SHALL be the stars of the monster's area, ascending, at which the monster's drops at that star (capability `monster-star-settings`) include a drop of that item with that denominator whose monster level range reaches into the levels from the lowest to the highest the monster is met at at that star; a drop without a range admits every level. When the entry holds at every star of the area, `stars` SHALL be null. Drops of one monster with the same item and the same denominator SHALL be one entry with their stars together, and a drop that holds at no star SHALL give no entry.
 
 Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes from it, without repeats, in content order.
 
@@ -816,7 +828,7 @@ Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes 
 
 - **GIVEN** an item sold by the shop at shop level 3 for 200, listed as a drop of rarity 112 by a public place 中央平原 of 中央大陸, and dropped at rarity 4 by 史萊姆 met in 中央平原
 - **WHEN** a client requests `GET /api/public/info/items`
-- **THEN** the item has `price` 200, `sellPrice` 100, `sources.shop` with level 3 and price 200, one `placeDrops` entry for 中央平原 of 中央大陸 with denominator 100, one `monsterDrops` entry for 史萊姆 at 中央平原 with denominator 3, and `unreleasedDrop` false
+- **THEN** the item has `price` 200, `sellPrice` 100, `sources.shop` with level 3 and price 200, one `placeDrops` entry for 中央平原 of 中央大陸 with denominator 100, one `monsterDrops` entry for 史萊姆 at 中央平原 with denominator 3 and `stars` null, and `unreleasedDrop` false
 
 #### Scenario: An item that only unreleased places drop
 
@@ -842,79 +854,91 @@ Each item SHALL carry `usedIn`: the ids of the public items that a recipe makes 
 - **WHEN** a client requests `GET /api/public/info/items`
 - **THEN** its `weaponSkill` has that level and rate, the skill's name, and the rows the skill page gives for that skill at level 2
 
-
-
-
-
-
-<!-- @trace
-source: area-publish-flag
-updated: 2026-12-28
-code:
-  - backend/EndlessBattle.Tests/Infrastructure/JsonGameContentTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/StrikeWhenCriticalTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/DamageOverTimeBoostTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
-  - frontend/src/ui/character/CharacterScreen.tsx
-  - backend/EndlessBattle.Domain/Battle/RoundResolver.cs
-  - tools/content-sheet/src/tables.ts
-  - backend/EndlessBattle.Tests/Api/PublicEndpointsTests.cs
-  - admin/src/content/world/WorldConverter.ts
-  - frontend/src/ui/kit/ListRow.tsx
-  - backend/EndlessBattle.Tests/TestContent/jobs.json
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleSkillTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/ContentCodec.cs
-  - backend/EndlessBattle.Tests/Api/AdventureEndpointsTests.cs
-  - backend/EndlessBattle.Domain/World/AreaDefinition.cs
-  - frontend/src/game/characterScreen.ts
-  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Support/EditedTestContent.cs
-  - backend/EndlessBattle.Application/Admin/Content/WorldRecords.cs
-  - backend/EndlessBattle.Tests/Domain/Adventure/AdventureSimulatorTests.cs
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/RoundResolverTests.cs
-  - frontend/src/game/characterSkills.ts
-  - backend/EndlessBattle.Tests/Domain/Mercenaries/MercenarySimulatorTests.cs
-  - admin/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/OpponentCriticalDamageTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleGuaranteedStrikeTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Application/BalanceReportServiceTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/CombatFormulasTests.cs
-  - frontend/src/ui/character/SkillsPage.tsx
-  - admin/src/content/world/AreaListPage.tsx
-  - backend/openapi/EndlessBattle.Api_admin.json
-  - frontend/src/game/infoGuidePage.ts
-  - admin/src/content/world/WorldVo.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CriticalDamageTests.cs
-  - backend/EndlessBattle.Domain/Battle/CombatFormulas.cs
-  - admin/src/content/world/testData.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/CountsAsNormalAttackTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/EndlessBattle.Tests/Infrastructure/AreaPublishedContentTests.cs
-  - backend/EndlessBattle.Tests/Api/Admin/AdminWorldTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattlePotionTests.cs
-  - backend/EndlessBattle.Infrastructure/Content/WorldCodecs.cs
-  - backend/EndlessBattle.Tests/Domain/Skills/SkillEffectTests.cs
-  - backend/EndlessBattle.Tests/Domain/Battle/WogBattleTests.cs
-tests:
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/characterSkills.test.ts
-  - frontend/src/game/characterScreen.test.ts
-  - frontend/src/ui/character/CharacterSkills.test.tsx
-  - frontend/src/ui/kit/ListRow.test.tsx
-  - admin/src/content/world/WorldPages.test.tsx
-  - frontend/src/ui/character/CharacterScreen.test.tsx
--->
-
----
-
 #### Scenario: A recipe that requires a mission
 
 - **GIVEN** a content recipe that requires the mission titled 鐵匠的請託 and another that requires none
 - **WHEN** the item data is requested
 - **THEN** the first recipe has `requiredMissionTitle` 鐵匠的請託 and the second has null
+
+
+<!-- @trace
+source: monster-own-drops
+updated: 2027-01-01
+code:
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+tests:
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/test/fixtures.ts
+-->
+
+---
+
+#### Scenario: A drop that changes with the star is listed once per chance
+
+- **GIVEN** an area whose stars add 0, 12, 26, 43 and 63 levels, a monster 史萊姆 met at levels 1 to 2 at one star, and its star entries: 紫精鍊石LV1 with denominator 400 at star 1 and with denominator 300 at star 2, and other stones at stars 3 to 5
+- **WHEN** a client requests `GET /api/public/info/items`
+- **THEN** 紫精鍊石LV1 has two `monsterDrops` entries for 史萊姆: denominator 400 with stars 1, then denominator 300 with stars 2
 
 ---
 ### Requirement: Public rule data for the information page

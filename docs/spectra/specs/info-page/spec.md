@@ -1453,7 +1453,7 @@ Below it the detail SHALL show:
 - the monster's name, its element as `<element name>屬性`, the mark 稀有 when its rarity is rare, and where it is met: the place's name, followed by a full-width space and its sub-place names joined by 、 when the monster's `subPlaces` is not empty;
 - 技能: one entry per skill with its name, `發動率 <rate>%` and the texts of its effect rows at the selected star level, or 沒有技能 when the monster has none;
 - 能力: the level range at the selected star level as `Lv <minimum>～<maximum>`, a choice of the star levels the monster's data has under the label 星數 that is the same selection as the list's, and the values HP, SP, 物理傷害, 魔法傷害, 物理護甲, 魔法護甲, 力量, 智力, 敏捷, 精神, 經驗 and 金錢, each written as `<minimum>～<maximum>` with thousands separators, or as the one number when both are equal;
-- 掉落: the monster's own drops and its place's drops in one list ordered from the highest chance to the lowest (among equal chances the monster's own first, then content order), each with the item's picture, its name and its chance. A drop limited to monster levels that the selected star level's range does not touch SHALL be left out.
+- 掉落: the monster's drops at the selected star level and its place's drops in one list ordered from the highest chance to the lowest (among equal chances the monster's first, then content order), each with the item's picture, its name and its chance. A drop limited to monster levels that the selected star level's range does not touch SHALL be left out.
 
 A chance SHALL be 100 divided by the drop's denominator, written as a percentage: at 1% or more with one decimal and a trailing `.0` removed, below 1% with two significant digits.
 
@@ -1523,69 +1523,6 @@ A chance SHALL be 100 divided by the drop's denominator, written as a percentage
 - **WHEN** a monster's detail is shown at a width of 390 pixels
 - **THEN** it fills the page under a title bar reading 怪物 with ‹ or ✕ controls, and the document does not scroll sideways
 
-
-
-
-<!-- @trace
-source: review-gaps-batch
-updated: 2026-12-27
-code:
-  - frontend/src/game/battleEvents.ts
-  - backend/EndlessBattle.Tests/Domain/Battle/StatusAilmentTests.cs
-  - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/src/api/adventureData.ts
-  - backend/EndlessBattle.Domain/Battle/BattleEvents.cs
-  - frontend/src/api/schema.ts
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/game/infoPath.ts
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/MonsterSection.tsx
-  - backend/EndlessBattle.Domain/Battle/SkillCaster.cs
-  - frontend/src/ui/info/ItemDetail.tsx
-  - backend/EndlessBattle.Tests/Domain/Battle/SkillCooldownEventTests.cs
-  - backend/EndlessBattle.Tests/Api/BattleEventResponsesTests.cs
-  - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/adventure/AdventureSkillRail.tsx
-  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/openapi/EndlessBattle.Api.json
-  - docs/art/prompts/demo/MagicStones.md
-  - backend/EndlessBattle.Tests/Application/InfoItemServiceTests.cs
-  - backend/EndlessBattle.Tests/Application/InfoMonsterServiceTests.cs
-  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/assets/content-manifest.json
-  - backend/EndlessBattle.Domain/Battle/WogBattle.cs
-  - tools/content-sheet/src/tables.ts
-  - frontend/src/game/infoMonsters.ts
-  - frontend/src/api/infoMonsterData.ts
-  - frontend/src/ui/adventure/AdventureScreen.tsx
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - CLAUDE.md
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/game/stageModel.ts
-  - backend/EndlessBattle.Api/Endpoints/BattleEventResponses.cs
-  - frontend/src/ui/info/InfoPage.tsx
-  - backend/EndlessBattle.Application/World/InfoItemService.cs
-  - frontend/src/api/infoItemData.ts
-tests:
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/adventure/AdventureScreen.test.tsx
-  - frontend/src/ui/adventure/AdventureSkillSlot.test.tsx
-  - tools/content-sheet/src/tables.test.ts
-  - frontend/src/game/infoPath.test.ts
-  - frontend/src/ui/info/MonsterSection.test.tsx
-  - frontend/src/game/infoItemPage.test.ts
-  - frontend/src/game/stageModel.test.ts
-  - frontend/src/api/infoMonsterData.test.ts
-  - frontend/src/api/infoItemData.test.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/api/adventureData.test.ts
-  - frontend/src/game/infoMonsterPage.test.ts
--->
-
----
-
 #### Scenario: Opening a monster that is not met at the selected star level
 
 - **GIVEN** the list at star level 1 and a monster whose data has the star levels 3 to 5
@@ -1597,6 +1534,78 @@ tests:
 - **GIVEN** a monster at levels 3 to 4 at star level 1 and 15 to 16 at star level 2, whose place lists a drop of 戊 limited to monster levels 10 and above
 - **WHEN** the detail is shown at star level 1 and then at star level 2
 - **THEN** 戊 is not listed at star level 1 and is listed at star level 2
+
+
+<!-- @trace
+source: monster-own-drops
+updated: 2027-01-01
+code:
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+tests:
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/test/fixtures.ts
+-->
 
 ---
 ### Requirement: Item addresses of the information page
@@ -1867,7 +1876,7 @@ Below the head the detail SHALL show, each part only when it has content: 能力
 It SHALL always show 取得方式 with one group per kind of source the item has, in this order:
 
 - 商店: `Lv <shop level>` and `<price> 金錢`;
-- 怪物掉落: one row per monster with its picture, name, place name and chance;
+- 怪物掉落: one row per `monsterDrops` entry with the monster's picture, name, place name and chance; when the entry's `stars` is not null the row SHALL also name its stars, a single star as `<n> 星` and several as `<first>～<last> 星` (or joined by 、 when they are not consecutive);
 - 地點掉落: one row per place with its name, its area's name and chance;
 - one group per recipe, headed 配方, `成功率 <rate>%` and `<cost> 金錢`, with 一次 `<n>` 個 added when the recipe makes more than one, and one row per material with its picture, name and `× <quantity>`; a material that has no source of its own SHALL carry the note 目前沒有取得方式;
 - one group per honour exchange, headed 勳章所, with 一次 `<n>` 個 added when it gives more than one, and one row per cost item with `× <quantity>`;
@@ -1925,79 +1934,83 @@ Chances SHALL be written as in the monster detail. When other public items are m
 
 
 <!-- @trace
-source: info-page-items
-updated: 2026-12-27
+source: monster-own-drops
+updated: 2027-01-01
 code:
-  - frontend/src/ui/info/SkillEntry.tsx
-  - frontend/src/api/schema.ts
-  - backend/EndlessBattle.Tests/Api/InfoGuideEndpointsTests.cs
-  - frontend/src/game/infoMonsters.ts
-  - backend/EndlessBattle.Domain/Items/ConsumableUse.cs
-  - frontend/src/api/client.ts
-  - frontend/src/game/infoPath.ts
-  - frontend/src/ui/info/GrowthTable.tsx
-  - frontend/src/ui/info/ItemDetail.tsx
-  - frontend/src/ui/info/JobCard.tsx
-  - frontend/src/ui/info/useInfoRoute.ts
-  - frontend/src/ui/info/classes.ts
-  - frontend/src/ui/info/SegmentedSwitch.tsx
-  - frontend/src/game/honour.ts
-  - frontend/src/ui/info/ItemSection.tsx
-  - backend/EndlessBattle.Application/World/InfoWorld.cs
-  - frontend/src/ui/info/MonsterDetail.tsx
-  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
-  - backend/EndlessBattle.Domain/Economy/Shop.cs
-  - frontend/src/api/infoItemData.ts
-  - backend/EndlessBattle.Domain/World/ItemSources.cs
-  - frontend/src/game/infoItems.ts
-  - frontend/src/ui/info/JobSection.tsx
   - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
-  - frontend/src/api/infoMonsterData.ts
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
   - backend/EndlessBattle.Application/World/InfoItemService.cs
+  - backend/content/items.json
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
   - backend/EndlessBattle.Application/World/InfoMonsterService.cs
-  - frontend/src/ui/info/FilterPanel.tsx
-  - frontend/src/ui/info/JobDetail.tsx
-  - frontend/src/ui/info/MonsterSection.tsx
-  - frontend/src/ui/info/SectionStatus.tsx
-  - frontend/src/ui/info/ItemTags.tsx
-  - frontend/src/ui/info/DetailRow.tsx
-  - frontend/src/ui/info/useSectionData.ts
-  - backend/EndlessBattle.Domain/Adventure/DropRoller.cs
-  - backend/EndlessBattle.Api/Endpoints/PublicEndpoints.cs
-  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
-  - frontend/src/ui/info/useInfoJobs.ts
-  - frontend/src/game/infoMonsterPage.ts
-  - frontend/src/ui/info/InfoPage.tsx
-  - frontend/src/ui/info/InfoTag.tsx
-  - scripts/smoke-compose.sh
-  - frontend/src/ui/info/useReturnFocus.ts
-  - frontend/src/ui/info/DetailTop.tsx
-  - frontend/src/ui/info/DetailWindow.tsx
-  - frontend/src/ui/info/StarSwitch.tsx
-  - frontend/nginx.conf
-  - frontend/src/ui/info/InfoHeader.tsx
-  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
+  - backend/content/monsters.json
   - frontend/src/game/infoItemPage.ts
-  - frontend/src/ui/info/DetailSection.tsx
-  - frontend/src/ui/info/UnderlineTabs.tsx
-  - backend/EndlessBattle.Application/World/InfoGuideService.cs
-  - frontend/src/ui/info/InfoWindow.tsx
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
+  - frontend/src/assets/content-manifest.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
   - backend/EndlessBattle.Application/DependencyInjection.cs
-  - frontend/src/api/inventoryData.ts
-  - frontend/src/ui/info/SectionList.tsx
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
 tests:
-  - frontend/src/ui/App.test.tsx
-  - frontend/src/ui/info/InfoPage.test.tsx
-  - frontend/src/test/fixtures.ts
-  - frontend/src/ui/info/ItemSection.test.tsx
-  - frontend/src/ui/useAdventureLoop.test.tsx
-  - frontend/src/game/infoMonsterPage.test.ts
   - frontend/src/api/infoItemData.test.ts
-  - frontend/src/game/infoPath.test.ts
-  - frontend/src/ui/info/MonsterSection.test.tsx
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
   - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
   - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/test/fixtures.ts
 -->
+
+---
+
+#### Scenario: A monster drop names its stars
+
+- **GIVEN** an item with two `monsterDrops` entries for 史萊姆 of 中央平原: denominator 400 with stars 1, and denominator 300 with stars 2
+- **WHEN** the item's detail is opened
+- **THEN** 怪物掉落 shows two rows for 史萊姆: one with `1 星` and `0.25%`, then one with `2 星` and `0.33%`
 
 ---
 ### Requirement: Details of the information page link to each other

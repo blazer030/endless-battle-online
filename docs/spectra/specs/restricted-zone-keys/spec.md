@@ -8,7 +8,7 @@ The liberation missions of the area `restricted` (禁區) each ask for a key. Th
 
 ### Requirement: Rare monsters of the restricted area drop their own material
 
-The official content SHALL have four items of the category `Material`, each dropped by the rare monster of one place of the area `restricted` and by nothing else. The items SHALL be bound, SHALL NOT be sold by the shop and SHALL have price 8. Each drop SHALL have no level limit, so it can be rolled at every star, and SHALL be added to the monster's other drops without changing them.
+The official content SHALL have four items of the category `Material`, each dropped by the rare monster of one place of the area `restricted` and by nothing else. The items SHALL be bound, SHALL NOT be sold by the shop and SHALL have price 8. Each drop SHALL have no level limit, so it can be rolled at every star. Each of the monster's star entries (capability `monster-star-settings`) SHALL name its material with the same `dropRarity`. These materials are the monsters' own materials in the sense of capability `monster-materials`.
 
 | Material | Dropped by | Place | `dropRarity` |
 | --- | --- | --- | --- |
@@ -42,16 +42,74 @@ The official content SHALL have four items of the category `Material`, each drop
 
 
 <!-- @trace
-source: restricted-zone-keys
+source: monster-own-drops
 updated: 2027-01-01
 code:
-  - frontend/src/game/inventory.ts
-  - backend/content/honour-shop.json
+  - backend/EndlessBattle.Tests/Api/InfoMonsterEndpointsTests.cs
+  - admin/src/content/monsters/testData.ts
+  - backend/EndlessBattle.Tests/Application/MissionServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/MonsterDropsTests.cs
+  - backend/EndlessBattle.Tests/Api/InfoItemEndpointsTests.cs
+  - frontend/src/game/infoItems.ts
+  - backend/EndlessBattle.Domain/Items/InventoryRules.cs
+  - backend/EndlessBattle.Application/Admin/Content/LiberationChecks.cs
+  - backend/EndlessBattle.Infrastructure/Content/MonsterCodec.cs
+  - frontend/src/api/schema.ts
+  - backend/EndlessBattle.Application/World/InfoItemService.cs
   - backend/content/items.json
-  - docs/art/prompts/demo/RestrictedKeys.md
+  - backend/EndlessBattle.Domain/Mercenaries/MercenarySimulator.cs
+  - backend/EndlessBattle.Tests/Domain/Honour/HonourShopTests.cs
+  - backend/EndlessBattle.Application/World/InfoMonsterService.cs
+  - backend/EndlessBattle.Tests/Api/Admin/MonsterStarRecordTests.cs
+  - backend/EndlessBattle.Tests/TestContent/monsters.json
   - backend/content/monsters.json
+  - frontend/src/game/infoItemPage.ts
+  - tools/content-sheet/src/tables.ts
+  - tools/content-sheet/src/testing/sampleContent.ts
+  - admin/src/content/monsters/monsterFormValues.ts
+  - admin/src/content/monsters/MonsterVo.ts
+  - backend/content/world.json
+  - backend/EndlessBattle.Tests/Api/InventoryEndpointsTests.cs
+  - admin/src/content/shared/DropList.tsx
+  - backend/EndlessBattle.Domain/World/MonsterDrops.cs
+  - backend/EndlessBattle.Domain/Content/MonsterStarSettings.cs
+  - frontend/src/api/infoMonsterData.ts
+  - backend/EndlessBattle.Domain/World/ItemSources.cs
+  - admin/src/content/monsters/MonsterFormModal.tsx
+  - backend/EndlessBattle.Domain/Adventure/AdventureSimulator.cs
+  - backend/EndlessBattle.Infrastructure/Content/JsonGameContent.cs
+  - frontend/src/game/infoMonsterPage.ts
   - frontend/src/assets/content-manifest.json
-  - backend/content/recipes.json
+  - backend/EndlessBattle.Api/Endpoints/Contracts.cs
+  - backend/EndlessBattle.Tests/Api/ForgeSourcesEndpointsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Adventure/MonsterStarSettingsTests.cs
+  - backend/EndlessBattle.Tests/Domain/Items/InventoryRulesTests.cs
+  - backend/EndlessBattle.Domain/Content/MonsterDefinition.cs
+  - backend/EndlessBattle.Tests/Domain/Missions/MissionRewardsTests.cs
+  - docs/art/prompts/demo/MonsterDrops.md
+  - frontend/src/ui/info/MonsterDetail.tsx
+  - backend/EndlessBattle.Application/Admin/Content/MonsterRecord.cs
+  - backend/openapi/EndlessBattle.Api_admin.json
+  - backend/openapi/EndlessBattle.Api.json
+  - backend/EndlessBattle.Application/World/ItemSourceReader.cs
+  - admin/src/api/schema.ts
+  - frontend/src/api/infoItemData.ts
+  - backend/EndlessBattle.Application/DependencyInjection.cs
+  - frontend/src/game/infoMonsters.ts
+  - backend/EndlessBattle.Tests/Application/AdventureServiceTests.cs
+  - backend/EndlessBattle.Tests/Domain/World/ItemSourcesTests.cs
+  - admin/src/content/monsters/MonsterConverter.ts
+tests:
+  - frontend/src/api/infoItemData.test.ts
+  - admin/src/content/monsters/MonsterFormModal.test.tsx
+  - frontend/src/api/infoMonsterData.test.ts
+  - frontend/src/ui/info/MonsterSection.test.tsx
+  - tools/content-sheet/src/tables.test.ts
+  - admin/src/content/monsters/MonsterConverter.test.ts
+  - frontend/src/ui/info/ItemSection.test.tsx
+  - frontend/src/game/infoMonsterPage.test.ts
+  - frontend/src/game/infoItemPage.test.ts
+  - frontend/src/test/fixtures.ts
 -->
 
 ---
