@@ -139,6 +139,7 @@ public class InfoMonsterEndpointsTests(MySqlDatabaseFixture database)
 
     [Theory]
     [InlineData(1, 1)]
+    [InlineData(3, 2)]
     [InlineData(4, 3)]
     [InlineData(112, 100)]
     [InlineData(1440, 1296)]
