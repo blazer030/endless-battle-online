@@ -401,7 +401,7 @@ export const AdventureScreen = ({
               let state = latestStage.current
               for (const item of items) {
                 for (const event of stageEventsOf([item])) {
-                  statistics.record(event, state.monsterHp)
+                  statistics.record(event)
                   state = applyToStage(state, event)
                 }
                 entries.push(

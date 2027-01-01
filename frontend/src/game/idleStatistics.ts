@@ -1,7 +1,7 @@
 import { skillOpponent, type BattleEvent } from "./battleEvents"
 
 export type IdleRates = {
-  readonly damagePerSecond: number
+  readonly damagePerRound: number
   readonly experiencePerHour: number
   readonly moneyPerHour: number
   readonly winRate: number
@@ -9,6 +9,7 @@ export type IdleRates = {
 
 type Fight = {
   startedAt: number
+  rounds: number
   damage: number
   won: boolean
   experience: number
@@ -20,6 +21,7 @@ export class IdleStatistics {
   private fight: Fight | null = null
   private fights = 0
   private wins = 0
+  private rounds = 0
   private damage = 0
   private combatSeconds = 0
   private waitSeconds = 0
@@ -30,9 +32,16 @@ export class IdleStatistics {
     this.fight = null
   }
 
-  record(event: BattleEvent, monsterHpBefore: number) {
+  record(event: BattleEvent) {
     if (event.type === "encounter") {
-      this.fight = { startedAt: event.atSeconds, damage: 0, won: false, experience: 0, money: 0 }
+      this.fight = {
+        startedAt: event.atSeconds,
+        rounds: 0,
+        damage: 0,
+        won: false,
+        experience: 0,
+        money: 0,
+      }
       return
     }
     const fight = this.fight
@@ -40,6 +49,7 @@ export class IdleStatistics {
       if (fight !== null) {
         this.fights++
         if (fight.won) this.wins++
+        this.rounds += fight.rounds
         this.damage += fight.damage
         this.experience += fight.experience
         this.money += fight.money
@@ -53,14 +63,17 @@ export class IdleStatistics {
     if (fight === null) return
 
     switch (event.type) {
+      // 開打就算一回合，怪中途倒下也一樣
+      case "round":
+        fight.rounds++
+        break
+      // damage 是這一下的完整傷害，超過怪物剩餘 HP 的部分、倒下後剩下的幾下都算
       case "attack":
-        if (event.target === "Monster") {
-          fight.damage += Math.max(0, monsterHpBefore - event.targetHealthPointsAfter)
-        }
+        if (event.target === "Monster") fight.damage += event.damage
         break
       case "skill":
         if (event.opponentHealthPointsAfter !== null && skillOpponent(event) === "Monster") {
-          fight.damage += Math.max(0, monsterHpBefore - event.opponentHealthPointsAfter)
+          fight.damage += event.damage
         }
         break
       case "defeat":
@@ -77,7 +90,7 @@ export class IdleStatistics {
     if (this.fights === 0) return null
     const seconds = this.combatSeconds + this.waitSeconds
     return {
-      damagePerSecond: this.combatSeconds > 0 ? this.damage / this.combatSeconds : 0,
+      damagePerRound: this.rounds > 0 ? this.damage / this.rounds : 0,
       experiencePerHour: seconds > 0 ? (this.experience * 3600) / seconds : 0,
       moneyPerHour: seconds > 0 ? (this.money * 3600) / seconds : 0,
       winRate: this.wins / this.fights,

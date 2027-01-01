@@ -8,7 +8,6 @@ import { BottomPanel } from "../kit/BottomPanel"
 import { PanelButton } from "../kit/PanelButton"
 import { BackLayer } from "../stage/BackLayer"
 
-const decimal = new Intl.NumberFormat("zh-TW", { maximumFractionDigits: 1 })
 const percent = new Intl.NumberFormat("zh-TW", { style: "percent", maximumFractionDigits: 1 })
 
 type Props = {
@@ -21,10 +20,10 @@ type Props = {
 export const AdventureStatistics = ({ rates, height, onReset, onClose }: Props) => {
   const rows = [
     {
-      name: "DPS",
+      name: "每回合傷害",
       icon: weapon,
       mask: true,
-      value: rates && decimal.format(rates.damagePerSecond),
+      value: rates && formatNumber(Math.round(rates.damagePerRound)),
     },
     {
       name: "每小時經驗",
