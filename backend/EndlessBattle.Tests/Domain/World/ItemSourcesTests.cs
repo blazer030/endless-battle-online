@@ -131,6 +131,24 @@ public class ItemSourcesTests
         Assert.Equal(isListed, finder.Of(Item("herb")).Drops.Count == 1);
     }
 
+    // 規格「A drop limited to the levels of one sub place」：小地區 1 是 Lv 1～3、小地區 2 是 Lv 10～12，掉落限 10～12 只在小地區 2。
+    // 5～8 落在兩列中間，沒有單獨一列碰得到，兩列都算；有加 5 級的 2 星時，那一星小地區 1 是 6～8，就只算它
+    [Theory]
+    [InlineData(10, 12, 1, 2)]
+    [InlineData(1, 3, 1, 1)]
+    [InlineData(3, 10, 1, null)]
+    [InlineData(5, 8, 1, null)]
+    [InlineData(5, 8, 2, 1)]
+    public void Of_NamesTheSubPlaceWhoseLevelsReachTheDrop(int minimum, int maximum, int starCount, int? subPlace)
+    {
+        var monster = Monster("a") with { Drops = [new DropEntry("herb", 1, minimum, maximum)] };
+        var finder = new ItemSourceFinder(
+            [Second], [TestEncounters.Row(monster, 2, 1, 1, 3), TestEncounters.Row(monster, 2, 2, 10, 12)],
+            [], [], [], [], _ => 0, _ => [.. new[] { AreaStar.First, new AreaStar(5, 1) }.Take(starCount)]);
+
+        Assert.Equal(subPlace, Assert.Single(finder.Of(Item("herb")).Drops).SubPlace);
+    }
+
     [Fact]
     public void Of_KeepsContentOrder_WhenTheMinimumIsTheSame()
     {

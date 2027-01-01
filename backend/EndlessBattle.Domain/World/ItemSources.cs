@@ -33,15 +33,15 @@ public sealed class ItemSourceFinder(
     Func<string, int> levelBonusOf,
     Func<string, IReadOnlyList<AreaStar>> starsOf)
 {
-    // 怪物的掉落：地點與道具 → 掉它的怪物在那裡（含全域）、會掉的那幾顆星遇得到的每一列
+    // 怪物的掉落：地點與道具 → 那裡（含全域）給得出它的遭遇列
     private readonly ILookup<(int PlaceId, string ItemId), EncounterRow> monsterDrops = places
         .SelectMany(place => encounters
             .Where(encounter => MonsterPool.InPlace(encounter.Row, place.Id))
             .GroupBy(encounter => encounter.Monster.Id)
             .SelectMany(rows => MonsterDrops.ByStar(starsOf(place.AreaId), [.. rows])
-                .SelectMany(drop => rows
-                    .Where(encounter => encounter.Row.MinimumStars <= drop.Star)
-                    .Select(encounter => (Key: (place.Id, drop.Drop.ItemId), encounter.Row)))))
+                .GroupBy(drop => drop.Drop.ItemId)
+                .SelectMany(drops => RowsGiving([.. drops], [.. rows.Select(encounter => encounter.Row)], starsOf(place.AreaId))
+                    .Select(row => (Key: (place.Id, drops.Key), Row: row)))))
         .ToLookup(pair => pair.Key, pair => pair.Row);
 
     private readonly IReadOnlyList<ItemDefinition> refineBoxes = items.Where(item => item.Consumable == ConsumableKind.RefineBox).ToList();
@@ -73,6 +73,18 @@ public sealed class ItemSourceFinder(
             PlaceRecommendation.RangeOf(candidate.Place, levelBonusOf(candidate.Place.AreaId)).Minimum))
         .OrderBy(drop => drop.RecommendedMinimum)
         .ToList();
+
+    // 同一隻怪的遭遇列裡，自己的等級（含加級）在某顆星碰得到掉落範圍的；沒有單獨一列碰得到（範圍落在兩列中間）時，會掉的星數遇得到的都算
+    private static IReadOnlyList<EncounterRow> RowsGiving(
+        IReadOnlyList<(DropEntry Drop, int Star)> drops, IReadOnlyList<EncounterRow> rows, IReadOnlyList<AreaStar> stars)
+    {
+        var met = rows.Where(row => drops.Any(drop => row.MinimumStars <= drop.Star)).ToList();
+        var reaching = met.Where(row => drops.Any(drop => row.MinimumStars <= drop.Star && Reaches(row, drop.Drop, stars[drop.Star - 1].LevelBonus))).ToList();
+        return reaching.Count > 0 ? reaching : met;
+    }
+
+    private static bool Reaches(EncounterRow row, DropEntry drop, int levelBonus) =>
+        drop.DropsWithin(row.MinimumLevel + levelBonus, row.MaximumLevel + levelBonus);
 
     private static int? OnlySubPlace(IReadOnlyList<EncounterRow> rows) =>
         rows.All(row => row.SubPlace == rows[0].SubPlace) ? rows[0].SubPlace : null;

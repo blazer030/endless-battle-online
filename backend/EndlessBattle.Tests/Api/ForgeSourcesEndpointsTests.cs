@@ -99,6 +99,29 @@ public class ForgeSourcesEndpointsTests(MySqlDatabaseFixture database)
         Assert.Equal(["test-forge-sword", "test-forge-locked"], sword.GetProperty("recipeIds").EnumerateArray().Select(id => id.GetString()));
     }
 
+    // 規格「A drop limited to the levels of one sub place」：測試寒狼第 1 區 Lv 1～3、第 3 區 Lv 10～12，礦石只在 10～12 級掉
+    [Fact]
+    public async Task Recipes_NameTheSubPlaceWhoseLevelsReachTheDrop()
+    {
+        var content = EditedTestContent.Load(
+            ("encounters.json", file =>
+            {
+                foreach (var row in file["encounters"]!.AsArray().Where(row => row!["monsterId"]!.GetValue<string>() == "test-wolf"))
+                {
+                    (row!["minimumLevel"], row["maximumLevel"]) = row["subPlace"]!.GetValue<int>() == 1 ? (1, 3) : (10, 12);
+                }
+            }),
+            ("monsters.json", file => file["monsters"]!.AsArray().Single(monster => monster!["id"]!.GetValue<string>() == "test-wolf")!["drops"] =
+                JsonNode.Parse("""[{ "itemId": "test-ore", "dropRarity": 3, "minimumMonsterLevel": 10, "maximumMonsterLevel": 12 }]""")));
+        await using var factory = new EndlessBattleApiFactory(database) { Content = content };
+        var client = await AdventureEndpointsTests.CreateClientWithCharacterAsync(factory);
+
+        var recipes = await client.GetFromJsonAsync<JsonElement>("/api/forge/recipes", CancellationToken);
+
+        var plain = Assert.Single(Drops(SourcesOfFirstMaterial(Recipe(recipes, "test-forge-sword"))), drop => drop.Item1 == 1);
+        Assert.Equal(3, plain.Item4);
+    }
+
     [Fact]
     public async Task Recipes_RaiseTheMinimumByTheSelectedStars()
     {
