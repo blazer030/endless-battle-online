@@ -184,7 +184,7 @@ test("歸零後從下一場完整戰鬥重算", async () => {
           encounter(),
           round(1),
           attack({ damage: 40, targetHealthPointsAfter: 80 }),
-          { type: "timeout", atSeconds: 5, rounds: 100, damageDealt: 40 },
+          { type: "timeout", atSeconds: 5, rounds: 1, damageDealt: 40 },
           reward({ atSeconds: 5, experience: 5 }),
           { type: "interval", atSeconds: 5, waitSeconds: 5 },
         ],

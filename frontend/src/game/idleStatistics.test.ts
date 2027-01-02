@@ -89,6 +89,21 @@ test("長短不同的場次先合計再除", () => {
   expect(statistics.rates?.damagePerRound).toBe(150)
 })
 
+// 第 2 回合一開始就逃跑，還沒打出傷害
+test("沒打出傷害的回合也算一回合", () => {
+  const statistics = new IdleStatistics()
+  play(
+    statistics,
+    encounter(),
+    round(1),
+    attack({ damage: 80, targetHealthPointsAfter: 40 }),
+    round(2),
+    { type: "escape", atSeconds: 2 },
+    interval(2),
+  )
+  expect(statistics.rates?.damagePerRound).toBe(40)
+})
+
 test("寵物、持續傷害與反射都算傷害，怪物自耗和打主角、寵物的不算", () => {
   const statistics = new IdleStatistics()
   play(
@@ -137,12 +152,13 @@ test("遇到 NPC 與單獨住宿只算等待，膠著計入經驗但不算勝場
     encounter(),
     round(1),
     attack({ damage: 40, targetHealthPointsAfter: 80 }),
-    { type: "timeout", atSeconds: 10, rounds: 100, damageDealt: 40 },
+    ...Array.from({ length: 39 }, (_, index) => round(index + 2)),
+    { type: "timeout", atSeconds: 10, rounds: 40, damageDealt: 40 },
     reward({ atSeconds: 10, experience: 5 }),
     interval(10),
   )
   expect(statistics.rates).toEqual({
-    damagePerRound: 40,
+    damagePerRound: 1,
     experiencePerHour: 600,
     moneyPerHour: 0,
     winRate: 0,
